@@ -100,7 +100,9 @@ gets this card back) and view_url (the post on its network, or empty).
                 {% comment %}
                 The post's id on its network, to copy (a support request, an API
                 check). Pinterest also gets "Check on Pinterest": the server reads
-                the pin back (composer:pinterest_pin) and shows what Pinterest has.
+                the pin back (composer:pinterest_pin) and shows what Pinterest has in
+                a window over this card. The window lives inside the card, so closing
+                the card closes it too.
                 {% endcomment %}
                 {% if pp.platform_post_id %}
                 <li class="flex items-start gap-2" x-data="{ copied: false }">
@@ -116,14 +118,32 @@ gets this card back) and view_url (the post on its network, or empty).
                     </span>
                 </li>
                 {% if account.platform == "pinterest" %}
-                <li>
-                    <button type="button" class="cal-card-action"
+                <li x-data="{ pinCheck: false }">
+                    <button type="button" class="cal-card-action" @click="pinCheck = true"
                             hx-get="{% url 'composer:pinterest_pin' workspace_id=workspace.id platform_post_id=pp.id %}"
                             hx-target="#pin-check-{{ pp.id }}" hx-swap="innerHTML">
                         <svg class="w-4 h-4 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         {% translate "Check on Pinterest" %}
                     </button>
-                    <div id="pin-check-{{ pp.id }}"></div>
+                    <div x-show="pinCheck" x-cloak class="modal-overlay" @click.self="pinCheck = false" @keydown.escape.window="pinCheck = false">
+                        <div class="modal-panel is-sm" role="dialog" aria-modal="true" aria-labelledby="pin-check-title-{{ pp.id }}">
+                            <button type="button" class="modal-close" @click="pinCheck = false" aria-label="{% translate 'Close' %}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                            <div class="modal-header">
+                                <span class="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0 pi-pinterest">
+                                    {% include "social_accounts/partials/_platform_icon.html" with platform="pinterest" size="4" %}
+                                </span>
+                                <div class="min-w-0">
+                                    <div id="pin-check-title-{{ pp.id }}" class="modal-title">{% translate "Check on Pinterest" %}</div>
+                                    <div class="modal-meta">{{ account.account_name|default:account.account_handle }}</div>
+                                </div>
+                            </div>
+                            <div id="pin-check-{{ pp.id }}">
+                                <p class="py-6 text-center text-sm text-neutral-600">{% translate "Loading…" %}</p>
+                            </div>
+                        </div>
+                    </div>
                 </li>
                 {% endif %}
                 {% endif %}
