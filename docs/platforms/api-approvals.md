@@ -2,7 +2,7 @@
 
 Checklist das plataformas que pedem análise (e quase sempre um vídeo) antes de
 liberar o app para outros clientes. Marque `[x]` conforme avança. Detalhes de
-cada pedido: README (seção da plataforma) e `docs/meta-app-review.md`.
+cada pedido: a pasta da empresa em `docs/platforms/` (Meta: `meta/app-review.md`).
 
 Vídeos: uma pasta por plataforma em `~/Desktop/videos/<plataforma>/`, só com a
 versão final de cada permissão (um arquivo por permissão, rascunhos apagados).
@@ -26,8 +26,12 @@ Legenda dos passos:
 ## Meta — Facebook, Instagram, Messenger e Threads (Advanced Access)
 - [x] API configurada
 - [x] Verificação da empresa (business verification)
-- [ ] Permissões conferidas
-- [ ] Vídeo gravado (um por permissão, roteiro em `docs/meta-app-review.md`)
+- [x] Permissões conferidas
+  - [x] Páginas do Facebook: `public_profile`, `business_management`, `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`
+  - [x] Messenger: `pages_messaging`
+  - [x] Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `instagram_manage_messages`, `instagram_manage_contents`
+  - [x] Threads: `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`
+- [ ] Vídeo gravado (um por permissão, roteiro em `docs/platforms/meta/app-review.md`)
 - [ ] Enviado para aprovação
 - [ ] Aprovado
 
@@ -35,10 +39,11 @@ Legenda dos passos:
 - [ ] Page Public Metadata Access (local no post) — vídeo + envio + aprovado
 - [ ] Instagram Public Content Access (hashtags no Radar) — vídeo + envio + aprovado
 - [ ] Human Agent (responder DM até 7 dias) — vídeo + envio + aprovado
+- [ ] Business Asset User Profile Access (nome do cliente no inbox) — vídeo + envio + aprovado
 
 ## Meta Ads
 - [x] API configurada
-- [ ] Permissões conferidas (`ads_management`, `ads_read`, `pages_manage_ads`)
+- [x] Permissões conferidas (`ads_management`, `ads_read`, `pages_manage_ads`, `business_management`, `pages_show_list`, Marketing API Access Tier)
 - [ ] Vídeo gravado
 - [ ] Enviado para aprovação (incluindo Ads Management Standard Access)
 - [ ] Aprovado
@@ -46,7 +51,7 @@ Legenda dos passos:
 ## WhatsApp (Embedded Signup)
 - [x] API configurada
 - [ ] Tech Provider + verificação da empresa
-- [ ] Permissões conferidas
+- [x] Permissões conferidas (`whatsapp_business_management`, `whatsapp_business_messaging`)
 - [ ] Vídeo gravado
 - [ ] Enviado para aprovação
 - [ ] Aprovado
@@ -63,7 +68,7 @@ Legenda dos passos:
 
 ## Google — YouTube
 - [ ] API configurada
-- [ ] Permissões conferidas (políticas do YouTube, `docs/youtube-compliance-rollout.md`)
+- [ ] Permissões conferidas (políticas do YouTube, `docs/platforms/google/youtube-compliance-rollout.md`)
 - [ ] Vídeo gravado (verificação do OAuth)
 - [ ] Enviado para aprovação (verificação do OAuth + auditoria de cota)
 - [ ] Aprovado

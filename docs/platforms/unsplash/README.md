@@ -1,0 +1,17 @@
+# Unsplash
+
+Estado registrado em 27 de novembro de 2026, pelo checklist do dono do projeto.
+
+O Unsplash alimenta a busca de fotos no composer. A chave fica em `UNSPLASH_ACCESS_KEY`. O pedido em andamento é o **limite de produção** (1.000 buscas por hora), no lugar do limite de demonstração.
+
+## Já concluído
+
+- App criado e chave configurada.
+- Permissão: só "Acesso público".
+- Exigências do Unsplash atendidas no código: crédito ao fotógrafo e ao Unsplash em toda foto, mantido também na cópia recortada, e o download registrado.
+- Vídeo gravado: `~/Desktop/videos/unsplash/unsplash-review.mp4`.
+- Pedido enviado em 27/11/2026.
+
+## Pendente
+
+- Aprovação. O Unsplash leva de 5 a 10 dias úteis; a resposta é esperada entre 04/12 e 11/12/2026.

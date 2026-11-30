@@ -4,7 +4,7 @@ Para cada permissão e recurso que o app da Meta pede: o que o código faz com e
 
 - **App:** Connekt Flow, App ID `4547728542177947`, portfólio empresarial `1575031336120607`.
 - **Verificado em:** 30 de novembro de 2026, contra o código em `main`, o estado do app lido pelas ferramentas de desenvolvedor da Meta e o painel do app (developers.facebook.com).
-- **Para quem é:** este é o arquivo de referência para qualquer pedido sobre as permissões, os recursos, os webhooks e a análise do app da Meta. Um agente que receba um pedido desses lê este arquivo antes de agir (a seção 8 diz como mexer no app) e o atualiza quando o estado mudar. `docs/api-approvals.md` é outra coisa: só a lista de caixas que o dono do projeto marca para acompanhar; não leva explicação.
+- **Para quem é:** este é o arquivo de referência para qualquer pedido sobre as permissões, os recursos, os webhooks e a análise do app da Meta. Um agente que receba um pedido desses lê este arquivo antes de agir (a seção 8 diz como mexer no app) e o atualiza quando o estado mudar. `docs/platforms/api-approvals.md` é outra coisa: só a lista de caixas que o dono do projeto marca para acompanhar; não leva explicação.
 - **Escopo:** tudo o que faz login pela Meta: Páginas do Facebook, Instagram (Login do Facebook), Threads, WhatsApp e Meta Ads.
 
 Os blocos "Texto para enviar" estão em inglês porque os revisores da Meta leem em inglês; todo o resto está em português. Os nomes dos botões aparecem como a interface em inglês mostra, com o rótulo em português entre parênteses, porque a Meta recomenda gravar com a interface em inglês.
@@ -18,23 +18,43 @@ Os blocos "Texto para enviar" estão em inglês porque os revisores da Meta leem
 | Acesso avançado | Nenhum concedido ainda |
 | Verificação da empresa | Aprovada |
 | Política de privacidade / termos | `https://connektflow.com.br/privacidade/`, `https://connektflow.com.br/termos/` |
+| Exclusão de dados do usuário | Configurada: em Configurações do app → Básico, a *URL de callback para exclusão de dados* é `https://app.connektflow.com.br/data-deletion/` (responde 200) |
 | Conformidade | Sem violações nem ações obrigatórias em aberto |
 | Webhooks | Página: `feed`, `mention`, `messages`. Instagram: `comments`, `mentions`, `messages`. Conta do WhatsApp Business: `messages`, `account_update`. Threads: `replies` assinado (o campo `delete` existe e não está assinado; o código não o usa), visto no painel em 30/11/2026, em Casos de uso → *Acessar a API do Threads* → **Webhooks com o Threads**. Todos batem com o código |
 | Servidor de produção | Conferido em 30/11/2026: o App ID e o App Secret do `.env.dokploy` são aceitos pela Meta, e `/webhooks/facebook/`, `/webhooks/whatsapp/` e `/webhooks/threads/` respondem ao desafio de verificação com os tokens desse arquivo e recusam (403) um token errado. `/webhooks/instagram_login/` recusa tudo porque o login direto do Instagram não é usado (`PLATFORM_INSTAGRAM_APP_ID` vazio); o Instagram entra pelo Login do Facebook e seus eventos chegam em `/webhooks/facebook/` |
 | Chamadas por permissão | O painel (Casos de uso → Personalizar → Permissões e recursos) mostra a contagem de chamadas e o status **Pronto para teste** de cada permissão. Em 30/11/2026, no caso de uso do Instagram: `pages_read_engagement` 354,6 mil, `business_management` 246 mil, `ads_management` 102,6 mil, `instagram_basic` 76,3 mil, `instagram_manage_messages` 60,4 mil, `instagram_manage_comments` 20,4 mil, `instagram_manage_insights` 7 mil, `instagram_content_publish` 3,7 mil, `instagram_manage_contents` 626; no do Threads: `threads_basic` 7,1 mil, `threads_content_publish` 6. A ferramenta de desenvolvedor da Meta devolve 0 de 1 no teste de API das mesmas permissões: os dois números não medem a mesma coisa, e o que libera o botão de envio é o que o painel de Análise do app mostra em cada item |
 | URIs de redirecionamento OAuth | Callbacks do Facebook, Instagram e Meta Ads registrados. O do Threads fica em Casos de uso → *Acessar a API do Threads* → **Configurações** e não foi lido |
 
-## 2. Corrigir antes de enviar
+## 2. O que falta para enviar
 
-1. **Chamadas de teste: conferir item a item no painel.** A Meta mantém o envio desabilitado até registrar uma chamada de API bem-sucedida por permissão, feita nos 30 dias anteriores. A ferramenta de desenvolvedor devolve 0 de 1 para as permissões consultadas, mas o painel mostra milhares de chamadas na maioria (linha *Chamadas por permissão* da seção 1). Abra Análise do app → **Avançar** e veja, em cada item, se o teste de API está cumprido. As de contagem baixa (`threads_content_publish`, 6) e as que não foram vistas (Páginas, Messenger, WhatsApp, Ads) são as que podem faltar: executar o roteiro da seção 5 com uma conta que tenha papel no app faz a chamada, e a Meta leva até 2 dias para contá-la.
-2. **`whatsapp_business_management` mostra erro no teste de API**, em vez de "não iniciado". Abra a permissão no painel para ler o motivo antes de gravar.
-3. **O Marketing API Access Tier exige 500 chamadas à API de Marketing nos últimos 15 dias, com menos de 15% de erro**, e não uma chamada. Veja a seção 5.5.
-4. **Exclusão de dados do usuário: configurada.** Em Configurações do app → Básico está a *URL de callback para exclusão de dados* `https://app.connektflow.com.br/data-deletion/` (conferido no painel em 19/11/2026). A consulta pela ferramenta de desenvolvedor da Meta continua devolvendo esse campo vazio; vale o painel.
-5. **O e-mail de contato `contato@connektflow.com.br` não está verificado.** As notificações da análise vão para ele.
-6. **`instagram_manage_contents` entra neste envio** (decidido em 30/11/2026; a decisão de 19/11 de deixá-la fora foi revertida). Está no rascunho. O login do Instagram pede a permissão sempre; não há variável de ambiente para ligar. Falta, nesta ordem: publicar em produção a versão do código que pede a permissão; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.2. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
-7. **Quatro recursos que o código usa não estão no rascunho**: Business Asset User Profile Access, Instagram Public Content Access, Human Agent e Page Public Metadata Access. Os três primeiros têm o botão **Adicionar à análise do app** no painel (seção 8); o quarto não aparece em nenhum caso de uso do app. Quais entram neste envio ainda não foi decidido: Human Agent e Instagram Public Content Access pedem gravação própria, e recurso no rascunho sem gravação é rejeitado. Veja a seção 6.
-8. **A ferramenta da Meta responde que o envio está bloqueado** ("não é possível enviar enquanto um envio anterior estiver em análise"), embora o painel mostre o rascunho como **Não enviado**, com o botão **Avançar**, e o histórico esteja vazio (30/11/2026). O botão **Avançar** não foi clicado: confira nele se há algo pendente antes de contar com a data de envio.
-9. **`pages_messaging` pede uma Página de teste** indicada no painel (etapa `test_page`).
+Lido no painel em 30/11/2026, em Análise do app → **Avançar** (tela *Enviar para a análise do app*). O envio não está bloqueado: o botão **Enviar para análise** fica desabilitado só até as cinco etapas da tela estarem concluídas. A ferramenta de desenvolvedor da Meta diz o contrário ("um envio anterior está em análise") e devolve 0 de 1 nas chamadas de teste; nos dois casos vale o painel.
+
+| Etapa da tela | Estado |
+|---|---|
+| Verificação | Concluída |
+| Configurações do app | Concluída |
+| Uso permitido | **Pendente**: os 27 itens estão em "Começar" |
+| Tratamento de dados | **Pendente**: questionário não respondido |
+| Instruções da análise | **Pendente** ("Precisa da sua análise"): o texto da seção 4 e o login do revisor |
+
+**Chamadas de teste** (Analisar → Teste): concluídas em todos os casos de uso (Threads, Páginas, Instagram, Messenger, WhatsApp) e em todas as permissões do Meta Ads. Só falta o **Marketing API Access Tier: 349 de 500 chamadas**, com pelo menos 85% de sucesso. Cada teste vale 30 dias e leva até 24 horas para aparecer.
+
+O que cada item de *Uso permitido* pede: a descrição de uso (os blocos "Texto para enviar" da seção 5), o screencast, a confirmação das chamadas de teste e o aceite do uso permitido. Além disso:
+
+- `whatsapp_business_messaging` e `whatsapp_business_management` têm o campo **Descrição do negócio**, e o botão "Começar" deles fica desabilitado até esse campo ser preenchido.
+- `pages_messaging` pede também instruções para reproduzir o recurso.
+
+Pendências, na ordem:
+
+1. **`instagram_manage_contents` ainda não pode ser gravada.** Está no rascunho e o código pede a permissão em todo login do Instagram. Falta: publicar essa versão do código em produção; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.2. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
+2. **Gravar os screencasts**, um por permissão (seções 3 e 5). O Marketing API Access Tier e `public_profile` não pedem gravação.
+3. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.5).
+4. **Preencher cada item de *Uso permitido***: colar o texto, enviar o vídeo, aceitar. Nos dois do WhatsApp, preencher antes a Descrição do negócio.
+5. **Responder o Tratamento de dados.**
+6. **Preencher as Instruções da análise** (seção 4), com um workspace e um login criados para o revisor.
+7. **Decidir os recursos extras.** Business Asset User Profile Access, Instagram Public Content Access, Human Agent e Page Public Metadata Access são usados pelo código e não estão no rascunho. Os três primeiros têm o botão **Adicionar à análise do app** no painel (seção 8); o quarto não aparece em nenhum caso de uso do app. Human Agent e Instagram Public Content Access pedem gravação própria, e recurso no rascunho sem gravação é rejeitado. Veja a seção 6.
+
+Sem impedir o envio: o e-mail de contato `contato@connektflow.com.br` aparece como não verificado na ferramenta de desenvolvedor, embora a etapa Configurações do app esteja concluída. As notificações da análise vão para ele; vale verificar.
 
 ## 3. Regras para todas as gravações
 
@@ -93,6 +113,28 @@ Crie um workspace e um login dedicados para o revisor e preencha os dois campos 
 ## 5. Permissões
 
 Cada item traz as chamadas que o código faz, o texto para enviar e o roteiro da gravação. Os caminhos são relativos a `https://graph.facebook.com/v25.0`, salvo indicação em contrário.
+
+### 5.0 Conferência: o que o código pede × o que está no rascunho
+
+Conferido em 30/11/2026. A coluna do código é a lista de escopos que cada login envia (`required_scopes` / `oauth_scopes` do provedor, `ADS_SCOPES` no Meta Ads). Resultado: **toda permissão que o código pede está no rascunho, e nenhuma permissão do rascunho está sem uso no código.** Refaça esta conferência sempre que um escopo mudar no código.
+
+| Conexão | Onde o código define | O que o login pede | No rascunho |
+|---|---|---|---|
+| Página do Facebook (inclui Messenger) | `providers/facebook.py` | `business_management`, `pages_show_list`, `pages_manage_engagement`, `pages_manage_posts`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_metadata`, `pages_messaging`, `read_insights` | Todas |
+| Instagram (Login do Facebook) | `providers/instagram.py` | `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `instagram_manage_messages`, `instagram_manage_contents`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` | Todas |
+| Threads | `providers/threads.py` | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies` | Todas |
+| WhatsApp | `providers/whatsapp.py` (Embedded Signup) | `whatsapp_business_management`, `whatsapp_business_messaging` | Todas |
+| Meta Ads | `providers/meta_ads.py` | `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_manage_ads` | Todas, mais o Marketing API Access Tier |
+
+Fora das cinco linhas:
+
+- `public_profile` está no rascunho e nenhum login a pede: a Meta a concede a todo app e a exige em todo caso de uso.
+- `email` não é pedida pelo código e não está no rascunho.
+- O Threads não pede `threads_delete`, `threads_keyword_search`, `threads_manage_mentions` nem `threads_location_tagging`: o código não exclui posts do Threads nem usa busca, menções ou local.
+- `providers/instagram_login.py` (login direto do Instagram) pede as permissões `instagram_business_*`. Nenhuma está no rascunho, e está certo: esse login fica desligado enquanto `PLATFORM_INSTAGRAM_APP_ID` estiver vazio. Ligá-lo exige um pedido à parte.
+- Os quatro recursos da seção 6 são usados pelo código e não estão no rascunho.
+- **A confirmar:** o login do Instagram não pede `business_management`. A Meta só lista em `/me/accounts` uma Página cujo acesso foi dado pelo portfólio empresarial quando o token tem essa permissão; se um cliente nessa situação não vir a conta ao conectar o Instagram sozinho, a causa provável é essa.
+- **A confirmar:** a Página assina o campo de webhook `mention`. O caso de uso de Páginas tem o recurso opcional *Page Mentions*, que a Meta descreve como o de mencionar Páginas ao publicar (o código não faz isso); não foi confirmado se receber o campo `mention` depende dele.
 
 ### 5.1 Páginas do Facebook
 
@@ -407,7 +449,7 @@ published by mistake is removed in one step instead of leaving a copy online.
   3. Barra lateral → **Calendar** → abra o post → **Delete**. Mantenha marcado **Also delete it from Instagram** (Excluir também do Instagram) e confirme.
   4. Recarregue o perfil no instagram.com e mostre que o post sumiu.
 - **Como funciona no código:** `providers/instagram.py` pede a permissão em todo login do Instagram (`required_scopes`), então o app da Meta precisa tê-la: o Login do Facebook recusa o diálogo inteiro por um escopo que o app não tem. `SocialAccount.can_delete_post` esconde a opção de excluir do Instagram quando a conta foi reconectada e a pessoa não concedeu a permissão (`missing_scopes`). Sem a permissão, excluir um post no Connekt Flow deixa a cópia no ar no Instagram.
-- **Antes de gravar:** item 6 da seção 2 (versão publicada em produção e conta reconectada).
+- **Antes de gravar:** item 1 da seção 2 (versão publicada em produção e conta reconectada).
 
 ### 5.3 Threads
 
@@ -506,7 +548,7 @@ other people's posts.
   2. Com outra conta, responda a um post do perfil no threads.com.
   3. Barra lateral → **Inbox** → filtro **Threads**. Espere a resposta aparecer (até 5 minutos) e abra a entrada, mostrando o post e a resposta.
   4. Responda pela caixa de resposta (isso também demonstra `threads_manage_replies`) e mostre a resposta publicada no threads.com.
-- **Estado em 30/11/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. Na gravação a resposta ainda chega pela leitura a cada 5 minutos, porque o webhook só é entregue depois da aprovação. O login do Threads pede essa permissão; enquanto ela não estiver no caso de uso, o Threads recusa a conexão. Perfis conectados antes precisam reconectar.
+- **Estado em 30/11/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. Na gravação a resposta ainda chega pela leitura a cada 5 minutos, porque o webhook só é entregue depois da aprovação. Perfis conectados antes precisam reconectar.
 
 ### 5.4 WhatsApp
 
@@ -695,12 +737,11 @@ Gravação: a gravação de `pages_messaging`, parando no cabeçalho da conversa
 
 ## 7. Ordem do trabalho
 
-1. Resolver a seção 2: o erro do teste de `whatsapp_business_management`, e-mail de contato, ligar a exclusão de posts do Instagram em produção, decidir quais recursos entram, a Página de teste e o bloqueio de envio.
-2. Conectar todas as contas com um login que tenha papel no app e executar cada roteiro uma vez, sem gravar. Isso faz as chamadas de teste.
-3. Usar as telas de Anúncios todos os dias até atingir a contagem de chamadas da API de Marketing.
-4. Esperar 2 dias e conferir no painel que cada permissão mostra a sua chamada de teste.
-5. Gravar, um arquivo por permissão, e colar os textos.
-6. Preencher as instruções para o revisor da seção 4 e enviar. Manter o app em modo de desenvolvimento até a aprovação.
+1. Publicar em produção a versão que pede `instagram_manage_contents` e reconectar a conta do Instagram.
+2. Preparar o que as gravações usam (seção 3): Página de teste com Instagram profissional, perfil do Threads como testador, número de WhatsApp, conta de anúncios, e a conta de uma segunda pessoa para comentar e mandar mensagens.
+3. Gravar, um arquivo por permissão. Usar as telas de Anúncios nas gravações também soma chamadas para o Marketing API Access Tier.
+4. No painel, preencher cada item de *Uso permitido*, o Tratamento de dados e as Instruções da análise (seção 2).
+5. Quando o Marketing API Access Tier chegar a 500 chamadas, enviar. O app está ao vivo: até a aprovação, as permissões só funcionam para quem tem papel no app.
 
 ## 8. Como mexer no app da Meta
 
@@ -725,7 +766,8 @@ Endereços, todos com `?business_id=1575031336120607`:
 | Casos de uso | `https://developers.facebook.com/apps/4547728542177947/use_cases/` |
 | Permissões e recursos de um caso de uso | `.../use_cases/customize/permissions/?use_case_enum=<CASO>&selected_tab=permissions&product_route=use_cases` |
 | Webhooks do Threads | `.../use_cases/customize/settings/?use_case_enum=THREADS_WEBHOOKS&selected_tab=settings&product_route=threads-webhooks` |
-| Rascunho da análise | `.../app-review/submissions/` |
+| Rascunho da análise | `.../app-review/submissions/` (o link **Avançar** abre a tela de envio, com as cinco etapas) |
+| Chamadas de teste por permissão | `.../test/` |
 
 Valores de `<CASO>`: `PAGES_API`, `FACEBOOK_MESSAGING`, `INSTAGRAM_BUSINESS`, `THREADS_API`, `MARKETING_API_ADS_MANAGEMENT`, `WHATSAPP_BUSINESS_MESSAGING`.
 

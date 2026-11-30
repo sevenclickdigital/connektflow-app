@@ -16,8 +16,7 @@ Social media management platform: compose, schedule, approve, publish, inbox, an
 - `docs/features.md`: what each feature does and where it lives in the code.
 - `docs/style-guide.html`: design tokens and the component classes that already exist.
 - `docs/brand-and-layout.md`: the rename to Connekt Flow and the new layout — naming rules, which `brightbean` identifiers must stay, colour class names, what is migrated and what is next.
-- `docs/meta-app-review.md`: the reference for anything about the Meta app — each permission and feature (what the code does with it, review text, recording script), the app's current state, what is pending and how to change the app (developer tools vs dashboard). Read it before acting on a Meta permission request and update it when the state changes. `docs/api-approvals.md` is only the owner's checkbox tracker.
-- `docs/meta-analytics-manual-tests.md`, `docs/youtube-compliance-rollout.md`: operational checklists.
+- `docs/platforms/`: one folder per company (`meta/`, `google/`, `tiktok/`, `linkedin/`, `pinterest/`, `x/`, `unsplash/`) with the state of our developer app there — what it requests, what is approved, what is pending. Read the company's folder before acting on a request about that platform and update it in the same session when the state changes; `docs/platforms/README.md` is the index and has the rules. `meta/app-review.md` is the full Meta reference (each permission and feature, review text, recording script, how to change the app through the developer tools or the dashboard). `docs/platforms/api-approvals.md` is only the owner's checkbox tracker: checkbox lines, no explanations.
 
 When the code and a doc disagree, the code is right — fix the doc in the same change.
 
