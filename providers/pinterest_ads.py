@@ -256,6 +256,21 @@ class PinterestAdsClient(PinterestProvider):
         body = self._get(token, f"resources/targeting/{targeting_type}", {"ad_account_id": ad_account_id})
         return body if isinstance(body, list) else (body.get("items") or [])
 
+    def bid_floor(self, token: str, ad_account_id: str, spec: dict) -> int:
+        """Pinterest's minimum bid for one campaign configuration, in micro currency; 0 when it sets none.
+
+        ``spec`` is a ``BidFloorSpec``: ``billable_event`` and ``currency``, with the
+        ``objective_type`` and ``countries`` the floor depends on.
+        """
+        body = self._request(
+            "POST",
+            f"{API_BASE}/ad_accounts/{ad_account_id}/bid_floor",
+            access_token=token,
+            json={"bid_floor_specs": [spec]},
+        ).json()
+        floors = body.get("bid_floors") or [] if isinstance(body, dict) else []
+        return _int(floors[0]) if floors else 0
+
     def create_keywords(self, token: str, ad_account_id: str, ad_group_id: str, values: list[str]) -> None:
         """Broad-match keywords on an ad group; raise what Pinterest refused."""
         body = self._request(

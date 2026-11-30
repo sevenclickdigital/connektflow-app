@@ -1,0 +1,25 @@
+{% load i18n %}
+{% comment %}
+The chosen ad account at the top of an Ads page: its name, a line of facts
+(``facts``, a list of short texts from the view), Sync and the account's settings.
+Expects: connection, tile, facts, sync_url, settings_url, can_manage
+(views.overview_shell). "New campaign" sits over the campaigns list.
+{% endcomment %}
+<div class="a-card p-4 flex items-center justify-between gap-4 flex-wrap xl:flex-nowrap">
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+        {% include "social_accounts/partials/_platform_tile.html" with platform=tile %}
+        <div class="min-w-0">
+            <p class="text-lg font-bold text-neutral-950 truncate">{{ connection.ad_account_name }}</p>
+            <p class="text-xs text-neutral-600 flex items-center gap-x-2 gap-y-0.5 flex-wrap">{% for fact in facts %}{% if not forloop.first %}<span aria-hidden="true">·</span>{% endif %}<span>{{ fact }}</span>{% endfor %}</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap xl:flex-nowrap xl:flex-shrink-0">
+        {% include "ads/partials/_sync_button.html" with compact=True %}
+        {% if can_manage %}
+        <a href="{{ settings_url }}" class="btn-soft">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            {% translate "Account settings" %}
+        </a>
+        {% endif %}
+    </div>
+</div>

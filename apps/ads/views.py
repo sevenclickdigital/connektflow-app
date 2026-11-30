@@ -22,14 +22,14 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_ratelimit.decorators import ratelimit
 
 from apps.accounts.impersonation import no_takeover
-from apps.common.htmx import lazy_body_urls, wants_lazy_body
+from apps.common.htmx import lazy_body_urls, toast_response, wants_lazy_body
 from apps.common.periods import Period, parse_period
 from apps.members.decorators import require_permission
 from apps.members.models import WorkspaceMembership
 from apps.social_accounts.views import _sign_state, _unsign_state, finish_in_popup
 from apps.workspaces.models import Workspace
 
-from . import pinterest, services
+from . import campaign_store, pinterest, services
 from .forms import AdSetEditForm, AssetChoiceForm, CampaignCreateForm, CampaignRenameForm
 from .models import AdsConnection
 
@@ -59,15 +59,89 @@ def platform_tabs(workspace_id, current: str) -> list[dict]:
     return [
         {
             "label": _("Meta Ads"),
+            "icon": "meta_ads",
             "url": reverse("ads:index", kwargs={"workspace_id": workspace_id}),
             "active": current == AdsConnection.Platform.META,
         },
         {
             "label": _("Pinterest Ads"),
+            "icon": "pinterest",
             "url": reverse("ads:pinterest_index", kwargs={"workspace_id": workspace_id}),
             "active": current == AdsConnection.Platform.PINTEREST,
         },
     ]
+
+
+def stored_or_live(connection, period, live, campaign_id: str = "") -> dict:
+    """The overview and the campaigns of ``period``: a preset period comes from the
+    stored copy; a custom one, or a connection with no copy yet, from the platform
+    through ``live`` (its ``services`` or ``pinterest`` module). A whole sync is
+    several times slower than that one read, so it is left to the hourly task
+    and the "Sync" button.
+
+    ``campaign_id`` picks one campaign of the list: ``selected`` is that campaign
+    and ``overview`` its numbers in place of the account's. An id that is not in
+    the list is ignored.
+    """
+    stored = not period.custom and campaign_store.is_synced(connection)
+    if stored:
+        context = {
+            "overview": campaign_store.overview(connection, period.days),
+            "campaigns": campaign_store.campaigns(connection, period.days),
+            "synced_at": connection.campaigns_synced_at,
+        }
+    else:
+        context = {
+            "overview": live.account_overview(connection, days=period.days, end=period.end_param),
+            "campaigns": live.list_campaigns(connection, days=period.days, end=period.end_param),
+        }
+    selected = next((c for c in context["campaigns"] if c.id == campaign_id), None) if campaign_id else None
+    if selected is not None:
+        if stored:
+            series = campaign_store.campaign_series(connection, selected.id, period.days)
+        else:
+            series = live.campaign_series(connection, selected.id, days=period.days, end=period.end_param)
+        context["selected"] = selected
+        context["overview"] = {
+            "totals": selected.insights,
+            "changes": services.compare_all(selected.insights, selected.previous) if selected.compared else {},
+            "series": series,
+        }
+    return context
+
+
+def overview_shell(request, workspace_id, connection, *, prefix: str, tile: str, facts: list[str]) -> dict:
+    """What the overview needs around its numbers: the account header's facts and
+    the URLs of the page's actions. ``prefix`` is the platform's URL name prefix."""
+
+    def url(name):
+        return reverse(f"ads:{prefix}{name}", kwargs={"workspace_id": workspace_id})
+
+    return {
+        "workspace_id": workspace_id,
+        "connection": connection,
+        "period": _period(request),
+        "error": "",
+        "can_manage": _can_manage(request),
+        "tile": tile,
+        "facts": facts,
+        "overview_url": url("overview"),
+        "sync_url": url("sync"),
+        "settings_url": url("settings"),
+        "new_campaign_url": url("campaign_new"),
+        "detail_url_name": f"ads:{prefix}campaign_detail",
+        "body_url_name": f"ads:{prefix}campaign_body",
+    }
+
+
+def sync_now(connection):
+    """Read the ad account again for the "Sync" button and answer with a toast; the
+    page's numbers reload on ``adsSynced``."""
+    try:
+        campaign_store.sync(connection)
+    except services.AdsError as exc:
+        return toast_response(tone="error", title=str(exc))
+    return toast_response(tone="success", title=_("Campaigns updated."), events={"adsSynced": True})
 
 
 def _ready_connection(request, workspace_id):
@@ -83,6 +157,16 @@ def _ready_connection(request, workspace_id):
 # ------------------------------------------------------------------
 # Overview
 # ------------------------------------------------------------------
+
+
+def _account_facts(connection) -> list[str]:
+    """The line under the ad account's name: its currency, Pixel and Page."""
+    return [
+        _("Ad account"),
+        connection.currency,
+        _("Pixel: %(name)s") % {"name": connection.pixel_name or _("No Pixel")},
+        _("Page: %(name)s") % {"name": connection.page_name or _("No Page")},
+    ]
 
 
 @login_required
@@ -118,11 +202,11 @@ def index(request, workspace_id):
 @ratelimit(key="user", rate="30/m", method="GET", block=True)
 @require_GET
 def overview(request, workspace_id):
-    """The account's numbers and campaigns, read from Meta (six calls).
+    """The account's numbers and campaigns: the stored copy for a preset period,
+    Meta itself for a custom one (``stored_or_live``).
 
-    Loaded by the index page after it shows, so the person sees the page and a
-    placeholder instead of a browser waiting on Meta. A Meta refusal comes back
-    as the page's error box, with a 200 so HTMX swaps it in.
+    Loaded by the index page after it shows, and again after "Sync". A Meta
+    refusal comes back as the page's error box, with a 200 so HTMX swaps it in.
     """
     connection = services.get_connection(request.workspace.id)
     if connection is None or not connection.ad_account_id:
@@ -130,19 +214,26 @@ def overview(request, workspace_id):
     # The index already shows the sign-in error box; a failure caused by the
     # same expired token should not repeat it.
     already_failing = connection.status == AdsConnection.Status.ERROR
-    period = _period(request)
-    context = {
-        "workspace_id": workspace_id,
-        "connection": connection,
-        "period": period,
-        "error": "",
-    }
+    context = overview_shell(
+        request, workspace_id, connection, prefix="", tile="meta_ads", facts=_account_facts(connection)
+    )
     try:
-        context["overview"] = services.account_overview(connection, days=period.days, end=period.end_param)
-        context["campaigns"] = services.list_campaigns(connection, days=period.days, end=period.end_param)
+        context.update(stored_or_live(connection, context["period"], services, request.GET.get("campaign", "")))
     except services.AdsError as exc:
         context["error"] = "" if already_failing else str(exc)
     return render(request, "ads/partials/_overview.html", context)
+
+
+@login_required
+@require_permission("view_analytics")
+@ratelimit(key="user", rate="6/m", block=True)
+@require_POST
+def sync(request, workspace_id):
+    """The "Sync" button: read the ad account from Meta now and store it."""
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere:
+        return elsewhere
+    return sync_now(connection)
 
 
 # ------------------------------------------------------------------
@@ -336,6 +427,7 @@ def campaign_new(request, workspace_id):
         try:
             image_bytes = services.read_image(form.cleaned_data["image"])
             campaign_id = services.create_campaign(connection, form.to_new_campaign(image_bytes))
+            campaign_store.refresh_campaign(connection, campaign_id)
         except services.AdsError as exc:
             form.add_error(None, str(exc))
         except OSError:
@@ -404,7 +496,9 @@ def campaign_body(request, workspace_id, campaign_id):
         context.update(services.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param))
     except services.AdsError as exc:
         context["error"] = str(exc)
-    return render(request, "ads/partials/_campaign_body.html", context)
+    # The Ads page asks for the campaign without its numbers, which it already shows.
+    part = "details" if request.GET.get("part") == "details" else "body"
+    return render(request, f"ads/partials/_campaign_{part}.html", context)
 
 
 @login_required
@@ -449,6 +543,7 @@ def campaign_status(request, workspace_id, campaign_id):
     status = request.POST.get("status", "")
     try:
         services.set_campaign_status(connection, campaign_id, status)
+        campaign_store.refresh_campaign(connection, campaign_id)
     except services.AdsError as exc:
         messages.error(request, str(exc))
     else:
@@ -476,6 +571,7 @@ def campaign_rename(request, workspace_id, campaign_id):
         return _back_to_campaign(workspace_id, campaign_id)
     try:
         services.update_campaign(connection, campaign_id, name=form.cleaned_data["name"])
+        campaign_store.refresh_campaign(connection, campaign_id)
     except services.AdsError as exc:
         messages.error(request, str(exc))
     else:

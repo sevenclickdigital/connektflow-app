@@ -1,0 +1,12 @@
+{% load i18n ads_extras %}
+{% comment %}
+A campaign beyond its numbers: where its results come from (its ads, audience
+and placements). Part of the campaign page (_campaign_body.html) and, alone,
+what the Ads page loads under the numbers of the campaign picked in its list
+(views.campaign_body with ``part=details``).
+{% endcomment %}
+{% if error %}
+<div class="alert-error">{{ error }}</div>
+{% else %}
+{% include "ads/partials/_breakdowns.html" with breakdowns=breakdowns currency=connection.currency %}
+{% endif %}

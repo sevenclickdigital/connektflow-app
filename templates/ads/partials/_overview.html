@@ -1,15 +1,10 @@
 {% load i18n ads_extras analytics_extras %}
 {% comment %}
-The ad account's numbers and campaigns, read from Meta by views.overview and
-swapped into the index page in place of its placeholder.
+The ad account's numbers and campaigns, from views.overview (the stored copy, or
+Meta itself for a custom period), swapped into the index page in place of its
+placeholder; it fetches itself again after "Sync" (``adsSynced``).
 {% endcomment %}
-<div>
-{% if error %}
-<div class="alert-error mb-4">{{ error }}</div>
-{% elif overview %}
-{% include "ads/partials/_insights.html" with totals=overview.totals series=overview.series changes=overview.changes currency=connection.currency %}
-
+<div id="ads-overview" hx-get="{{ overview_url }}?{{ period.query }}" hx-trigger="adsSynced from:body" hx-swap="outerHTML">
 {% translate "Open in Meta Ads Manager" as manager_label %}
-{% include "ads/partials/_campaigns_table.html" with detail_url_name="ads:campaign_detail" manager_label=manager_label %}
-{% endif %}
+{% include "ads/partials/_overview_body.html" with manager_label=manager_label %}
 </div>

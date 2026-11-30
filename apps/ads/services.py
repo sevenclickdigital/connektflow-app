@@ -527,6 +527,61 @@ def list_campaigns(connection: AdsConnection, *, days: int = DEFAULT_RANGE, end:
     return campaigns
 
 
+def campaign_series(connection: AdsConnection, campaign_id: str, *, days: int, end: date | None = None) -> dict:
+    """One campaign's daily series for the window, read from Meta."""
+    since, until = date_window(days, end)
+    daily = _call(connection, meta_ads.MetaAdsClient.insights, campaign_id, since=since, until=until, daily=True)
+    return daily_series(daily, since, until)
+
+
+@dataclass
+class Snapshot:
+    """An ad account read whole, for ``campaign_store`` to keep: its campaigns as
+    the platform answered them and, for each preset period, every campaign's
+    numbers and the account's totals. ``previous`` is None where the platform no
+    longer has the window before."""
+
+    rows: list[dict]
+    # days → {"current": {campaign id: Insights}, "previous": {...} | None}
+    campaigns: dict[int, dict]
+    # days → {"totals": Insights, "previous": Insights | None, "daily": [Insights]}
+    account: dict[int, dict]
+    # campaign id → one Insights per day of the longest preset period
+    campaign_daily: dict[str, list] = field(default_factory=dict)
+
+
+def read_snapshot(connection: AdsConnection) -> Snapshot:
+    """Everything the overview page shows for the preset periods (19 calls to Meta)."""
+    rows = _call(connection, meta_ads.MetaAdsClient.campaigns, connection.ad_account_id)
+    longest_since, today = date_window(max(RANGE_CHOICES))
+    daily = account_insights(connection, since=longest_since, until=today, daily=True)
+    snapshot = Snapshot(rows=rows, campaigns={}, account={})
+    for row in _call(
+        connection,
+        meta_ads.MetaAdsClient.insights,
+        connection.ad_account_id,
+        since=longest_since,
+        until=today,
+        level="campaign",
+        daily=True,
+        fields=meta_ads.CHART_FIELDS,
+    ):
+        snapshot.campaign_daily.setdefault(row.campaign_id, []).append(row)
+    for days in RANGE_CHOICES:
+        since, until = date_window(days)
+        before = previous_window(days)
+        snapshot.campaigns[days] = {
+            "current": _per_campaign(connection, since, until),
+            "previous": _per_campaign(connection, *before),
+        }
+        snapshot.account[days] = {
+            "totals": _first(account_insights(connection, since=since, until=until)),
+            "previous": _first(account_insights(connection, since=before[0], until=before[1])),
+            "daily": [row for row in daily if row.date_start >= since],
+        }
+    return snapshot
+
+
 def _numeric_account_id(connection: AdsConnection) -> str:
     return connection.ad_account_id.removeprefix("act_")
 
@@ -587,25 +642,25 @@ def campaign_ad_sets(connection: AdsConnection, campaign: Campaign) -> list[AdSe
 def campaign_detail(
     connection: AdsConnection, campaign_id: str, *, days: int = DEFAULT_RANGE, end: date | None = None
 ) -> dict:
-    """A campaign's numbers, where they come from and its ads. Its ad sets are read
-    apart (:func:`campaign_ad_sets`), only when the edit dialog opens."""
+    """A campaign's numbers and where they come from: its ads (each with its own
+    numbers, status and preview), its audience and its placements. Its ad sets are
+    read apart (:func:`campaign_ad_sets`), only when the edit dialog opens."""
     campaign, _row = get_campaign(connection, campaign_id)
-    ads = []
-    for row in _call(connection, meta_ads.MetaAdsClient.ads, campaign.id):
-        label, tone = _status(row.get("effective_status") or row.get("status") or "")
-        creative = row.get("creative") or {}
-        ads.append(
-            {
-                "id": row.get("id"),
-                "name": row.get("name") or "",
-                "status_label": label,
-                "status_tone": tone,
-                "thumbnail_url": creative.get("thumbnail_url") or "",
-                # Meta's preview page: the ad as people see it, in each placement.
-                "preview_url": _https_url(row.get("preview_shareable_link")),
-            }
-        )
     since, until = date_window(days, end)
+    ads = []
+    for row in _call(connection, meta_ads.MetaAdsClient.ads, campaign.id, since=since, until=until):
+        label, tone = _status(row.get("effective_status") or row.get("status") or "")
+        ads.append(
+            BreakdownRow(
+                label=row.get("name") or "",
+                insights=row["insights"],
+                thumbnail_url=(row.get("creative") or {}).get("thumbnail_url") or "",
+                # Meta's preview page: the ad as people see it, in each placement.
+                preview_url=_https_url(row.get("preview_shareable_link")),
+                status_label=label,
+                status_tone=tone,
+            )
+        )
     totals = _first(_call(connection, meta_ads.MetaAdsClient.insights, campaign.id, since=since, until=until))
     before_since, before_until = previous_window(days, end)
     before = _first(
@@ -615,7 +670,6 @@ def campaign_detail(
     campaign.insights, campaign.previous = totals, before
     return {
         "campaign": campaign,
-        "ads": ads,
         "totals": totals,
         "changes": compare_all(totals, before),
         "series": daily_series(daily, since, until),
@@ -684,6 +738,9 @@ class BreakdownRow:
     is_best: bool = False
     thumbnail_url: str = ""
     preview_url: str = ""
+    # An ad's own state ("Active", "Paused"…); blank for the other slices.
+    status_label: str = ""
+    status_tone: str = ""
 
 
 def _placement_label(extra: dict) -> str:
@@ -712,9 +769,10 @@ def _rank(rows: list[BreakdownRow], key: str, total_spend: Decimal) -> list[Brea
 
 
 def campaign_breakdowns(
-    connection: AdsConnection, campaign: Campaign, ads: list[dict], *, days: int, end: date | None = None
+    connection: AdsConnection, campaign: Campaign, ads: list[BreakdownRow], *, days: int, end: date | None = None
 ) -> dict:
     """Which ads, audiences (age and gender) and placements bring a campaign's results.
+    ``ads`` are the campaign's ads with their numbers (:func:`campaign_detail`).
 
     Meta Ads has no keywords: what an advertiser compares instead is the
     creative, who saw it and where. Each list is ranked by the metric the
@@ -725,18 +783,6 @@ def campaign_breakdowns(
     def rows(**kwargs) -> list[meta_ads.Insights]:
         return _call(connection, meta_ads.MetaAdsClient.insights, campaign.id, since=since, until=until, **kwargs)
 
-    by_id = {str(ad["id"]): ad for ad in ads}
-    per_ad = []
-    for row in rows(level="ad"):
-        ad = by_id.get(row.extra.get("ad_id", ""), {})
-        per_ad.append(
-            BreakdownRow(
-                label=row.extra.get("ad_name", ""),
-                insights=row,
-                thumbnail_url=ad.get("thumbnail_url", ""),
-                preview_url=ad.get("preview_url", ""),
-            )
-        )
     audience = [BreakdownRow(label=_audience_label(row.extra), insights=row) for row in rows(breakdowns="age,gender")]
     placements = [
         BreakdownRow(label=_placement_label(row.extra), insights=row)
@@ -748,7 +794,7 @@ def campaign_breakdowns(
         "key_metric": key,
         "key_metric_label": str(KEY_METRIC_LABELS[key]),
         "key_metric_short": str(KEY_METRIC_SHORT_LABELS[key]),
-        "ads": _rank(per_ad, key, total),
+        "ads": _rank(ads, key, total),
         "audience": _rank(audience, key, total),
         "placements": _rank(placements, key, total),
     }

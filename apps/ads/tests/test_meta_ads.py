@@ -365,6 +365,28 @@ class TestTrends:
         assert traffic.key_metric == "cpc"
 
 
+class TestAdsWithTheirNumbers:
+    def test_one_request_brings_each_ad_with_its_numbers_and_zeros_for_one_that_did_not_run(self):
+        answer = {
+            "data": [
+                {"id": "1", "name": "Vídeo", "insights": {"data": [{"spend": "12.5", "impressions": "300"}]}},
+                {"id": "2", "name": "Parado"},
+            ]
+        }
+        sent = {}
+
+        def request(client, method, url, **kwargs):
+            sent.update(kwargs.get("params") or {})
+            return httpx.Response(200, json=answer, request=httpx.Request(method, url))
+
+        client = meta_ads.MetaAdsClient({"app_id": "a", "app_secret": "s"})
+        with mock.patch.object(meta_ads.MetaAdsClient, "_request", autospec=True, side_effect=request):
+            rows = client.ads("token", "123", since="2026-11-01", until="2026-11-30")
+        assert 'insights.time_range({"since":"2026-11-01","until":"2026-11-30"}){' in sent["fields"]
+        assert (rows[0]["insights"].spend, rows[0]["insights"].impressions) == (Decimal("12.5"), 300)
+        assert rows[1]["insights"].impressions == 0
+
+
 @pytest.mark.django_db
 class TestBreakdowns:
     def test_the_best_slice_needs_a_tenth_of_the_spend(self, connection):
@@ -382,16 +404,15 @@ class TestBreakdowns:
             params = kwargs.get("params") or {}
             if params.get("breakdowns") == placement:
                 data = list(rows.values())
-            elif params.get("level") == "ad":
-                data = [{"spend": "100", "cpc": "0.7", "ad_id": "ad-1", "ad_name": "Vídeo"}]
             else:
                 data = [{"spend": "100", "age": "25-34", "gender": "female"}]
             return httpx.Response(200, json={"data": data}, request=httpx.Request(method, url))
 
         with mock.patch.object(meta_ads.MetaAdsClient, "_request", autospec=True, side_effect=answer):
-            result = services.campaign_breakdowns(
-                connection, campaign, [{"id": "ad-1", "thumbnail_url": "https://x/t.jpg"}], days=7
+            ad = services.BreakdownRow(
+                label="Vídeo", insights=_row(spend=Decimal(100)), thumbnail_url="https://x/t.jpg"
             )
+            result = services.campaign_breakdowns(connection, campaign, [ad], days=7)
 
         best = [row.label for row in result["placements"] if row.is_best]
         assert best == ["Instagram · Stories"]
@@ -668,6 +689,36 @@ class TestLoadingFromMeta:
         assert response.status_code == 200
         assert "alert-error" in response.content.decode()
         assert [path for _method, path, _data in graph.calls] == ["555"]
+
+    def test_the_campaign_shows_each_ad_once_with_its_numbers_state_and_preview(self, workspace, viewer, connection):
+        ad = {
+            "id": "ad-1",
+            "name": "Vídeo novo",
+            "effective_status": "PAUSED",
+            "preview_shareable_link": "https://fb.me/preview",
+            "insights": {"data": [{"spend": "40", "impressions": "900"}]},
+        }
+        routes = {
+            ("GET", "777"): {"id": "777", "name": "Natal", "status": "ACTIVE", "account_id": "111"},
+            ("GET", "777/ads"): {"data": [ad, {"id": "ad-2", "name": "Sem entrega", "effective_status": "ACTIVE"}]},
+            ("GET", "777/insights"): {"data": [{"spend": "40", "impressions": "900"}]},
+        }
+        graph, patch = fake_graph(routes)
+        url = reverse("ads:campaign_body", kwargs={"workspace_id": workspace.id, "campaign_id": "777"})
+        with patch:
+            client = _logged_in(viewer)
+            body = client.get(url).content.decode()
+            details = client.get(url, {"part": "details"}).content.decode()
+        for page in (body, details):
+            assert "Vídeo novo" in page
+            assert "Sem entrega" in page
+            assert "https://fb.me/preview" in page
+            assert 'data-impressions="900"' in page
+        # The ads come with their numbers: no separate read at ad level.
+        assert not [data for _m, path, data in graph.calls if path == "777/insights" and data.get("level") == "ad"]
+        # The number cards belong to the campaign page only.
+        assert "a-delta" in body or "text-2xl" in body
+        assert "text-2xl" not in details
 
 
 @pytest.mark.django_db

@@ -27,7 +27,7 @@ posted as pin_source):
             {% translate "Upload a new image" %}
         </button>
     </div>
-    {% for error in form.pin_source.errors %}<p class="text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+    <div data-error-slot="pin_source" class="empty:hidden">{% for error in form.pin_source.errors %}<p class="text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
 
     {# ── A published pin ── #}
     <div x-show="source === 'existing'" class="space-y-3">
@@ -61,7 +61,7 @@ posted as pin_source):
         {% else %}
         <p class="text-sm text-neutral-600">{% translate "No pin was published from Connekt Flow yet. Upload a new image, or use the ID of a pin." %}</p>
         {% endif %}
-        {% for error in form.pin_id.errors %}<p class="text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        <div data-error-slot="pin_id" class="empty:hidden">{% for error in form.pin_id.errors %}<p class="text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
         <button type="button" class="text-xs font-semibold text-brand-700 hover:underline" @click="source = 'id'; refresh()">{% translate "Use the ID of a pin made elsewhere" %}</button>
     </div>
 
@@ -88,7 +88,7 @@ posted as pin_source):
             <input type="file" x-ref="upload" name="{{ form.new_image.html_name }}" accept="image/jpeg,image/png" class="sr-only"
                    @change="pickUpload($event.target.files[0])">
         </label>
-        {% for error in form.new_image.errors %}<p class="text-xs -mt-2 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        <div data-error-slot="new_image" class="empty:hidden">{% for error in form.new_image.errors %}<p class="text-xs -mt-2 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
         {% if form.is_bound and form.pin_source.value == "upload" %}<p class="text-xs -mt-2 text-neutral-600">{% translate "Choose the image again: the browser does not keep it after the page reloads." %}</p>{% endif %}
         {% include "components/_form_field.html" with field=form.new_title %}
         {% include "components/_form_field.html" with field=form.new_description %}

@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -21,8 +22,10 @@ class AdsConnection(WorkspaceScopedModel):
 
     Kept apart from ``SocialAccount`` on purpose: a social account is a publish
     target that the composer, publisher, inbox and analytics all iterate, and an
-    ad account is none of those. Campaigns themselves are not copied here; they
-    are read from Meta each time, so what the screen shows is what Meta runs.
+    ad account is none of those. Its campaigns and their numbers are copied to
+    ``AdsCampaign`` every hour (``campaign_store``), so the screens read the
+    database; the account's own totals for the same periods are kept here, in
+    ``overview_numbers``.
 
     Meta's token is the user's long-lived token (about 60 days). It has no
     refresh: when it lapses the connection turns ``error`` and the person signs
@@ -70,6 +73,10 @@ class AdsConnection(WorkspaceScopedModel):
         blank=True,
         related_name="ads_connections",
     )
+    # The ad account's totals and daily series for each preset period, as
+    # campaign_store.sync last read them, with the ad account they belong to.
+    overview_numbers = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
+    campaigns_synced_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -101,3 +108,31 @@ class AdsConnection(WorkspaceScopedModel):
         if not self.token_expires_at or self.token_expired:
             return False
         return self.token_expires_at - timezone.now() <= timedelta(days=TOKEN_WARNING_DAYS)
+
+
+class AdsCampaign(WorkspaceScopedModel):
+    """One campaign of a connection's ad account, Meta or Pinterest, as last synced.
+
+    ``data`` is the campaign as the platform answered it, so each platform's own
+    reader turns it into the ``Campaign`` the screens show (labels are translated
+    on reading). ``numbers`` holds its insights for each preset period,
+    ``{"30": {"current": {...}, "previous": {...} | null}}``, and under
+    ``"daily"`` its spend, impressions and clicks per day of the longest one.
+    Written only by ``campaign_store``.
+    """
+
+    connection = models.ForeignKey(AdsConnection, on_delete=models.CASCADE, related_name="campaigns")
+    campaign_id = models.CharField(max_length=64)
+    name = models.CharField(max_length=255, blank=True, default="")
+    data = models.JSONField(default=dict, encoder=DjangoJSONEncoder)
+    numbers = models.JSONField(default=dict, encoder=DjangoJSONEncoder)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "ads_campaign"
+        constraints = [
+            models.UniqueConstraint(fields=["connection", "campaign_id"], name="ads_one_row_per_campaign"),
+        ]
+
+    def __str__(self):
+        return self.name or self.campaign_id

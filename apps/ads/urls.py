@@ -7,6 +7,7 @@ app_name = "ads"
 urlpatterns = [
     path("", views.index, name="index"),
     path("overview/", views.overview, name="overview"),
+    path("sync/", views.sync, name="sync"),
     path("connect/", views.connect, name="connect"),
     path("settings/", views.connection_settings, name="settings"),
     path("disconnect/", views.disconnect, name="disconnect"),
@@ -20,11 +21,13 @@ urlpatterns = [
     # Pinterest Ads
     path("pinterest/", pinterest_views.index, name="pinterest_index"),
     path("pinterest/overview/", pinterest_views.overview, name="pinterest_overview"),
+    path("pinterest/sync/", pinterest_views.sync, name="pinterest_sync"),
     path("pinterest/connect/", pinterest_views.connect, name="pinterest_connect"),
     path("pinterest/settings/", pinterest_views.connection_settings, name="pinterest_settings"),
     path("pinterest/ad-accounts/new/", pinterest_views.account_create, name="pinterest_account_create"),
     path("pinterest/disconnect/", pinterest_views.disconnect, name="pinterest_disconnect"),
     path("pinterest/campaigns/new/", pinterest_views.campaign_new, name="pinterest_campaign_new"),
+    path("pinterest/campaigns/new/check/", pinterest_views.campaign_check, name="pinterest_campaign_check"),
     path("pinterest/campaigns/<str:campaign_id>/", pinterest_views.campaign_detail, name="pinterest_campaign_detail"),
     path("pinterest/campaigns/<str:campaign_id>/body/", pinterest_views.campaign_body, name="pinterest_campaign_body"),
     path(

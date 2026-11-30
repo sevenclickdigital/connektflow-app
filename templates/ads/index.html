@@ -4,23 +4,13 @@
 {% block page_header %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">{% translate "Meta Ads" %}</h1>
-        <p class="page-description">{% translate "Campaigns of your Meta ad account, their status and their results." %}</p>
+        <h1 class="page-title">{% translate "Ads" %}</h1>
+        <p class="page-description">{% translate "Manage your ad accounts, campaigns and results in one place." %}</p>
     </div>
     {% if connection.ad_account_id %}
     <div class="flex items-center gap-2 flex-wrap">
         {% include "composer/partials/_ideas_hero_toggle.html" with tab="ads" %}
         {% period_picker period range_choices %}
-        {% if can_manage %}
-        <a href="{% url 'ads:settings' workspace_id=workspace_id %}" class="btn-soft">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            {% translate "Settings" %}
-        </a>
-        <a href="{% url 'ads:campaign_new' workspace_id=workspace_id %}" class="btn-brand">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            {% translate "New campaign" %}
-        </a>
-        {% endif %}
     </div>
     {% endif %}
 </div>
@@ -38,40 +28,35 @@
     <p class="text-sm text-neutral-600">{% translate "Meta Ads is connected, but no ad account was chosen yet. Ask a workspace owner or manager to finish the setup." %}</p>
 </div>
 {% else %}
-    {% if connection.status == "error" %}
-    <div class="alert-error mb-4 flex items-center justify-between gap-4 flex-wrap">
-        <span>{{ connection.last_error|default:_("The Meta sign-in needs to be renewed.") }}</span>
-        {% if can_manage %}
-        <form method="post" action="{% url 'ads:connect' workspace_id=workspace_id %}" data-oauth-popup>{% csrf_token %}<button type="submit" class="btn-outline">{% translate "Connect again" %}</button></form>
-        {% endif %}
-    </div>
+{% url 'ads:overview' workspace_id=workspace_id as overview_url %}
+{% if connection.status == "error" %}
+<div class="alert-error mb-4 flex items-center justify-between gap-4 flex-wrap">
+    <span>{{ connection.last_error|default:_("The Meta sign-in needs to be renewed.") }}</span>
+    {% if can_manage %}
+    <form method="post" action="{% url 'ads:connect' workspace_id=workspace_id %}" data-oauth-popup>{% csrf_token %}<button type="submit" class="btn-outline">{% translate "Connect again" %}</button></form>
     {% endif %}
-
-    {% if connection.token_expiring_soon and connection.status != "error" %}
-    <div class="alert-info mb-4 flex items-center justify-between gap-4 flex-wrap">
-        <span>{% blocktranslate with date=connection.token_expires_at|date:"SHORT_DATE_FORMAT" %}The Meta sign-in expires on {{ date }}. Connect again before then so the campaigns keep showing here.{% endblocktranslate %}</span>
-        {% if can_manage %}
-        <form method="post" action="{% url 'ads:connect' workspace_id=workspace_id %}" data-oauth-popup>{% csrf_token %}<button type="submit" class="btn-outline">{% translate "Connect again" %}</button></form>
-        {% endif %}
-    </div>
+</div>
+{% endif %}
+{% if connection.token_expiring_soon and connection.status != "error" %}
+<div class="alert-info mb-4 flex items-center justify-between gap-4 flex-wrap">
+    <span>{% blocktranslate with date=connection.token_expires_at|date:"SHORT_DATE_FORMAT" %}The Meta sign-in expires on {{ date }}. Connect again before then so the campaigns keep showing here.{% endblocktranslate %}</span>
+    {% if can_manage %}
+    <form method="post" action="{% url 'ads:connect' workspace_id=workspace_id %}" data-oauth-popup>{% csrf_token %}<button type="submit" class="btn-outline">{% translate "Connect again" %}</button></form>
     {% endif %}
-
-    <div class="flex items-center gap-x-6 gap-y-1 flex-wrap text-sm text-neutral-600 mb-4">
-        <span>{% translate "Ad account" %}: <strong class="text-neutral-950">{{ connection.ad_account_name }}</strong> · {{ connection.currency }}</span>
-        <span>{% translate "Pixel" %}: <strong class="text-neutral-950">{% if connection.pixel_name %}{{ connection.pixel_name }}{% else %}{% translate "No Pixel" %}{% endif %}</strong></span>
-        <span>{% translate "Page" %}: <strong class="text-neutral-950">{% if connection.page_name %}{{ connection.page_name }}{% else %}{% translate "No Page" %}{% endif %}</strong></span>
-    </div>
-
-    {% comment %}
-    The numbers come from Meta on every visit (nothing is stored), which takes a
-    few seconds: the page shows at once and they load into this placeholder.
-    {% endcomment %}
-    <div hx-get="{% url 'ads:overview' workspace_id=workspace_id %}?{{ period.query }}" hx-trigger="load" hx-swap="outerHTML" data-inline-error="#lazy-load-status">
-        {% translate "Fetching the numbers from Meta…" as loading_label %}{% include "components/_skeleton.html" with label=loading_label %}
-    </div>
+</div>
+{% endif %}
+{% comment %}
+The page's body loads into this placeholder (the campaigns, the account header
+and the numbers): the stored copy for a preset period, the platform itself for
+a custom one or a connection not synced yet.
+{% endcomment %}
+<div hx-get="{{ overview_url }}?{{ period.query }}" hx-trigger="load" hx-swap="outerHTML" data-inline-error="#lazy-load-status">
+    {% translate "Fetching the numbers from Meta…" as loading_label %}{% include "components/_skeleton.html" with label=loading_label %}
+</div>
 {% endif %}
 {% endblock %}
 
 {% block extra_js %}
 {% include "social_accounts/partials/_oauth_popup.html" %}
+{% include "ads/partials/_performance_chart_js.html" %}
 {% endblock %}

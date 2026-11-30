@@ -1,0 +1,142 @@
+{% load i18n ads_extras %}
+{% comment %}
+The body of an Ads page, for Meta and Pinterest: the account header across the
+page, then the campaigns on the left and, on the right, the numbers of what is
+picked — the whole account ("All campaigns") or one campaign.
+
+Picking fetches the overview again with ``?campaign=<id>`` and swaps only the
+right column (``#ads-overview-main``), so the list keeps its search; the
+highlight follows in Alpine (``selected``). The chart is drawn by
+ads/partials/_performance_chart_js.html from ``ads-performance-series``.
+
+Expects the context of views.overview_shell and views.stored_or_live, plus
+manager_label and, optionally, no_budget_label for the campaigns table.
+{% endcomment %}
+<div class="mb-4">{% include "ads/partials/_account_header.html" %}</div>
+<div class="grid grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)] gap-4 items-start"
+     x-data="{ selected: $el.dataset.selected, q: '' }" data-selected="{{ selected.id }}">
+    <aside class="a-card p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-semibold text-neutral-950">{% translate "Campaigns" %}</h2>
+            {% if can_manage %}
+            <a href="{{ new_campaign_url }}" class="btn-brand !py-1.5 !px-3 text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                {% translate "New campaign" %}
+            </a>
+            {% endif %}
+        </div>
+        {% if campaigns|length > 6 %}
+        <input type="search" x-model="q" class="form-input-styled w-full mb-3" placeholder="{% translate 'Search campaign…' %}" aria-label="{% translate 'Search campaign…' %}">
+        {% endif %}
+        <div class="space-y-2">
+            <button type="button" class="w-full text-left flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors"
+                    :class="selected === '' ? 'border-brand-300 bg-brand-50' : 'border-neutral-300 hover:border-brand-300'"
+                    hx-get="{{ overview_url }}?{{ period.query }}" hx-target="#ads-overview-main" hx-select="#ads-overview-main" hx-swap="outerHTML"
+                    @click="selected = ''" x-show="!q.trim()">
+                {% include "social_accounts/partials/_platform_tile.html" with platform=tile %}
+                <span class="flex-1 min-w-0">
+                    <span class="block text-sm font-semibold text-neutral-950 truncate">{% translate "All campaigns" %}</span>
+                    <span class="block text-xs text-neutral-600 truncate">{{ connection.ad_account_name }}</span>
+                </span>
+            </button>
+            {% for campaign in campaigns %}
+            <button type="button" class="w-full text-left rounded-xl border p-3 cursor-pointer transition-colors"
+                    :class="selected === $el.dataset.id ? 'border-brand-300 bg-brand-50' : 'border-neutral-300 hover:border-brand-300'"
+                    data-id="{{ campaign.id }}" data-name="{{ campaign.name|lower }}"
+                    hx-get="{{ overview_url }}?{{ period.query }}&campaign={{ campaign.id|urlencode }}" hx-target="#ads-overview-main" hx-select="#ads-overview-main" hx-swap="outerHTML"
+                    @click="selected = $el.dataset.id" x-show="$el.dataset.name.includes(q.trim().toLowerCase())">
+                <span class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-neutral-950 truncate">{{ campaign.name }}</span>
+                    <span class="pill pill-{{ campaign.status_tone }} flex-shrink-0">{{ campaign.status_label }}</span>
+                </span>
+                <span class="flex items-center justify-between gap-2 mt-1 text-xs text-neutral-600">
+                    <span class="truncate">{{ campaign.objective_label }}</span>
+                    <span class="flex-shrink-0">{{ campaign.insights.spend|ads_money:connection.currency }}</span>
+                </span>
+            </button>
+            {% empty %}
+            <p class="text-sm text-neutral-600 py-2">{% translate "This ad account has no campaigns yet." %}</p>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <div id="ads-overview-main" class="min-w-0 space-y-4">
+        {% if error %}
+        <div class="alert-error">{{ error }}</div>
+        {% elif overview %}
+        <div x-data="{ tab: 'overview' }">
+            {% if selected %}
+            <div class="flex items-center justify-between gap-3 flex-wrap border-b border-neutral-300 pb-3 mb-4">
+                <div class="min-w-0">
+                    <p class="flex items-center gap-2 flex-wrap"><span class="text-base font-semibold text-neutral-950">{{ selected.name }}</span><span class="pill pill-{{ selected.status_tone }}">{{ selected.status_label }}</span></p>
+                    <p class="text-xs text-neutral-600 mt-0.5 flex items-center gap-x-2 flex-wrap">
+                        <span>{{ selected.objective_label }}</span>
+                        {% if selected.daily_budget %}<span aria-hidden="true">·</span><span>{% blocktranslate with amount=selected.daily_budget|ads_money:connection.currency %}{{ amount }}/day{% endblocktranslate %}</span>
+                        {% elif selected.lifetime_budget %}<span aria-hidden="true">·</span><span>{% blocktranslate with amount=selected.lifetime_budget|ads_money:connection.currency %}{{ amount }} in total{% endblocktranslate %}</span>{% endif %}
+                        {% if selected.start_time %}<span aria-hidden="true">·</span><span>{% blocktranslate with date=selected.start_time|date:"SHORT_DATE_FORMAT" %}Since {{ date }}{% endblocktranslate %}</span>{% endif %}
+                        {% if selected.stop_time %}<span aria-hidden="true">·</span><span>{% blocktranslate with date=selected.stop_time|date:"SHORT_DATE_FORMAT" %}Until {{ date }}{% endblocktranslate %}</span>{% endif %}
+                    </p>
+                </div>
+                <a href="{% url detail_url_name workspace_id=workspace_id campaign_id=selected.id %}?{{ period.query }}" class="btn-soft">{% translate "Open the campaign" %}</a>
+            </div>
+            {% else %}
+            <div class="flex items-center gap-6 border-b border-neutral-300 mb-4 px-1" role="tablist">
+                <button type="button" role="tab" class="-mb-px pb-2.5 text-sm border-b-2 cursor-pointer" :aria-selected="tab === 'overview'" @click="tab = 'overview'"
+                        :class="tab === 'overview' ? 'border-brand-700 text-brand-800 font-semibold' : 'border-transparent text-neutral-600 hover:text-neutral-950'">{% translate "Overview" %}</button>
+                <button type="button" role="tab" class="-mb-px pb-2.5 text-sm border-b-2 cursor-pointer" :aria-selected="tab === 'campaigns'" @click="tab = 'campaigns'"
+                        :class="tab === 'campaigns' ? 'border-brand-700 text-brand-800 font-semibold' : 'border-transparent text-neutral-600 hover:text-neutral-950'">{% translate "Compare campaigns" %}</button>
+            </div>
+            {% endif %}
+
+            <div x-show="tab === 'overview'">
+                {% include "ads/partials/_synced_at.html" %}
+                {% include "ads/partials/_insights.html" with totals=overview.totals series=overview.series changes=overview.changes currency=connection.currency %}
+                {% if selected %}
+                {% comment %}
+                The picked campaign beyond its numbers, read from the platform when
+                it is picked (a few seconds), above the chart.
+                {% endcomment %}
+                <div class="mb-6" hx-get="{% url body_url_name workspace_id=workspace_id campaign_id=selected.id %}?{{ period.query }}&part=details" hx-trigger="load" hx-swap="innerHTML" data-inline-error="#lazy-load-status">
+                    {% translate "Fetching the campaign…" as details_label %}{% include "components/_skeleton.html" with label=details_label %}
+                </div>
+                {% endif %}
+                <section class="a-card p-5">
+                    <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+                        <h2 class="text-base font-semibold text-neutral-950">{% translate "Performance" %}</h2>
+                        <div class="flex items-center gap-4 text-xs text-neutral-700">
+                            <span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-brand-700"></i>{% translate "Impressions" %}</span>
+                            <span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-brand-400"></i>{% translate "Link clicks" %}</span>
+                        </div>
+                    </div>
+                    {% if overview.totals.impressions or campaigns %}
+                    {{ overview.series|json_script:"ads-performance-series" }}
+                    <div class="relative w-full h-64">
+                        <canvas id="ads-performance-chart" class="absolute inset-0 w-full h-full" data-impressions="{% translate 'Impressions' %}" data-clicks="{% translate 'Link clicks' %}"></canvas>
+                    </div>
+                    {% else %}
+                    <div class="rounded-xl border border-neutral-300 py-10 px-4 flex flex-col items-center text-center">
+                        <span class="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center mb-3">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="13" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="11" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/></svg>
+                        </span>
+                        <p class="text-sm font-semibold text-neutral-950">{% translate "There is no data to show yet" %}</p>
+                        <p class="text-xs text-neutral-600 mt-1">{% translate "Create a campaign to start seeing its performance here." %}</p>
+                        {% if can_manage %}
+                        <a href="{{ new_campaign_url }}" class="btn-brand mt-4">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            {% translate "Create campaign" %}
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </section>
+            </div>
+
+            {% if not selected %}
+            <div x-show="tab === 'campaigns'" x-cloak>
+                {% include "ads/partials/_campaigns_table.html" %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>

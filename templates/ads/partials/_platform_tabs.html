@@ -1,12 +1,14 @@
 {% comment %}
-The Meta Ads / Pinterest Ads switch in the header of the Ads pages.
+The Meta Ads / Pinterest Ads switch at the top of the Ads pages.
 Expects: platform_tabs (apps.ads.views.platform_tabs), empty unless the
 workspace has both.
 {% endcomment %}
 {% if platform_tabs %}
-<nav class="flex gap-2 mb-4" aria-label="{{ platform_tabs.0.label }} / {{ platform_tabs.1.label }}">
-    {% for tab in platform_tabs %}
-    <a href="{{ tab.url }}" class="chip {% if tab.active %}active{% endif %}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }}</a>
-    {% endfor %}
+<nav class="a-card p-2 mb-4" aria-label="{{ platform_tabs.0.label }} / {{ platform_tabs.1.label }}">
+    <div class="a-pill-group">
+        {% for tab in platform_tabs %}
+        <a href="{{ tab.url }}" class="inline-flex items-center gap-2 {% if tab.active %}active{% endif %}" {% if tab.active %}aria-current="page"{% endif %}>{% include "social_accounts/partials/_platform_icon.html" with platform=tab.icon size="4" %}{{ tab.label }}</a>
+        {% endfor %}
+    </div>
 </nav>
 {% endif %}

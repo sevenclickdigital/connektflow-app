@@ -1,0 +1,45 @@
+{% comment %}
+Draws the "Performance" chart of an Ads page (ads/partials/_overview_body.html):
+daily impressions and link clicks, each on its own scale. The overview arrives
+by HTMX (and again when a campaign is picked), so it is drawn when a swap settles. Included once per page, in
+``extra_js``.
+{% endcomment %}
+<script nonce="{{ request.csp_nonce }}">
+(function () {
+    var chart = null;
+    function draw() {
+        var canvas = document.getElementById('ads-performance-chart');
+        var source = document.getElementById('ads-performance-series');
+        if (!canvas || !source || typeof Chart === 'undefined') return;
+        var series = JSON.parse(source.textContent);
+        var css = getComputedStyle(document.documentElement);
+        var strong = css.getPropertyValue('--brand-700').trim(), soft = css.getPropertyValue('--brand-400').trim();
+        var lang = document.documentElement.lang || undefined;
+        var labels = series.days.map(function (day) {
+            return new Date(day + 'T00:00:00').toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });
+        });
+        function line(label, data, color, axis) {
+            return { label: label, data: data, yAxisID: axis, borderColor: color, backgroundColor: color, tension: 0.32, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 };
+        }
+        if (chart) chart.destroy();
+        chart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: [
+                line(canvas.dataset.impressions, series.impressions, strong, 'y'),
+                line(canvas.dataset.clicks, series.clicks, soft, 'clicks'),
+            ] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: '#64748B' } },
+                    y: { beginAtZero: true, grid: { color: '#F5F3FF' }, ticks: { color: '#64748B' } },
+                    clicks: { beginAtZero: true, position: 'right', grid: { display: false }, ticks: { color: '#64748B' } },
+                },
+            },
+        });
+    }
+    document.body.addEventListener('htmx:afterSettle', function () { requestAnimationFrame(draw); });
+})();
+</script>

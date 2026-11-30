@@ -1,6 +1,7 @@
 {% load i18n %}
 {% comment %}
-One form field: label, widget and its errors.
+One form field: label, widget and its errors (in a ``data-error-slot`` a page's
+script can fill, as the Pinterest campaign wizard does).
 Usage: {% include "components/_form_field.html" with field=form.city class="sm:col-span-2" %}
 The widget's own classes come from the form (e.g. form-input-styled), so this
 partial only lays out what is around it. Optional fields say so in the label,
@@ -12,7 +13,5 @@ unless hide_optional is set (fields that are only required together).
     </label>
     {{ field }}
     {% if field.help_text %}<p class="text-xs mt-1.5 text-neutral-600">{{ field.help_text }}</p>{% endif %}
-    {% for error in field.errors %}
-    <p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>
-    {% endfor %}
+    <div data-error-slot="{{ field.html_name }}">{% for error in field.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
 </div>

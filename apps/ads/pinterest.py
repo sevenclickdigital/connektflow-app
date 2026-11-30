@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -474,6 +474,69 @@ def account_overview(connection: AdsConnection, *, days: int = services.DEFAULT_
     return {"totals": totals, "changes": changes, "series": services.daily_series(daily, *current)}
 
 
+def campaign_series(connection: AdsConnection, campaign_id: str, *, days: int, end: date | None = None) -> dict:
+    """One campaign's daily series for the window, read from Pinterest."""
+    current, _previous = _windows(days, end)
+    daily = _call(
+        connection,
+        pinterest_ads.PinterestAdsClient.campaign_analytics,
+        connection.ad_account_id,
+        [campaign_id],
+        since=current[0],
+        until=current[1],
+        daily=True,
+    )
+    return services.daily_series(daily, *current)
+
+
+# Pinterest gives its analytics request 7 seconds: the 90 days of every campaign,
+# day by day, did not finish in one request ("didn't finish after 7 seconds").
+DAILY_CHUNK_DAYS = 30
+
+
+def _chunks(window: tuple[str, str], days: int) -> list[tuple[str, str]]:
+    """``window`` cut into consecutive pieces of at most ``days`` days."""
+    start, end = date.fromisoformat(window[0]), date.fromisoformat(window[1])
+    pieces = []
+    while start <= end:
+        stop = min(start + timedelta(days=days - 1), end)
+        pieces.append((start.isoformat(), stop.isoformat()))
+        start = stop + timedelta(days=1)
+    return pieces
+
+
+def read_snapshot(connection: AdsConnection) -> services.Snapshot:
+    """Everything the overview page shows for the preset periods, read from Pinterest."""
+    rows = _call(connection, pinterest_ads.PinterestAdsClient.campaigns, connection.ad_account_id)
+    ids = [str(row.get("id")) for row in rows]
+    longest, _before = _windows(max(services.RANGE_CHOICES), None)
+    daily = _account_rows(connection, longest, daily=True)
+    snapshot = services.Snapshot(rows=rows, campaigns={}, account={})
+    for since, until in _chunks(longest, DAILY_CHUNK_DAYS) if ids else []:
+        for row in _call(
+            connection,
+            pinterest_ads.PinterestAdsClient.campaign_analytics,
+            connection.ad_account_id,
+            ids,
+            since=since,
+            until=until,
+            daily=True,
+        ):
+            snapshot.campaign_daily.setdefault(row.campaign_id, []).append(row)
+    for days in services.RANGE_CHOICES:
+        current, previous = _windows(days, None)
+        snapshot.campaigns[days] = {
+            "current": _per_campaign(connection, ids, current),
+            "previous": _per_campaign(connection, ids, previous) if previous else None,
+        }
+        snapshot.account[days] = {
+            "totals": _first(_account_rows(connection, current)),
+            "previous": _first(_account_rows(connection, previous)) if previous else None,
+            "daily": [row for row in daily if row.date_start >= current[0]],
+        }
+    return snapshot
+
+
 def campaign_detail(
     connection: AdsConnection, campaign_id: str, *, days: int = services.DEFAULT_RANGE, end: date | None = None
 ) -> dict:
@@ -626,6 +689,41 @@ UPLOAD_SCOPES = ("pins:write", "boards:write")
 
 def can_create_campaigns(connection: AdsConnection) -> bool:
     return all(connection.has_scope(scope) for scope in UPLOAD_SCOPES)
+
+
+# Bid floors follow exchange rates, so they are asked again every hour.
+BID_FLOOR_CACHE_SECONDS = 3600
+
+
+def bid_floor(connection: AdsConnection, objective: str, countries: list[str]) -> Decimal | None:
+    """Pinterest's minimum bid for this objective in these countries, in the ad
+    account's currency: per click or per 1,000 impressions, as the objective bills.
+
+    Zero when Pinterest sets none (Brazil, today). None when it could not be read:
+    the form then goes on without it and Pinterest has the last word at creation.
+    """
+    from django.core.cache import cache
+
+    if objective not in BILLABLE_EVENTS or not countries or not connection.currency:
+        return None
+    key = f"pinterest-ads:bid-floor:{connection.ad_account_id}:{connection.currency}:{objective}:{','.join(sorted(countries))}"
+    floor = cache.get(key)
+    if floor is None:
+        spec = {
+            "billable_event": BILLABLE_EVENTS[objective],
+            "currency": connection.currency,
+            "objective_type": objective,
+            "countries": sorted(countries),
+        }
+        try:
+            micro = _call(connection, pinterest_ads.PinterestAdsClient.bid_floor, connection.ad_account_id, spec)
+        except AdsError as exc:
+            logger.warning("Pinterest Ads bid floor not read for %s: %s", connection.ad_account_id, exc)
+            return None
+        # Rounded up to the cent the form takes, so the amount shown is one Pinterest accepts.
+        floor = (Decimal(micro) / pinterest_ads.MICRO).quantize(Decimal("0.01"), ROUND_UP)
+        cache.set(key, floor, BID_FLOOR_CACHE_SECONDS)
+    return floor
 
 
 def build_campaign_payload(new: NewCampaign) -> dict:

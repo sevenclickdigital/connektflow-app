@@ -1,0 +1,6 @@
+{% load i18n humanize %}
+{% comment %}
+When the numbers below were last read from the platform; absent for a custom
+period, which is read on the spot.
+{% endcomment %}
+{% if synced_at %}<p class="text-xs text-neutral-600 mb-3">{% blocktranslate with time=synced_at|naturaltime %}Updated {{ time }}. Syncs by itself every hour.{% endblocktranslate %}</p>{% endif %}

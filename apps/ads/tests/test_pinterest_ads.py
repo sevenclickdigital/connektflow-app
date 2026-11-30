@@ -818,7 +818,9 @@ class TestCreationForm:
         assert "campaignWizard(2, 5)" in response.content.decode()
 
     def test_a_valid_post_creates_the_campaign_with_its_audience(self, workspace, manager, connection):
-        fake, patch = fake_pinterest(dict(CREATION_ROUTES))
+        fake, patch = fake_pinterest(
+            {**CREATION_ROUTES, ("GET", f"ad_accounts/{ACCOUNT}/campaigns/c-1"): {"id": "c-1", "name": "Natal"}}
+        )
         with (
             patch,
             mock.patch.object(pinterest, "targeting_choices", return_value=CHOICES),
@@ -828,6 +830,8 @@ class TestCreationForm:
                 _url("pinterest_campaign_new", workspace), {**FORM_POST, "interests": ["77"], "genders": ["female"]}
             )
         assert response.status_code == 302
+        # The new campaign is in the stored list at once, before the next sync.
+        assert connection.campaigns.get().name == "Natal"
         (group,) = fake.sent("POST", f"ad_accounts/{ACCOUNT}/ad_groups")["json"]
         assert group["targeting_spec"]["INTEREST"] == ["77"]
         assert group["targeting_spec"]["GENDER"] == ["female"]
@@ -941,3 +945,80 @@ class TestUploadedImage:
                 workspace=workspace, user=manager, code="c", redirect_uri="https://x/"
             )
         assert pinterest.can_create_campaigns(connection)
+
+
+@pytest.mark.django_db
+class TestStepCheck:
+    """ "Next" only moves on from steps that are filled in correctly."""
+
+    def _check(self, client, workspace, up_to, **changes):
+        with (
+            mock.patch.object(pinterest, "targeting_choices", return_value=CHOICES),
+            mock.patch.object(pinterest, "promotable_pins", return_value=PINS),
+        ):
+            return client.post(_url("pinterest_campaign_check", workspace), {**FORM_POST, "up_to": up_to, **changes})
+
+    def test_a_step_with_an_error_holds_the_page_there(self, workspace, manager, connection):
+        body = self._check(_logged_in(manager), workspace, 1, name="", daily_budget="").json()
+        assert body["step"] == 1
+        assert list(body["errors"]) == ["name"]
+
+    def test_later_steps_are_not_judged_yet(self, workspace, manager, connection):
+        body = self._check(_logged_in(manager), workspace, 3, daily_budget="").json()
+        assert body == {"errors": {}, "step": None, "bid_floor": ""}
+
+    def test_an_earlier_step_broken_by_a_later_choice_is_reopened(self, workspace, manager, connection):
+        body = self._check(_logged_in(manager), workspace, 3, keywords="natal", placement="BROWSE").json()
+        assert body["step"] == 2
+        assert "keywords" in body["errors"]
+
+    def test_the_image_is_only_asked_with_the_first_step(self, workspace, manager, connection):
+        client = _logged_in(manager)
+        assert "new_image" in self._check(client, workspace, 1, pin_source="upload").json()["errors"]
+        assert self._check(client, workspace, 2, pin_source="upload").json()["errors"] == {}
+
+    def test_it_creates_nothing_and_needs_the_permission(self, workspace, manager, viewer, connection):
+        floor = f"ad_accounts/{ACCOUNT}/bid_floor"
+        fake, patch = fake_pinterest({("POST", floor): {"bid_floors": [0]}})
+        with patch:
+            assert self._check(_logged_in(manager), workspace, 4).status_code == 200
+        assert not [call for call in fake.calls if call[0] != "GET" and call[1] != floor]
+        assert self._check(_logged_in(viewer), workspace, 4).status_code == 403
+
+    def test_a_bid_below_pinterests_floor_is_refused_with_the_floor(self, workspace, manager, connection):
+        with mock.patch.object(pinterest, "bid_floor", return_value=Decimal("11.12")) as floor:
+            body = self._check(
+                _logged_in(manager), workspace, 4, countries=["US"], bid_strategy="MAX_BID", bid_amount="5"
+            ).json()
+        floor.assert_called_with(connection, "CONSIDERATION", ["US"])
+        assert body["step"] == 4
+        assert "11.12 BRL" in body["errors"]["bid_amount"][0]
+        assert body["bid_floor"] == "11.12"
+
+    def test_the_floor_is_read_from_pinterest_once_and_kept(self, connection):
+        from django.core.cache import cache
+
+        cache.clear()
+        fake, patch = fake_pinterest(
+            {("POST", f"ad_accounts/{ACCOUNT}/bid_floor"): {"bid_floors": [11110618], "type": "bidfloor"}}
+        )
+        with patch:
+            assert pinterest.bid_floor(connection, "AWARENESS", ["US", "BR"]) == Decimal("11.12")
+            assert pinterest.bid_floor(connection, "AWARENESS", ["BR", "US"]) == Decimal("11.12")
+        sent = [call for call in fake.calls if call[1].endswith("/bid_floor")]
+        assert len(sent) == 1
+        assert sent[0][2]["json"] == {
+            "bid_floor_specs": [
+                {
+                    "billable_event": "IMPRESSION",
+                    "currency": "BRL",
+                    "objective_type": "AWARENESS",
+                    "countries": ["BR", "US"],
+                }
+            ]
+        }
+
+    def test_a_start_in_the_past_is_refused(self, connection):
+        form = _form(connection, start_time="2020-01-01T10:00")
+        assert not form.is_valid()
+        assert "start_time" in form.errors

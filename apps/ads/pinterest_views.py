@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +23,7 @@ from apps.common.htmx import lazy_body_urls, wants_lazy_body
 from apps.members.decorators import require_permission
 from apps.social_accounts.views import finish_in_popup
 
-from . import pinterest, services
+from . import campaign_store, pinterest, services
 from .forms import (
     PinterestAccountForm,
     PinterestAdAccountCreateForm,
@@ -30,7 +31,16 @@ from .forms import (
     PinterestCampaignEditForm,
 )
 from .models import AdsConnection
-from .views import _can_manage, _period, checked_callback, platform_tabs, start_sign_in
+from .views import (
+    _can_manage,
+    _period,
+    checked_callback,
+    overview_shell,
+    platform_tabs,
+    start_sign_in,
+    stored_or_live,
+    sync_now,
+)
 
 OAUTH_SESSION_KEY = "pinterest_ads_oauth"
 STATE_PLATFORM = "pinterest_ads"
@@ -83,20 +93,38 @@ def index(request, workspace_id):
 @ratelimit(key="user", rate="30/m", method="GET", block=True)
 @require_GET
 def overview(request, workspace_id):
-    """The account's numbers and campaigns, read from Pinterest; a refusal comes back
-    as the page's error box, with a 200 so HTMX swaps it in."""
+    """The account's numbers and campaigns: the stored copy for a preset period,
+    Pinterest itself for a custom one. A refusal comes back as the page's error
+    box, with a 200 so HTMX swaps it in."""
     connection = pinterest.get_connection(request.workspace.id)
     if connection is None or not connection.ad_account_id:
         return redirect("ads:pinterest_index", workspace_id=workspace_id)
     already_failing = connection.status == AdsConnection.Status.ERROR
-    period = _period(request)
-    context = {"workspace_id": workspace_id, "connection": connection, "period": period, "error": ""}
+    context = overview_shell(
+        request,
+        workspace_id,
+        connection,
+        prefix="pinterest_",
+        tile="pinterest",
+        facts=[_("Ad account"), connection.currency, _("Pinterest keeps the numbers of the last 90 days.")],
+    )
     try:
-        context["overview"] = pinterest.account_overview(connection, days=period.days, end=period.end_param)
-        context["campaigns"] = pinterest.list_campaigns(connection, days=period.days, end=period.end_param)
+        context.update(stored_or_live(connection, context["period"], pinterest, request.GET.get("campaign", "")))
     except services.AdsError as exc:
         context["error"] = "" if already_failing else str(exc)
     return render(request, "ads/pinterest/partials/_overview.html", context)
+
+
+@login_required
+@require_permission("view_analytics")
+@ratelimit(key="user", rate="6/m", block=True)
+@require_POST
+def sync(request, workspace_id):
+    """The "Sync" button: read the ad account from Pinterest now and store it."""
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere:
+        return elsewhere
+    return sync_now(connection)
 
 
 # ------------------------------------------------------------------
@@ -261,6 +289,7 @@ def campaign_new(request, workspace_id):
         if form.is_valid():
             try:
                 campaign_id = pinterest.create_campaign(connection, form.to_new_campaign())
+                campaign_store.refresh_campaign(connection, campaign_id)
             except services.AdsError as exc:
                 form.add_error(None, str(exc))
                 step = len(CAMPAIGN_STEPS)
@@ -282,6 +311,40 @@ def campaign_new(request, workspace_id):
             "steps": CAMPAIGN_STEPS,
         },
     )
+
+
+@login_required
+@no_takeover
+@require_permission("manage_social_accounts")
+@ratelimit(key="user", rate="60/m", block=True)
+@require_POST
+def campaign_check(request, workspace_id):
+    """What is still wrong in the new campaign form up to step ``up_to``, so the page
+    only moves on from a step that is filled in correctly. Creates nothing.
+
+    Answers the errors by field, the first step that has one and Pinterest's minimum
+    bid for the chosen objective and countries. The image is only sent (and checked)
+    with step 1.
+    """
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere or not pinterest.can_create_campaigns(connection):
+        return JsonResponse({}, status=409)
+    try:
+        up_to = min(max(int(request.POST.get("up_to", "")), 1), len(PinterestCampaignCreateForm.STEPS))
+    except ValueError:
+        return JsonResponse({}, status=400)
+    form = PinterestCampaignCreateForm(
+        request.POST,
+        request.FILES or None,
+        connection=connection,
+        pins=pinterest.promotable_pins(request.workspace),
+        choices=pinterest.targeting_choices(connection),
+    )
+    form.is_valid()
+    errors = form.errors_up_to(up_to, skip=() if up_to == 1 else ("new_image",))
+    step = next((n for n, names in form.STEPS.items() if any(name in errors for name in names)), None)
+    floor = form.bid_floor()
+    return JsonResponse({"errors": errors, "step": step, "bid_floor": str(floor) if floor else ""})
 
 
 # The new campaign form's steps; the form says which fields each of the first four
@@ -342,7 +405,9 @@ def campaign_body(request, workspace_id, campaign_id):
         context.update(pinterest.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param))
     except services.AdsError as exc:
         context["error"] = str(exc)
-    return render(request, "ads/pinterest/partials/_campaign_body.html", context)
+    # The Ads page asks for the campaign without its numbers, which it already shows.
+    part = "details" if request.GET.get("part") == "details" else "body"
+    return render(request, f"ads/pinterest/partials/_campaign_{part}.html", context)
 
 
 def _back_to_campaign(workspace_id, campaign_id):
@@ -362,6 +427,7 @@ def campaign_status(request, workspace_id, campaign_id):
     status = request.POST.get("status", "")
     try:
         pinterest.set_campaign_status(connection, campaign_id, status)
+        campaign_store.refresh_campaign(connection, campaign_id)
     except services.AdsError as exc:
         messages.error(request, str(exc))
     else:
@@ -401,5 +467,6 @@ def campaign_edit(request, workspace_id, campaign_id):
     except services.AdsError as exc:
         messages.error(request, str(exc))
     else:
+        campaign_store.refresh_campaign(connection, campaign_id)
         messages.success(request, _("Campaign updated."))
     return _back_to_campaign(workspace_id, campaign_id)

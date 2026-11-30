@@ -367,6 +367,7 @@ class PinterestCampaignCreateForm(forms.Form):
 
     def __init__(self, *args, connection, pins, choices, **kwargs):
         super().__init__(*args, **kwargs)
+        self.connection = connection
         self.pins = {pin["id"]: pin for pin in pins}
         self._set_choices("objective", [(key, pinterest.OBJECTIVES[key]) for key in pinterest.CREATABLE_OBJECTIVES])
         self._set_choices("age_min", [("", _("Any"))] + [(a, a) for a in pinterest.AGES])
@@ -402,6 +403,19 @@ class PinterestCampaignCreateForm(forms.Form):
                 return step
         return 1
 
+    def errors_up_to(self, step: int, *, skip: tuple[str, ...] = ()) -> dict[str, list[str]]:
+        """The errors of the fields of steps 1 to ``step``, for the page to hold
+        "Next" until they are gone. ``skip`` leaves out fields the page did not send."""
+        names = [name for number, fields in self.STEPS.items() if number <= step for name in fields]
+        return {name: [str(e) for e in self.errors[name]] for name in names if name in self.errors and name not in skip}
+
+    def bid_floor(self) -> Decimal | None:
+        """Pinterest's minimum bid for the chosen objective and countries, once both are valid."""
+        data = getattr(self, "cleaned_data", {})
+        if not data.get("objective") or not data.get("countries"):
+            return None
+        return pinterest.bid_floor(self.connection, data["objective"], list(data["countries"]))
+
     def clean_keywords(self):
         raw = self.cleaned_data.get("keywords") or ""
         values = []
@@ -416,6 +430,8 @@ class PinterestCampaignCreateForm(forms.Form):
     def clean(self):
         data = super().clean()
         start, end = data.get("start_time"), data.get("end_time")
+        if start and start <= timezone.now():
+            self.add_error("start_time", _("The start must be in the future. Leave it empty to start on activation."))
         if end and end <= (start or timezone.now()):
             self.add_error("end_time", _("The end must be after the start."))
         source = data.get("pin_source") or "existing"
@@ -442,8 +458,16 @@ class PinterestCampaignCreateForm(forms.Form):
                 self.add_error("bid_strategy", _("Video views only take the automatic bid."))
         if objective == "SALES" and not data.get("conversion_tag_id"):
             self.add_error("conversion_tag_id", _("Sales optimise for a Pinterest tag. Choose the tag of your site."))
-        if data.get("bid_strategy") in ("MAX_BID", "TARGET_AVG") and not data.get("bid_amount"):
-            self.add_error("bid_amount", _("Say how much to bid."))
+        if data.get("bid_strategy") in ("MAX_BID", "TARGET_AVG"):
+            amount = data.get("bid_amount")
+            if not amount:
+                self.add_error("bid_amount", _("Say how much to bid."))
+            elif (floor := self.bid_floor()) and amount < floor:
+                self.add_error(
+                    "bid_amount",
+                    _("Pinterest's minimum bid for this objective and these countries is %(amount)s %(currency)s.")
+                    % {"amount": floor, "currency": self.connection.currency},
+                )
 
         age_min, age_max = data.get("age_min"), data.get("age_max")
         if age_min and age_max and age_max != "65+" and int(age_min) > int(age_max):

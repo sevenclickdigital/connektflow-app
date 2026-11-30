@@ -18,20 +18,23 @@
 The whole campaign in one form shown in four steps (Alpine ``step``): the
 campaign and its pin, the audience, where it appears, budget and launch. The
 form posts once at the end; a refused field reopens its step (``step`` from
-the view, PinterestCampaignCreateForm.STEPS). The summary on the side reads
+the view, PinterestCampaignCreateForm.STEPS). Moving forward first asks the
+server to check the steps before the target (``go`` → pinterest_campaign_check),
+whose errors land in each field's ``data-error-slot``. The summary on the side reads
 the form as it changes.
 {% endcomment %}
 {% translate "Everyone" as lbl_everyone %}{% translate "All ages" as lbl_all_ages %}{% translate "All devices" as lbl_all_devices %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "New image" as lbl_new_image %}{% translate "Pin ID" as lbl_pin_id %}
 {{ connection.currency|json_script:"wizard-currency" }}
 <form method="post" enctype="multipart/form-data" x-ref="form" x-data="campaignWizard({{ step }}, {{ steps|length }})" @change="refresh()" @input.debounce.200ms="refresh()"
       data-everyone="{{ lbl_everyone }}" data-all-ages="{{ lbl_all_ages }}" data-all-devices="{{ lbl_all_devices }}"
-      data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}" data-new-image="{{ lbl_new_image }}" data-pin-id="{{ lbl_pin_id }}" data-upload-account="{{ connection.ad_account_name }}">
+      data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}" data-new-image="{{ lbl_new_image }}" data-pin-id="{{ lbl_pin_id }}" data-upload-account="{{ connection.ad_account_name }}"
+      data-check-url="{% url 'ads:pinterest_campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
     {% csrf_token %}
 
     <ol class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm mb-6" aria-label="{% translate 'Steps' %}">
         {% for label in steps %}
         {% if not forloop.first %}<li class="w-6 sm:w-12 h-px bg-neutral-300" aria-hidden="true"></li>{% endif %}
-        <li><button type="button" @click="step = {{ forloop.counter }}" class="flex items-center gap-2" :aria-current="step === {{ forloop.counter }} ? 'step' : null">
+        <li><button type="button" @click="go({{ forloop.counter }})" class="flex items-center gap-2" :aria-current="step === {{ forloop.counter }} ? 'step' : null">
             <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border"
                   :class="step === {{ forloop.counter }} ? 'bg-brand-700 text-white border-brand-700' : (step > {{ forloop.counter }} ? 'bg-brand-100 text-brand-800 border-brand-100' : 'bg-white text-neutral-600 border-neutral-300')">{{ forloop.counter }}</span>
             <span :class="step === {{ forloop.counter }} ? 'font-semibold text-brand-800' : 'text-neutral-700'">{{ label }}</span></button></li>
@@ -72,7 +75,7 @@ the form as it changes.
                             </label>
                             {% endfor %}
                         </div>
-                        {% for error in form.objective.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                        <div data-error-slot="objective" class="empty:hidden">{% for error in form.objective.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                     </fieldset>
                     <div x-show="objective === 'SALES'" x-cloak>
                         {% if choices.conversion_tags %}
@@ -80,7 +83,7 @@ the form as it changes.
                         <p class="text-xs mt-1.5 text-neutral-600">{% translate "Pinterest optimises the ads for the checkouts this tag records on your site." %}</p>
                         {% else %}
                         <div class="alert-info text-sm">{% if choices.errors.conversion_tags %}{{ choices.errors.conversion_tags }}{% else %}{% translate "This ad account has no Pinterest tag yet. Install the tag on your site in Pinterest Ads Manager to run Sales campaigns." %}{% endif %}</div>
-                        {% for error in form.conversion_tag_id.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                        <div data-error-slot="conversion_tag_id" class="empty:hidden">{% for error in form.conversion_tag_id.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                         {% endif %}
                     </div>
                     <p x-show="objective === 'VIDEO_COMPLETION'" x-cloak class="text-xs text-neutral-600">{% translate "Video views promote a video pin and always bid automatically." %}</p>
@@ -119,13 +122,13 @@ the form as it changes.
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.countries.label }}</label>
                     {% translate "Search a country…" as ph_country %}
                     {% include "ads/pinterest/partials/_multi_pick.html" with field=form.countries placeholder=ph_country names="region" %}
-                    {% for error in form.countries.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                    <div data-error-slot="countries" class="empty:hidden">{% for error in form.countries.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                 </div>
                 <div x-show="onlyBrazil" x-cloak>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "States" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
                     {% translate "Every state" as ph_states %}
                     {% include "ads/pinterest/partials/_multi_pick.html" with field=form.regions placeholder=ph_states %}
-                    {% for error in form.regions.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                    <div data-error-slot="regions" class="empty:hidden">{% for error in form.regions.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Interests" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
@@ -154,7 +157,7 @@ the form as it changes.
                         {% if choices.audiences %}
                         {% include "ads/pinterest/partials/_multi_pick.html" with field=form.audiences_exclude placeholder=ph_aud %}
                         {% endif %}
-                        {% for error in form.audiences_exclude.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                        <div data-error-slot="audiences_exclude" class="empty:hidden">{% for error in form.audiences_exclude.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                     </div>
                     {% if not choices.audiences %}
                     <p class="sm:col-span-2 -mt-2 text-sm text-neutral-600">{% if choices.errors.audiences %}{% blocktranslate with reason=choices.errors.audiences %}Pinterest did not send your audiences: {{ reason }}{% endblocktranslate %}{% else %}{% translate "This ad account has no audiences yet: customer lists, site visitors and look-alikes are made in Pinterest Ads Manager." %}{% endif %}</p>
@@ -208,10 +211,11 @@ the form as it changes.
                         </label>
                         {% endfor %}
                     </div>
-                    {% for error in form.bid_strategy.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                    <div data-error-slot="bid_strategy" class="empty:hidden">{% for error in form.bid_strategy.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                 </fieldset>
                 <div x-show="bid !== 'AUTOMATIC_BID'" x-cloak>
                     {% include "components/_form_field.html" with field=form.bid_amount hide_optional=True %}
+                    <p class="text-xs mt-1.5 text-neutral-600" x-show="bidFloor" x-cloak x-text="$el.dataset.label + ' ' + money(bidFloor)" data-label="{% translate 'Minimum Pinterest accepts for this objective and these countries:' %}"></p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {% include "components/_form_field.html" with field=form.start_time %}
@@ -238,13 +242,10 @@ the form as it changes.
                 </dl>
             </section>
 
-            <div class="flex items-center justify-between gap-2">
-                <a href="{% url 'ads:pinterest_index' workspace_id=workspace_id %}" class="btn-outline">{% translate "Cancel" %}</a>
-                <div class="flex gap-2">
-                    <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
-                    <button type="button" class="btn-brand" x-show="step < lastStep" @click="step++">{% translate "Next" context "wizard step" %}</button>
-                    <button type="submit" class="btn-brand" x-show="step === lastStep" x-cloak>{% translate "Create paused campaign" %}</button>
-                </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
+                <button type="button" class="btn-brand" x-show="step < lastStep" :disabled="checking" @click="go(step + 1)">{% translate "Next" context "wizard step" %}</button>
+                <button type="submit" class="btn-brand" x-show="step === lastStep" x-cloak>{% translate "Create paused campaign" %}</button>
             </div>
         </div>
 
@@ -286,11 +287,51 @@ document.addEventListener('alpine:init', () => {
     }));
 
     Alpine.data('campaignWizard', (initialStep, lastStep) => ({
-        step: initialStep, lastStep, objective: '', bid: 'AUTOMATIC_BID', onlyBrazil: false,
+        step: initialStep, lastStep, checking: false, bidFloor: '', objective: '', bid: 'AUTOMATIC_BID', onlyBrazil: false,
         pin: null, keyword: '', placement: 'ALL', tabs: ['feed', 'search', 'closeup'], tab: 0,
         source: 'existing', pinQuery: '', pinLimit: 20, pinMatches: 0, dragging: false, uploadUrl: '', uploadName: '',
         summary: { objective: '', audience: '', placement: '', bid: '', budget: '', period: '' },
         init() { this.refresh(); this.$watch('step', () => window.scrollTo({ top: 0, behavior: 'smooth' })); },
+        money(value) {
+            const currency = JSON.parse(document.getElementById('wizard-currency').textContent) || '';
+            try { return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(Number(value)); } catch (e) { return `${currency} ${value}`; }
+        },
+        // Going back is free; going forward asks the server whether every step before
+        // the target is filled in correctly, and stops on the first one that is not.
+        async go(target) {
+            if (target <= this.step) { this.step = target; return; }
+            if (this.checking) return;
+            const form = this.$refs.form, data = new FormData(form), upTo = target - 1;
+            data.set('up_to', upTo);
+            if (upTo > 1) data.delete('new_image');
+            this.checking = true;
+            let answer = null;
+            try {
+                const response = await fetch(form.dataset.checkUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (response.ok) answer = await response.json();
+            } catch (e) {}
+            this.checking = false;
+            if (!answer) { this.toast(form.dataset.checkFailed); return; }
+            this.bidFloor = answer.bid_floor;
+            this.showErrors(answer.errors);
+            this.step = answer.step || target;
+        },
+        toast(message) { document.body.dispatchEvent(new CustomEvent('showToast', { detail: { title: message, tone: 'error' } })); },
+        // Each field's errors go in its slot; a field without one says it in a toast.
+        showErrors(errors) {
+            const form = this.$refs.form;
+            form.querySelectorAll('[data-error-slot]').forEach((slot) => slot.replaceChildren());
+            Object.entries(errors).forEach(([name, messages]) => {
+                const slot = form.querySelector(`[data-error-slot="${name}"]`);
+                if (!slot) { this.toast(messages.join(' ')); return; }
+                messages.forEach((message) => {
+                    const p = document.createElement('p');
+                    p.className = 'text-xs mt-1.5 text-[var(--error-700)]';
+                    p.textContent = message;
+                    slot.append(p);
+                });
+            });
+        },
         // Show the published pins that match the search, 20 at a time.
         filterPins() {
             const grid = this.$refs.pinGrid;
@@ -335,12 +376,11 @@ document.addEventListener('alpine:init', () => {
             const ages = ageMin || ageMax ? `${ageMin || '18'}–${ageMax || '65+'} ${t.years}` : t.allAges;
             const genders = [...form.querySelectorAll('input[name="genders"]:checked')].map((b) => b.parentElement.textContent.trim());
             const devices = [...form.querySelectorAll('input[name="devices"]:checked')].map((b) => b.parentElement.textContent.trim());
-            const currency = JSON.parse(document.getElementById('wizard-currency').textContent) || '';
             const budget = data.get('daily_budget');
             const amount = data.get('bid_amount');
             const start = data.get('start_time'), end = data.get('end_time');
             const fmt = (v) => new Date(v).toLocaleDateString(lang);
-            const money = (v) => { try { return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(Number(v)); } catch (e) { return `${currency} ${v}`; } };
+            const money = (v) => this.money(v);
             this.summary = {
                 name: data.get('name') || '—',
                 pin: this.source === 'upload' ? `${t.newImage}${this.uploadName ? ': ' + this.uploadName : ''}`

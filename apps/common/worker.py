@@ -88,6 +88,8 @@ SYNC_TASK_NAMES = frozenset(
         "apps.social_accounts.youtube_compliance.retry_youtube_revocations",
         "apps.social_accounts.youtube_compliance.enforce_youtube_retention",
         "apps.contacts.tasks.refresh_contacts",
+        "apps.ads.tasks.sync_all_ads_campaigns",
+        "apps.ads.tasks.sync_ads_campaigns",
         "apps.radar.tasks.collect_market_hashtags",
         "apps.intelligence.tasks.reconcile_intelligence_subscriptions",
         "apps.intelligence.tasks._refresh_one_subscription",

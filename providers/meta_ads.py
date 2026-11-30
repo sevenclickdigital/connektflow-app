@@ -76,6 +76,8 @@ AD_FIELDS = "id,name,status,effective_status,preview_shareable_link,creative{id,
 INSIGHT_FIELDS = (
     "impressions,reach,frequency,clicks,inline_link_clicks,spend,ctr,cpc,cpm,actions,action_values,purchase_roas"
 )
+# The three numbers the daily chart draws.
+CHART_FIELDS = "impressions,inline_link_clicks,spend"
 # What a broken-down or per-ad ``/insights`` row is about, kept in ``Insights.extra``.
 BREAKDOWN_KEYS = ("ad_id", "ad_name", "age", "gender", "publisher_platform", "platform_position")
 # ``actions`` entries counted as results, per what the campaign was set up for.
@@ -355,8 +357,20 @@ class MetaAdsClient(HttpProvider):
     def ad_sets(self, token: str, campaign_id: str) -> list[dict]:
         return self._get_all(token, f"{campaign_id}/adsets", {"fields": ADSET_FIELDS})
 
-    def ads(self, token: str, campaign_id: str) -> list[dict]:
-        return self._get_all(token, f"{campaign_id}/ads", {"fields": AD_FIELDS})
+    def ads(self, token: str, campaign_id: str, *, since: str = "", until: str = "") -> list[dict]:
+        """A campaign's ads. With a window, each comes with its numbers for it, parsed
+        under ``"insights"`` (zeros for an ad that did not run): one request, where the
+        ads and ``/insights`` at ad level would be two."""
+        fields = AD_FIELDS
+        if since and until:
+            window = json.dumps({"since": since, "until": until}, separators=(",", ":"))
+            fields = f"{fields},insights.time_range({window}){{{INSIGHT_FIELDS}}}"
+        rows = self._get_all(token, f"{campaign_id}/ads", {"fields": fields})
+        if since and until:
+            for row in rows:
+                nested = (row.get("insights") or {}).get("data") or []
+                row["insights"] = parse_insights_row(nested[0]) if nested else Insights()
+        return rows
 
     def insights(
         self,
@@ -368,14 +382,16 @@ class MetaAdsClient(HttpProvider):
         level: str = "",
         daily: bool = False,
         breakdowns: str = "",
+        fields: str = INSIGHT_FIELDS,
     ) -> list[Insights]:
         """``/insights`` of an account, campaign or ad set for ``since``..``until`` (YYYY-MM-DD).
 
         ``level="campaign"`` on an account gives one row per campaign and
         ``level="ad"`` one per ad; ``daily`` one row per day; ``breakdowns``
         (e.g. ``"age,gender"``) one row per value, read from ``Insights.extra``.
+        ``fields`` narrows what is asked: Meta takes seconds per page of the whole
+        set, so a read of many rows asks only for what it uses (``CHART_FIELDS``).
         """
-        fields = INSIGHT_FIELDS
         params: dict = {"time_range": json.dumps({"since": since, "until": until})}
         if level:
             params["level"] = level
