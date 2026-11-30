@@ -51,12 +51,15 @@ Legenda dos passos:
 - [ ] Enviado para aprovação
 - [ ] Aprovado
 
-## TikTok
-- [ ] API configurada
-- [ ] Permissões conferidas (`user.info.basic`, `video.publish`, `video.upload`, `video.list`)
-- [ ] Vídeo gravado (no Sandbox do TikTok, mostrando cada permissão)
-- [ ] Enviado para aprovação
+## TikTok — API for Business (contas e anúncios)
+- [x] Cadastro de desenvolvedor
+- [ ] Formulário de acesso à Accounts API enviado
+- [x] App criado e enviado para aprovação (30/11/2026)
 - [ ] Aprovado
+- [ ] API configurada (App ID e Secret no `.env` e no Dokploy)
+- [ ] Domínio dos vídeos verificado no TikTok
+- [ ] Integração reescrita para a API for Business
+- [ ] Testado com conta Business e conta pessoal
 
 ## Google — YouTube
 - [ ] API configurada
