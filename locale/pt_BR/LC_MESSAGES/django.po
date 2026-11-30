@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 21:49+0000\n"
+"POT-Creation-Date: 2026-11-30 12:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -486,7 +486,7 @@ msgstr "Palavras-chave"
 msgid "Expand the audience automatically"
 msgstr "Expandir o público automaticamente"
 
-#: apps/ads/forms.py:329 apps/ads/pinterest_views.py:285
+#: apps/ads/forms.py:329 apps/ads/pinterest_views.py:292
 #: templates/ads/pinterest/campaign_new.html:174
 #: templates/ads/pinterest/campaign_new.html:234
 msgid "Where it appears"
@@ -530,7 +530,7 @@ msgstr "No máximo %(count)s palavras-chave."
 msgid "A pin ID has only digits."
 msgstr "O ID de um pin tem só números."
 
-#: apps/ads/forms.py:432 apps/ads/pinterest.py:737
+#: apps/ads/forms.py:432 apps/ads/pinterest.py:738
 msgid "Choose the pin the ad promotes."
 msgstr "Escolha o pin que o anúncio promove."
 
@@ -875,19 +875,19 @@ msgstr ""
 "Esta campanha tem orçamento total. Altere-o no Gerenciador de Anúncios do "
 "Pinterest."
 
-#: apps/ads/pinterest.py:668
+#: apps/ads/pinterest.py:669
 msgid "Ad group"
 msgstr "Grupo de anúncios"
 
-#: apps/ads/pinterest.py:718
+#: apps/ads/pinterest.py:719
 msgid "Finish connecting Pinterest Ads before creating campaigns."
 msgstr "Termine de conectar o Pinterest Ads antes de criar campanhas."
 
-#: apps/ads/pinterest.py:720 apps/ads/services.py:889
+#: apps/ads/pinterest.py:721 apps/ads/services.py:889
 msgid "Choose one of the offered objectives."
 msgstr "Escolha um dos objetivos oferecidos."
 
-#: apps/ads/pinterest_views.py:115 apps/social_accounts/views.py:457
+#: apps/ads/pinterest_views.py:115 apps/social_accounts/views.py:466
 msgid "This platform is not available."
 msgstr "Esta plataforma não está disponível."
 
@@ -919,11 +919,19 @@ msgstr ""
 "Pinterest Ads desconectado. As campanhas continuam rodando na conta de "
 "anúncios até você pará-las lá."
 
-#: apps/ads/pinterest_views.py:260 apps/ads/views.py:345
+#: apps/ads/pinterest_views.py:250
+msgid ""
+"Reconnect Pinterest Ads to create campaigns: the sign-in is missing a "
+"permission."
+msgstr ""
+"Reconecte o Pinterest Ads para criar campanhas: falta uma permissão no login "
+"atual."
+
+#: apps/ads/pinterest_views.py:268 apps/ads/views.py:345
 msgid "Campaign created, paused. Review it and activate it when you are ready."
 msgstr "Campanha criada, pausada. Revise e ative quando estiver tudo certo."
 
-#: apps/ads/pinterest_views.py:283 templates/ads/campaign_detail.html:3
+#: apps/ads/pinterest_views.py:290 templates/ads/campaign_detail.html:3
 #: templates/ads/campaign_detail.html:7 templates/ads/campaign_new.html:22
 #: templates/ads/partials/_campaigns_table.html:15
 #: templates/ads/pinterest/campaign_detail.html:3
@@ -932,38 +940,38 @@ msgstr "Campanha criada, pausada. Revise e ative quando estiver tudo certo."
 msgid "Campaign"
 msgstr "Campanha"
 
-#: apps/ads/pinterest_views.py:284 templates/ads/campaign_new.html:49
+#: apps/ads/pinterest_views.py:291 templates/ads/campaign_new.html:49
 #: templates/ads/pinterest/campaign_new.html:95
 #: templates/ads/pinterest/campaign_new.html:233
 msgid "Audience"
 msgstr "Público"
 
-#: apps/ads/pinterest_views.py:286
+#: apps/ads/pinterest_views.py:293
 #: templates/ads/pinterest/campaign_new.html:199
 msgid "Budget and launch"
 msgstr "Orçamento e lançamento"
 
-#: apps/ads/pinterest_views.py:287
+#: apps/ads/pinterest_views.py:294
 msgctxt "wizard step"
 msgid "Review"
 msgstr "Revisão"
 
-#: apps/ads/pinterest_views.py:362
+#: apps/ads/pinterest_views.py:369
 msgid ""
 "Campaign activated. Pinterest reviews new ads before they start delivering."
 msgstr ""
 "Campanha ativada. O Pinterest revisa os anúncios novos antes de começar a "
 "veiculação."
 
-#: apps/ads/pinterest_views.py:363 apps/ads/views.py:457
+#: apps/ads/pinterest_views.py:370 apps/ads/views.py:457
 msgid "Campaign paused."
 msgstr "Campanha pausada."
 
-#: apps/ads/pinterest_views.py:364 apps/ads/views.py:458
+#: apps/ads/pinterest_views.py:371 apps/ads/views.py:458
 msgid "Campaign archived."
 msgstr "Campanha arquivada."
 
-#: apps/ads/pinterest_views.py:397 apps/calendar/views.py:2254
+#: apps/ads/pinterest_views.py:404 apps/calendar/views.py:2254
 msgid "Campaign updated."
 msgstr "Campanha atualizada."
 
@@ -1218,27 +1226,27 @@ msgstr ""
 "Escolha, nas configurações da conexão, a Página do Facebook em nome da qual "
 "os anúncios são publicados."
 
-#: apps/ads/views.py:61 apps/social_accounts/views.py:337
+#: apps/ads/views.py:61 apps/social_accounts/views.py:346
 #: templates/ads/index.html:7 templates/analytics/_page_header.html:23
 #: templates/analytics/_page_header.html:107
 #: templates/analytics/meta_ads.html:4
 msgid "Meta Ads"
 msgstr "Meta Ads"
 
-#: apps/ads/views.py:66 apps/social_accounts/views.py:349
+#: apps/ads/views.py:66 apps/social_accounts/views.py:358
 #: templates/ads/pinterest/index.html:3 templates/ads/pinterest/index.html:7
 msgid "Pinterest Ads"
 msgstr "Pinterest Ads"
 
-#: apps/ads/views.py:189 apps/social_accounts/views.py:541
+#: apps/ads/views.py:189 apps/social_accounts/views.py:550
 msgid "Invalid or expired OAuth state. Please try again."
 msgstr "Estado de OAuth inválido ou expirado. Tente novamente."
 
-#: apps/ads/views.py:197 apps/social_accounts/views.py:547
+#: apps/ads/views.py:197 apps/social_accounts/views.py:556
 msgid "OAuth session mismatch. Please try again."
 msgstr "A sessão de OAuth não confere. Tente novamente."
 
-#: apps/ads/views.py:212 apps/social_accounts/views.py:534
+#: apps/ads/views.py:212 apps/social_accounts/views.py:543
 msgid "Missing authorization code or state parameter."
 msgstr "Código de autorização ou parâmetro de estado ausente."
 
@@ -1658,7 +1666,7 @@ msgstr "Carrossel"
 #: apps/tasks/creative_formats.py:119 apps/tasks/creative_formats.py:127
 #: apps/tasks/creative_formats.py:134 apps/tasks/creative_formats.py:156
 #: apps/tasks/creative_formats.py:179 apps/tasks/creative_formats.py:182
-#: templates/ads/pinterest/partials/_pin_source.html:51
+#: templates/ads/pinterest/partials/_pin_source.html:50
 #: templates/radar/partials/_instagram_media_grid.html:15
 #: templates/support/partials/_tutorial_row.html:16
 #: templates/tasks/partials/_art_formats.html:72
@@ -4329,8 +4337,8 @@ msgstr "Em produção"
 #: templates/media_library/shared_library.html:72
 #: templates/notifications/history.html:77
 #: templates/radar/partials/_offers.html:15
-#: templates/social_accounts/list.html:71
-#: templates/social_accounts/list.html:133
+#: templates/social_accounts/list.html:72
+#: templates/social_accounts/list.html:134
 #: templates/support/staff_chat_history.html:24
 #: templates/support/staff_ticket_queue.html:29
 msgid "All"
@@ -4581,7 +4589,7 @@ msgstr "Texto do modelo"
 #: templates/composer/partials/template_gallery.html:126
 #: templates/composer/staff_idea_templates.html:44
 #: templates/social_accounts/account_select.html:74
-#: templates/social_accounts/list.html:81
+#: templates/social_accounts/list.html:82
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:19
 msgid "Category"
 msgstr "Categoria"
@@ -7299,7 +7307,7 @@ msgstr "Relatórios"
 #: templates/ads/partials/_campaign_body.html:14
 #: templates/ads/pinterest/partials/_campaign_body.html:29
 #: templates/analytics/_page_header.html:102 templates/base.html:654
-#: templates/social_accounts/list.html:165
+#: templates/social_accounts/list.html:166
 #: templates/social_accounts/partials/_ads_card.html:13
 msgid "Ads"
 msgstr "Anúncios"
@@ -7384,7 +7392,7 @@ msgstr ""
 "saber qual conectar. Peça à equipe que enviou este link para conectar o "
 "Google Business para você."
 
-#: apps/onboarding/views.py:563 apps/social_accounts/views.py:640
+#: apps/onboarding/views.py:563 apps/social_accounts/views.py:649
 msgid ""
 "No Google Business locations were found for your account. Only verified "
 "locations can be connected. If you expected to see one, check that it is "
@@ -7396,7 +7404,7 @@ msgstr ""
 "confirme que ela está verificada e que esta conta do Google tem acesso a ela "
 "em Google Business Profile → Businesses e conecte novamente."
 
-#: apps/onboarding/views.py:723 apps/social_accounts/views.py:1088
+#: apps/onboarding/views.py:723 apps/social_accounts/views.py:1097
 msgid "Invalid instance URL. Private or reserved addresses are not allowed."
 msgstr ""
 "URL de instância inválida. Endereços privados ou reservados não são "
@@ -8984,11 +8992,11 @@ msgstr "%(platform)s está visível para os clientes."
 msgid "%(platform)s is hidden from customers."
 msgstr "%(platform)s está oculto para os clientes."
 
-#: apps/social_accounts/views.py:338
+#: apps/social_accounts/views.py:347
 msgid "Campaigns, Pixel and results"
 msgstr "Campanhas, Pixel e resultados"
 
-#: apps/social_accounts/views.py:343
+#: apps/social_accounts/views.py:352
 msgid ""
 "This removes the Meta Ads sign-in from Connekt Flow. Campaigns keep running "
 "in the ad account until you stop them there."
@@ -8996,11 +9004,11 @@ msgstr ""
 "Isso remove o acesso ao Meta Ads do Connekt Flow. As campanhas continuam "
 "rodando na conta de anúncios até você pausá-las por lá."
 
-#: apps/social_accounts/views.py:350
+#: apps/social_accounts/views.py:359
 msgid "Campaigns that promote your pins"
 msgstr "Campanhas que promovem os seus pins"
 
-#: apps/social_accounts/views.py:355
+#: apps/social_accounts/views.py:364
 msgid ""
 "This removes the Pinterest Ads sign-in from Connekt Flow. Campaigns keep "
 "running in the ad account until you stop them there."
@@ -9008,20 +9016,20 @@ msgstr ""
 "Isso remove o login do Pinterest Ads do Connekt Flow. As campanhas continuam "
 "rodando na conta de anúncios até você pará-las lá."
 
-#: apps/social_accounts/views.py:382
+#: apps/social_accounts/views.py:391
 msgid "WhatsApp is still loading. Try again in a moment."
 msgstr "O WhatsApp ainda está carregando. Tente de novo em instantes."
 
-#: apps/social_accounts/views.py:383
+#: apps/social_accounts/views.py:392
 msgid "The WhatsApp connection was cancelled."
 msgstr "A conexão com o WhatsApp foi cancelada."
 
-#: apps/social_accounts/views.py:384
+#: apps/social_accounts/views.py:393
 msgid "Pick a phone number in the WhatsApp window to finish connecting."
 msgstr ""
 "Escolha um número de telefone na janela do WhatsApp para concluir a conexão."
 
-#: apps/social_accounts/views.py:386
+#: apps/social_accounts/views.py:395
 msgid ""
 "Numbers in use in the WhatsApp Business app can't be connected yet. Use a "
 "number that isn't on the app."
@@ -9029,7 +9037,7 @@ msgstr ""
 "Números em uso no app WhatsApp Business ainda não podem ser conectados. Use "
 "um número que não esteja no app."
 
-#: apps/social_accounts/views.py:388
+#: apps/social_accounts/views.py:397
 msgid ""
 "The WhatsApp window reported an error. Try again, or check the number in "
 "WhatsApp Manager."
@@ -9037,7 +9045,7 @@ msgstr ""
 "A janela do WhatsApp informou um erro. Tente de novo ou confira o número no "
 "Gerenciador do WhatsApp."
 
-#: apps/social_accounts/views.py:463
+#: apps/social_accounts/views.py:472
 #, python-format
 msgid ""
 "Platform credentials for %(platform)s are not configured. Please contact "
@@ -9046,16 +9054,16 @@ msgstr ""
 "As credenciais da plataforma %(platform)s não estão configuradas. Fale com o "
 "administrador."
 
-#: apps/social_accounts/views.py:523
+#: apps/social_accounts/views.py:532
 #, python-format
 msgid "OAuth error: %(error)s"
 msgstr "Erro de OAuth: %(error)s"
 
-#: apps/social_accounts/views.py:552
+#: apps/social_accounts/views.py:561
 msgid "Platform mismatch in OAuth callback."
 msgstr "A plataforma não confere no retorno do OAuth."
 
-#: apps/social_accounts/views.py:631
+#: apps/social_accounts/views.py:640
 msgid ""
 "No LinkedIn Company Pages were found for your account. Only Company Pages "
 "you administer can be connected — personal profiles connect via the LinkedIn "
@@ -9069,7 +9077,7 @@ msgstr ""
 "proprietário dela para conceder acesso de Admin em LinkedIn → Admin tools → "
 "Manage admins e conecte novamente."
 
-#: apps/social_accounts/views.py:649
+#: apps/social_accounts/views.py:658
 msgid ""
 "No Instagram Business accounts were found for your account. Only Instagram "
 "Business or Creator accounts linked to a Facebook Page can be connected "
@@ -9081,7 +9089,7 @@ msgstr ""
 "uma página do Facebook. Se você esperava ver uma conta, confirme que ela "
 "está vinculada a uma página que você administra e conecte novamente."
 
-#: apps/social_accounts/views.py:656
+#: apps/social_accounts/views.py:665
 msgid ""
 "No Facebook Pages were found for your account. Only Pages can be connected — "
 "personal profiles are not supported by the Facebook API. If you expected to "
@@ -9094,24 +9102,24 @@ msgstr ""
 "remover o app em Configurações do Facebook → Integrações comerciais, depois "
 "conecte novamente."
 
-#: apps/social_accounts/views.py:678
+#: apps/social_accounts/views.py:687
 #, python-format
 msgid "Connected %(name)s successfully."
 msgstr "%(name)s conectada com sucesso."
 
-#: apps/social_accounts/views.py:698
+#: apps/social_accounts/views.py:707
 msgid "Failed to connect account. Please try again."
 msgstr "Não foi possível conectar a conta. Tente novamente."
 
-#: apps/social_accounts/views.py:714
+#: apps/social_accounts/views.py:723
 msgid "No accounts to select. Please start over."
 msgstr "Nenhuma conta para selecionar. Comece de novo."
 
-#: apps/social_accounts/views.py:753
+#: apps/social_accounts/views.py:762
 msgid "Please select at least one account."
 msgstr "Selecione ao menos uma conta."
 
-#: apps/social_accounts/views.py:771
+#: apps/social_accounts/views.py:780
 #, python-format
 msgid ""
 "Could not connect %(name)s: your Facebook access cannot create content for "
@@ -9120,7 +9128,7 @@ msgstr ""
 "Não foi possível conectar %(name)s: seu acesso no Facebook não permite criar "
 "conteúdo para esta página."
 
-#: apps/social_accounts/views.py:779
+#: apps/social_accounts/views.py:788
 #, python-format
 msgid ""
 "Could not connect %(name)s: the platform did not provide an account token."
@@ -9128,58 +9136,58 @@ msgstr ""
 "Não foi possível conectar %(name)s: a plataforma não forneceu um token de "
 "conta."
 
-#: apps/social_accounts/views.py:815
+#: apps/social_accounts/views.py:824
 #, python-format
 msgid "Could not connect %(name)s: %(reason)s"
 msgstr "Não foi possível conectar %(name)s: %(reason)s"
 
-#: apps/social_accounts/views.py:824
+#: apps/social_accounts/views.py:833
 #, python-format
 msgid "Connected: %(names)s"
 msgstr "Conectadas: %(names)s"
 
-#: apps/social_accounts/views.py:890
+#: apps/social_accounts/views.py:899
 msgid "Handle and app password are required."
 msgstr "Usuário e senha de app são obrigatórios."
 
-#: apps/social_accounts/views.py:907
+#: apps/social_accounts/views.py:916
 #, python-format
 msgid "Connected %(name)s on Bluesky."
 msgstr "%(name)s conectada no Bluesky."
 
-#: apps/social_accounts/views.py:919
+#: apps/social_accounts/views.py:928
 msgid "Failed to connect Bluesky account. Check your handle and app password."
 msgstr ""
 "Não foi possível conectar a conta do Bluesky. Confira o usuário e a senha de "
 "app."
 
-#: apps/social_accounts/views.py:944
+#: apps/social_accounts/views.py:953
 msgid "A DEV.to API key is required."
 msgstr "A chave de API do DEV.to é obrigatória."
 
-#: apps/social_accounts/views.py:955
+#: apps/social_accounts/views.py:964
 #, python-format
 msgid "Connected %(name)s on DEV.to."
 msgstr "%(name)s conectada no DEV.to."
 
-#: apps/social_accounts/views.py:961
+#: apps/social_accounts/views.py:970
 msgid "Failed to connect DEV.to account. Check your API key."
 msgstr "Não foi possível conectar a conta do DEV.to. Confira sua chave de API."
 
-#: apps/social_accounts/views.py:999
+#: apps/social_accounts/views.py:1008
 msgid "WhatsApp did not finish the connection. Try again."
 msgstr "O WhatsApp não concluiu a conexão. Tente de novo."
 
-#: apps/social_accounts/views.py:1002
+#: apps/social_accounts/views.py:1011
 msgid "WhatsApp is not configured. Contact your administrator."
 msgstr "O WhatsApp não está configurado. Fale com o administrador."
 
-#: apps/social_accounts/views.py:1023
+#: apps/social_accounts/views.py:1032
 msgid ""
 "That phone number does not belong to the WhatsApp account you authorized."
 msgstr "Esse número não pertence à conta do WhatsApp que você autorizou."
 
-#: apps/social_accounts/views.py:1047
+#: apps/social_accounts/views.py:1056
 msgid ""
 "Meta refused the WhatsApp connection. Try again, or check the number in "
 "WhatsApp Manager."
@@ -9187,52 +9195,52 @@ msgstr ""
 "A Meta recusou a conexão do WhatsApp. Tente de novo ou confira o número no "
 "Gerenciador do WhatsApp."
 
-#: apps/social_accounts/views.py:1053
+#: apps/social_accounts/views.py:1062
 #, python-format
 msgid "WhatsApp %(number)s connected. New messages arrive in the inbox."
 msgstr "WhatsApp %(number)s conectado. As novas mensagens chegam no inbox."
 
-#: apps/social_accounts/views.py:1080
+#: apps/social_accounts/views.py:1089
 msgid "Instance URL is required."
 msgstr "A URL da instância é obrigatória."
 
-#: apps/social_accounts/views.py:1120
+#: apps/social_accounts/views.py:1129
 #, python-format
 msgid "Failed to register with %(url)s. Check the URL."
 msgstr "Não foi possível registrar em %(url)s. Confira a URL."
 
-#: apps/social_accounts/views.py:1202
+#: apps/social_accounts/views.py:1211
 msgid "Order saved"
 msgstr "Ordem salva"
 
-#: apps/social_accounts/views.py:1233 apps/social_accounts/views.py:1268
-#: apps/social_accounts/views.py:1327
+#: apps/social_accounts/views.py:1242 apps/social_accounts/views.py:1277
+#: apps/social_accounts/views.py:1336
 #, python-format
 msgid "Reconnect %(label)s first — its connection isn't healthy."
 msgstr "Reconecte %(label)s primeiro — a conexão não está saudável."
 
-#: apps/social_accounts/views.py:1249
+#: apps/social_accounts/views.py:1258
 #, python-format
 msgid "Real-time updates are back on for %(label)s."
 msgstr "As atualizações em tempo real voltaram a funcionar para %(label)s."
 
-#: apps/social_accounts/views.py:1251
+#: apps/social_accounts/views.py:1260
 msgid "Couldn't set up real-time updates. Please try again."
 msgstr ""
 "Não foi possível ativar as atualizações em tempo real. Tente novamente."
 
-#: apps/social_accounts/views.py:1292 apps/social_accounts/views.py:1359
+#: apps/social_accounts/views.py:1301 apps/social_accounts/views.py:1368
 #, python-format
 msgid "Importing the history of %(label)s. This card shows when it is done."
 msgstr ""
 "Importando o histórico de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1324
+#: apps/social_accounts/views.py:1333
 #, python-format
 msgid "Choose what to import from %(label)s."
 msgstr "Escolha o que importar de %(label)s."
 
-#: apps/social_accounts/views.py:1339
+#: apps/social_accounts/views.py:1348
 #, python-format
 msgid ""
 "%(count)s old post of %(label)s imported. Its numbers arrive with the next "
@@ -9247,71 +9255,71 @@ msgstr[1] ""
 "%(count)s publicações antigas de %(label)s importadas. Os números chegam na "
 "próxima sincronização."
 
-#: apps/social_accounts/views.py:1346
+#: apps/social_accounts/views.py:1355
 #, python-format
 msgid "%(label)s has no old posts left to import."
 msgstr "%(label)s não tem publicações antigas para importar."
 
-#: apps/social_accounts/views.py:1351
+#: apps/social_accounts/views.py:1360
 #, python-format
 msgid "The numbers of %(label)s before the connection are in the reports."
 msgstr "Os números de %(label)s de antes da conexão estão nos relatórios."
 
-#: apps/social_accounts/views.py:1354
+#: apps/social_accounts/views.py:1363
 #, python-format
 msgid "%(label)s has no earlier numbers to add."
 msgstr "%(label)s não tem números anteriores para acrescentar."
 
-#: apps/social_accounts/views.py:1379
+#: apps/social_accounts/views.py:1388
 #, python-format
 msgid "Removing the old history of %(label)s. This card shows when it is done."
 msgstr ""
 "Removendo o histórico antigo de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1403
+#: apps/social_accounts/views.py:1412
 msgid "The old history could not be removed. Try again."
 msgstr "Não foi possível remover o histórico antigo. Tente de novo."
 
-#: apps/social_accounts/views.py:1405
+#: apps/social_accounts/views.py:1414
 msgid "The history could not be imported. Try again."
 msgstr "Não foi possível importar o histórico. Tente de novo."
 
-#: apps/social_accounts/views.py:1411
+#: apps/social_accounts/views.py:1420
 #, python-format
 msgid "Old history removed: %(count)s message."
 msgid_plural "Old history removed: %(count)s messages."
 msgstr[0] "Histórico antigo removido: %(count)s mensagem."
 msgstr[1] "Histórico antigo removido: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1413
+#: apps/social_accounts/views.py:1422
 #, python-format
 msgid "History imported: %(count)s message."
 msgid_plural "History imported: %(count)s messages."
 msgstr[0] "Histórico importado: %(count)s mensagem."
 msgstr[1] "Histórico importado: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1445
+#: apps/social_accounts/views.py:1454
 #, python-format
 msgid "Disconnected %(name)s. YouTube data was deleted immediately."
 msgstr ""
 "%(name)s desconectada. Os dados do YouTube foram excluídos imediatamente."
 
-#: apps/social_accounts/views.py:1472
+#: apps/social_accounts/views.py:1481
 #, python-format
 msgid "Disconnected %(name)s."
 msgstr "%(name)s desconectada."
 
-#: apps/social_accounts/views.py:1511
+#: apps/social_accounts/views.py:1520
 msgid "Template sent for review"
 msgstr "Modelo enviado para revisão"
 
-#: apps/social_accounts/views.py:1512
+#: apps/social_accounts/views.py:1521
 msgid "WhatsApp reviews it before it can be used, usually within a day."
 msgstr ""
 "O WhatsApp analisa o modelo antes de ele poder ser usado, em geral em até um "
 "dia."
 
-#: apps/social_accounts/views.py:1715
+#: apps/social_accounts/views.py:1724
 #, python-format
 msgid ""
 "This workspace already has a %(platform)s account. Disconnect it before "
@@ -11520,6 +11528,7 @@ msgstr "Esta campanha não tem anúncios."
 #: templates/automations/flow_builder.html:1105
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347
+#: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
 #: templates/calendar/partials/publish_calendar_shell.html:68
@@ -12277,37 +12286,37 @@ msgstr "Abrir no Gerenciador de Anúncios do Pinterest"
 msgid "On the ad groups"
 msgstr "Nos grupos"
 
-#: templates/ads/pinterest/partials/_pin_source.html:17
+#: templates/ads/pinterest/partials/_pin_source.html:16
 msgid "Pin to promote"
 msgstr "Pin a promover"
 
-#: templates/ads/pinterest/partials/_pin_source.html:18
+#: templates/ads/pinterest/partials/_pin_source.html:17
 msgid ""
 "The ad shows the pin as it is on Pinterest, with its image, title and link."
 msgstr ""
 "O anúncio mostra o pin como ele está no Pinterest, com imagem, título e link."
 
-#: templates/ads/pinterest/partials/_pin_source.html:24
+#: templates/ads/pinterest/partials/_pin_source.html:23
 msgid "Published pins"
 msgstr "Pins publicados"
 
-#: templates/ads/pinterest/partials/_pin_source.html:28
+#: templates/ads/pinterest/partials/_pin_source.html:27
 msgid "Upload a new image"
 msgstr "Enviar nova imagem"
 
-#: templates/ads/pinterest/partials/_pin_source.html:37
+#: templates/ads/pinterest/partials/_pin_source.html:36
 msgid "Search your pins…"
 msgstr "Buscar nos seus pins…"
 
-#: templates/ads/pinterest/partials/_pin_source.html:58
+#: templates/ads/pinterest/partials/_pin_source.html:57
 msgid "No pin matches the search."
 msgstr "Nenhum pin corresponde à busca."
 
-#: templates/ads/pinterest/partials/_pin_source.html:60
+#: templates/ads/pinterest/partials/_pin_source.html:59
 msgid "Show more"
 msgstr "Mostrar mais"
 
-#: templates/ads/pinterest/partials/_pin_source.html:63
+#: templates/ads/pinterest/partials/_pin_source.html:62
 msgid ""
 "No pin was published from Connekt Flow yet. Upload a new image, or use the "
 "ID of a pin."
@@ -12315,47 +12324,35 @@ msgstr ""
 "Nenhum pin foi publicado pelo Connekt Flow ainda. Envie uma nova imagem ou "
 "use o ID de um pin."
 
-#: templates/ads/pinterest/partials/_pin_source.html:66
+#: templates/ads/pinterest/partials/_pin_source.html:65
 msgid "Use the ID of a pin made elsewhere"
 msgstr "Usar o ID de um pin feito fora do Connekt Flow"
 
-#: templates/ads/pinterest/partials/_pin_source.html:72
+#: templates/ads/pinterest/partials/_pin_source.html:71
 msgid "Back to my pins"
 msgstr "Voltar para os meus pins"
 
-#: templates/ads/pinterest/partials/_pin_source.html:87
+#: templates/ads/pinterest/partials/_pin_source.html:85
 msgid "Drag an image here or click to choose"
 msgstr "Arraste uma imagem aqui ou clique para escolher"
 
-#: templates/ads/pinterest/partials/_pin_source.html:88
+#: templates/ads/pinterest/partials/_pin_source.html:86
 msgid "JPG or PNG, up to 20 MB. Vertical 2:3 images work best."
 msgstr "JPG ou PNG, até 20 MB. Imagens verticais 2:3 funcionam melhor."
 
-#: templates/ads/pinterest/partials/_pin_source.html:94
+#: templates/ads/pinterest/partials/_pin_source.html:92
 msgid ""
 "Choose the image again: the browser does not keep it after the page reloads."
 msgstr ""
 "Escolha a imagem de novo: o navegador não a guarda quando a página recarrega."
 
-#: templates/ads/pinterest/partials/_pin_source.html:98
+#: templates/ads/pinterest/partials/_pin_source.html:96
 msgid ""
 "The pin is made only for the ad: it does not appear on your profile or "
 "boards."
 msgstr ""
 "O pin é criado só para o anúncio: ele não aparece no seu perfil nem nas suas "
 "pastas."
-
-#: templates/ads/pinterest/partials/_pin_source.html:101
-msgid ""
-"To upload images, sign in to Pinterest Ads again so Connekt Flow may create "
-"the ad's pin."
-msgstr ""
-"Para enviar imagens, conecte o Pinterest Ads de novo, liberando o Connekt "
-"Flow a criar o pin do anúncio."
-
-#: templates/ads/pinterest/partials/_pin_source.html:102
-msgid "Reconnect Pinterest Ads"
-msgstr "Reconectar o Pinterest Ads"
 
 #: templates/ads/pinterest/partials/_settings_body.html:19
 msgid "Campaigns, numbers and new campaigns all use this account."
@@ -12603,7 +12600,7 @@ msgstr "Depósito até"
 #: templates/billing/staff_account.html:42
 #: templates/billing/staff_console.html:363
 #: templates/billing/staff_console.html:366
-#: templates/calendar/partials/_post_card.html:115
+#: templates/calendar/partials/_post_card.html:117
 #: templates/onboarding/partials/_connection_link_created.html:43
 msgid "Copy"
 msgstr "Copiar"
@@ -12613,7 +12610,7 @@ msgstr "Copiar"
 #: templates/billing/_pix_qr_code.html:32
 #: templates/billing/staff_account.html:38
 #: templates/billing/staff_console.html:363
-#: templates/calendar/partials/_post_card.html:115
+#: templates/calendar/partials/_post_card.html:117
 #: templates/composer/manual_publish.html:46
 msgid "Copied"
 msgstr "Copiado"
@@ -13382,7 +13379,7 @@ msgstr "Desativado"
 #: templates/billing/staff_console.html:204
 #: templates/billing/staff_console.html:234
 #: templates/billing/staff_console.html:297
-#: templates/calendar/partials/_post_card.html:136
+#: templates/calendar/partials/_post_card.html:156
 #: templates/contacts/partials/_results.html:91
 #: templates/email_center/staff_index.html:64
 #: templates/email_center/staff_index.html:141
@@ -13399,7 +13396,7 @@ msgstr "Pagar saque"
 #: templates/automations/staff_template_list.html:114
 #: templates/calendar/partials/_list_row.html:115
 #: templates/calendar/partials/_post_actions_menu.html:28
-#: templates/calendar/partials/_post_card.html:143
+#: templates/calendar/partials/_post_card.html:163
 #: templates/calendar/staff_dates.html:69
 #: templates/composer/staff_idea_templates.html:98
 #: templates/contacts/partials/_row.html:62
@@ -13454,7 +13451,7 @@ msgstr "Excluir afiliado"
 #: templates/calendar/calendar.html:549 templates/calendar/calendar.html:580
 #: templates/calendar/partials/_delete_post_modal.html:81
 #: templates/calendar/partials/_post_actions_menu.html:33
-#: templates/calendar/partials/_post_card.html:174
+#: templates/calendar/partials/_post_card.html:194
 #: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1798
 #: templates/composer/compose.html:2533
 #: templates/composer/create_landing.html:473
@@ -13732,7 +13729,7 @@ msgstr "App ID %(label)s"
 #: templates/analytics/_page_header.html:52
 #: templates/api_keys/_key_row.html:139
 #: templates/api_keys/_workspace_options.html:11
-#: templates/social_accounts/list.html:92
+#: templates/social_accounts/list.html:93
 msgid "Connected accounts"
 msgstr "Contas conectadas"
 
@@ -13783,7 +13780,7 @@ msgid "ago"
 msgstr "atrás"
 
 #: templates/analytics/_post_detail.html:54
-#: templates/calendar/partials/_post_card.html:154
+#: templates/calendar/partials/_post_card.html:174
 #, python-format
 msgid "View on %(platform)s"
 msgstr "Ver em %(platform)s"
@@ -14779,6 +14776,7 @@ msgstr "Enviar"
 
 #: templates/automations/flow_builder.html:984
 #: templates/automations/flow_builder.html:1047
+#: templates/calendar/partials/_post_card.html:145
 #: templates/calendar/partials/publish_approvals.html:110
 #: templates/calendar/partials/publish_calendar_shell.html:59
 #: templates/calendar/partials/publish_calendar_shell.html:76
@@ -16837,9 +16835,9 @@ msgstr "Menos"
 #: templates/composer/partials/_tag_groups.html:200
 #: templates/composer/partials/template_gallery.html:214
 #: templates/funnels/partials/_pick_conversation.html:21
-#: templates/social_accounts/list.html:149
-#: templates/social_accounts/list.html:151
-#: templates/social_accounts/list.html:156
+#: templates/social_accounts/list.html:150
+#: templates/social_accounts/list.html:152
+#: templates/social_accounts/list.html:157
 #: templates/social_accounts/partials/_posting_slots_grid.html:116
 #: templates/tasks/partials/_column.html:78
 #: templates/tasks/partials/_new_item_modal.html:171
@@ -18894,12 +18892,12 @@ msgid "Automation"
 msgstr "Automação"
 
 #: templates/calendar/partials/_list_row.html:109
-#: templates/calendar/partials/_post_card.html:167
+#: templates/calendar/partials/_post_card.html:187
 msgid "Set up automation"
 msgstr "Configurar automação"
 
 #: templates/calendar/partials/_list_row.html:119
-#: templates/calendar/partials/_post_card.html:161
+#: templates/calendar/partials/_post_card.html:181
 #: templates/composer/compose.html:573
 msgid "Clone"
 msgstr "Clonar"
@@ -18994,16 +18992,17 @@ msgstr "Previsto para"
 msgid "Scheduled for"
 msgstr "Agendado para"
 
-#: templates/calendar/partials/_post_card.html:110
+#: templates/calendar/partials/_post_card.html:112
 #, python-format
 msgid "ID on %(platform)s"
 msgstr "ID no %(platform)s"
 
-#: templates/calendar/partials/_post_card.html:126
+#: templates/calendar/partials/_post_card.html:128
+#: templates/calendar/partials/_post_card.html:140
 msgid "Check on Pinterest"
 msgstr "Conferir no Pinterest"
 
-#: templates/calendar/partials/_post_card.html:143
+#: templates/calendar/partials/_post_card.html:163
 #: templates/calendar/partials/day_grid.html:42
 #: templates/calendar/partials/day_grid.html:53
 #: templates/calendar/partials/week_grid.html:50
@@ -19016,7 +19015,7 @@ msgstr "Conferir no Pinterest"
 msgid "Open"
 msgstr "Abrir"
 
-#: templates/calendar/partials/_post_card.html:148
+#: templates/calendar/partials/_post_card.html:168
 #: templates/onboarding/staff_help_videos.html:41
 msgid "Edit text"
 msgstr "Editar texto"
@@ -22593,7 +22592,7 @@ msgstr "Enviados pelos clientes"
 
 #: templates/composer/staff_idea_templates.html:46
 #: templates/social_accounts/account_select.html:76
-#: templates/social_accounts/list.html:82
+#: templates/social_accounts/list.html:83
 msgid "All categories"
 msgstr "Todas as categorias"
 
@@ -26911,9 +26910,9 @@ msgstr "Business e Creator"
 #: templates/radar/partials/_shopee_connect_form.html:43
 #: templates/radar/partials/_source_card.html:80
 #: templates/radar/partials/_source_card.html:87
-#: templates/social_accounts/list.html:149
-#: templates/social_accounts/list.html:151
-#: templates/social_accounts/list.html:156
+#: templates/social_accounts/list.html:150
+#: templates/social_accounts/list.html:152
+#: templates/social_accounts/list.html:157
 #: templates/social_accounts/partials/_ads_card.html:45
 #: templates/social_accounts/partials/_connect_form.html:58
 #: templates/social_accounts/partials/_connect_form.html:61
@@ -28579,39 +28578,39 @@ msgstr ""
 msgid "Connect new platform"
 msgstr "Conectar nova plataforma"
 
-#: templates/social_accounts/list.html:52
-#: templates/social_accounts/list.html:72
+#: templates/social_accounts/list.html:53
+#: templates/social_accounts/list.html:73
 msgctxt "accounts, plural"
 msgid "Connected"
 msgstr "Conectadas"
 
-#: templates/social_accounts/list.html:56
-#: templates/social_accounts/list.html:73
+#: templates/social_accounts/list.html:57
+#: templates/social_accounts/list.html:74
 msgctxt "platforms, plural"
 msgid "Available"
 msgstr "Disponíveis"
 
-#: templates/social_accounts/list.html:60
-#: templates/social_accounts/list.html:74
+#: templates/social_accounts/list.html:61
+#: templates/social_accounts/list.html:75
 msgid "With problems"
 msgstr "Com problemas"
 
-#: templates/social_accounts/list.html:64
+#: templates/social_accounts/list.html:65
 msgid "Platforms in total"
 msgstr "Plataformas no total"
 
-#: templates/social_accounts/list.html:79
+#: templates/social_accounts/list.html:80
 msgid "Search platform…"
 msgstr "Buscar plataforma…"
 
-#: templates/social_accounts/list.html:95
+#: templates/social_accounts/list.html:96
 msgid ""
 "Drag the cards to choose the order the accounts appear in when you publish."
 msgstr ""
 "Arraste os cartões para escolher a ordem em que as contas aparecem quando "
 "você publica."
 
-#: templates/social_accounts/list.html:105
+#: templates/social_accounts/list.html:106
 #, python-format
 msgid ""
 "%(counter)s account connected. Health checks run automatically every 6 hours."
@@ -28625,25 +28624,25 @@ msgstr[1] ""
 "%(counter)s contas conectadas. As verificações de saúde rodam "
 "automaticamente a cada 6 horas."
 
-#: templates/social_accounts/list.html:117
+#: templates/social_accounts/list.html:118
 msgid "Ad accounts"
 msgstr "Contas de anúncio"
 
-#: templates/social_accounts/list.html:130
+#: templates/social_accounts/list.html:131
 msgid "Connect other platforms"
 msgstr "Conectar outras plataformas"
 
-#: templates/social_accounts/list.html:159
+#: templates/social_accounts/list.html:160
 #: templates/social_accounts/partials/_ads_card.html:47
 msgid "Platform credentials not configured. Contact your administrator."
 msgstr "Credenciais da plataforma não configuradas. Fale com o administrador."
 
-#: templates/social_accounts/list.html:159
+#: templates/social_accounts/list.html:160
 #: templates/social_accounts/partials/_ads_card.html:47
 msgid "Not Configured"
 msgstr "Não configurada"
 
-#: templates/social_accounts/list.html:182
+#: templates/social_accounts/list.html:183
 #: templates/social_accounts/staff_platforms.html:57
 msgid "Business & opportunities"
 msgstr "Negócios e oportunidades"
@@ -30935,6 +30934,16 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid ""
+#~ "To upload images, sign in to Pinterest Ads again so Connekt Flow may "
+#~ "create the ad's pin."
+#~ msgstr ""
+#~ "Para enviar imagens, conecte o Pinterest Ads de novo, liberando o Connekt "
+#~ "Flow a criar o pin do anúncio."
+
+#~ msgid "Reconnect Pinterest Ads"
+#~ msgstr "Reconectar o Pinterest Ads"
 
 #~ msgid "Move one place back"
 #~ msgstr "Mover uma posição para trás"

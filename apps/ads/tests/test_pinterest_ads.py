@@ -95,6 +95,9 @@ def viewer(workspace):
     return _member(workspace, "pin-viewer@example.com", WorkspaceMembership.WorkspaceRole.VIEWER)
 
 
+FULL_SCOPES = "user_accounts:read,ads:read,ads:write,pins:read,pins:write,boards:read,boards:write"
+
+
 @pytest.fixture
 def connection(workspace, manager):
     return AdsConnection.objects.create(
@@ -109,6 +112,7 @@ def connection(workspace, manager):
         currency="BRL",
         status=AdsConnection.Status.CONNECTED,
         connected_by=manager,
+        scopes=FULL_SCOPES,
     )
 
 
@@ -909,19 +913,17 @@ class TestUploadedImage:
         assert connection.status == AdsConnection.Status.CONNECTED
         assert not [c for c in fake.calls if c[1].endswith("/campaigns")]
 
-    def test_the_upload_is_offered_only_when_the_sign_in_allows_creating_pins(self, workspace, manager, connection):
+    def test_a_sign_in_without_the_pin_scopes_reconnects_before_the_form(self, workspace, manager, connection):
+        connection.scopes = "user_accounts:read,ads:read,ads:write,pins:read"
+        connection.save(update_fields=["scopes"])
         client = _logged_in(manager)
-        with (
-            mock.patch.object(pinterest, "targeting_choices", return_value=CHOICES),
-            mock.patch.object(pinterest, "promotable_pins", return_value=PINS),
-        ):
-            before = client.get(_url("pinterest_campaign_new", workspace)).content.decode()
-            connection.scopes = "user_accounts:read,ads:read,ads:write,pins:read,pins:write,boards:read,boards:write"
-            connection.save(update_fields=["scopes"])
-            after = client.get(_url("pinterest_campaign_new", workspace)).content.decode()
-        assert _url("pinterest_connect", workspace) in before
-        assert 'name="new_image"' not in before
-        assert 'name="new_image"' in after
+        response = client.get(_url("pinterest_campaign_new", workspace))
+        accounts = reverse("social_accounts:list", kwargs={"workspace_id": workspace.id})
+        assert response.status_code == 302
+        assert response["Location"] == f"{accounts}?reconnect=pinterest_ads"
+        page = client.get(response["Location"]).content.decode()
+        assert 'data-guide="pinterest_ads"' in page
+        assert 'data-guide="pinterest_ads"' not in client.get(f"{accounts}?reconnect=nothing").content.decode()
 
     def test_the_sign_in_keeps_the_granted_scopes(self, workspace, manager):
         from providers.types import AccountProfile, OAuthTokens
@@ -938,4 +940,4 @@ class TestUploadedImage:
             connection = pinterest.finish_sign_in(
                 workspace=workspace, user=manager, code="c", redirect_uri="https://x/"
             )
-        assert pinterest.can_upload_images(connection)
+        assert pinterest.can_create_campaigns(connection)

@@ -288,6 +288,15 @@ def _overview_context(request, workspace_id):
         },
         "ad_platforms": ad_platforms,
         "has_ad_connections": any(card["connection"] for card in ad_platforms),
+        # A page that needs a fresh sign-in sends the person here with ?reconnect=<key>.
+        "open_guide": next(
+            (
+                card["key"]
+                for card in ad_platforms
+                if card["configured"] and card["key"] == request.GET.get("reconnect")
+            ),
+            "",
+        ),
         "opportunity_cards": source_cards(workspace_id),
         "whatsapp_signup": _whatsapp_signup_config(request.org.id, available_platforms),
     }

@@ -618,12 +618,13 @@ class NewPin:
     link: str = ""
 
 
-# Creating an ad-only pin needs these; a connection signed in before they were asked
-# for lacks them until it signs in again.
+# The new campaign form makes an ad-only pin out of an uploaded image, which needs
+# these; a connection signed in before they were asked for lacks them until it
+# signs in again.
 UPLOAD_SCOPES = ("pins:write", "boards:write")
 
 
-def can_upload_images(connection: AdsConnection) -> bool:
+def can_create_campaigns(connection: AdsConnection) -> bool:
     return all(connection.has_scope(scope) for scope in UPLOAD_SCOPES)
 
 

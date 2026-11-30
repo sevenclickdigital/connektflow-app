@@ -43,6 +43,7 @@ data-category and data-name on each card: the whole page is already here.
             return [...this.$root.querySelectorAll('[data-connect-group=' + group + '] [data-state]')].some(el => this.matches(el));
         },
      }"
+     data-guide="{{ open_guide }}" x-init="guide = $el.dataset.guide || null"
      @show-available-platforms.window="tab = 'available'">
 
     <!-- Stats -->

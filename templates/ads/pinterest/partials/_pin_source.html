@@ -6,9 +6,8 @@ posted as pin_source):
             shown 20 at a time (``filterPins``), so hundreds of pins stay light;
             images load lazily;
   upload    a new image (JPG/PNG) with its title, description and link, made into
-            an ad-only pin when the campaign is created. Needs the pins:write and boards:write
-            scopes; a connection signed in before it was asked for is offered a
-            reconnect instead (``can_upload``);
+            an ad-only pin when the campaign is created (the view sends a sign-in
+            without the pins:write and boards:write scopes to reconnect first);
   id        the ID of a pin made outside Connekt Flow.
 {% endcomment %}
 <section class="a-card p-5 space-y-4" x-init="source = $el.dataset.source; $nextTick(() => { filterPins(); refresh(); })" data-source="{{ form.pin_source.value|default:'existing' }}">
@@ -74,7 +73,6 @@ posted as pin_source):
 
     {# ── A new image, made into an ad-only pin ── #}
     <div x-show="source === 'upload'" x-cloak class="space-y-4">
-        {% if can_upload %}
         <label class="flex flex-col sm:flex-row items-center gap-4 rounded-xl border-2 border-dashed p-4 cursor-pointer transition"
                :class="dragging ? 'border-brand-500 bg-brand-50' : 'border-neutral-300 hover:border-brand-300'"
                @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
@@ -96,11 +94,5 @@ posted as pin_source):
         {% include "components/_form_field.html" with field=form.new_description %}
         {% include "components/_form_field.html" with field=form.new_link %}
         <p class="text-xs text-neutral-600">{% translate "The pin is made only for the ad: it does not appear on your profile or boards." %}</p>
-        {% else %}
-        <div class="alert-info text-sm space-y-3">
-            <p>{% translate "To upload images, sign in to Pinterest Ads again so Connekt Flow may create the ad's pin." %}</p>
-            <button type="submit" formaction="{% url 'ads:pinterest_connect' workspace_id=workspace_id %}" formnovalidate class="btn-brand">{% translate "Reconnect Pinterest Ads" %}</button>
-        </div>
-        {% endif %}
     </div>
 </section>

@@ -240,9 +240,17 @@ def disconnect(request, workspace_id):
 @ratelimit(key="user", rate="10/m", method="POST", block=True)
 @require_http_methods(["GET", "POST"])
 def campaign_new(request, workspace_id):
+    """The new campaign form. A sign-in without the scopes the form needs goes to
+    Social Accounts, with the reconnect guide open, instead of a form that half works."""
     connection, elsewhere = _ready_connection(request, workspace_id)
     if elsewhere:
         return elsewhere
+    if not pinterest.can_create_campaigns(connection):
+        messages.warning(
+            request, _("Reconnect Pinterest Ads to create campaigns: the sign-in is missing a permission.")
+        )
+        accounts = reverse("social_accounts:list", kwargs={"workspace_id": workspace_id})
+        return redirect(f"{accounts}?reconnect=pinterest_ads")
     pins = pinterest.promotable_pins(request.workspace)
     choices = pinterest.targeting_choices(connection)
     form = PinterestCampaignCreateForm(
@@ -272,7 +280,6 @@ def campaign_new(request, workspace_id):
             "choices": choices,
             "step": step,
             "steps": CAMPAIGN_STEPS,
-            "can_upload": pinterest.can_upload_images(connection),
         },
     )
 
