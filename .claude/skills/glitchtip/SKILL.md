@@ -1,15 +1,15 @@
 ---
 name: glitchtip
-description: "Use when the question is what is going wrong in production: an error, an alert e-mail from GlitchTip, 'o que está dando erro', 'veja os logs', a queue that looks late, a slow page, a monitor that went down, or a GlitchTip issue link or id. Reads issues, events, logs, uptime monitors and performance from the project's error tracker (erros.connektflow.com.br) through its MCP server, and holds how to go from an issue to its cause in the code. Trigger on 'glitchtip', 'erros de produção', 'logs de produção', 'issue', 'alerta', 'monitor caiu', 'fila atrasada'."
+description: "Use when the question is what is going wrong in production: an error, an alert e-mail from GlitchTip, 'o que está dando erro', 'veja os logs', a queue that looks late, a slow page, a monitor that went down, or a GlitchTip issue link or id. Reads issues, events, logs, uptime monitors and performance from the project's error tracker (erros.sevenclick.dev) through its MCP server, and holds how to go from an issue to its cause in the code. Trigger on 'glitchtip', 'erros de produção', 'logs de produção', 'issue', 'alerta', 'monitor caiu', 'fila atrasada'."
 ---
 
 # GlitchTip: production errors, logs and monitors
 
-Production reports to a GlitchTip instance at `https://erros.connektflow.com.br` (organization and project "Connekt Flow"). What is sent, and how, is in `docs/architecture.md` §18a and `apps/common/error_reporting.py`. This skill is how to **read** it.
+Production reports to a GlitchTip instance at `https://erros.sevenclick.dev` (organization and project "Connekt Flow"). What is sent, and how, is in `docs/architecture.md` §18a and `apps/common/error_reporting.py`. This skill is how to **read** it.
 
 ## Connection
 
-The MCP server is `glitchtip` in `.mcp.json` (`https://erros.connektflow.com.br/mcp`, Streamable HTTP, OAuth). Its tools appear as `mcp__glitchtip__<tool>`.
+The MCP server is `glitchtip` in `.mcp.json` (`https://erros.sevenclick.dev/mcp`, Streamable HTTP, OAuth). Its tools appear as `mcp__glitchtip__<tool>`.
 
 - No such tools in the session: the server is not authenticated yet. Ask the user to run `/mcp`, pick `glitchtip` and sign in (it cannot be done from a non-interactive turn), then start a new session.
 - The server side is `GLITCHTIP_ENABLE_MCP=True` on the GlitchTip stack in Dokploy. A `404` on `/mcp` means that variable is missing there.

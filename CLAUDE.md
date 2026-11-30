@@ -135,7 +135,7 @@ It is installed only in the local `.venv`, not in `requirements.txt` (it is not 
 
 ## MCP: glitchtip
 
-`.mcp.json` also declares `glitchtip` (`https://erros.connektflow.com.br/mcp`, OAuth: sign in once with `/mcp`). It reads production's error tracker: issues and their events, logs, uptime monitors, performance. Use it, with the `glitchtip` skill, before asking for production access to find out what failed. Its only write is `update_issue` (resolve / ignore), which needs the user's agreement.
+`.mcp.json` also declares `glitchtip` (`https://erros.sevenclick.dev/mcp`, OAuth: sign in once with `/mcp`). It reads production's error tracker: issues and their events, logs, uptime monitors, performance. Use it, with the `glitchtip` skill, before asking for production access to find out what failed. Its only write is `update_issue` (resolve / ignore), which needs the user's agreement.
 
 ## Commands
 

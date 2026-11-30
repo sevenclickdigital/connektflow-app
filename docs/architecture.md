@@ -370,7 +370,7 @@ The image (`Dockerfile`, `python:3.12-slim`) installs FFmpeg, gettext and Node 2
 
 ## 18a. Monitoring
 
-Everything goes to one error tracker, GlitchTip (`erros.connektflow.com.br`, its own Dokploy stack), through `sentry-sdk`; `apps/common/error_reporting.py` holds what is sent and nothing is sent without `SENTRY_DSN`.
+Everything goes to one error tracker, GlitchTip (`erros.sevenclick.dev`, its own Dokploy stack), through `sentry-sdk`; `apps/common/error_reporting.py` holds what is sent and nothing is sent without `SENTRY_DSN`.
 
 - **Server errors.** Uncaught exceptions and every `logger.error` / `logger.exception` become issues, in the app and in every worker. A failing background task is one of them: the queue library logs its traceback at error level before rescheduling it. Each event carries the tag `service` (`app`, `worker-sync`…), and inside a task also `lane` and `task` (`error_reporting.task_scope`, which also times the task).
 - **Secrets are masked first.** Events carry the local variables of every frame; `SecretScrubber` masks any variable, header or field whose name contains `token`, `secret`, `password`, `credential`, `authorization`, `cookie` or `api_key` (the SDK's own list matches whole names only and would let `access_token` through). Name a new kind of secret so that it matches, or add its part to `SECRET_NAME_PARTS`.
