@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from providers.exceptions import APIError, PublishError
-from providers.tiktok import TikTokProvider
+from providers.tiktok import TikTokProvider, upload_chunk_ranges
 from providers.types import PostType, PublishContent, PublishState
 
 
@@ -691,7 +691,7 @@ class TestFileUploadStreaming:
         video.write_bytes(b"\0" * 16)
 
         with (
-            patch("providers.tiktok.os.path.getsize", return_value=90_000_000),
+            patch("providers.tiktok.os.path.getsize", return_value=4_500_000_000),
             pytest.raises(PublishError) as exc,
         ):
             TikTokProvider({}).publish_post(
@@ -700,6 +700,63 @@ class TestFileUploadStreaming:
             )
 
         assert exc.value.retryable is False
-        assert "90 MB" in str(exc.value)
-        assert "64 MB" in str(exc.value)
+        assert "4.5 GB" in str(exc.value)
+        assert "4 GB" in str(exc.value)
         mock_request.assert_not_called()
+
+    @patch.object(TikTokProvider, "_check_creator_constraints", side_effect=lambda t, p, c, **kw: p)
+    @patch.object(TikTokProvider, "_request")
+    def test_video_over_one_chunk_is_sent_in_ordered_chunks(self, mock_request, _constraints, tmp_path):
+        """A video over 64 MB goes up in chunks; the last one carries the remainder."""
+        payload = bytes(range(256)) * 10  # 2,560 bytes
+        video = tmp_path / "long.mp4"
+        video.write_bytes(payload)
+        init = _make_response({"data": {"publish_id": "v_pub_file~x", "upload_url": "https://upload.tiktok/x"}})
+        sent: list[bytes] = []
+
+        def fake_request(method, url, **kwargs):
+            if method == "PUT":
+                body = kwargs["data"]
+                sent.append(body.read() if hasattr(body, "read") else b"".join(body))
+            return init
+
+        mock_request.side_effect = fake_request
+
+        with patch("providers.tiktok.UPLOAD_CHUNK_SIZE", 1000):
+            TikTokProvider({}).publish_post(
+                "tok",
+                PublishContent(text="hi", post_type=PostType.VIDEO, media_files=[str(video)]),
+            )
+
+        init_call = next(c for c in mock_request.call_args_list if c.args[1] == VIDEO_INIT_URL)
+        assert init_call.kwargs["json"]["source_info"] == {
+            "source": "FILE_UPLOAD",
+            "video_size": 2560,
+            "chunk_size": 1000,
+            "total_chunk_count": 2,
+        }
+        puts = [c for c in mock_request.call_args_list if c.args[0] == "PUT"]
+        assert [c.kwargs["headers"]["Content-Range"] for c in puts] == [
+            "bytes 0-999/2560",
+            "bytes 1000-2559/2560",
+        ]
+        assert [c.kwargs["headers"]["Content-Length"] for c in puts] == ["1000", "1560"]
+        assert sent == [payload[:1000], payload[1000:]]
+
+
+class TestUploadChunkRanges:
+    def test_small_video_is_one_chunk(self):
+        assert upload_chunk_ranges(2048) == [(0, 2047)]
+
+    def test_exactly_one_chunk(self):
+        assert upload_chunk_ranges(64_000_000) == [(0, 63_999_999)]
+
+    def test_between_one_and_two_chunks_goes_in_two_halves(self):
+        """104 MB: TikTok's floor formula gives 1 chunk, but over 64 MB must be split."""
+        assert upload_chunk_ranges(104_000_001) == [(0, 51_999_999), (52_000_000, 104_000_000)]
+
+    def test_200_mb_splits_into_three_with_the_remainder_last(self):
+        size = 200_000_000
+        ranges = upload_chunk_ranges(size)
+        assert ranges == [(0, 63_999_999), (64_000_000, 127_999_999), (128_000_000, 199_999_999)]
+        assert all(last - first + 1 <= 128_000_000 for first, last in ranges)

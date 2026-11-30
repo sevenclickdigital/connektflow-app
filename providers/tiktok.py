@@ -6,8 +6,9 @@ import contextlib
 import hashlib
 import logging
 import os
+from collections.abc import Iterator
 from datetime import datetime
-from typing import NoReturn
+from typing import IO, NoReturn
 from urllib.parse import urlencode
 
 from .base import SocialProvider
@@ -75,14 +76,52 @@ OPTIONAL_POST_INFO_FIELDS = (
     "is_aigc",
 )
 
-# TikTok FILE_UPLOAD's per-chunk limit is 64 MB decimal (not 64 MiB).
-# Anything larger requires multi-chunk upload, which we don't implement yet.
-MAX_SINGLE_CHUNK_SIZE = 64_000_000
+# TikTok FILE_UPLOAD (Media Transfer Guide): a video up to 64 MB (decimal, not
+# MiB) goes in one piece; a bigger one goes in chunks of 5-64 MB, PUT in order to
+# the same upload_url, at most 1,000 of them, up to 4 GB in all. The chunk count
+# is video_size // chunk_size, so the last chunk carries the remainder and may
+# reach 128 MB.
+UPLOAD_CHUNK_SIZE = 64_000_000
+MAX_VIDEO_SIZE = 4_000_000_000
+# Read size when streaming one chunk off disk.
+_STREAM_BLOCK_SIZE = 1024 * 1024
 
 CONTENT_TYPE_BY_EXT = {
     ".mp4": "video/mp4",
     ".mov": "video/quicktime",
 }
+
+
+def upload_chunk_ranges(video_size: int, chunk_size: int = UPLOAD_CHUNK_SIZE) -> list[tuple[int, int]]:
+    """Inclusive ``(first_byte, last_byte)`` of each chunk TikTok expects.
+
+    One range for a video up to ``chunk_size``. Otherwise ``video_size // chunk_size``
+    ranges, the last one running to the end of the file — except below twice the
+    chunk size, where that count is 1 and TikTok still wants a bigger video split:
+    there the video goes in two halves. The first range's length is the
+    ``chunk_size`` to declare at init.
+    """
+    if video_size <= chunk_size:
+        return [(0, video_size - 1)]
+    count = video_size // chunk_size
+    if count == 1:
+        chunk_size, count = video_size // 2, 2
+    ranges = [(i * chunk_size, (i + 1) * chunk_size - 1) for i in range(count - 1)]
+    ranges.append(((count - 1) * chunk_size, video_size - 1))
+    return ranges
+
+
+def _read_range(video: IO[bytes], first: int, last: int) -> Iterator[bytes]:
+    """Yield bytes ``first``..``last`` of an open file, a block at a time."""
+    video.seek(first)
+    remaining = last - first + 1
+    while remaining > 0:
+        block = video.read(min(_STREAM_BLOCK_SIZE, remaining))
+        if not block:
+            return
+        remaining -= len(block)
+        yield block
+
 
 # /v2/post/publish/status/fetch/ "status" values, mapped to what they mean for
 # us. Anything absent from this map is treated as still-in-flight, so a status
@@ -464,14 +503,14 @@ class TikTokProvider(SocialProvider):
         """Publish using FILE_UPLOAD source (two-step)."""
         video_path = content.media_files[0]
         video_size = os.path.getsize(video_path)
-        if video_size > MAX_SINGLE_CHUNK_SIZE:
+        if video_size > MAX_VIDEO_SIZE:
             # Not retryable: the file will be exactly this big on every attempt,
             # and letting it burn the retry budget replaces this sentence with
             # the generic "we stopped retrying" copy — hiding the one thing the
             # user can actually act on.
             raise PublishError(
-                f"This video is {video_size / 1_000_000:.0f} MB. TikTok accepts up to "
-                f"{MAX_SINGLE_CHUNK_SIZE // 1_000_000} MB per upload — compress it or "
+                f"This video is {video_size / 1_000_000_000:.1f} GB. TikTok accepts up to "
+                f"{MAX_VIDEO_SIZE // 1_000_000_000} GB per video — compress it or "
                 "trim it, then try again.",
                 platform=self.platform_name,
                 retryable=False,
@@ -479,6 +518,7 @@ class TikTokProvider(SocialProvider):
 
         ext = os.path.splitext(video_path)[1].lower()
         content_type = CONTENT_TYPE_BY_EXT.get(ext, "video/mp4")
+        ranges = upload_chunk_ranges(video_size, UPLOAD_CHUNK_SIZE)
 
         # Step 1: initialize upload with size metadata TikTok requires
         payload = {
@@ -486,8 +526,8 @@ class TikTokProvider(SocialProvider):
             "source_info": {
                 "source": "FILE_UPLOAD",
                 "video_size": video_size,
-                "chunk_size": video_size,
-                "total_chunk_count": 1,
+                "chunk_size": ranges[0][1] + 1,
+                "total_chunk_count": len(ranges),
             },
         }
         init_body = self._init_video_publish(access_token, payload)
@@ -501,22 +541,24 @@ class TikTokProvider(SocialProvider):
                 raw_response=init_body,
             )
 
-        # Step 2: stream the video binary to TikTok's presigned URL. The file
-        # object is handed to httpx as-is so it is read in chunks off disk —
-        # reading it into a bytes object first put the whole video in RSS, which
-        # is what took the worker dyno over its memory quota.
+        # Step 2: stream the video to TikTok's presigned URL, one chunk per PUT,
+        # in order. The body is read off disk as httpx sends it: never read the
+        # video into a bytes object, which puts all of it in the worker's memory
+        # and goes past the media lane's cap.
         with open(video_path, "rb") as video:
-            self._request(
-                "PUT",
-                upload_url,
-                headers={
-                    "Content-Type": content_type,
-                    "Content-Length": str(video_size),
-                    "Content-Range": f"bytes 0-{video_size - 1}/{video_size}",
-                },
-                data=video,
-                timeout=120.0,
-            )
+            for first, last in ranges:
+                body = video if len(ranges) == 1 else _read_range(video, first, last)
+                self._request(
+                    "PUT",
+                    upload_url,
+                    headers={
+                        "Content-Type": content_type,
+                        "Content-Length": str(last - first + 1),
+                        "Content-Range": f"bytes {first}-{last}/{video_size}",
+                    },
+                    data=body,
+                    timeout=120.0,
+                )
 
         return PublishResult(
             platform_post_id=publish_id,
