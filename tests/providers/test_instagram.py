@@ -1429,11 +1429,8 @@ def test_delete_post_deletes_the_media():
     )
 
 
-def test_the_delete_permission_is_requested_only_when_the_deployment_enables_it():
-    scope = "instagram_manage_contents"
-
-    assert scope not in InstagramProvider({"client_id": "id"}).oauth_scopes
-    assert scope in InstagramProvider({"client_id": "id", "delete_scope_enabled": True}).oauth_scopes
+def test_the_delete_permission_is_requested_at_login():
+    assert "instagram_manage_contents" in InstagramProvider({"client_id": "id"}).oauth_scopes
 
 
 def test_instagram_login_cannot_delete_a_post():

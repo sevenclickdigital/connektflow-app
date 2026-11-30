@@ -4,7 +4,6 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
-from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -230,25 +229,21 @@ class DeleteFromNetworkTests(FormatsTestsBase):
         )
         self.story.refresh_from_db()
 
-        with override_settings(PLATFORM_INSTAGRAM_FACEBOOK_DELETE_SCOPE_ENABLED=True):
-            response = self._delete(self.story, remote="1")
+        response = self._delete(self.story, remote="1")
 
         self.assertEqual(response.status_code, 204)
         self.assertEqual([c.args[1] for c in self.provider.delete_post.call_args_list], ["s1", "s2"])
 
-    def test_instagram_needs_the_permission_asked_for_and_granted(self):
+    def test_instagram_needs_the_delete_permission_granted(self):
         PlatformPost.objects.filter(pk=self.feed.pk).update(status="published", platform_post_id="m1")
         self.feed.refresh_from_db()
 
-        with override_settings(PLATFORM_INSTAGRAM_FACEBOOK_DELETE_SCOPE_ENABLED=False):
-            self.assertEqual(self.feed.network_delete, "no")
-        with override_settings(PLATFORM_INSTAGRAM_FACEBOOK_DELETE_SCOPE_ENABLED=True):
-            self.assertEqual(self.feed.network_delete, "yes")
-            self.instagram.missing_scopes = ["instagram_manage_contents"]
-            self.assertEqual(
-                PlatformPost(social_account=self.instagram, status="published", platform_post_id="m1").network_delete,
-                "no",
-            )
+        self.assertEqual(self.feed.network_delete, "yes")
+        self.instagram.missing_scopes = ["instagram_manage_contents"]
+        self.assertEqual(
+            PlatformPost(social_account=self.instagram, status="published", platform_post_id="m1").network_delete,
+            "no",
+        )
 
     def test_someone_who_cannot_edit_the_post_cannot_take_it_down(self):
         other = User.objects.create_user(email="other@example.com", password="x", tos_accepted_at=timezone.now())

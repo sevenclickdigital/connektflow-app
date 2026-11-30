@@ -24,8 +24,8 @@ Legenda dos passos:
 - [ ] Aprovado
 
 ## Meta — Facebook, Instagram, Messenger e Threads (Advanced Access)
-- [ ] API configurada
-- [ ] Verificação da empresa (business verification)
+- [x] API configurada
+- [x] Verificação da empresa (business verification)
 - [ ] Permissões conferidas
 - [ ] Vídeo gravado (um por permissão, roteiro em `docs/meta-app-review.md`)
 - [ ] Enviado para aprovação
@@ -37,14 +37,14 @@ Legenda dos passos:
 - [ ] Human Agent (responder DM até 7 dias) — vídeo + envio + aprovado
 
 ## Meta Ads
-- [ ] API configurada
+- [x] API configurada
 - [ ] Permissões conferidas (`ads_management`, `ads_read`, `pages_manage_ads`)
 - [ ] Vídeo gravado
 - [ ] Enviado para aprovação (incluindo Ads Management Standard Access)
 - [ ] Aprovado
 
 ## WhatsApp (Embedded Signup)
-- [ ] API configurada
+- [x] API configurada
 - [ ] Tech Provider + verificação da empresa
 - [ ] Permissões conferidas
 - [ ] Vídeo gravado

@@ -192,7 +192,7 @@ class InstagramProvider(SocialProvider):
 
     @property
     def required_scopes(self) -> list[str]:
-        scopes = [
+        return [
             "instagram_basic",
             "instagram_content_publish",
             "instagram_manage_comments",
@@ -201,13 +201,10 @@ class InstagramProvider(SocialProvider):
             "pages_show_list",
             "pages_read_engagement",
             "pages_manage_metadata",
+            # The Meta app must carry this permission: Facebook Login refuses
+            # the whole dialog over a scope the app was never given.
+            self.delete_post_scope,
         ]
-        # Asked for only when the deployment says its Meta app has the
-        # permission: Facebook Login refuses the whole dialog over a scope the
-        # app was never given.
-        if enabled(self.credentials.get("delete_scope_enabled", False)):
-            scopes.append(self.delete_post_scope)
-        return scopes
 
     @property
     def dm_oauth_scopes_enabled(self) -> bool:
