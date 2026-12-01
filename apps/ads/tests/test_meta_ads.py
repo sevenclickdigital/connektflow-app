@@ -293,7 +293,9 @@ class TestSettingsPage:
         body = response.content.decode()
         assert 'type="radio"' not in body
         assert 'type="checkbox" name="pixel_id" value="px-1" @change="only($el)" checked' in body
-        assert 'type="checkbox" name="page_id" value="page-1" @change="only($el)" checked' in body
+        assert (
+            'type="checkbox" name="page_id" value="page-1" @change="only($el); hasPage = $el.checked" checked' in body
+        )
 
     @pytest.mark.parametrize(
         ("query", "step"),
@@ -359,8 +361,25 @@ class TestSettingsPage:
             "https://business.facebook.com/latest/settings/ad_accounts"
         )
 
-    def test_saving_with_nothing_ticked_keeps_the_account_without_pixel_or_page(self, connection, manager):
+    def test_saving_without_a_page_is_refused_while_the_account_has_pages(self, connection, manager):
         graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).post(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"ad_account_id": OTHER_ACCOUNT},
+            )
+        assert response.status_code == 200
+        assert "page_id" in response.context["form"].errors
+        connection.refresh_from_db()
+        assert connection.ad_account_id != OTHER_ACCOUNT
+
+    def test_an_account_without_pages_is_saved_to_follow_its_campaigns(self, connection, manager):
+        graph, patch = fake_graph({**self.ROUTES, ("GET", f"{OTHER_ACCOUNT}/promote_pages"): {"data": []}})
+        url = reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id})
+        with patch:
+            page = _logged_in(manager).get(url, {"account": OTHER_ACCOUNT, "partial": "body"}, HTTP_HX_REQUEST="true")
+        # The save says what it gives up before it goes.
+        assert "data-confirm=" in page.content.decode()
         with patch:
             response = _logged_in(manager).post(
                 reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
@@ -1150,6 +1169,23 @@ class TestLoadingFromMeta:
             response = _logged_in(viewer).get(reverse("ads:overview", kwargs={"workspace_id": workspace.id}))
         assert response.status_code == 200
         assert "Black Friday" in response.content.decode()
+
+    def test_without_a_page_the_campaigns_show_and_new_campaign_says_why_it_is_held(
+        self, workspace, manager, connection
+    ):
+        connection.page_id = connection.page_name = ""
+        connection.save(update_fields=["page_id", "page_name"])
+        routes = {
+            ("GET", f"{ACCOUNT}/insights"): {"data": [{"spend": "10", "campaign_id": "777"}]},
+            ("GET", f"{ACCOUNT}/campaigns"): {"data": [{"id": "777", "name": "Black Friday", "status": "ACTIVE"}]},
+        }
+        graph, patch = fake_graph(routes)
+        with patch:
+            response = _logged_in(manager).get(reverse("ads:overview", kwargs={"workspace_id": workspace.id}))
+        body = response.content.decode()
+        assert response.status_code == 200 and "Black Friday" in body
+        assert 'aria-disabled="true"' in body
+        assert reverse("ads:campaign_new", kwargs={"workspace_id": workspace.id}) not in body
 
     def test_the_campaign_body_refuses_a_campaign_of_another_ad_account(self, workspace, viewer, connection):
         graph, patch = fake_graph({("GET", "555"): {"id": "555", "name": "x", "account_id": "999"}})

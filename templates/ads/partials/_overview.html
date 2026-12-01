@@ -6,5 +6,6 @@ placeholder; it fetches itself again after "Sync" (``adsSynced``).
 {% endcomment %}
 <div id="ads-overview" hx-get="{{ overview_url }}?{{ period.query }}" hx-trigger="adsSynced from:body" hx-swap="outerHTML">
 {% translate "Open in Meta Ads Manager" as manager_label %}
-{% include "ads/partials/_overview_body.html" with manager_label=manager_label %}
+{% if not connection.page_id %}{% translate "To create a campaign, this ad account must be linked to a Facebook Page. Link one and choose it in the settings." as no_page_reason %}{% endif %}
+{% include "ads/partials/_overview_body.html" with manager_label=manager_label new_campaign_blocked=no_page_reason %}
 </div>

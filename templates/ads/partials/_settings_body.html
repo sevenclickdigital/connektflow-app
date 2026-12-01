@@ -14,7 +14,7 @@ partial=body), and rendered inline by a POST that failed so its errors show.
 <div class="flex flex-col flex-1"
      data-step="{{ step }}" data-account="{{ choices.account.id|default:'' }}" data-account-name="{{ choices.account.name|default:'' }}"
      x-data="{
-         step: '', loaded: '', account: '', accountName: '', query: '',
+         step: '', loaded: '', account: '', accountName: '', query: '', hasPage: false,
          only(box) {
              if (!box.checked) return;
              this.$root.querySelectorAll('input[type=checkbox]').forEach((other) => {
@@ -28,7 +28,7 @@ partial=body), and rendered inline by a POST that failed so its errors show.
          },
          reaches(target) { return target === 'account' || (this.account && this.account === this.loaded); },
      }"
-     x-init="step = $el.dataset.step; loaded = account = $el.dataset.account; accountName = $el.dataset.accountName; $watch('step', () => $refs.steps.scrollIntoView({ block: 'nearest' }))">
+     x-init="hasPage = !!$el.querySelector('input[name=page_id]:checked'); step = $el.dataset.step; loaded = account = $el.dataset.account; accountName = $el.dataset.accountName; $watch('step', () => $refs.steps.scrollIntoView({ block: 'nearest' }))">
     {% if form.non_field_errors %}<div class="alert-error mt-5">{{ form.non_field_errors|join:" " }}</div>{% endif %}
     {% if form.ad_account_id.errors %}<div class="alert-error mt-5">{{ form.ad_account_id.errors|join:" " }}</div>{% endif %}
     {% if form.pixel_id.errors %}<div class="alert-error mt-5">{{ form.pixel_id.errors|join:" " }}</div>{% endif %}
@@ -98,7 +98,9 @@ partial=body), and rendered inline by a POST that failed so its errors show.
     Steps 2 and 3 are one POST form. Their checkboxes take a single tick each
     (only()); none ticked saves without a Pixel or without a Page.
     {% endcomment %}
-    <form method="post" id="ads-assets-form" x-show="step !== 'account'" x-cloak>
+    <form method="post" id="ads-assets-form" x-show="step !== 'account'" x-cloak
+          {% if not choices.pages %}data-confirm="{% translate 'Save without a Facebook Page?' %}" data-confirm-label="{% translate 'Save to follow only' %}"
+          data-confirm-body="{% translate 'You will see this ad account’s campaigns and results, but you cannot create campaigns here until a Page is linked to it and chosen in these settings.' %}"{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="ad_account_id" value="{{ choices.account.id|default:'' }}">
 
@@ -138,7 +140,7 @@ partial=body), and rendered inline by a POST that failed so its errors show.
                 {% with chosen=form.page_id.value|default:"" %}
                 {% for page in choices.pages %}
                 <label class="flex items-center gap-4 px-4 py-3 bg-white rounded-xl border border-neutral-300 transition-colors has-[:checked]:border-brand-500 has-[:checked]:ring-2 has-[:checked]:ring-brand-100 has-[:checked]:bg-brand-50/40 cursor-pointer hover:border-brand-200">
-                    <input type="checkbox" name="page_id" value="{{ page.id }}" @change="only($el)" {% if chosen == page.id %}checked{% endif %} class="w-4 h-4 rounded border-neutral-400 text-brand-700 focus:ring-brand-700 focus:ring-offset-0 cursor-pointer flex-shrink-0">
+                    <input type="checkbox" name="page_id" value="{{ page.id }}" @change="only($el); hasPage = $el.checked" {% if chosen == page.id %}checked{% endif %} class="w-4 h-4 rounded border-neutral-400 text-brand-700 focus:ring-brand-700 focus:ring-offset-0 cursor-pointer flex-shrink-0">
                     {% if page.picture %}
                     <img src="{{ page.picture }}" alt="" class="w-11 h-11 rounded-full object-cover ring-2 ring-neutral-100 flex-shrink-0" referrerpolicy="no-referrer">
                     {% else %}
@@ -182,8 +184,14 @@ partial=body), and rendered inline by a POST that failed so its errors show.
             {% translate "Next" context "wizard step" %}
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
-        <button type="submit" form="ads-assets-form" class="btn-brand" x-show="step === 'page'" x-cloak>
-            {% translate "Save" %}
+        {% comment %}
+        With Pages to choose from, one has to be ticked: campaigns cannot be created
+        without it. With none, the account is saved to follow its campaigns only,
+        after the form's confirmation says so.
+        {% endcomment %}
+        <button type="submit" form="ads-assets-form" class="btn-brand disabled:opacity-50 disabled:cursor-not-allowed" x-show="step === 'page'" x-cloak
+                {% if choices.pages %}:disabled="!hasPage" :title="hasPage ? '' : $el.dataset.hint" data-hint="{% translate 'Choose the Facebook Page first.' %}"{% endif %}>
+            {% if choices.pages %}{% translate "Save" %}{% else %}{% translate "Save to follow only" %}{% endif %}
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
     </div>

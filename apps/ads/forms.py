@@ -98,6 +98,15 @@ class AssetChoiceForm(forms.Form):
         ]
         pixel_field.choices = [("", _("No Pixel"))] + [(p.id, p.name) for p in choices.pixels]
         page_field.choices = [("", _("No Page"))] + [(p.id, p.name) for p in choices.pages]
+        self.has_pages = bool(choices.pages)
+
+    def clean_page_id(self):
+        """With Pages to choose from, one is required: no campaign is created without it.
+        An ad account with none is still saved, to follow its campaigns."""
+        page_id = self.cleaned_data["page_id"]
+        if self.has_pages and not page_id:
+            raise forms.ValidationError(_("Choose the Facebook Page your ads are published as."))
+        return page_id
 
 
 class InterestsField(forms.Field):

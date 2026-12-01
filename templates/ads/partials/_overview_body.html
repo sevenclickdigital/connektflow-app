@@ -10,7 +10,9 @@ highlight follows in Alpine (``selected``). The chart is drawn by
 ads/partials/_performance_chart_js.html from ``ads-performance-series``.
 
 Expects the context of views.overview_shell and views.stored_or_live, plus
-manager_label and, optionally, no_budget_label for the campaigns table.
+manager_label and, optionally, no_budget_label for the campaigns table and
+new_campaign_blocked: why a campaign cannot be created now, said by the button
+(on hover and on click) in place of opening the form.
 {% endcomment %}
 <div class="mb-4">{% include "ads/partials/_account_header.html" %}</div>
 <div class="grid grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)] gap-4 items-start"
@@ -18,7 +20,14 @@ manager_label and, optionally, no_budget_label for the campaigns table.
     <aside class="a-card p-4">
         <div class="flex items-center justify-between gap-2 mb-3">
             <h2 class="text-base font-semibold text-neutral-950">{% translate "Campaigns" %}</h2>
-            {% if can_manage %}
+            {% if can_manage and new_campaign_blocked %}
+            <button type="button" class="btn-brand !py-1.5 !px-3 text-sm opacity-50 !cursor-not-allowed" aria-disabled="true"
+                    title="{{ new_campaign_blocked }}" data-reason="{{ new_campaign_blocked }}"
+                    @click="document.body.dispatchEvent(new CustomEvent('showToast', { detail: { title: $el.dataset.reason, tone: 'warn' } }))">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                {% translate "New campaign" %}
+            </button>
+            {% elif can_manage %}
             <a href="{{ new_campaign_url }}" class="btn-brand !py-1.5 !px-3 text-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 {% translate "New campaign" %}
