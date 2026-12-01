@@ -46,9 +46,9 @@ O que cada item de *Uso permitido* pede: a descrição de uso (os blocos "Texto 
 
 Pendências, na ordem:
 
-1. **`instagram_manage_contents` ainda não pode ser gravada.** Está no rascunho e o código pede a permissão em todo login do Instagram. Falta: publicar essa versão do código em produção; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.2. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
+1. **`instagram_manage_contents` ainda não pode ser gravada.** Está no rascunho e o código pede a permissão em todo login do Instagram. Falta: publicar essa versão do código em produção; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.3. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
 2. **Gravar os screencasts**, um por permissão (seções 3 e 5). O Marketing API Access Tier e `public_profile` não pedem gravação.
-3. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.5).
+3. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.6).
 4. **Preencher cada item de *Uso permitido***: colar o texto, enviar o vídeo, aceitar. Nos dois do WhatsApp, preencher antes a Descrição do negócio.
 5. **Responder o Tratamento de dados.**
 6. **Preencher as Instruções da análise** (seção 4), com um workspace e um login criados para o revisor.
@@ -68,16 +68,49 @@ Exigências da Meta, do guia de envio:
 Como preparar:
 
 - Grave em `https://app.connektflow.com.br`, com uma conta do Facebook que tenha papel no app.
-- Use uma Página de teste vinculada a uma conta profissional do Instagram, um perfil do Threads adicionado como testador do Threads, um número de WhatsApp e uma conta de anúncios.
-- Antes de cada gravação, desconecte a conta no Connekt Flow e remova o Connekt Flow em Facebook → Configurações → Apps e sites, para o diálogo de login mostrar de novo a lista completa de permissões.
+- **Grave num workspace criado só para isso**, nunca no workspace de trabalho. Desconectar uma conta no Connekt Flow apaga tudo o que está guardado para ela naquele workspace: os posts que só iam para ela, as mensagens do inbox e as métricas (`remove_account_data`). A mesma Página pode estar conectada em dois workspaces, então conectá-la no de gravação não mexe no de trabalho, e desconectá-la lá não derruba os webhooks do outro. O mesmo workspace serve depois para o revisor (seção 4).
+- Use uma Página vinculada a uma conta profissional do Instagram, um perfil do Threads adicionado como testador do Threads, um número de WhatsApp e uma conta de anúncios.
+- O diálogo de login só mostra a lista completa de permissões na primeira vez que a pessoa autoriza o app. Para ele aparecer inteiro de novo é preciso remover o Connekt Flow em Facebook → Configurações → Apps e sites, e **isso tira o acesso do app a tudo o que aquele usuário do Facebook conectou**, em todos os workspaces: cada conta dele precisa de **Reconnect** (Reconectar) depois, o que mantém os dados. Não é preciso remover: o caminho **Editar configurações** do passo 4 da sequência de login mostra a mesma lista (conferido em 30/11/2026, no card do Facebook).
 - Tenha a conta de uma segunda pessoa pronta para comentar e enviar mensagens como cliente.
+- O post usado nas gravações de publicação está em `docs/platforms/meta/post/`: a imagem `MOTI Apresenta o Universo Meta.png` e a legenda em `post.md`.
+
+### Gravar tudo numa sequência e cortar depois
+
+A Meta quer um arquivo por permissão, mas a gravação pode ser uma só, corrida, do começo da etapa 1 ao fim da etapa 6 (tabela *Etapas da gravação*, na seção 5). Os arquivos saem dela na edição:
+
+- **Marcador de corte:** antes de cada trecho, abra no navegador uma aba em branco com o nome do trecho em letras grandes (por exemplo `CONNECT — FACEBOOK` ou `pages_manage_posts`) e deixe-a na tela por uns dois segundos. A tela branca acha o ponto de corte na linha do tempo, e o nome diz a que permissão o trecho pertence. O marcador não entra em nenhum arquivo final.
+- **Página de marcadores:** `docs/platforms/meta/recording-markers.html`, aberta numa aba, tem um botão por trecho; o clique mostra a tela branca com o nome por 3 segundos e volta sozinha. Quem grava à mão usa essa página. Um marcador repetido é uma nova tomada do mesmo trecho, e vale a última; **DESCARTAR** marca um trecho a jogar fora, e **SEGUNDA PESSOA** o trecho gravado na conta de quem comenta ou manda mensagem.
+- **Uma conexão por setor:** grave a sequência de login uma vez em cada setor, como um trecho próprio. Na edição, ela é colada no início do vídeo de cada permissão daquele setor, porque todo vídeo precisa mostrar a permissão sendo concedida antes de ser usada.
+- **Trechos que servem a duas permissões:** o que um trecho cria fica para o seguinte. A publicação no Instagram é reusada em `instagram_manage_contents`, e o comentário da segunda pessoa na Página serve a `pages_read_user_content`, `pages_manage_engagement` e `pages_manage_metadata`.
+- **Esperas:** onde o roteiro depende da segunda pessoa ou de um prazo da plataforma (a resposta do Threads leva até 5 minutos), a gravação continua e a espera é cortada.
+
+### O que a execução de 30/11/2026 mostrou
+
+Os roteiros da etapa 1 foram executados em produção, no workspace Seven Click, até `read_insights`. Funcionaram: conexão da Página, seletor de contas, publicação com imagem, status **Published**, **View on Facebook**, **Edit text** (o texto mudou no Facebook), importação de 20 posts e a gaveta do post. O que precisa de atenção antes da gravação final:
+
+- **Métricas zeradas logo depois de conectar.** Os cards de Relatórios e os números de Performance só enchem na sincronização seguinte, e os posts importados chegam sem imagem e sem métricas ("Their metrics arrive on the next sync"). Grave `pages_read_engagement` e `read_insights` depois de a conta estar conectada há tempo suficiente para a sincronização rodar, não logo em seguida.
+- **Post duplicado na importação.** O post publicado pelo Connekt Flow minutos antes apareceu duas vezes em **All posts** depois do **Import**: a importação o trouxe de novo como se tivesse sido publicado fora. É um defeito do código, a corrigir; até lá, importe antes de publicar o post da gravação.
+- **Diálogos da Meta em português.** As janelas do Facebook e do Embedded Signup seguem o idioma do perfil do Facebook, não o do Connekt Flow. Para gravar em inglês, troque o idioma do Facebook antes.
+- **O seletor de contas lista todas as Páginas do usuário**, inclusive as de outros clientes. Num vídeo para a Meta, grave com um usuário que só administre a Página da gravação, ou cubra a lista na edição.
+- **A tela se chama Analytics**, embora o item da barra lateral seja **Reports**.
+- **Setores do Facebook e do Messenger executados até o fim** (30/11/2026): o comentário chegou no Inbox em tempo real, a resposta pública saiu como a Página, a mensagem do Messenger chegou e foi respondida, um segundo comentário apareceu no Inbox sem recarregar, o post foi excluído do Connekt Flow e do Facebook, e a Página foi desconectada.
+- **Quem comenta e manda mensagem pode ser o próprio dono**, com o perfil pessoal (não como a Página). Antes da aprovação a Meta só entrega ao app a atividade de quem tem papel nele, então um perfil sem papel no app nem chegaria ao Inbox.
+- **O remetente do Messenger aparece como um número** (o PSID) na lista do Inbox, em vez do nome. É o efeito de o app não ter o recurso Business Asset User Profile Access (seção 6); com ele no rascunho, o vídeo de `pages_messaging` mostra o nome.
+- **"Reply window open until" mostra o horário em UTC**, três horas à frente das mensagens da mesma tela. Defeito de exibição, a corrigir.
+- **O Inbox agrupa por pessoa**: um segundo comentário do mesmo perfil não cria outra linha; a linha existente passa a mostrar o texto novo e um contador.
+- **`pages_manage_metadata` é a última do setor**, porque o roteiro termina em **Disconnect**, que apaga do workspace o post, as mensagens e as métricas da Página. A ordem executada foi: conexão, `pages_manage_posts` (publicar e editar), `pages_read_engagement`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`, `pages_messaging`, `pages_manage_metadata` (comentário ao vivo), exclusão do post, **Disconnect**.
+- **Instagram, executado em 30/11/2026:** o card conectou `@sevenclickdigital` com **Messages active**, e a tela de permissões listou as nove, incluindo a de excluir posts (`instagram_manage_contents`), o que confirma que a versão que a pede está em produção. A primeira publicação falhou com "O usuário foi restringido: A conta do Instagram foi restringida": era um bloqueio de acesso da própria conta no Instagram, que o dono liberou; a segunda tentativa publicou. Se esse erro aparecer, a causa está na conta, não no app. Relatórios mostrou dados reais logo depois de conectar (Reach e Views), e o Radar leu o perfil `@instagram` pelo Business Discovery (seguidores, posts e mídias recentes).
+- **Setor do Instagram executado até o fim** (30/11/2026): comentário de outra conta chegou no Inbox, a resposta pública apareceu no instagram.com como a conta, o Direct chegou e foi respondido, e **Delete** com **Also delete it from Instagram** apagou o post do Instagram (a URL do post passou a dar "Página não encontrada"). O remetente do Direct aparece como número na lista do Inbox, como no Messenger.
+- **Estado em que a execução parou:** setores 1 (Páginas), 2 (Messenger) e 3 (Instagram) gravados; faltam 4 (Threads), 5 (WhatsApp) e 6 (Meta Ads). O workspace Seven Click está com o Instagram conectado e a Página do Facebook desconectada, e tem no calendário um post do Instagram com falha (18:50), da tentativa feita enquanto a conta estava bloqueada.
+- **O caminho do Radar** é barra lateral → **Radar** → **Open** no card do Instagram → **Instagram research**, que já abre em **Watched profiles** com o campo **Instagram username** e o botão **Watch**.
+- **A exclusão do post fica para o fim do setor.** Os trechos de importação, métricas e comentários precisam de um post no ar, então o passo de excluir de `pages_manage_posts` é gravado por último e colado no vídeo dela na edição.
 
 ### A sequência de login que abre toda gravação de Facebook e Instagram
 
 1. Entre em `https://app.connektflow.com.br/accounts/login/`.
 2. Barra lateral → **Social Accounts** (Contas sociais).
 3. No card do **Facebook** (ou **Instagram**), clique em **Connect** (Conectar) e depois em **Continue** (Continuar) na janela do guia.
-4. Na janela do Facebook, faça login, pare na tela que lista as permissões e confirme.
+4. Na janela do Facebook, faça login, pare na tela que lista as permissões e confirme. Se a pessoa já autorizou o app antes, o Facebook mostra só "Continuar como…": clique em **Editar configurações** (Edit settings), mantenha as opções de Páginas e de Empresas como estão, e a tela seguinte lista todas as permissões; **Salvar** e **Entendi** concluem. Assim a lista aparece sem remover o app.
 5. Em **Select Accounts** (Selecionar contas), marque a Página (ou a conta do Instagram) e clique em **Connect Selected** (Conectar selecionadas).
 6. Mostre o card da conta com o selo **Connected** (Conectada), o nome, o usuário e o número de seguidores.
 
@@ -114,6 +147,22 @@ Crie um workspace e um login dedicados para o revisor e preencha os dois campos 
 
 Cada item traz as chamadas que o código faz, o texto para enviar e o roteiro da gravação. Os caminhos são relativos a `https://graph.facebook.com/v25.0`, salvo indicação em contrário.
 
+### Etapas da gravação, por setor
+
+Os setores são os casos de uso do painel da Meta, na ordem em que convém gravar: uma conexão por setor, e dentro dele as permissões na ordem abaixo, para o que uma gravação cria servir à seguinte. Salve cada vídeo em `~/Desktop/videos/meta/` com o nome da permissão.
+
+| Etapa | Setor (caso de uso no painel) | Conexão no Connekt Flow | Permissões, na ordem de gravação | Precisa de |
+|---|---|---|---|---|
+| 0 | Preparação | — | — | Workspace de gravação, interface em inglês, segunda pessoa a postos (seção 3) |
+| 1 | Gerenciar tudo na sua Página | Card **Facebook** | `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`, `pages_manage_metadata` | Página; a segunda pessoa comenta num post |
+| 2 | Interagir com os clientes no Messenger | A mesma do Facebook | `pages_messaging` | A segunda pessoa manda mensagem à Página |
+| 3 | Gerenciar mensagens e conteúdo no Instagram | Card **Instagram** | `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`, `instagram_manage_comments`, `instagram_manage_messages`, `instagram_manage_contents` | Conta profissional vinculada à Página; a segunda pessoa comenta e manda Direct |
+| 4 | Acessar a API do Threads | Card **Threads** | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies` | Perfil testador do Threads; outra conta responde a um post |
+| 5 | Conectar-se com clientes pelo WhatsApp | Card **WhatsApp** | `whatsapp_business_management`, `whatsapp_business_messaging` | Número na conta do WhatsApp Business; um celular pessoal |
+| 6 | Criar e gerenciar anúncios com a API de Marketing | Card **Meta Ads** | `business_management`, `ads_read`, `ads_management`, `pages_manage_ads` | Conta de anúncios, Pixel e Página |
+
+São 25 vídeos (7 + 1 + 6 + 5 + 2 + 4). Não pedem gravação: `public_profile` e o Marketing API Access Tier. `business_management` aparece em cinco casos de uso no painel e é gravada uma vez, no fluxo do Meta Ads. `instagram_manage_contents` fica por último no Instagram porque exclui o post que `instagram_content_publish` publicou.
+
 ### 5.0 Conferência: o que o código pede × o que está no rascunho
 
 Conferido em 30/11/2026. A coluna do código é a lista de escopos que cada login envia (`required_scopes` / `oauth_scopes` do provedor, `ADS_SCOPES` no Meta Ads). Resultado: **toda permissão que o código pede está no rascunho, e nenhuma permissão do rascunho está sem uso no código.** Refaça esta conferência sempre que um escopo mudar no código.
@@ -136,7 +185,7 @@ Fora das cinco linhas:
 - **A confirmar:** o login do Instagram não pede `business_management`. A Meta só lista em `/me/accounts` uma Página cujo acesso foi dado pelo portfólio empresarial quando o token tem essa permissão; se um cliente nessa situação não vir a conta ao conectar o Instagram sozinho, a causa provável é essa.
 - **A confirmar:** a Página assina o campo de webhook `mention`. O caso de uso de Páginas tem o recurso opcional *Page Mentions*, que a Meta descreve como o de mencionar Páginas ao publicar (o código não faz isso); não foi confirmado se receber o campo `mention` depende dele.
 
-### 5.1 Páginas do Facebook
+### 5.1 Páginas do Facebook — caso de uso *Gerenciar tudo na sua Página*
 
 #### `public_profile`
 
@@ -206,7 +255,7 @@ Page's follower count to show it on the account card.
   1. Faça a sequência de login.
   2. Barra lateral → **Reports** (Relatórios) → escolha a Página.
   3. No aviso sobre publicações que ainda não estão aqui, clique em **Import** (Importar).
-  4. Em **All posts** (Todas as publicações), mostre os posts importados e clique em um: a gaveta mostra o texto, a imagem e os números do post.
+  4. Em **All posts** (Todas as publicações), troque o filtro para **All time** (os importados costumam ter mais de 30 dias), mostre os posts importados e clique em um: a gaveta mostra o texto, a imagem e os números do post.
 
 #### `pages_read_user_content`
 
@@ -244,7 +293,7 @@ from the Page.
 - **Gravação:**
   1. Faça a sequência de login.
   2. Barra lateral → **Add new** (Adicionar novo) → **New post** (Novo post).
-  3. Em **Where to publish** (Onde publicar), selecione a Página com o formato **Feed**. Digite o texto, anexe uma imagem e clique em **Publish now** (Publicar agora).
+  3. Em **Where to publish** (Onde publicar), selecione a Página com o formato **Feed**. Digite o texto e anexe uma imagem: **Add** (Adicionar) abre a **Gallery** (Galeria), e **Upload** (Enviar) nela já põe a imagem no post; feche a galeria com **Cancel**. Clique em **Publish now** (Publicar agora). O app volta sozinho para o calendário.
   4. Barra lateral → **Calendar** (Calendário). Abra o post e mostre o status **Published** (Publicado).
   5. Abra a Página no facebook.com em outra aba e mostre o post.
   6. De volta ao calendário, abra o post → **Edit text** (Editar texto), mude o texto e clique em **Save** (Salvar). Clique em **View on Facebook** (Ver em Facebook) e mostre o texto novo no post.
@@ -287,6 +336,29 @@ disconnects the Page. We do not change any other Page setting.
   3. Como uma segunda pessoa, comente em um post da Página. Sem recarregar, mostre o comentário chegando no **Inbox**.
   4. De volta a **Social Accounts**, abra **More actions** (Mais ações) no card → **Disconnect** (Desconectar), com a legenda "Disconnecting removes the webhook subscription".
 
+#### `read_insights`
+
+- **Para que serve:** métricas da Página e dos posts: `GET /{page}/insights` (`page_media_view`, `page_total_media_view_unique`, `page_daily_follows_unique`, `page_follows`, `page_post_engagements`) e `GET /{post}/insights` (`post_media_view`, `post_total_media_view_unique`, `post_clicks`, `post_reactions_by_type_total`).
+- **Texto para enviar:**
+
+```
+Connekt Flow's Reports screen shows each connected Page's performance: views,
+reach, reactions, comments, shares, link clicks, new followers and engagement
+rate, for a period the user picks, plus the same numbers for each post. Our
+users use it to decide what to publish next and to report results to their own
+clients.
+```
+
+- **Gravação:**
+  1. Faça a sequência de login.
+  2. Barra lateral → **Reports** → escolha a Página.
+  3. Mostre os cards de métricas e o gráfico, depois troque o período de **30D** para **7D**.
+  4. Em **All posts**, clique em um post e mostre os números de **Performance** (Desempenho).
+
+### 5.2 Messenger — caso de uso *Interagir com os clientes no Messenger from Meta*
+
+O Messenger usa a mesma conexão da Página: não há card próprio. A gravação começa com a sequência de login no card do **Facebook**.
+
 #### `pages_messaging`
 
 - **Para que serve:** conversas do Messenger: `GET /{page}/conversations`, `GET /{conversation}/messages`, `POST /{page}/messages`, `GET /{psid}` para o nome do cliente, e o campo de webhook `messages`.
@@ -307,28 +379,9 @@ start conversations.
   3. No Connekt Flow, barra lateral → **Inbox** → filtro de tipo **Inbox**. Abra a mensagem.
   4. Na aba **Reply** (Resposta), digite a resposta e clique em **Send message** (Enviar mensagem).
   5. Na mesma gravação, mostre o Messenger do lado da segunda pessoa recebendo a resposta.
-- **Antes de enviar:** o painel também pede uma Página de teste para esta permissão (etapa `test_page`).
+- **Antes de enviar:** no painel, este item pede também instruções para reproduzir o recurso; use o roteiro acima, em inglês.
 
-#### `read_insights`
-
-- **Para que serve:** métricas da Página e dos posts: `GET /{page}/insights` (`page_media_view`, `page_total_media_view_unique`, `page_daily_follows_unique`, `page_follows`, `page_post_engagements`) e `GET /{post}/insights` (`post_media_view`, `post_total_media_view_unique`, `post_clicks`, `post_reactions_by_type_total`).
-- **Texto para enviar:**
-
-```
-Connekt Flow's Reports screen shows each connected Page's performance: views,
-reach, reactions, comments, shares, link clicks, new followers and engagement
-rate, for a period the user picks, plus the same numbers for each post. Our
-users use it to decide what to publish next and to report results to their own
-clients.
-```
-
-- **Gravação:**
-  1. Faça a sequência de login.
-  2. Barra lateral → **Reports** → escolha a Página.
-  3. Mostre os cards de métricas e o gráfico, depois troque o período de **30 days** (30 dias) para **7 days** (7 dias).
-  4. Em **All posts**, clique em um post e mostre os números de **Performance** (Desempenho).
-
-### 5.2 Instagram (pelo Login do Facebook)
+### 5.3 Instagram — caso de uso *Gerenciar mensagens e conteúdo no Instagram*
 
 Toda gravação de Instagram começa com a sequência de login no card do **Instagram**, para o diálogo mostrar a conta do Instagram sendo selecionada.
 
@@ -451,7 +504,7 @@ published by mistake is removed in one step instead of leaving a copy online.
 - **Como funciona no código:** `providers/instagram.py` pede a permissão em todo login do Instagram (`required_scopes`), então o app da Meta precisa tê-la: o Login do Facebook recusa o diálogo inteiro por um escopo que o app não tem. `SocialAccount.can_delete_post` esconde a opção de excluir do Instagram quando a conta foi reconectada e a pessoa não concedeu a permissão (`missing_scopes`). Sem a permissão, excluir um post no Connekt Flow deixa a cópia no ar no Instagram.
 - **Antes de gravar:** item 1 da seção 2 (versão publicada em produção e conta reconectada).
 
-### 5.3 Threads
+### 5.4 Threads — caso de uso *Acessar a API do Threads*
 
 O Threads tem login próprio (`https://www.threads.com/oauth/authorize`) e host de API próprio, `https://graph.threads.net/v1.0`. Toda gravação de Threads começa no card do **Threads**: **Connect** → **Continue** → login do Threads → tela de permissões → card da conta. Não há seletor de contas.
 
@@ -509,6 +562,7 @@ social profiles.
   1. Conecte o perfil do Threads, mostrando a tela de permissões.
   2. Barra lateral → **Reports** → escolha a conta do Threads. Mostre os cards do período, que são as métricas do perfil, com os seguidores.
   3. Em **All posts**, clique em um post e mostre os números de **Performance**.
+
 #### `threads_manage_replies`
 
 - **Para que serve:** publicar respostas em nome do usuário: o primeiro comentário do composer, como resposta ao próprio post, e a resposta dada pela Caixa de entrada a quem respondeu um post. Nos dois casos, `POST /{user}/threads` com `reply_to_id` e depois `POST /{user}/threads_publish`.
@@ -550,9 +604,21 @@ other people's posts.
   4. Responda pela caixa de resposta (isso também demonstra `threads_manage_replies`) e mostre a resposta publicada no threads.com.
 - **Estado em 30/11/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. Na gravação a resposta ainda chega pela leitura a cada 5 minutos, porque o webhook só é entregue depois da aprovação. Perfis conectados antes precisam reconectar.
 
-### 5.4 WhatsApp
+### 5.5 WhatsApp — caso de uso *Conectar-se com clientes pelo WhatsApp*
 
 O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp** → **Connect** → **Continue** abre a janela da Meta, onde a pessoa escolhe a conta do WhatsApp Business e o número.
+
+**Conexão testada em produção em 30/11/2026**, no workspace Seven Click, com o número de gravação **+1 (555) 836-0127** (indicado pelo dono do projeto): o card ficou **Connected**, com **Messages active**, conta "7Click Soluções Corporativas". O que a janela da Meta mostra, na ordem:
+
+1. Tela de abertura ("Conecte sua conta facilmente a 7Click Soluções Corporativas", que é o nome do portfólio) → **Continuar**.
+2. **Número de telefone:** a lista traz os números de todos os portfólios que o usuário do Facebook administra, inclusive os de outras empresas, já registrados em outras integrações; não escolha um desses. Para digitar um número, deixe "Insira um novo número de telefone", troque o país na lista ao lado (ela tem busca; digite o nome do país) e só então digite o número, senão o campo o formata como brasileiro. Com o número acima a Meta não pediu código de verificação.
+3. **Ativos de negócios:** portfólio e conta do WhatsApp "7Click Soluções Corporativas", já preenchidos e travados.
+4. **Revisão:** o acesso pedido (empresa, conta do WhatsApp, conta de mensagens) e três permissões → **Confirmar**.
+5. Tela final, com duas caixas já marcadas (identificar eventos de pedidos e leads; compartilhar eventos da API de Nuvem) → **Continuar para a configuração de recursos**. A janela fecha, a Meta abre o Gerenciador do WhatsApp em outra aba e o card aparece no Connekt Flow.
+
+- A janela da Meta segue o idioma do perfil do Facebook, não o do Connekt Flow: para gravar em inglês, troque o idioma do Facebook antes.
+- **A conferir antes de enviar:** a tela de revisão lista uma terceira permissão, "Registre eventos em nome da sua conta comercial do WhatsApp e envie esses eventos para a Meta" (`whatsapp_business_manage_events`). Ela vem da configuração do Embedded Signup (`PLATFORM_WHATSAPP_CONFIG_ID`), o código não a usa e ela não está no rascunho da análise. Ou sai da configuração, ou entra no rascunho com gravação.
+- **Não testado:** se esse número recebe mensagem de um celular comum. O vídeo de `whatsapp_business_messaging` depende disso.
 
 #### `whatsapp_business_management`
 
@@ -575,20 +641,23 @@ templates from Connekt Flow.
   2. Mostre a mensagem de sucesso e o card do WhatsApp com o número.
   3. No card do WhatsApp, abra **More actions** (Mais ações) → **Message templates** (Modelos de mensagem). Mostre a lista de modelos da conta com o status de cada um.
   4. Em **New template** (Novo modelo), preencha nome, categoria, idioma e mensagem e clique em **Send for review** (Enviar para revisão). Mostre o aviso de envio e o modelo novo na lista, em análise.
-- **Limite:** o app cria modelos só de texto, sem variáveis, e não envia modelos: as respostas do inbox ficam dentro da janela de 24 horas.
+- **Limite:** o app cria modelos só de texto, sem variáveis. O envio de um modelo aprovado é feito pelo Inbox e pertence a `whatsapp_business_messaging`.
 
 #### `whatsapp_business_messaging`
 
-- **Para que serve:** `POST /{phone-number}/messages`, `POST /{phone-number}/register`, `GET /{phone-number}?fields=id,display_phone_number,verified_name,platform_type,quality_rating`, `GET /{phone-number}/whatsapp_business_profile`, `GET /{media}` para baixar anexos recebidos, e o campo de webhook `messages`.
+- **Para que serve:** `POST /{phone-number}/messages` (texto dentro da janela de 24 horas, e modelo aprovado com `type: template` a qualquer momento), `POST /{phone-number}/register`, `GET /{phone-number}?fields=id,display_phone_number,verified_name,platform_type,quality_rating`, `GET /{phone-number}/whatsapp_business_profile`, `GET /{media}` para baixar anexos recebidos, e o campo de webhook `messages`.
 - **Texto para enviar:**
 
 ```
 Connekt Flow gives a business one inbox for its customer conversations. With
 whatsapp_business_messaging the business's team receives the WhatsApp messages
 customers send to its number, including attachments, and replies to them from
-Connekt Flow within the 24-hour customer service window. We register the number
-on the Cloud API when it is connected and show its display name and number on
-the account card. Connekt Flow does not send bulk or marketing messages.
+Connekt Flow within the 24-hour customer service window. When that window has
+closed, the team member picks one of the business's approved message templates
+and sends it to that one customer, in the same conversation. We register the
+number on the Cloud API when it is connected and show its display name and
+number on the account card. Connekt Flow does not send bulk messages: every
+message is sent by a person, to one customer, from that customer's conversation.
 ```
 
 - **Gravação:**
@@ -597,8 +666,9 @@ the account card. Connekt Flow does not send bulk or marketing messages.
   3. Barra lateral → **Inbox** → canal **WhatsApp**. Abra a mensagem.
   4. Digite a resposta em **Reply** e clique em **Send message**.
   5. Na mesma gravação, mostre o WhatsApp do celular pessoal (ou o WhatsApp Web) recebendo a resposta.
+  6. Na caixa de resposta, clique em **Send a template** (ao lado das respostas salvas), escolha um modelo aprovado → **Send** e confirme. Mostre a bolha "Template: nome" na conversa e o celular recebendo o modelo. Só aparecem modelos aprovados e sem variáveis nem cabeçalho de mídia.
 
-### 5.5 Meta Ads
+### 5.6 Meta Ads — caso de uso *Criar e gerenciar anúncios com a API de Marketing*
 
 O Meta Ads conecta no seu próprio card: **Social Accounts** → **Meta Ads** → **Connect** → **Continue** → login do Facebook. Ele pede `ads_management`, `ads_read`, `business_management`, `pages_show_list` e `pages_manage_ads`. Depois do login, a tela de configurações pede a conta de anúncios, o Pixel e a Página.
 
@@ -707,7 +777,7 @@ picks the right one. The chosen place is attached to the Facebook or Instagram
 post being published.
 ```
 
-Gravação: no composer, selecione uma Página, abra **Customize** (Personalizar) → **Location** (Localização), digite o nome de um local, escolha um resultado, publique e mostre o post no Facebook com o local.
+Gravação: no composer, selecione uma Página, abra **Customization** (Personalização) → **Location** (Localização), digite o nome de um local, escolha um resultado, publique e mostre o post no Facebook com o local.
 
 **Human Agent**
 

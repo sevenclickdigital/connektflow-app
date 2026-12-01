@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Marcadores de gravação — Meta App Review</title>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; color: #111; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 24px 320px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; line-height: 1.5; color: #444; }
+  h2 { font-size: 15px; margin: 28px 0 10px; color: #666; text-transform: uppercase; letter-spacing: .04em; }
+  button.mark { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 12px 16px; font-size: 16px;
+                border: 1px solid #ccc; border-radius: 8px; background: #fafafa; cursor: pointer; }
+  button.mark:hover { background: #f0f0f0; }
+  button.mark.done { color: #999; text-decoration: line-through; }
+  button.mark.current { border-color: #6d28d9; background: #f5f0ff; color: #111; text-decoration: none; font-weight: 700; }
+  #marker { position: fixed; inset: 0; z-index: 20; background: #fff; display: none; align-items: center;
+            justify-content: center; font: 700 72px Arial, Helvetica, sans-serif; text-align: center; cursor: pointer; }
+  #marker.on { display: flex; }
+  #guide { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 2px solid #6d28d9;
+           box-shadow: 0 -6px 24px rgba(0, 0, 0, .08); display: none; }
+  #guide.on { display: block; }
+  #guide .inner { max-width: 760px; margin: 0 auto; padding: 16px 24px 20px; max-height: 42vh; overflow: auto; }
+  #guide h3 { margin: 0 0 4px; font-size: 18px; }
+  #guide .goal { margin: 0 0 10px; color: #444; }
+  #guide ol { margin: 0; padding-left: 22px; line-height: 1.55; }
+  #guide .tip { margin: 10px 0 0; padding: 8px 12px; background: #fff8e1; border-radius: 6px; color: #5b4500; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Marcadores de gravação</h1>
+  <p>Antes de cada trecho, clique no nome dele: a tela fica branca com o nome por 3 segundos e volta sozinha para esta lista.
+     É esse branco que marca o ponto de corte na edição. Deixe esta aba aberta ao lado da aba do Connekt Flow.</p>
+  <p>Depois do branco, o que fazer naquele trecho aparece na parte de baixo desta página. Os nomes em inglês são os botões
+     do Connekt Flow com a interface em inglês.</p>
+  <p>A ordem é uma sugestão. Pode pular, repetir ou gravar um trecho duas vezes: o marcador repetido vira uma nova tomada,
+     e vale a última.</p>
+  <div id="list"></div>
+</main>
+<div id="guide"><div class="inner">
+  <h3 id="guide-title"></h3>
+  <p class="goal" id="guide-goal"></p>
+  <ol id="guide-steps"></ol>
+  <p class="tip" id="guide-tip"></p>
+</div></div>
+<div id="marker" title="Clique para voltar"></div>
+<script>
+  const PERMISSION_DIALOG = "Na janela do Facebook, clique em Editar configurações, mantenha as opções como estão e pare alguns segundos na lista de permissões; depois Salvar e Entendi.";
+
+  // name: [what the reviewer must see, steps, optional warning]
+  const GUIDES = {
+    "CONNECT - FACEBOOK": ["Mostrar a Página sendo conectada e as permissões concedidas.", [
+      "Social Accounts → card Facebook → Connect → Continue.",
+      PERMISSION_DIALOG,
+      "Em Select Accounts, marque só a Página da gravação → Connect Selected.",
+      "Mostre o card com Connected e Messages active.",
+    ], "Este trecho é colado no início de todos os vídeos de Páginas e do Messenger."],
+    "pages_show_list": ["Mostrar a lista de Páginas que a pessoa administra.", [
+      "Na tela Select Accounts, pare na lista: nome, categoria e seguidores.",
+      "Marque a Página → Connect Selected → mostre o card em Connected accounts.",
+    ], "Se você já mostrou isso no CONNECT - FACEBOOK, pode pular: eu uso aquele trecho."],
+    "pages_manage_posts": ["Publicar, corrigir o texto e excluir um post da Página.", [
+      "Add new → New post → escolha a Página em Feed.",
+      "Cole a legenda, Add → Upload da imagem → Cancel para fechar a galeria → Publish now.",
+      "No calendário, abra o post e mostre Published → View on Facebook.",
+      "De volta ao card: Edit text → mude uma frase → Save → View on Facebook de novo.",
+      "Por último: Delete, com Also delete it from Facebook marcado → mostre que sumiu do Facebook.",
+    ], "Deixe o Delete para depois dos trechos de comentários e Messenger: eles precisam do post no ar."],
+    "pages_read_engagement": ["Mostrar os posts da Página lidos pelo app, inclusive os publicados fora dele.", [
+      "Reports → escolha a Página.",
+      "No aviso de posts que ainda não estão aqui, clique em Import.",
+      "Em All posts, troque o filtro para All time e clique num post importado: texto, imagem e números.",
+    ], "Fica melhor com a Página conectada há algumas horas; logo depois de conectar os números vêm zerados."],
+    "read_insights": ["Mostrar as métricas da Página e de um post.", [
+      "Reports → escolha a Página → mostre os cards e o gráfico.",
+      "Troque o período de 30D para 7D.",
+      "Em All posts, clique num post e mostre Performance.",
+    ], "Só grave quando os números não estiverem zerados."],
+    "pages_read_user_content": ["Mostrar o comentário de um cliente chegando no Inbox.", [
+      "Com outro perfil (o seu pessoal serve), comente num post da Página. Mostre isso na tela.",
+      "Inbox → filtro Comments → clique no comentário.",
+      "Mostre o texto, o autor e a prévia do post.",
+    ], "Comente como pessoa, não como a Página."],
+    "pages_manage_engagement": ["Responder a um comentário como a Página.", [
+      "Inbox → Comments → abra o comentário do cliente.",
+      "Na aba Public reply, escreva a resposta → Reply to comment.",
+      "Abra o post no Facebook e mostre a resposta abaixo do comentário.",
+    ], ""],
+    "pages_manage_metadata": ["Mostrar que conectar a Página liga os webhooks e que desconectar os desliga.", [
+      "Social Accounts → mostre o card da Página com Messages active.",
+      "Abra o Inbox e, sem recarregar, faça outro comentário no post com o outro perfil: ele aparece sozinho.",
+      "No card da Página: More actions → Disconnect → confirme.",
+    ], "Grave por último no setor: o Disconnect apaga o post e as mensagens deste workspace."],
+    "pages_messaging": ["Receber uma mensagem do Messenger e responder; a resposta precisa aparecer chegando.", [
+      "Com o outro perfil, mande uma mensagem para a Página no Messenger. Mostre o envio.",
+      "Inbox → filtro Inbox → abra a mensagem.",
+      "Na aba Reply, escreva a resposta → Send message.",
+      "Mostre o Messenger do outro perfil recebendo a resposta.",
+    ], "A Meta recusa captura de tela: a chegada da resposta tem que estar no vídeo."],
+    "CONNECT - INSTAGRAM": ["Mostrar a conta do Instagram sendo conectada e as permissões concedidas.", [
+      "Social Accounts → card Instagram → Connect → Continue.",
+      PERMISSION_DIALOG,
+      "Em Select Accounts, marque só a conta da gravação → Connect Selected.",
+      "Mostre o card com usuário, seguidores e Messages active.",
+    ], "Este trecho é colado no início de todos os vídeos do Instagram."],
+    "instagram_basic": ["Mostrar o perfil da conta lido pelo app.", [
+      "Na tela Select Accounts, pare na conta: foto, usuário e seguidores.",
+      "Connect Selected → mostre o card da conta.",
+    ], "Se você já mostrou isso no CONNECT - INSTAGRAM, pode pular."],
+    "instagram_content_publish": ["Publicar uma foto no Instagram.", [
+      "Add new → New post → escolha a conta do Instagram em Feed.",
+      "Cole a legenda, Add → escolha a imagem na galeria → Insert → Publish now.",
+      "No calendário, abra o post e mostre Published → View on Instagram.",
+    ], "Se der \"A conta do Instagram foi restringida\", o bloqueio é da conta: libere no app do Instagram e publique de novo."],
+    "instagram_manage_insights": ["Mostrar as métricas da conta e o acompanhamento de outro perfil. A Meta pede as duas partes.", [
+      "Reports → conta do Instagram → cards e gráfico → clique num post → Performance.",
+      "Radar → Open no card do Instagram → Instagram research → Watched profiles.",
+      "Digite o usuário de outra conta profissional → Watch → mostre seguidores, posts e mídias recentes.",
+    ], ""],
+    "instagram_manage_comments": ["Ler e responder a um comentário no Instagram.", [
+      "Com outra conta, comente no post. Mostre isso na tela.",
+      "Inbox → Comments → abra o comentário.",
+      "Em Public reply, escreva a resposta → Reply to comment.",
+      "Abra o post no Instagram e mostre a resposta.",
+    ], ""],
+    "instagram_manage_messages": ["Receber um Direct e responder; a resposta precisa aparecer chegando.", [
+      "Com outra conta, mande um Direct para a conta. Mostre o envio.",
+      "Inbox → filtro Inbox → abra a mensagem.",
+      "Em Reply, escreva a resposta → Send message.",
+      "Mostre o Instagram da outra conta recebendo a resposta.",
+    ], "Na conta da empresa, deixe ligado: Configurações → Mensagens → Ferramentas conectadas → Permitir acesso às mensagens."],
+    "instagram_manage_contents": ["Excluir do Instagram um post publicado pelo app.", [
+      "Calendar → abra o post publicado.",
+      "Delete, com Also delete it from Instagram marcado → confirme.",
+      "Recarregue o post no Instagram e mostre que sumiu.",
+    ], "Grave por último no setor: ele apaga o post usado nos outros trechos."],
+    "CONNECT - THREADS": ["Mostrar o perfil do Threads sendo conectado e as permissões concedidas.", [
+      "Social Accounts → card Threads → Connect → Continue.",
+      "Faça o login do Threads e pare na tela de permissões antes de confirmar.",
+      "Mostre o card da conta com nome, usuário e foto.",
+    ], "Este trecho é colado no início de todos os vídeos do Threads."],
+    "threads_basic": ["Mostrar o perfil e os posts do próprio perfil lidos pelo app.", [
+      "Reports → conta do Threads → no aviso de posts que ainda não estão aqui, Import.",
+      "Em All posts, clique num post: texto e mídia.",
+      "View on Threads → mostre o mesmo post no threads.com.",
+    ], ""],
+    "threads_content_publish": ["Publicar um post no Threads.", [
+      "Add new → New post → escolha o perfil do Threads.",
+      "Escreva o texto, anexe uma imagem → Publish now.",
+      "No calendário, mostre Published → abra o perfil no threads.com e mostre o post.",
+    ], ""],
+    "threads_manage_insights": ["Mostrar as métricas do perfil e de um post.", [
+      "Reports → conta do Threads → mostre os cards do período, com os seguidores.",
+      "Em All posts, clique num post e mostre Performance.",
+    ], ""],
+    "threads_manage_replies": ["Publicar uma resposta em nome do usuário.", [
+      "Add new → New post → perfil do Threads → escreva o texto.",
+      "Preencha First Comment → Publish now.",
+      "Abra o post no threads.com e mostre a resposta abaixo dele.",
+    ], ""],
+    "threads_read_replies": ["Mostrar a resposta de outra pessoa chegando no Inbox.", [
+      "Com outra conta, responda a um post do perfil no threads.com. Mostre isso na tela.",
+      "Inbox → filtro Threads → espere a resposta aparecer (até 5 minutos) e abra.",
+      "Responda pela caixa de resposta e mostre no threads.com.",
+    ], "A espera pode ficar na gravação: eu corto."],
+    "CONNECT - WHATSAPP": ["Mostrar o número sendo conectado pelo Embedded Signup.", [
+      "Social Accounts → card WhatsApp → Connect → Continue.",
+      "Na janela da Meta: Continuar → troque o país para US +1 e só então digite 555 836 0127 → Avançar.",
+      "Ativos de negócios → Avançar → pare na tela de revisão do acesso → Confirmar.",
+      "Feche a tela final e mostre o card com o número e Messages active.",
+    ], "Troque o país antes de digitar, senão a Meta formata o número como brasileiro."],
+    "whatsapp_business_management": ["Listar e criar modelos de mensagem da conta.", [
+      "No card do WhatsApp: More actions → Message templates → mostre a lista com o status de cada um.",
+      "New template → nome, categoria, idioma e mensagem → Send for review.",
+      "Mostre o aviso de envio e o modelo novo na lista, em análise.",
+    ], "O modelo criado fica de verdade na conta."],
+    "whatsapp_business_messaging": ["Receber uma mensagem de WhatsApp e responder; a resposta precisa aparecer chegando.", [
+      "De um celular pessoal, mande uma mensagem para o número da empresa. Mostre o envio.",
+      "Inbox → canal WhatsApp → abra a mensagem.",
+      "Em Reply, escreva a resposta → Send message.",
+      "Mostre o celular (ou o WhatsApp Web) recebendo a resposta.",
+      "Send a template → escolha um modelo aprovado → Send → confirme. Mostre o celular recebendo o modelo.",
+    ], "O modelo pode ser enviado com a janela de 24 horas aberta ou fechada."],
+    "CONNECT - META ADS": ["Mostrar a conta de anúncios sendo conectada e as permissões concedidas.", [
+      "Social Accounts → card Meta Ads → Connect → Continue.",
+      PERMISSION_DIALOG,
+      "Na tela de configurações, escolha Ad account, Pixel e Facebook Page → Save.",
+    ], "Este trecho é colado no início de todos os vídeos do Meta Ads."],
+    "business_management": ["Mostrar os ativos do portfólio empresarial listados pelo app.", [
+      "Na tela de configurações do Meta Ads, mostre a lista Ad account com o nome da empresa ao lado de cada conta.",
+      "Mostre também as listas Pixel e Facebook Page → escolha um de cada → Save.",
+      "Ads → mostre os totais: valor gasto, impressões, cliques, alcance.",
+    ], ""],
+    "ads_read": ["Mostrar os resultados das campanhas.", [
+      "Ads → mostre os totais e a tabela de campanhas.",
+      "No menu de uma campanha: See campaign details.",
+      "Mostre os detalhamentos por anúncios, idade e sexo, e posicionamentos.",
+    ], ""],
+    "ads_management": ["Criar e editar uma campanha.", [
+      "Ads → New campaign → preencha o formulário → Create paused campaign.",
+      "Mostre a campanha nova na tabela e a tela de resultados dela.",
+      "Edit campaign → mude o nome e o orçamento diário → Save.",
+      "No menu da campanha: Open in Meta Ads Manager → mostre a mesma campanha lá.",
+    ], "A campanha nasce pausada, sem gasto, mas fica na conta até você arquivar."],
+    "pages_manage_ads": ["Mostrar que o anúncio é publicado como a Página.", [
+      "Refaça a criação da campanha de ads_management, parando na escolha da Página.",
+      "No fim, abra a Preview do anúncio e mostre o nome da Página.",
+    ], "Pode ser o mesmo trecho de ads_management, desde que a Preview apareça."],
+    "SEGUNDA PESSOA": ["Trecho gravado na conta de quem comenta ou manda a mensagem.", [
+      "Mostre a outra conta escrevendo o comentário ou a mensagem.",
+      "Depois da resposta pelo Connekt Flow, mostre a resposta chegando nessa conta.",
+    ], "Eu colo este trecho no vídeo da permissão que você marcou antes dele."],
+    "DESCARTAR": ["O que vier depois deste marcador é jogado fora.", [
+      "Use quando errar ou precisar arrumar algo fora do roteiro.",
+      "Clique no marcador do trecho certo quando for voltar a gravar.",
+    ], ""],
+  };
+
+  const SECTORS = [
+    ["Páginas do Facebook", ["CONNECT - FACEBOOK", "pages_show_list", "pages_manage_posts", "pages_read_engagement",
+      "read_insights", "pages_read_user_content", "pages_manage_engagement", "pages_manage_metadata"]],
+    ["Messenger", ["pages_messaging"]],
+    ["Instagram", ["CONNECT - INSTAGRAM", "instagram_basic", "instagram_content_publish", "instagram_manage_insights",
+      "instagram_manage_comments", "instagram_manage_messages", "instagram_manage_contents"]],
+    ["Threads", ["CONNECT - THREADS", "threads_basic", "threads_content_publish", "threads_manage_insights",
+      "threads_manage_replies", "threads_read_replies"]],
+    ["WhatsApp", ["CONNECT - WHATSAPP", "whatsapp_business_management", "whatsapp_business_messaging"]],
+    ["Meta Ads", ["CONNECT - META ADS", "business_management", "ads_read", "ads_management", "pages_manage_ads"]],
+    ["Outros", ["SEGUNDA PESSOA", "DESCARTAR"]],
+  ];
+  const HOLD_MS = 3000;
+  const list = document.getElementById("list");
+  const marker = document.getElementById("marker");
+  const guide = document.getElementById("guide");
+  let timer = null;
+
+  function showGuide(name) {
+    const [goal, steps, tip] = GUIDES[name];
+    document.getElementById("guide-title").textContent = name;
+    document.getElementById("guide-goal").textContent = goal;
+    const stepList = document.getElementById("guide-steps");
+    stepList.replaceChildren(...steps.map((text) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
+    const tipBox = document.getElementById("guide-tip");
+    tipBox.textContent = tip;
+    tipBox.style.display = tip ? "block" : "none";
+    guide.classList.add("on");
+  }
+
+  function hide() {
+    clearTimeout(timer);
+    marker.classList.remove("on");
+  }
+
+  function show(name, button) {
+    for (const other of list.querySelectorAll("button.current")) {
+      other.classList.remove("current");
+      other.classList.add("done");
+    }
+    button.classList.add("current");
+    showGuide(name);
+    marker.textContent = name;
+    marker.classList.add("on");
+    clearTimeout(timer);
+    timer = setTimeout(hide, HOLD_MS);
+  }
+
+  for (const [sector, names] of SECTORS) {
+    const heading = document.createElement("h2");
+    heading.textContent = sector;
+    list.appendChild(heading);
+    for (const name of names) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mark";
+      button.textContent = name;
+      button.addEventListener("click", () => show(name, button));
+      list.appendChild(button);
+    }
+  }
+  marker.addEventListener("click", hide);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
+</script>
+</body>
+</html>
