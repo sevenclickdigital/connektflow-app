@@ -578,6 +578,9 @@ def _create_if_new(
         from apps.contacts.services import on_inbox_message_created as record_contact
 
         record_contact(obj)
+        from .services import queue_sender_name
+
+        queue_sender_name(obj)
         return obj
     return None
 
@@ -823,23 +826,30 @@ def threads_webhook(request):
 
 
 def _process_threads_event(payload: dict, valid_secrets: set[str]):
-    """File a reply someone left on a connected profile's post.
+    """File the replies a delivery carries, each left on a connected profile's post.
 
-    A Threads delivery is one event, not a batch. The reply names the post it
-    hangs off and that post's owner (``root_post``); it is filed only under the
-    connected profile that owns the post, and only when the org owning that
-    account signed the delivery — the same binding as ``_process_meta_events``.
+    ``values`` is a list of ``{"field", "value"}`` changes; a single object is
+    read the same way, which is how Meta's own sample shows it.
+    """
+    if not isinstance(payload, dict):
+        return
+    values = payload.get("values") or []
+    for change in values if isinstance(values, list) else [values]:
+        if isinstance(change, dict) and change.get("field") == "replies" and isinstance(change.get("value"), dict):
+            _file_threads_reply(change["value"], valid_secrets)
+
+
+def _file_threads_reply(value: dict, valid_secrets: set[str]):
+    """File one reply under the connected profile that owns the post it hangs off.
+
+    The reply names that post and its owner (``root_post``); it is filed only
+    when the org owning the account signed the delivery — the same binding as
+    ``_process_meta_events``.
     """
     from django.db.models import Q
 
     from providers.threads import inbox_reply, reply_timestamp
 
-    if not isinstance(payload, dict):
-        return
-    values = payload.get("values") or {}
-    if values.get("field") != "replies":
-        return
-    value = values.get("value") or {}
     root = value.get("root_post") or {}
     post_id = str(root.get("id") or "")
     owner_id = str(root.get("owner_id") or "")

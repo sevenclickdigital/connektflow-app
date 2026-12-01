@@ -507,7 +507,7 @@ class SocialProvider(HttpProvider):
         """Put ``emoji`` on a message of the conversation with ``recipient``; ``""`` takes it off."""
         raise NotImplementedError(f"{self.platform_name} does not support message reactions")
 
-    def fetch_user_profile(self, access_token: str, user_id: str) -> dict:
+    def fetch_user_profile(self, access_token: str, user_id: str, fields: tuple[str, ...] | None = None) -> dict:
         """What the platform will tell us about one person, or ``{}``.
 
         Used by automation flows to branch on who they are talking to — most

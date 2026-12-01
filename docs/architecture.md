@@ -214,7 +214,7 @@ Other inbound webhooks: `/webhooks/resend/` (Svix-signed bounces/suppressions â†
 
 ## 9. Automations (Comment Replies and Flows)
 
-`apps/automations/` answers comments on Facebook, Instagram and Instagram Login posts (`matching.COMMENT_PLATFORMS`). Google Business review replies are listed as planned only (`channels.py`).
+`apps/automations/` answers comments on Facebook, Instagram, Instagram Login and Threads posts (`matching.COMMENT_PLATFORMS`); Threads in public only, since it has no private reply (`matching.PRIVATE_REPLY_PLATFORMS`). Google Business review replies are listed as planned only (`channels.py`).
 
 - **Authoring:** a `PostAutomation` stores the canvas graph (`{"nodes", "edges"}`) for one `PlatformPost`. It can be created while the post is still a draft, and it is armed when the publisher confirms the post (`services.arm_for_platform_post`). `flow.py` compiles the graph down into an `AutomationRule`: keywords, post scope, public reply and DM. It never decompiles a rule back into a graph. Staff publish reusable `FlowTemplate` graphs.
 - **Matching:** `matching.py` runs rules in priority order, and the first match wins. It performs no writes. `keywords.py` supports `exact`, `contains`, `any_word` and accent-insensitive `_loose` variants (for pt-BR).

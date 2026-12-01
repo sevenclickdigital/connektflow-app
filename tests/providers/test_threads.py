@@ -180,6 +180,7 @@ class TestInboxReplies:
         mock_request.side_effect = [
             _response({"id": "U1"}),
             _response({"id": "container"}),
+            _response({"status": "FINISHED"}),
             _response({"id": "R-out"}),
         ]
 
@@ -189,6 +190,22 @@ class TestInboxReplies:
         assert create.args[:2] == ("POST", "https://graph.threads.net/v1.0/U1/threads")
         assert create.kwargs["data"] == {"media_type": "TEXT", "text": "Temos sim!", "reply_to_id": "R1"}
         assert result.platform_message_id == "R-out"
+
+    @patch("providers.threads.time.sleep")
+    @patch.object(ThreadsProvider, "_request")
+    def test_the_reply_is_published_only_once_its_container_is_ready(self, mock_request, _sleep):
+        mock_request.side_effect = [
+            _response({"id": "U1"}),
+            _response({"id": "container"}),
+            _response({"status": "IN_PROGRESS"}),
+            _response({"status": "FINISHED"}),
+            _response({"id": "R-out"}),
+        ]
+
+        ThreadsProvider(CREDENTIALS).reply_to_comment("token", "R1", "Temos sim!")
+
+        urls = [call.args[1].rsplit("/", 1)[-1] for call in mock_request.call_args_list]
+        assert urls == ["me", "threads", "container", "container", "threads_publish"]
 
 
 class TestProfileInsights:

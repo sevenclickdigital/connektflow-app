@@ -376,22 +376,20 @@ def reply_templates(message: InboxMessage) -> list:
         raise MessagingError(str(exc), platform="whatsapp") from exc
 
 
-def send_template_reply(
-    *, message: InboxMessage, name: str, language: str, author=None, origin=PROGRAMMATIC
-) -> InboxReply:
-    """Send the approved template ``name`` in ``language`` to the customer and record it as a reply.
+def create_template_reply_draft(*, message: InboxMessage, name: str, language: str, author=None) -> InboxReply:
+    """A draft reply that sends the approved template ``name`` in ``language`` to the customer.
 
     The name comes from the browser, so it only counts when the account's own
-    list at Meta has it approved; the reply keeps the template's text.
+    list at Meta has it approved; the reply keeps the template's text. Raises
+    ``MessagingError`` before anything is recorded when it cannot be sent.
     """
     template = next((t for t in reply_templates(message) if t.name == name and t.language == language), None)
     if template is None:
         raise MessagingError(_("This template is not approved for this WhatsApp number."), platform="whatsapp")
-    return send_reply(
+    return create_reply_draft(
         message=message,
         body=template.body,
         author=author,
-        origin=origin,
         template={"name": template.name, "language": template.language},
     )
 
@@ -488,6 +486,73 @@ def fill_instagram_mention(message_id) -> bool:
 # mentions stay apart (the type); comments also stay apart per post, since
 # each post is its own public thread.
 THREAD_FIELDS = ("social_account_id", "message_type", "thread_sender", "thread_post")
+
+
+def queue_sender_name(message: InboxMessage) -> None:
+    """Ask for the sender's name once a private message filed under their id is committed."""
+    from providers.meta_messaging import SENDER_NAME_FIELDS
+
+    if (
+        message.message_type != InboxMessage.MessageType.DM
+        or message.social_account.platform not in SENDER_NAME_FIELDS
+        or not message.sender_handle
+        or message.sender_name != message.sender_handle
+    ):
+        return
+    from .tasks import fill_sender_name as task
+
+    message_id = str(message.pk)
+    transaction.on_commit(lambda: task(message_id))
+
+
+def fill_sender_name(message_id) -> bool:
+    """Put the person's name on a private message filed under their platform id.
+
+    The Messenger and Instagram message webhooks name the sender only by id, so
+    the conversation would read as a number. The name is copied from an earlier
+    message of the same person when one has it, and otherwise read from the
+    platform; it lands on every message of that person still showing the id,
+    and on the contact created from it. Idempotent, and a refused read (Meta
+    answers only for a person who wrote to the business, to an app allowed to
+    read profiles) leaves the id in place.
+    """
+    from apps.contacts.models import Contact
+    from apps.contacts.services import contact_for_message
+    from apps.publisher.engine import _resolve_publish_credentials
+    from providers.meta_messaging import SENDER_NAME_FIELDS
+
+    message = InboxMessage.objects.select_related("social_account").filter(pk=message_id).first()
+    if message is None or message.message_type != InboxMessage.MessageType.DM:
+        return False
+    account = message.social_account
+    sender_id = message.sender_handle
+    if account.platform not in SENDER_NAME_FIELDS or not sender_id or message.sender_name != sender_id:
+        return False
+
+    unnamed = InboxMessage.objects.filter(
+        social_account=account, message_type=InboxMessage.MessageType.DM, sender_handle=sender_id
+    )
+    known = unnamed.exclude(sender_name=sender_id).exclude(sender_name="").order_by("-received_at").first()
+    if known is not None:
+        name, avatar = known.sender_name, known.sender_avatar_url
+    else:
+        provider = get_provider(account.platform, _resolve_publish_credentials(account))
+        profile = provider.fetch_user_profile(
+            account.oauth_access_token, sender_id, fields=SENDER_NAME_FIELDS[account.platform]
+        )
+        name = str(profile.get("name") or profile.get("username") or "").strip()
+        avatar = str(profile.get("profile_pic") or "")
+    if not name:
+        return False
+
+    fitted = InboxMessage.fit_platform_fields({"sender_name": name, "sender_avatar_url": avatar})
+    unnamed.filter(sender_name=sender_id).update(sender_name=fitted["sender_name"])
+    if fitted["sender_avatar_url"]:
+        unnamed.filter(sender_avatar_url="").update(sender_avatar_url=fitted["sender_avatar_url"])
+    contact = contact_for_message(message)
+    if contact is not None and contact.name == sender_id:
+        Contact.objects.filter(pk=contact.pk, name=sender_id).update(name=fitted["sender_name"][:200])
+    return True
 
 
 def with_thread_key(qs, *, by_post: bool = False):

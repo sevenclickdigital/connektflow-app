@@ -699,46 +699,55 @@ def _get_workspace_reply(workspace, reply_id):
 @require_permission("reply_from_inbox")
 @require_POST
 def send_reply(request, workspace_id, message_id):
-    """Send a reply via the platform API and record it.
+    """Record a reply, send it through the platform API and redraw the conversation.
 
     With ``template_name`` and ``template_language`` the reply is that WhatsApp
     template instead of the text in ``body``.
+
+    The reply is saved before it is sent, so a refusal loses nothing: it stays
+    as a failed reply above the box, with the reason and a retry. Both answers
+    name their target again (``HX-Retarget``): the conversation redraws itself
+    every few seconds, and a send that takes longer than that would otherwise
+    swap into the copy that is no longer on the page.
     """
     workspace = _get_workspace(request, workspace_id)
     message = get_object_or_404(InboxMessage, id=message_id, workspace=workspace)
     account = message.social_account
     template_name = request.POST.get("template_name", "").strip()
 
-    if template_name:
-
-        def send():
-            return inbox_services.send_template_reply(
+    try:
+        if template_name:
+            reply = inbox_services.create_template_reply_draft(
                 message=message,
                 name=template_name,
                 language=request.POST.get("template_language", "").strip(),
                 author=request.user,
-                origin="web_inbox",
             )
-
-    else:
-        form = ReplyForm(request.POST)
-        if not form.is_valid():
-            return HttpResponse("Invalid reply.", status=400)
-        body = form.cleaned_data["body"]
-        try:
-            quote = inbox_services.quote_for(message, request.POST.get("quote", "").strip())
-        except ValueError as exc:
-            return HttpResponse(str(exc), status=400)
-
-        def send():
-            return inbox_services.send_reply(
-                message=message, body=body, author=request.user, origin="web_inbox", quote=quote
+        else:
+            form = ReplyForm(request.POST)
+            if not form.is_valid():
+                return HttpResponse("Invalid reply.", status=400)
+            reply = inbox_services.create_reply_draft(
+                message=message,
+                body=form.cleaned_data["body"],
+                author=request.user,
+                quote=inbox_services.quote_for(message, request.POST.get("quote", "").strip()),
             )
+    except MessagingError as exc:
+        # Nothing was recorded: the template could not be read or is not one to send.
+        response = render(
+            request,
+            "inbox/partials/_reply_error.html",
+            {"platform_label": account.get_platform_display(), "reason": str(exc)},
+        )
+        response["HX-Retarget"] = "#inbox-thread"
+        response["HX-Reply-Failed"] = "1"
+        return response
+    except ValueError as exc:
+        return HttpResponse(str(exc), status=400)
 
-    # A reply is only recorded if the platform accepted it. Recording it
-    # regardless would show the team a sent reply the customer never got.
     try:
-        reply = send()
+        inbox_services.send_reply_now(reply, actor=request.user, origin="web_inbox")
     except Exception as exc:
         logger.warning(
             "Reply failed: message_id=%s platform=%s error_type=%s %s",
@@ -747,29 +756,23 @@ def send_reply(request, workspace_id, message_id):
             type(exc).__name__,
             inbox_services.provider_error_detail(exc),
         )
-        response = render(
-            request,
-            "inbox/partials/_reply_error.html",
-            {
-                "platform_label": account.get_platform_display(),
-                "reason": inbox_services.reply_failure_reason(exc),
-                "is_template": bool(template_name),
-            },
-        )
-        # htmx does not swap on a 4xx/5xx, so the failure is reported as a
-        # normal swap plus a header the composer reads to keep the draft text.
-        response["HX-Reply-Failed"] = "1"
-        return response
+        message.refresh_from_db()
+        panel = render(request, "inbox/partials/_message_panel.html", _panel_context(request, workspace, message))
+        panel["HX-Retarget"] = "#inbox-detail-panel"
+        panel["HX-Reswap"] = "innerHTML"
+        return panel
 
-    sent = reply.sent_at or reply.created_at
-    context = {
-        "reply": reply,
-        "workspace": workspace,
-        "message": message,
-        "time": sent.astimezone(_workspace_tz(workspace)).strftime("%H:%M"),
-        "tail": True,
-    }
-    return render(request, "inbox/partials/_reply_item.html", context)
+    response = _thread_response(request, workspace, message)
+    response["HX-Retarget"] = "#inbox-thread"
+    response["HX-Reswap"] = "outerHTML"
+    return response
+
+
+def _thread_response(request, workspace, message):
+    """The open conversation's bubbles as they are now (``_thread.html``)."""
+    chat, _drafts, _newer = _thread(workspace, message, include_later=True)
+    context = {**_bubble_context(message), "chat": chat, "workspace": workspace, "message": message}
+    return render(request, "inbox/partials/_thread.html", context)
 
 
 @login_required
@@ -806,13 +809,9 @@ def message_thread(request, workspace_id, message_id):
     message = get_object_or_404(
         InboxMessage.objects.select_related("social_account"), id=message_id, workspace=workspace
     )
-    context = _bubble_context(message)
-    if request.GET.get("v") == context["thread_version"]:
+    if request.GET.get("v") == _bubble_context(message)["thread_version"]:
         return HttpResponse(status=204)
-    chat, _drafts, _newer = _thread(workspace, message, include_later=True)
-    return render(
-        request, "inbox/partials/_thread.html", {**context, "chat": chat, "workspace": workspace, "message": message}
-    )
+    return _thread_response(request, workspace, message)
 
 
 @login_required

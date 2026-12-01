@@ -17,8 +17,10 @@
  * Sending is slow (the platform answers inside the request), so the box
  * empties at once and the text shows as a "sending" bubble in the chat
  * (`inbox-sending` / `inbox-sent` window events, drawn by _message_panel.html).
- * Nothing else can be sent until the answer arrives, and a refusal puts the
- * text back in the box.
+ * Nothing else can be sent until the answer arrives. A reply the platform
+ * refuses comes back with the panel redrawn, kept above the box as a failed
+ * reply to retry; one that could not even be recorded (`HX-Reply-Failed`)
+ * puts the text back in the box.
  */
 window.inboxReply = function (options) {
   return {

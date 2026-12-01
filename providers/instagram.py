@@ -935,7 +935,7 @@ class InstagramProvider(SocialProvider):
         ).json()
         return list(data.get("data") or [])
 
-    def fetch_user_profile(self, access_token: str, user_id: str) -> dict:
+    def fetch_user_profile(self, access_token: str, user_id: str, fields: tuple[str, ...] | None = None) -> dict:
         """Profile fields for one person, or an empty dict. See ``SocialProvider``.
 
         Meta only answers for someone who has messaged the business, so a
@@ -947,6 +947,7 @@ class InstagramProvider(SocialProvider):
             base_url=BASE_URL,
             user_id=user_id,
             access_token=access_token,
+            **({"fields": fields} if fields else {}),
         )
 
     def reply_to_comment(self, access_token: str, comment_id: str, text: str, extra: dict | None = None) -> ReplyResult:

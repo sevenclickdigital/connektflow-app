@@ -95,7 +95,7 @@ Os roteiros da etapa 1 foram executados em produção, no workspace Seven Click,
 - **A tela se chama Analytics**, embora o item da barra lateral seja **Reports**.
 - **Setores do Facebook e do Messenger executados até o fim** (30/11/2026): o comentário chegou no Inbox em tempo real, a resposta pública saiu como a Página, a mensagem do Messenger chegou e foi respondida, um segundo comentário apareceu no Inbox sem recarregar, o post foi excluído do Connekt Flow e do Facebook, e a Página foi desconectada.
 - **Quem comenta e manda mensagem pode ser o próprio dono**, com o perfil pessoal (não como a Página). Antes da aprovação a Meta só entrega ao app a atividade de quem tem papel nele, então um perfil sem papel no app nem chegaria ao Inbox.
-- **O remetente do Messenger aparece como um número** (o PSID) na lista do Inbox, em vez do nome. É o efeito de o app não ter o recurso Business Asset User Profile Access (seção 6); com ele no rascunho, o vídeo de `pages_messaging` mostra o nome.
+- **O remetente do Messenger aparecia como um número** (o PSID) na lista do Inbox, em vez do nome. Eram duas causas. O código nunca perguntava o nome: o webhook de mensagens só traz o id. Desde 01/12/2026 uma tarefa lê `GET /{psid}?fields=name,profile_pic` (no Instagram, também `username`) logo depois de a mensagem chegar e grava o nome nas mensagens e no contato. E a Meta só responde a essa leitura para apps com o recurso Business Asset User Profile Access (seção 6) ou para pessoas com papel no app: o recurso continua fora do rascunho e precisa entrar, com o vídeo de `pages_messaging` mostrando o nome.
 - **"Reply window open until" mostra o horário em UTC**, três horas à frente das mensagens da mesma tela. Defeito de exibição, a corrigir.
 - **O Inbox agrupa por pessoa**: um segundo comentário do mesmo perfil não cria outra linha; a linha existente passa a mostrar o texto novo e um contador.
 - **`pages_manage_metadata` é a última do setor**, porque o roteiro termina em **Disconnect**, que apaga do workspace o post, as mensagens e as métricas da Página. A ordem executada foi: conexão, `pages_manage_posts` (publicar e editar), `pages_read_engagement`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`, `pages_messaging`, `pages_manage_metadata` (comentário ao vivo), exclusão do post, **Disconnect**.
@@ -565,7 +565,7 @@ social profiles.
 
 #### `threads_manage_replies`
 
-- **Para que serve:** publicar respostas em nome do usuário: o primeiro comentário do composer, como resposta ao próprio post, e a resposta dada pela Caixa de entrada a quem respondeu um post. Nos dois casos, `POST /{user}/threads` com `reply_to_id` e depois `POST /{user}/threads_publish`.
+- **Para que serve:** publicar respostas em nome do usuário: o primeiro comentário do composer, como resposta ao próprio post; a resposta dada pela Caixa de entrada a quem respondeu um post; e a resposta pública de uma automação, quando a resposta de alguém bate com as palavras-chave que o usuário definiu. Nos três casos, `POST /{user}/threads` com `reply_to_id`, a espera pelo estado `FINISHED` do contêiner (`GET /{container}?fields=status`) e depois `POST /{user}/threads_publish`.
 - **Texto para enviar:**
 
 ```
@@ -573,8 +573,10 @@ Connekt Flow publishes replies on the user's behalf in two places. When
 publishing to Threads, the user can write a first comment that is posted as a
 reply to their own new post, for example to add a link or extra context. And in
 the unified inbox, the user can answer a reply that someone left on one of
-their posts; the answer is published as a reply under it. We do not hide
-replies or change reply controls.
+their posts; the answer is published as a reply under it. The user can also
+set up an automation for a post: when a reply to it contains a keyword the
+user chose, Connekt Flow publishes the reply text the user wrote, once per
+person. We do not hide replies or change reply controls.
 ```
 
 - **Gravação:**
@@ -582,10 +584,13 @@ replies or change reply controls.
   2. Barra lateral → **Add new** → **New post**. Selecione o perfil do Threads e digite o texto.
   3. Preencha **First Comment** (Primeiro comentário) e clique em **Publish now**.
   4. Abra o post no threads.com e mostre a resposta abaixo dele.
+  5. Automação: barra lateral → **Automation** → **New rule** → escolha o perfil do Threads (o passo "o que a regra faz" é pulado: no Threads só há resposta pública) → escolha o post. No canvas, escreva a palavra-chave no gatilho e o texto em **Reply to comment** → salve e ative.
+  6. Com outra conta, responda ao post no threads.com usando a palavra-chave. Mostre a resposta automática aparecendo abaixo dela.
+- **Limite:** o Threads não tem mensagem privada na API. O fluxo de um post do Threads só oferece **Reply to comment**; os passos de DM, card e condição não aparecem e, se vierem de um modelo de fluxo, são salvos mas não rodam.
 
 #### `threads_read_replies`
 
-- **Para que serve:** trazer para a Caixa de entrada as respostas que outras pessoas deixam nos posts do perfil. Chegam na hora pelo webhook `replies` do Threads (`/webhooks/threads/`), que a Meta só entrega depois que as permissões do Threads tiverem acesso avançado; até lá, e como reserva, pela leitura a cada 5 minutos: `GET /me/threads` (posts recentes) e `GET /{post}/conversation` (respostas de cada um).
+- **Para que serve:** trazer para a Caixa de entrada as respostas que outras pessoas deixam nos posts do perfil. Chegam na hora pelo webhook `replies` do Threads (`/webhooks/threads/`); como reserva, pela leitura a cada 5 minutos: `GET /me/threads` (posts recentes) e `GET /{post}/conversation` (respostas de cada um).
 - **Texto para enviar:**
 
 ```
@@ -600,9 +605,9 @@ other people's posts.
 - **Gravação:**
   1. Conecte o perfil do Threads, mostrando `threads_read_replies` na tela de permissões.
   2. Com outra conta, responda a um post do perfil no threads.com.
-  3. Barra lateral → **Inbox** → filtro **Threads**. Espere a resposta aparecer (até 5 minutos) e abra a entrada, mostrando o post e a resposta.
+  3. Barra lateral → **Inbox** → filtro **Threads**. A resposta aparece em segundos (pelo webhook); abra a entrada, mostrando o post e a resposta. Uma resposta escrita pelo próprio perfil conectado não entra no Inbox: use outra conta.
   4. Responda pela caixa de resposta (isso também demonstra `threads_manage_replies`) e mostre a resposta publicada no threads.com.
-- **Estado em 30/11/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. Na gravação a resposta ainda chega pela leitura a cada 5 minutos, porque o webhook só é entregue depois da aprovação. Perfis conectados antes precisam reconectar.
+- **Estado em 01/12/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. A Meta já entrega o webhook em produção, antes da aprovação, para o perfil de quem tem papel no app; o corpo traz `values` como lista de `{field, value}`, não como o objeto único do exemplo da documentação. Perfis conectados antes precisam reconectar.
 
 ### 5.5 WhatsApp — caso de uso *Conectar-se com clientes pelo WhatsApp*
 

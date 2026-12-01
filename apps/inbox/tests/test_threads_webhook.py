@@ -42,20 +42,22 @@ def _reply(**value):
         "topic": "moderate",
         "target_id": "post-1",
         "time": 1723226877,
-        "values": {
-            "field": "replies",
-            "value": {
-                "id": "reply-1",
-                "username": "rita",
-                "text": "Tem estoque?",
-                "media_type": "TEXT_POST",
-                "permalink": "https://www.threads.com/@rita/post/Pp",
-                "replied_to": {"id": "post-1"},
-                "root_post": {"id": "post-1", "owner_id": "owner-1", "username": "loja"},
-                "timestamp": "2026-11-19T22:10:00+0000",
-                **value,
-            },
-        },
+        "values": [
+            {
+                "field": "replies",
+                "value": {
+                    "id": "reply-1",
+                    "username": "rita",
+                    "text": "Tem estoque?",
+                    "media_type": "TEXT_POST",
+                    "permalink": "https://www.threads.com/@rita/post/Pp",
+                    "replied_to": {"id": "post-1"},
+                    "root_post": {"id": "post-1", "owner_id": "owner-1", "username": "loja"},
+                    "timestamp": "2026-11-19T22:10:00+0000",
+                    **value,
+                },
+            }
+        ],
     }
 
 
@@ -109,7 +111,23 @@ def test_a_reply_on_a_post_no_connected_profile_owns_is_logged(client, profile, 
 
 def test_other_fields_are_ignored(client, profile):
     payload = _reply()
-    payload["values"]["field"] = "publish"
+    payload["values"][0]["field"] = "publish"
+
+    assert _post(client, payload).status_code == 200
+    assert not InboxMessage.objects.exists()
+
+
+def test_a_single_change_outside_a_list_is_read_too(client, profile):
+    payload = _reply()
+    payload["values"] = payload["values"][0]
+
+    assert _post(client, payload).status_code == 200
+    assert InboxMessage.objects.count() == 1
+
+
+def test_a_delivery_of_another_shape_is_answered_without_filing(client, profile):
+    payload = _reply()
+    payload["values"] = ["replies", None]
 
     assert _post(client, payload).status_code == 200
     assert not InboxMessage.objects.exists()

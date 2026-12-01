@@ -529,7 +529,19 @@ PROFILE_FIELDS = (
 )
 
 
-def fetch_user_profile(request, *, base_url: str, user_id: str, access_token: str) -> dict:
+#: What names the sender of a private message, per platform. A Messenger
+#: profile has no ``username``, and asking a Page-scoped id for a field it does
+#: not have fails the whole read.
+SENDER_NAME_FIELDS = {
+    "facebook": ("name", "profile_pic"),
+    "instagram": ("name", "username", "profile_pic"),
+    "instagram_login": ("name", "username", "profile_pic"),
+}
+
+
+def fetch_user_profile(
+    request, *, base_url: str, user_id: str, access_token: str, fields: tuple[str, ...] = PROFILE_FIELDS
+) -> dict:
     """Read what Meta will tell us about one person. ``{}`` when it will not.
 
     **Consent is the whole story here.** Meta only answers for someone who has
@@ -552,7 +564,7 @@ def fetch_user_profile(request, *, base_url: str, user_id: str, access_token: st
             "GET",
             f"{base_url}/{user_id}",
             access_token=access_token,
-            params={"fields": ",".join(PROFILE_FIELDS)},
+            params={"fields": ",".join(fields)},
         )
         data = response.json() if hasattr(response, "json") else response
     except Exception as exc:

@@ -1445,7 +1445,7 @@ class FacebookProvider(SocialProvider):
         data = resp.json()
         return ReplyResult(platform_message_id=require_message_id(data, platform=self.platform_name), extra=data)
 
-    def fetch_user_profile(self, access_token: str, user_id: str) -> dict:
+    def fetch_user_profile(self, access_token: str, user_id: str, fields: tuple[str, ...] | None = None) -> dict:
         """Profile fields for one person, or an empty dict. See ``SocialProvider``.
 
         Meta only answers for someone who has messaged the business, so a
@@ -1457,6 +1457,7 @@ class FacebookProvider(SocialProvider):
             base_url=BASE_URL,
             user_id=user_id,
             access_token=access_token,
+            **({"fields": fields} if fields else {}),
         )
 
     def search_places(self, access_token: str, query: str) -> list[dict]:

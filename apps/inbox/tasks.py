@@ -704,6 +704,9 @@ class InboxSyncEngine:
 
             on_inbox_message_created(obj)
             record_contact(obj)
+            from .services import queue_sender_name
+
+            queue_sender_name(obj)
 
     def _notify_new_message(self, message):
         """Send notification for a new inbox message."""
@@ -865,5 +868,16 @@ def fill_instagram_mention(message_id: str):
     by id. See ``apps.inbox.services.fill_instagram_mention``.
     """
     from .services import fill_instagram_mention as fill
+
+    fill(message_id)
+
+
+@background(schedule=0)
+def fill_sender_name(message_id: str):
+    """Name the sender of a private message the webhook filed under their id.
+
+    See ``apps.inbox.services.fill_sender_name``.
+    """
+    from .services import fill_sender_name as fill
 
     fill(message_id)

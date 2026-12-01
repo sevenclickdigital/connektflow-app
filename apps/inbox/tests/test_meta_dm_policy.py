@@ -248,3 +248,63 @@ def test_web_inbox_sends_approved_human_reply_and_displays_window(client, custom
     assert "HX-Reply-Failed" not in response
     assert provider.reply_to_message.call_args.kwargs["human_agent"] is True
     assert InboxReply.objects.get(inbox_message=message).status == "sent"
+
+
+class TestSenderName:
+    """A private message arrives named by the sender's id; the name is read afterwards."""
+
+    def _dm(self, account, mid, *, name=None, sender="psid-77"):
+        return InboxMessage.objects.create(
+            workspace=account.workspace,
+            social_account=account,
+            platform_message_id=mid,
+            message_type=InboxMessage.MessageType.DM,
+            sender_name=name or sender,
+            sender_handle=sender,
+            body="Oi",
+            received_at=timezone.now(),
+        )
+
+    def test_the_name_read_from_the_platform_lands_on_every_message_of_the_person(self, inbox_account):
+        from apps.inbox.services import fill_sender_name
+        from providers.facebook import FacebookProvider
+
+        first, second = self._dm(inbox_account, "m-1"), self._dm(inbox_account, "m-2")
+        other = self._dm(inbox_account, "m-3", sender="psid-88")
+
+        with patch.object(FacebookProvider, "fetch_user_profile", return_value={"name": "Rita Souza"}) as fetch:
+            assert fill_sender_name(first.id)
+
+        assert fetch.call_args.args[1] == "psid-77"
+        assert fetch.call_args.kwargs["fields"] == ("name", "profile_pic")
+        for message in (first, second):
+            message.refresh_from_db()
+            assert message.sender_name == "Rita Souza"
+        other.refresh_from_db()
+        assert other.sender_name == "psid-88"
+
+    def test_a_name_already_known_is_copied_without_asking_the_platform(self, inbox_account):
+        from apps.inbox.services import fill_sender_name
+        from providers.facebook import FacebookProvider
+
+        self._dm(inbox_account, "m-1", name="Rita Souza")
+        late = self._dm(inbox_account, "m-2")
+
+        with patch.object(FacebookProvider, "fetch_user_profile") as fetch:
+            assert fill_sender_name(late.id)
+
+        assert fetch.call_count == 0
+        late.refresh_from_db()
+        assert late.sender_name == "Rita Souza"
+
+    def test_a_refused_read_keeps_the_id(self, inbox_account):
+        from apps.inbox.services import fill_sender_name
+        from providers.facebook import FacebookProvider
+
+        message = self._dm(inbox_account, "m-1")
+
+        with patch.object(FacebookProvider, "fetch_user_profile", return_value={}):
+            assert not fill_sender_name(message.id)
+
+        message.refresh_from_db()
+        assert message.sender_name == "psid-77"

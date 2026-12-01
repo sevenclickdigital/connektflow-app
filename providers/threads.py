@@ -545,7 +545,11 @@ class ThreadsProvider(SocialProvider):
                 raw_response=create_resp.json(),
             )
 
-        # Publish
+        # A reply container is not always ready the moment it is created:
+        # published before FINISHED, threads_publish answers "The requested
+        # resource does not exist" and the reply is lost.
+        self._wait_for_container(access_token, creation_id)
+
         publish_resp = self._request(
             "POST",
             f"{API_BASE}/{user_id}/threads_publish",

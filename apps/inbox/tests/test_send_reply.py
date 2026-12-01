@@ -121,10 +121,11 @@ def test_a_meta_provider_that_cannot_reply_keeps_a_failed_draft(client, fb_accou
         )
 
     assert response.status_code == 200
-    assert response["HX-Reply-Failed"] == "1"
+    assert response["HX-Retarget"] == "#inbox-detail-panel"
     reply = InboxReply.objects.get(inbox_message=message)
     assert reply.status == InboxReply.Status.FAILED
     assert reply.platform_reply_id == ""
+    assert b"Noted internally" in response.content
 
 
 def test_the_error_shown_to_users_carries_no_raw_api_text(client, fb_account, org_owner, user, settings):
@@ -148,7 +149,7 @@ def test_the_error_shown_to_users_carries_no_raw_api_text(client, fb_account, or
         )
 
     body = response.content.decode()
-    assert "Reply not sent" in body
+    assert "Last attempt failed" in body
     assert "fbtrace_id" not in body
     assert "401" not in body
 
@@ -242,8 +243,8 @@ def test_failed_send_records_no_reply(client, fb_account, org_owner, user, setti
         )
 
     assert response.status_code == 200
-    assert response["HX-Reply-Failed"] == "1"
-    assert b"Reply not sent" in response.content
+    assert response["HX-Retarget"] == "#inbox-detail-panel"
+    assert b"Last attempt failed" in response.content
     assert InboxReply.objects.get(inbox_message=message).status == InboxReply.Status.FAILED
     # Status is untouched, so the message stays in the queue to be answered.
     message.refresh_from_db()
@@ -271,3 +272,48 @@ def test_successful_send_records_the_reply(client, fb_account, org_owner, user):
     assert reply.status == InboxReply.Status.SENT
     assert reply.sent_at is not None
     assert reply.platform_reply_id == "mid.sent"
+
+
+def test_a_refused_reply_on_any_platform_stays_on_screen_to_retry(client, fb_account, org_owner, user, settings):
+    """A comment reply the platform refuses is kept as a failed reply, not dropped with its text."""
+    settings.LANGUAGE_CODE = "en-us"
+    from apps.members.models import WorkspaceMembership
+
+    WorkspaceMembership.objects.create(
+        user=user, workspace=fb_account.workspace, workspace_role=WorkspaceMembership.WorkspaceRole.OWNER
+    )
+    message = _message(fb_account, message_type=InboxMessage.MessageType.COMMENT)
+    client.force_login(user)
+
+    with patch("apps.inbox.services._dispatch_to_platform", side_effect=RuntimeError("no")):
+        response = client.post(
+            f"/workspace/{fb_account.workspace_id}/inbox/{message.id}/reply/", {"body": "Obrigado pelo comentário"}
+        )
+
+    reply = InboxReply.objects.get(inbox_message=message)
+    assert reply.status == InboxReply.Status.FAILED
+    assert (response["HX-Retarget"], response["HX-Reswap"]) == ("#inbox-detail-panel", "innerHTML")
+    body = response.content.decode()
+    assert "Obrigado pelo comentário" in body
+    assert "Retry send" in body
+
+
+def test_a_sent_reply_answers_with_the_conversation_redrawn(client, fb_account, org_owner, user):
+    """The answer names its target again, since the conversation on screen may have been redrawn meanwhile."""
+    from apps.members.models import WorkspaceMembership
+
+    WorkspaceMembership.objects.create(
+        user=user, workspace=fb_account.workspace, workspace_role=WorkspaceMembership.WorkspaceRole.OWNER
+    )
+    message = _message(fb_account, message_type=InboxMessage.MessageType.COMMENT)
+    client.force_login(user)
+
+    with patch("apps.inbox.services._dispatch_to_platform", return_value="c.sent"):
+        response = client.post(
+            f"/workspace/{fb_account.workspace_id}/inbox/{message.id}/reply/", {"body": "Obrigado pelo comentário"}
+        )
+
+    assert (response["HX-Retarget"], response["HX-Reswap"]) == ("#inbox-thread", "outerHTML")
+    body = response.content.decode()
+    assert 'id="inbox-thread"' in body
+    assert "Obrigado pelo comentário" in body
