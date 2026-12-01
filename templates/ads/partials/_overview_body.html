@@ -37,7 +37,13 @@ new_campaign_blocked: why a campaign cannot be created now, said by the button
         {% if campaigns|length > 6 %}
         <input type="search" x-model="q" class="form-input-styled w-full mb-3" placeholder="{% translate 'Search campaign…' %}" aria-label="{% translate 'Search campaign…' %}">
         {% endif %}
-        <div class="space-y-2">
+        {% comment %}
+        A pick answers in a moment, but until it does the right column still holds
+        the numbers of the one before: it fades at once (refetch-dim, through
+        hx-indicator), and a newer pick drops the answer of an older one (hx-sync),
+        so the highlight and the numbers never disagree.
+        {% endcomment %}
+        <div class="space-y-2" hx-indicator="#ads-overview-main" hx-sync="this:replace">
             <button type="button" class="w-full text-left flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors"
                     :class="selected === '' ? 'border-brand-300 bg-brand-50' : 'border-neutral-300 hover:border-brand-300'"
                     hx-get="{{ overview_url }}?{{ period.query }}" hx-target="#ads-overview-main" hx-select="#ads-overview-main" hx-swap="outerHTML"
@@ -69,7 +75,7 @@ new_campaign_blocked: why a campaign cannot be created now, said by the button
         </div>
     </aside>
 
-    <div id="ads-overview-main" class="min-w-0 space-y-4">
+    <div id="ads-overview-main" class="min-w-0 space-y-4 refetch-dim">
         {% if error %}
         <div class="alert-error">{{ error }}</div>
         {% elif overview %}

@@ -1305,6 +1305,12 @@ button.chat-reaction:hover { background: var(--brand-50); }
    layered rule would lose to the column's max-w-* utility. */
 .page-column-wide { max-width: none; }
 
+/* A region HTMX is fetching again (the hx-indicator of what was clicked points at
+   it): it fades until the answer swaps in, so what it still shows is not read as
+   the answer. The short delay keeps a fast answer from flickering. */
+.refetch-dim { transition: opacity 120ms ease; }
+.refetch-dim.htmx-request { opacity: 0.35; pointer-events: none; transition-delay: 80ms; }
+
 /* The range calendar of the period picker (components/_period_picker.html):
    the two ends in the primary colour, the days between them on its soft tint,
    joined into one band. Outside the components layer and under
