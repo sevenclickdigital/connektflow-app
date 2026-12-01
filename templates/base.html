@@ -853,8 +853,9 @@
             to the window instead: it sets column_height to "min-h-0" and
             content_scroll to "min-h-0 overflow-y-auto overflow-x-hidden".
 
-            A page may offer its own switch to drop the column's width limit
-            (components/_wide_toggle.html, which puts page-column-wide on it).
+            The pages with a hero card offer a switch that drops the column's
+            width limit (components/_wide_toggle.html, beside the lightbulb,
+            which puts page-column-wide on it).
             {% endcomment %}
             <main class="flex-1 min-h-0 {% block main_padding %}px-4 py-5 sm:px-6 lg:px-8 lg:py-8{% endblock %} overflow-y-auto flex flex-col">
                 <div id="page-column" class="w-full {% block content_width %}max-w-7xl{% endblock %} mx-auto flex-1 {% block column_height %}{% endblock %} flex flex-col">

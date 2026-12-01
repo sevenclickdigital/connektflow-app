@@ -118,7 +118,7 @@
             <p class="text-xs text-neutral-600">{% translate "Every conversation, comment and mention from your channels, in one place." %}</p>
             {% endif %}
         </div>
-        {% include "composer/partials/_ideas_hero_toggle.html" with tab="inbox" %}
+        {% include "composer/partials/_ideas_hero_toggle.html" with tab="inbox" no_wide=True %}
         {% if funnel %}{% include "inbox/partials/_inbox_tabs.html" with active="funnel" %}{% else %}{% include "inbox/partials/_inbox_tabs.html" with active="conversations" %}{% endif %}
         {% if sla_config %}
         <a href="{% url 'inbox:sla_config' workspace_id=workspace.id %}" class="btn-outline" title="{% translate 'SLA Settings' %}">

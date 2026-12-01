@@ -5,8 +5,14 @@ was closed (composer/partials/_ideas_hero.html): shown only while the card is
 closed, following the "ideas-hero-toggled" event, and sending
 "ideas-hero-open" when pressed.
 
+The wide-page switch (components/_wide_toggle.html) comes with it, on its left,
+so every page with a hero card offers it in the same place; its choice is kept
+under the page's ``tab``. A page that already fills the window passes
+``no_wide=True``.
+
 Expects: tab (the same one the page passes to _ideas_hero.html).
 {% endcomment %}
+{% if not no_wide %}{% include "components/_wide_toggle.html" with page=tab|default:"create" %}{% endif %}
 <button type="button" x-data="{ heroClosed: localStorage.getItem('cf:ideas-hero-closed:{{ tab }}') === '1' }"
         x-show="heroClosed" x-cloak
         @ideas-hero-toggled.window="heroClosed = $event.detail.closed"
