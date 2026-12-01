@@ -1299,6 +1299,12 @@ button.chat-reaction:hover { background: var(--brand-50); }
 .composer-tool:hover, .composer-tool.is-active { background: var(--brand-50); color: var(--brand-800); }
 }
 
+/* The page column (#page-column in base.html) without its width limit, for a
+   person who chose to use the whole window on that page
+   (components/_wide_toggle.html). Outside the components layer on purpose: a
+   layered rule would lose to the column's max-w-* utility. */
+.page-column-wide { max-width: none; }
+
 /* The range calendar of the period picker (components/_period_picker.html):
    the two ends in the primary colour, the days between them on its soft tint,
    joined into one band. Outside the components layer and under

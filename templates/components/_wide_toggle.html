@@ -1,0 +1,26 @@
+{% load i18n %}
+{% comment %}
+A switch in a page header that lets the page use the whole width of the window
+instead of the centred column of base.html: it puts ``page-column-wide`` on
+``#page-column``. The choice is remembered per page in this browser
+(localStorage "cf:wide-page:<page>"), like the hero card's lightbulb beside it.
+
+The script applies a remembered choice while the page is still being read, so
+a wide page does not open narrow and jump. The button shows only on windows
+wide enough for the column's limit to matter.
+
+Expects: page, the name the choice is kept under (pages that are one screen to
+the person, as the Ads tabs, share one).
+{% endcomment %}
+<script nonce="{{ request.csp_nonce }}" data-key="cf:wide-page:{{ page }}">
+document.getElementById('page-column').classList.toggle('page-column-wide', localStorage.getItem(document.currentScript.dataset.key) === '1');
+</script>
+<button type="button" data-key="cf:wide-page:{{ page }}"
+        data-widen="{% translate 'Use the full width of the screen' %}" data-narrow="{% translate 'Back to the standard width' %}"
+        x-data="{ wide: false }" x-init="wide = localStorage.getItem($el.dataset.key) === '1'"
+        @click="wide = !wide; localStorage.setItem($el.dataset.key, wide ? '1' : '0'); document.getElementById('page-column').classList.toggle('page-column-wide', wide)"
+        :aria-pressed="wide.toString()" :title="wide ? $el.dataset.narrow : $el.dataset.widen" :aria-label="wide ? $el.dataset.narrow : $el.dataset.widen"
+        class="hidden 2xl:flex w-9 h-9 flex-shrink-0 rounded-full items-center justify-center bg-brand-50 border border-brand-200 text-brand-700 hover:bg-brand-100 transition-colors cursor-pointer">
+    <svg x-show="!wide" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4M5 12h14"/></svg>
+    <svg x-show="wide" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h7M21 12h-7M7 9l3 3-3 3M17 9l-3 3 3 3"/></svg>
+</button>

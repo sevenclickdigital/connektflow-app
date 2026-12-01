@@ -9,6 +9,7 @@
     </div>
     {% if connection.ad_account_id %}
     <div class="flex items-center gap-2 flex-wrap">
+        {% include "components/_wide_toggle.html" with page="ads" %}
         {% include "composer/partials/_ideas_hero_toggle.html" with tab="ads" %}
         {% period_picker period range_choices %}
     </div>
