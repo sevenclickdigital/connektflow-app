@@ -33,9 +33,9 @@ changes (``refresh``).
 {% endcomment %}
 {% translate "Everyone" as lbl_everyone %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "Choose an image: an ad does not take a video." as lbl_not_image %}{% translate "All devices" as lbl_all_devices %}{% translate "interests" as lbl_interests %}{% translate "audiences" as lbl_audiences %}{% translate "Expanded automatically" as lbl_expanded %}
 {{ connection.currency|json_script:"wizard-currency" }}
-<div x-data="campaignWizard({{ step }}, {{ steps|length }})" @media-picked.camel.window="pickImage($event.detail.assets)"
+<div class="flex flex-col flex-1" x-data="campaignWizard({{ step }}, {{ steps|length }})" @media-picked.camel.window="pickImage($event.detail.assets)"
      @keydown.escape.window="showMediaPicker = false">
-<form method="post" x-ref="form" @change="refresh()" @input.debounce.200ms="refresh()"
+<form method="post" class="flex flex-col flex-1" x-ref="form" @change="refresh()" @input.debounce.200ms="refresh()"
       data-everyone="{{ lbl_everyone }}" data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}"
       data-not-image="{{ lbl_not_image }}" data-all-devices="{{ lbl_all_devices }}" data-interests="{{ lbl_interests }}" data-audiences="{{ lbl_audiences }}" data-expanded="{{ lbl_expanded }}"
       data-check-url="{% url 'ads:campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
@@ -48,7 +48,7 @@ changes (``refresh``).
     <div class="alert-info mb-4">{% translate "Choose the Facebook Page your ads are published as in the connection settings." %} <a class="btn-link" href="{% url 'ads:settings' workspace_id=workspace_id %}">{% translate "Settings" %}</a></div>
     {% endif %}
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-6">
         <div class="lg:col-span-2 space-y-6">
 
             {# ── Step 1: the campaign and its ad ── #}
@@ -248,12 +248,6 @@ changes (``refresh``).
                 </dl>
             </section>
 
-            <div class="flex justify-end gap-2">
-                <a href="{% url 'ads:index' workspace_id=workspace_id %}" class="btn-outline" x-show="step === 1">{% translate "Cancel" %}</a>
-                <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
-                <button type="button" class="btn-brand" x-show="step < lastStep" :disabled="checking" @click="go(step + 1)">{% translate "Next" context "wizard step" %}</button>
-                <button type="submit" class="btn-brand" x-show="step === lastStep" x-cloak {% if not connection.page_id %}disabled{% endif %}>{% translate "Create paused campaign" %}</button>
-            </div>
         </div>
 
         {# ── Ad preview, on every step ── #}
@@ -261,6 +255,9 @@ changes (``refresh``).
             {% include "ads/partials/_ad_preview.html" %}
         </aside>
     </div>
+
+    {% url 'ads:index' workspace_id=workspace_id as cancel_url %}
+    {% if connection.page_id %}{% include "ads/partials/_wizard_bar.html" with cancel_url=cancel_url %}{% else %}{% include "ads/partials/_wizard_bar.html" with cancel_url=cancel_url create_held=True %}{% endif %}
 </form>
 
 {% comment %}

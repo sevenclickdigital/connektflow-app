@@ -26,7 +26,7 @@ ads/partials/_wizard_js.html, shared with the Meta wizard.
 {% endcomment %}
 {% translate "Everyone" as lbl_everyone %}{% translate "All ages" as lbl_all_ages %}{% translate "All devices" as lbl_all_devices %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "New image" as lbl_new_image %}{% translate "Pin ID" as lbl_pin_id %}
 {{ connection.currency|json_script:"wizard-currency" }}
-<form method="post" enctype="multipart/form-data" x-ref="form" x-data="campaignWizard({{ step }}, {{ steps|length }})" @change="refresh()" @input.debounce.200ms="refresh()"
+<form method="post" enctype="multipart/form-data" class="flex flex-col flex-1" x-ref="form" x-data="campaignWizard({{ step }}, {{ steps|length }})" @change="refresh()" @input.debounce.200ms="refresh()"
       data-everyone="{{ lbl_everyone }}" data-all-ages="{{ lbl_all_ages }}" data-all-devices="{{ lbl_all_devices }}"
       data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}" data-new-image="{{ lbl_new_image }}" data-pin-id="{{ lbl_pin_id }}" data-upload-account="{{ connection.ad_account_name }}"
       data-check-url="{% url 'ads:pinterest_campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
@@ -36,7 +36,7 @@ ads/partials/_wizard_js.html, shared with the Meta wizard.
 
     {% if form.non_field_errors %}<div class="alert-error mb-4" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-6">
         <div class="lg:col-span-2 space-y-6">
 
             {# ── Step 1: the campaign and its pin ── #}
@@ -235,11 +235,6 @@ ads/partials/_wizard_js.html, shared with the Meta wizard.
                 </dl>
             </section>
 
-            <div class="flex justify-end gap-2">
-                <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
-                <button type="button" class="btn-brand" x-show="step < lastStep" :disabled="checking" @click="go(step + 1)">{% translate "Next" context "wizard step" %}</button>
-                <button type="submit" class="btn-brand" x-show="step === lastStep" x-cloak>{% translate "Create paused campaign" %}</button>
-            </div>
         </div>
 
         {# ── Ad preview, on every step ── #}
@@ -247,6 +242,9 @@ ads/partials/_wizard_js.html, shared with the Meta wizard.
             {% include "ads/pinterest/partials/_ad_preview.html" %}
         </aside>
     </div>
+
+    {% url 'ads:pinterest_index' workspace_id=workspace_id as cancel_url %}
+    {% include "ads/partials/_wizard_bar.html" with cancel_url=cancel_url %}
 </form>
 
 {% include "ads/partials/_wizard_js.html" %}

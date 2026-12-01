@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}
+The action bar of a new campaign form (Meta and Pinterest), stuck to the bottom
+of the window as on the settings screens: the step on screen on the left,
+Cancel / Back / Next / Create on the right. Inside the form's Alpine scope
+(``step``, ``lastStep``, ``checking`` and ``go`` of ads/partials/_wizard_js.html).
+
+Expects: steps (the labels, in order), cancel_url; optional create_held, true
+when the campaign cannot be created now.
+{% endcomment %}
+<div class="sticky bottom-0 mt-auto z-10 a-card px-4 py-3 flex items-center gap-3 shadow-lg">
+    <span class="flex items-center gap-2 text-sm font-semibold text-brand-800 min-w-0 mr-auto">
+        <span class="w-6 h-6 rounded-full bg-brand-700 text-white text-xs flex items-center justify-center flex-shrink-0" aria-hidden="true" x-text="step"></span>
+        {% for label in steps %}<span class="truncate" x-show="step === {{ forloop.counter }}" {% if not forloop.first %}x-cloak{% endif %}>{{ label }}</span>{% endfor %}
+    </span>
+    <a href="{{ cancel_url }}" class="px-3 py-2 text-sm font-semibold text-neutral-700 hover:text-neutral-950" x-show="step === 1">{% translate "Cancel" %}</a>
+    <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
+    <button type="button" class="btn-brand disabled:opacity-50 disabled:cursor-not-allowed" x-show="step < lastStep" :disabled="checking" @click="go(step + 1)">
+        {% translate "Next" context "wizard step" %}
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <button type="submit" class="btn-brand disabled:opacity-50 disabled:cursor-not-allowed" x-show="step === lastStep" x-cloak {% if create_held %}disabled{% endif %}>{% translate "Create paused campaign" %}</button>
+</div>

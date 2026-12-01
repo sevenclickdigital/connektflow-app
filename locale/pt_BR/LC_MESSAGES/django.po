@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 21:09+0000\n"
+"POT-Creation-Date: 2026-12-01 21:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -10917,8 +10917,9 @@ msgstr "Sair"
 msgid "Are you sure you want to sign out?"
 msgstr "Tem certeza de que deseja sair?"
 
-#: templates/account/logout.html:28 templates/ads/campaign_new.html:252
+#: templates/account/logout.html:28
 #: templates/ads/partials/_settings_body.html:178
+#: templates/ads/partials/_wizard_bar.html:16
 #: templates/ads/pinterest/partials/_settings_body.html:38
 #: templates/affiliates/_edit_affiliate_modal.html:20
 #: templates/affiliates/_new_affiliate_modal.html:58
@@ -11791,37 +11792,6 @@ msgstr ""
 msgid "Period"
 msgstr "Período"
 
-#: templates/ads/campaign_new.html:253
-#: templates/ads/partials/_settings_body.html:180
-#: templates/ads/pinterest/campaign_new.html:239
-#: templates/automations/flow_new.html:158
-#: templates/calendar/partials/publish_calendar_shell.html:74
-#: templates/composer/partials/_tag_groups.html:203
-#: templates/inbox/partials/_message_panel.html:16
-#: templates/inbox/partials/_post_panel.html:15
-#: templates/radar/shopee_connect.html:9
-#: templates/social_accounts/bluesky_connect.html:10
-#: templates/social_accounts/devto_connect.html:10
-#: templates/social_accounts/mastodon_connect.html:10
-#: templates/social_accounts/partials/_connect_form.html:57
-#: templates/social_accounts/partials/_connect_form.html:60
-#: templates/social_accounts/partials/_connect_form.html:63
-msgid "Back"
-msgstr "Voltar"
-
-#: templates/ads/campaign_new.html:254
-#: templates/ads/partials/_settings_body.html:182
-#: templates/ads/partials/_settings_body.html:186
-#: templates/ads/pinterest/campaign_new.html:240
-msgctxt "wizard step"
-msgid "Next"
-msgstr "Avançar"
-
-#: templates/ads/campaign_new.html:255
-#: templates/ads/pinterest/campaign_new.html:241
-msgid "Create paused campaign"
-msgstr "Criar campanha pausada"
-
 #: templates/ads/index.html:8 templates/ads/pinterest/index.html:8
 msgid "Manage your ad accounts, campaigns and results in one place."
 msgstr ""
@@ -12460,6 +12430,30 @@ msgstr "Abrir esta conta de anúncios no Meta Business Suite"
 msgid "Choose an ad account"
 msgstr "Escolha uma conta de anúncios"
 
+#: templates/ads/partials/_settings_body.html:180
+#: templates/ads/partials/_wizard_bar.html:17
+#: templates/automations/flow_new.html:158
+#: templates/calendar/partials/publish_calendar_shell.html:74
+#: templates/composer/partials/_tag_groups.html:203
+#: templates/inbox/partials/_message_panel.html:16
+#: templates/inbox/partials/_post_panel.html:15
+#: templates/radar/shopee_connect.html:9
+#: templates/social_accounts/bluesky_connect.html:10
+#: templates/social_accounts/devto_connect.html:10
+#: templates/social_accounts/mastodon_connect.html:10
+#: templates/social_accounts/partials/_connect_form.html:57
+#: templates/social_accounts/partials/_connect_form.html:60
+#: templates/social_accounts/partials/_connect_form.html:63
+msgid "Back"
+msgstr "Voltar"
+
+#: templates/ads/partials/_settings_body.html:182
+#: templates/ads/partials/_settings_body.html:186
+#: templates/ads/partials/_wizard_bar.html:19
+msgctxt "wizard step"
+msgid "Next"
+msgstr "Avançar"
+
 #: templates/ads/partials/_settings_body.html:196
 msgid "Choose the Facebook Page first."
 msgstr "Escolha a Página do Facebook primeiro."
@@ -12501,6 +12495,10 @@ msgstr "Sincronizar"
 #, python-format
 msgid "Updated %(time)s. Syncs by itself every hour."
 msgstr "Atualizado %(time)s. Sincroniza sozinho a cada hora."
+
+#: templates/ads/partials/_wizard_bar.html:22
+msgid "Create paused campaign"
+msgstr "Criar campanha pausada"
 
 #: templates/ads/pinterest/campaign_detail.html:40
 #: templates/ads/pinterest/index.html:48
