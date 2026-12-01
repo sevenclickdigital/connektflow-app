@@ -315,7 +315,7 @@ class AutomationRuleForm(forms.ModelForm):
                 platform__in=sorted(matching.COMMENT_PLATFORMS),
             ).order_by("account_name")
         self.fields["social_account"].queryset = accounts
-        self.fields["social_account"].empty_label = "All connected Instagram and Facebook accounts"
+        self.fields["social_account"].empty_label = "All connected Instagram, Facebook and Threads accounts"
         self.fields["social_account"].widget.attrs.setdefault("class", "form-input w-full")
 
     # --- Per-field cleaning -------------------------------------------------
@@ -383,7 +383,7 @@ class AutomationRuleForm(forms.ModelForm):
         if self.workspace is None or account.workspace_id != self.workspace.id:
             raise forms.ValidationError("That account does not belong to this workspace.")
         if account.platform not in matching.COMMENT_PLATFORMS:
-            raise forms.ValidationError("Comment automations only run on Instagram and Facebook accounts.")
+            raise forms.ValidationError("Comment automations only run on Instagram, Facebook and Threads accounts.")
         return account
 
     # --- Cross-field coherence ---------------------------------------------
@@ -428,6 +428,13 @@ class AutomationRuleForm(forms.ModelForm):
             self.add_error("public_reply_texts", "Write the public reply, or turn public replies off.")
         if private_enabled and not private_texts:
             self.add_error("private_reply_texts", "Write the DM, or turn DMs off.")
+        account = cleaned.get("social_account")
+        if private_enabled and account is not None and account.platform not in matching.PRIVATE_REPLY_PLATFORMS:
+            self.add_error(
+                "private_reply_texts",
+                _("%(platform)s has no private messages. Turn DMs off for this account.")
+                % {"platform": account.get_platform_display()},
+            )
 
         can_act = (public_enabled and bool(public_texts)) or (private_enabled and bool(private_texts))
         if cleaned.get("is_active") and not can_act:

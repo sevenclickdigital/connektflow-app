@@ -58,7 +58,8 @@ def choosable_accounts(workspace):
     from apps.social_accounts.models import SocialAccount
 
     accounts = (
-        SocialAccount.objects.for_workspace(workspace.id).publishable()
+        SocialAccount.objects.for_workspace(workspace.id)
+        .publishable()
         .filter(connection_status=SocialAccount.ConnectionStatus.CONNECTED)
         .order_by("platform", "account_name")
     )
@@ -71,6 +72,8 @@ def choosable_accounts(workspace):
                 "account": account,
                 "can_automate": can_automate,
                 "reason": reason,
+                # False where a comment is answered in public only (Threads).
+                "private_replies": account.platform in matching.PRIVATE_REPLY_PLATFORMS,
             }
         )
 

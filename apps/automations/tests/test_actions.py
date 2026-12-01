@@ -752,3 +752,76 @@ def test_a_graph_flow_whose_private_message_is_refused_says_so(db, account, rule
     row = AutomationLog.objects.get(inbox_message=message)
     assert row.private_reply_sent_at is None
     assert "no private message" in row.detail
+
+
+# Threads: a comment platform with no private reply
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def threads_account(db, workspace):
+    return SocialAccount.objects.create(
+        workspace=workspace,
+        platform="threads",
+        account_platform_id="th-owner-1",
+        account_name="Studio Threads",
+        account_handle="studio",
+        oauth_access_token="tok",
+    )
+
+
+def make_threads_reply(account, *, body="send me the guide", platform_id="th-r-1"):
+    """A stored reply shaped the way ``providers.threads.inbox_reply`` stores one."""
+    return InboxMessage.objects.create(
+        workspace=account.workspace,
+        social_account=account,
+        platform_message_id=platform_id,
+        message_type=InboxMessage.MessageType.COMMENT,
+        sender_name="dana",
+        sender_handle="dana",
+        body=body,
+        extra={"comment_id": platform_id, "post_id": "th-post-1", "stored_post_id": "th-post-1", "parent_id": ""},
+        received_at=timezone.now(),
+    )
+
+
+def test_a_threads_reply_is_answered_in_public_by_a_rule_for_every_account(db, threads_account, both_halves_rule):
+    both_halves_rule.social_account = None
+    both_halves_rule.save(update_fields=["social_account"])
+    message = make_threads_reply(threads_account)
+
+    with (
+        patch("apps.inbox.services.send_reply") as send,
+        patch.object(actions, "_dispatch_private_reply") as dm,
+    ):
+        actions.run_for_message(str(message.id))
+
+    assert send.call_count == 1
+    assert send.call_args.kwargs["message"] == message
+    assert dm.call_count == 0
+    log = AutomationLog.objects.get(inbox_message=message)
+    assert log.outcome == AutomationLog.Outcome.SENT
+    assert log.private_reply_sent_at is None
+
+
+def test_a_rule_with_only_a_dm_does_not_take_a_threads_reply(db, workspace, threads_account, rule):
+    """It would win the match and send nothing, hiding the rule that can answer."""
+    AutomationRule.objects.create(
+        workspace=workspace,
+        name="DM only",
+        is_active=True,
+        priority=1,
+        include_keywords=[{"text": "guide", "mode": "contains"}],
+        private_reply_enabled=True,
+        private_reply_texts=["Here is the guide."],
+    )
+    rule.social_account = None
+    rule.priority = 2
+    rule.save(update_fields=["social_account", "priority"])
+    message = make_threads_reply(threads_account)
+
+    with patch("apps.inbox.services.send_reply") as send:
+        actions.run_for_message(str(message.id))
+
+    assert send.call_count == 1
+    assert AutomationLog.objects.get(inbox_message=message).rule_id == rule.id

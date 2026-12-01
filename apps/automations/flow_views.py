@@ -30,9 +30,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
-from apps.automations import channels
+from apps.automations import channels, matching, services
 from apps.automations import flow as flow_compiler
-from apps.automations import matching, services
 from apps.automations.models import AutomationRule, PostAutomation
 from apps.composer.models import PlatformPost
 from apps.composer.services import post_permalink
@@ -83,7 +82,7 @@ def supports_automation(platform_post) -> bool:
     anyway must not be able to create a flow that can never fire.
 
     It is **only** about the platform. Comment automations need a comment
-    webhook to match on and a comment-addressed send endpoint to DM through, and
+    webhook to match on and an endpoint to answer the comment through, and
     both exist for exactly ``matching.COMMENT_PLATFORMS``. Publication status is
     deliberately *not* part of this: a draft post supports automation, it simply
     cannot arm yet, and conflating "this platform can never do it" with "this
@@ -94,6 +93,12 @@ def supports_automation(platform_post) -> bool:
     if account is None:
         return False
     return account.platform in matching.COMMENT_PLATFORMS
+
+
+def private_replies(platform_post) -> bool:
+    """Whether this post's flow can message the commenter in private, or only answer in public."""
+    account = getattr(platform_post, "social_account", None)
+    return account is not None and account.platform in matching.PRIVATE_REPLY_PLATFORMS
 
 
 def _flow_for(platform_post):
@@ -326,6 +331,7 @@ def flow_builder(request, workspace_id, platform_post_id):
     platform_post = _get_platform_post(workspace, platform_post_id)
 
     automation = _flow_for(platform_post)
+    can_message = private_replies(platform_post)
     if automation and automation.graph:
         graph = automation.graph
     else:
@@ -333,8 +339,10 @@ def flow_builder(request, workspace_id, platform_post_id):
         # nodes are already on the canvas. Ignored once a flow exists: a saved
         # graph is the author's, and a stray query param must not redraw it.
         kind = request.GET.get("kind", "")
+        if not can_message:
+            kind = "comment"
         graph = flow_compiler.default_graph(kind if kind in FLOW_KINDS else "dm")
-    compiled = flow_compiler.compile_graph(graph)
+    compiled = flow_compiler.compile_graph(graph, private_replies=can_message)
 
     membership = request.workspace_membership
     context = {
@@ -348,6 +356,9 @@ def flow_builder(request, workspace_id, platform_post_id):
         "graph": graph,
         "compiled": compiled,
         "supports_automation": supports_automation(platform_post),
+        # False on a channel answered in public only: the palette then offers
+        # just the comment reply.
+        "private_replies": can_message,
         "is_published": platform_post.status == PlatformPost.Status.PUBLISHED,
         "has_platform_id": bool((platform_post.platform_post_id or "").strip()),
         # Which post this flow answers for — the question the header could not
@@ -416,7 +427,7 @@ def flow_save(request, workspace_id, platform_post_id):
     if error:
         return JsonResponse({"ok": False, "error": error}, status=400)
 
-    compiled = flow_compiler.compile_graph(graph)
+    compiled = flow_compiler.compile_graph(graph, private_replies=private_replies(platform_post))
     # ``activate`` is the author pressing "turn on", carried as part of the save
     # rather than as a separate endpoint so that drawing a flow and switching it
     # on is one action. A flow with nothing to send is saved but refused
@@ -650,7 +661,7 @@ def flow_toggle(request, workspace_id, platform_post_id):
                 {"ok": False, "error": "This flow has nothing to send, so it was left off."},
                 status=400,
             )
-        blocked = flow_compiler.activation_error(automation.graph)
+        blocked = private_replies(platform_post) and flow_compiler.activation_error(automation.graph)
         if blocked:
             return JsonResponse({"ok": False, "error": blocked}, status=400)
         services.arm_for_platform_post(platform_post)

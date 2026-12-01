@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 02:34+0000\n"
+"POT-Creation-Date: 2026-12-01 03:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -1804,7 +1804,7 @@ msgstr "Falhou"
 msgid "Hold Requested"
 msgstr "Pausa solicitada"
 
-#: apps/automations/actions.py:764
+#: apps/automations/actions.py:754
 msgid ""
 "This comment is older than 7 days: Meta no longer accepts a private reply to "
 "it."
@@ -1812,12 +1812,12 @@ msgstr ""
 "Este comentário tem mais de 7 dias: a Meta não aceita mais uma resposta "
 "privada a ele."
 
-#: apps/automations/actions.py:778
+#: apps/automations/actions.py:768
 msgid ""
 "An automation already answered this comment, or this person on this post."
 msgstr "Uma automação já respondeu este comentário, ou esta pessoa neste post."
 
-#: apps/automations/actions.py:783
+#: apps/automations/actions.py:773
 msgid "The flow sent nothing. The automation's activity says why."
 msgstr "O fluxo não enviou nada. A atividade da automação mostra o motivo."
 
@@ -1829,7 +1829,15 @@ msgstr "Respostas a avaliações — em breve"
 msgid "This channel doesn't support automations"
 msgstr "Este canal não suporta automações"
 
-#: apps/automations/flow.py:537
+#: apps/automations/flow.py:478
+msgid ""
+"This channel has no private messages: only the comment replies are sent. The "
+"message, card and condition steps do not run."
+msgstr ""
+"Este canal não tem mensagens privadas: só as respostas aos comentários são "
+"enviadas. As etapas de mensagem, card e condição não são executadas."
+
+#: apps/automations/flow.py:552
 msgid ""
 "This flow sends more than one private message before the person answers, and "
 "Instagram and Facebook only deliver the first. Put everything in one "
@@ -1860,6 +1868,12 @@ msgstr "Corresponde a uma palavra inteira"
 #: apps/automations/forms.py:75
 msgid "Matches a whole word (ignore accents)"
 msgstr "Corresponde a uma palavra inteira (ignorar acentos)"
+
+#: apps/automations/forms.py:435
+#, python-format
+msgid "%(platform)s has no private messages. Turn DMs off for this account."
+msgstr ""
+"%(platform)s não tem mensagens privadas. Desative as DMs para esta conta."
 
 #: apps/automations/models.py:196
 msgid "Waiting for the post to go live"
@@ -6882,15 +6896,15 @@ msgstr ""
 msgid "This conversation cannot receive a template."
 msgstr "Esta conversa não pode receber um modelo."
 
-#: apps/inbox/services.py:389
+#: apps/inbox/services.py:388
 msgid "This template is not approved for this WhatsApp number."
 msgstr "Este modelo não está aprovado para este número do WhatsApp."
 
-#: apps/inbox/services.py:409
+#: apps/inbox/services.py:407
 msgid "Reactions are only available in WhatsApp conversations."
 msgstr "As reações só estão disponíveis em conversas do WhatsApp."
 
-#: apps/inbox/services.py:411
+#: apps/inbox/services.py:409
 msgid "That reaction is not available."
 msgstr "Essa reação não está disponível."
 
@@ -6916,7 +6930,7 @@ msgstr "Não lidos"
 msgid "Unanswered"
 msgstr "Sem resposta"
 
-#: apps/inbox/views.py:847
+#: apps/inbox/views.py:846
 msgid "The reaction was not sent"
 msgstr "A reação não foi enviada"
 
@@ -14985,95 +14999,95 @@ msgstr "Adicionar etapa"
 msgid "Reply to comment"
 msgstr "Responder ao comentário"
 
-#: templates/automations/flow_builder.html:1236
+#: templates/automations/flow_builder.html:1237
 #: templates/automations/form.html:266
 msgid "Send a DM"
 msgstr "Enviar uma DM"
 
-#: templates/automations/flow_builder.html:1241
-#: templates/automations/flow_builder.html:1278
+#: templates/automations/flow_builder.html:1242
+#: templates/automations/flow_builder.html:1280
 msgid "Card with image"
 msgstr "Card com imagem"
 
-#: templates/automations/flow_builder.html:1246
-#: templates/automations/flow_builder.html:1280
+#: templates/automations/flow_builder.html:1247
+#: templates/automations/flow_builder.html:1282
 msgid "Condition"
 msgstr "Condição"
 
-#: templates/automations/flow_builder.html:1271
+#: templates/automations/flow_builder.html:1273
 #: templates/automations/form.html:70
 #: templates/billing/staff_subscriptions.html:261
 msgid "When"
 msgstr "Quando"
 
-#: templates/automations/flow_builder.html:1272
+#: templates/automations/flow_builder.html:1274
 msgid "Comments on your post"
 msgstr "Comentários na sua publicação"
 
-#: templates/automations/flow_builder.html:1273
+#: templates/automations/flow_builder.html:1275
 msgid "Then reply"
 msgstr "Então responder"
 
-#: templates/automations/flow_builder.html:1274
+#: templates/automations/flow_builder.html:1276
 msgid "Reply under the comment"
 msgstr "Resposta sob o comentário"
 
-#: templates/automations/flow_builder.html:1275
+#: templates/automations/flow_builder.html:1277
 msgid "Then send"
 msgstr "Então enviar"
 
-#: templates/automations/flow_builder.html:1276
+#: templates/automations/flow_builder.html:1278
 msgid "Direct message"
 msgstr "Mensagem direta"
 
-#: templates/automations/flow_builder.html:1277
+#: templates/automations/flow_builder.html:1279
 msgid "Step"
 msgstr "Etapa"
 
-#: templates/automations/flow_builder.html:1279
+#: templates/automations/flow_builder.html:1281
 msgid "Only if"
 msgstr "Somente se"
 
-#: templates/automations/flow_builder.html:1281
+#: templates/automations/flow_builder.html:1283
 msgid "The flow could not be saved."
 msgstr "Não foi possível salvar o fluxo."
 
-#: templates/automations/flow_builder.html:1282
+#: templates/automations/flow_builder.html:1284
 msgid "The flow could not be saved. Check your connection and try again."
 msgstr ""
 "Não foi possível salvar o fluxo. Verifique sua conexão e tente novamente.Não "
 "foi possível salvar o fluxo. Verifique sua conexão e tente novamente."
 
-#: templates/automations/flow_builder.html:1283
+#: templates/automations/flow_builder.html:1285
 msgid "The flow could not be changed."
 msgstr "Não foi possível alterar o fluxo."
 
-#: templates/automations/flow_builder.html:1284
+#: templates/automations/flow_builder.html:1286
 msgid "The flow could not be changed. Check your connection and try again."
 msgstr ""
 "Não foi possível alterar o fluxo. Verifique sua conexão e tente "
 "novamente.Não foi possível alterar o fluxo. Verifique sua conexão e tente "
 "novamente."
 
-#: templates/automations/flow_builder.html:1285
+#: templates/automations/flow_builder.html:1287
 msgid "The templates could not be loaded."
 msgstr "Não foi possível carregar os modelos."
 
-#: templates/automations/flow_builder.html:1286
+#: templates/automations/flow_builder.html:1288
 msgid "The templates could not be loaded. Check your connection and try again."
 msgstr ""
 "Não foi possível carregar os modelos. Verifique sua conexão e tente "
 "novamente."
 
-#: templates/automations/flow_builder.html:1287
+#: templates/automations/flow_builder.html:1289
 msgid "That template is empty."
 msgstr "Esse modelo está vazio."
 
-#: templates/automations/flow_builder.html:2124
+#: templates/automations/flow_builder.html:2126
 msgid "The upload failed."
 msgstr "O envio falhou."
 
-#: templates/automations/flow_builder.html:2133
+#: templates/automations/flow_builder.html:2135
 msgid "The upload failed. Check your connection and try again."
 msgstr ""
 "O envio falhou. Verifique sua conexão e tente novamente.Não foi possível "
@@ -15095,54 +15109,56 @@ msgid "No channels connected yet"
 msgstr "Nenhum canal conectado ainda"
 
 #: templates/automations/flow_new.html:116
-msgid "Connect a Facebook or Instagram account to automate replies."
-msgstr "Conecte uma conta do Facebook ou Instagram para automatizar respostas."
+msgid "Connect a Facebook, Instagram or Threads account to automate replies."
+msgstr ""
+"Conecte uma conta do Facebook, do Instagram ou do Threads para automatizar "
+"respostas."
 
-#: templates/automations/flow_new.html:177
+#: templates/automations/flow_new.html:178
 msgid "Public reply + DM"
 msgstr "Resposta pública + DM"
 
-#: templates/automations/flow_new.html:178
+#: templates/automations/flow_new.html:179
 msgid "Answers under the comment and sends a direct message."
 msgstr "Responde abaixo do comentário e envia uma mensagem direta."
 
-#: templates/automations/flow_new.html:179
+#: templates/automations/flow_new.html:180
 msgid "Direct message only"
 msgstr "Apenas mensagem direta"
 
-#: templates/automations/flow_new.html:180
+#: templates/automations/flow_new.html:181
 msgid "Sends a DM to whoever comments, with nothing public."
 msgstr "Envia uma DM para quem comentar, sem nada público."
 
-#: templates/automations/flow_new.html:181
+#: templates/automations/flow_new.html:182
 msgid "Public reply only"
 msgstr "Apenas resposta pública"
 
-#: templates/automations/flow_new.html:182
+#: templates/automations/flow_new.html:183
 msgid "Answers under the comment, visible to everyone."
 msgstr "Responde abaixo do comentário, visível para todos."
 
-#: templates/automations/flow_new.html:187
+#: templates/automations/flow_new.html:188
 msgid "Which channel?"
 msgstr "Qual canal?"
 
-#: templates/automations/flow_new.html:188
+#: templates/automations/flow_new.html:189
 msgid "What should the rule do?"
 msgstr "O que a regra deve fazer?"
 
-#: templates/automations/flow_new.html:189
+#: templates/automations/flow_new.html:190
 msgid "Which posts?"
 msgstr "Quais publicações?"
 
-#: templates/automations/flow_new.html:195
+#: templates/automations/flow_new.html:196
 msgid "Pick the account whose comments this rule listens to."
 msgstr "Escolha a conta cujos comentários esta regra vai acompanhar."
 
-#: templates/automations/flow_new.html:196
+#: templates/automations/flow_new.html:197
 msgid "This sets up the canvas — you can change it afterwards."
 msgstr "Isto monta o fluxo — você pode alterar depois."
 
-#: templates/automations/flow_new.html:197
+#: templates/automations/flow_new.html:198
 msgid "A single post, or every post on this channel."
 msgstr "Uma publicação específica, ou todas as deste canal."
 
@@ -24439,13 +24455,6 @@ msgstr "Resposta não enviada"
 msgid "Nothing was sent to %(platform)s — %(why)s"
 msgstr "Nada foi enviado para %(platform)s — %(why)s"
 
-#: templates/inbox/partials/_reply_error.html:13
-#, python-format
-msgid ""
-"Nothing was sent to %(platform)s — %(why)s Your text is still in the box."
-msgstr ""
-"Nada foi enviado para %(platform)s — %(why)s Seu texto continua na caixa."
-
 #: templates/inbox/partials/_reply_item.html:19
 #, python-format
 msgid "Template: %(name)s"
@@ -31057,6 +31066,12 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#, python-format
+#~ msgid ""
+#~ "Nothing was sent to %(platform)s — %(why)s Your text is still in the box."
+#~ msgstr ""
+#~ "Nada foi enviado para %(platform)s — %(why)s Seu texto continua na caixa."
 
 #~ msgid "Connect an ad account"
 #~ msgstr "Conectar uma conta de anúncios"

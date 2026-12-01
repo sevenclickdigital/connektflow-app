@@ -52,6 +52,7 @@ from apps.automations.models import AutomationRule
 
 __all__ = [
     "COMMENT_PLATFORMS",
+    "PRIVATE_REPLY_PLATFORMS",
     "MatchContext",
     "Matcher",
     "candidates",
@@ -70,15 +71,29 @@ logger = logging.getLogger(__name__)
 #: registers ``platforms=["facebook", "instagram"]`` and
 #: ``instagram_login_webhook`` registers ``platforms=["instagram_login"]``
 #: (:mod:`apps.inbox.webhooks`), and both dispatch into
-#: ``_handle_facebook_change``, which is the only path that produces a
-#: ``message_type="comment"`` row from a change event. YouTube reaches
+#: ``_handle_facebook_change``; ``threads_webhook`` files the replies left on a
+#: profile's posts, with the reply's text, author and post
+#: (``providers.threads.inbox_reply``, which the poll shares). YouTube reaches
 #: ``_create_if_new`` with ``MessageType.COMMENT`` too, but through
 #: PubSubHubbub, carrying an Atom entry id and a video title rather than a
 #: comment body or a commenter — there is nothing for a keyword rule to match
 #: and no comment edge to reply on, so it is not a comment platform *for
 #: automation purposes*. Listing it here would make every account-less rule
 #: claim YouTube video-publish notifications.
-COMMENT_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login"})
+COMMENT_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login", "threads"})
+
+#: Platforms whose API has a *private reply to a comment* endpoint at all.
+#:
+#: Narrower than "platforms with DMs": a private reply addresses a **comment**
+#: (``{"recipient": {"comment_id": ...}}``, see
+#: ``providers.meta_messaging.build_send_payload``) rather than a person, which
+#: is the only way to DM a commenter who has never messaged the account and so
+#: has no PSID/IGSID yet. The same three platforms as
+#: ``providers.meta_messaging.META_DM_PLATFORMS``, stated independently here
+#: because the two sets answer different questions and must be free to diverge:
+#: a platform could gain DM support without gaining a comment-addressed send.
+#: A comment platform outside this set (Threads) is answered in public only.
+PRIVATE_REPLY_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login"})
 
 
 @dataclass(frozen=True)
@@ -238,10 +253,15 @@ def eligible_rules(context: MatchContext) -> Iterator[AutomationRule]:
     :func:`matches_history` need exactly this list, and a second copy of the
     platform gate would be a second place to fix the day the comment platforms
     change.
+
+    Where the platform has no private reply (:data:`PRIVATE_REPLY_PLATFORMS`),
+    only the public reply counts as something to say: a rule holding just a DM
+    would win the match there and send nothing.
     """
     platform = context.platform
+    private_replies = platform in PRIVATE_REPLY_PLATFORMS
     for rule in candidates(context):
-        if not _rule_can_act(rule):
+        if not _rule_can_act(rule, private_replies=private_replies):
             continue
         if rule.social_account_id is not None:
             # Already constrained to this account by the query.
@@ -394,15 +414,16 @@ def _keyword_entries(values: Any) -> tuple[dict[str, Any], ...]:
     return tuple(entries)
 
 
-def _rule_can_act(rule: AutomationRule) -> bool:
+def _rule_can_act(rule: AutomationRule, *, private_replies: bool = True) -> bool:
     """Whether this rule has at least one enabled reply channel holding real text.
 
     The Python half of the gate :func:`candidates` documents. ``_has_text``
     rather than a truth test on the list, because the rows that get past SQL are
-    exactly the non-empty lists with nothing sendable in them.
+    exactly the non-empty lists with nothing sendable in them. Without
+    ``private_replies`` the DM does not count: the platform cannot send it.
     """
     return (rule.public_reply_enabled and _has_text(rule.public_reply_texts)) or (
-        rule.private_reply_enabled and _has_text(rule.private_reply_texts)
+        private_replies and rule.private_reply_enabled and _has_text(rule.private_reply_texts)
     )
 
 

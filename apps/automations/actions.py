@@ -49,17 +49,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = ["PRIVATE_REPLY_PLATFORMS", "pick_text", "render_text", "run_for_message"]
 
-#: Platforms whose API has a *private reply to a comment* endpoint at all.
-#:
-#: Narrower than "platforms with DMs": a private reply addresses a **comment**
-#: (``{"recipient": {"comment_id": ...}}``, see
-#: ``providers.meta_messaging.build_send_payload``) rather than a person, which
-#: is the only way to DM a commenter who has never messaged the account and so
-#: has no PSID/IGSID yet. The same three platforms as
-#: ``providers.meta_messaging.META_DM_PLATFORMS``, stated independently here
-#: because the two sets answer different questions and must be free to diverge:
-#: a platform could gain DM support without gaining a comment-addressed send.
-PRIVATE_REPLY_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login"})
+PRIVATE_REPLY_PLATFORMS = matching.PRIVATE_REPLY_PLATFORMS
 
 #: How long a ``detail`` string may be before it is cut. ``AutomationLog.detail``
 #: is a ``TextField`` so there is no column limit, but a provider error echoed in

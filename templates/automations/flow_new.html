@@ -87,7 +87,7 @@ builder; the rule itself is still created by the first save there.
           {% endcomment %}
           <button type="button"
                   {% if entry.can_automate %}
-                  @click="pickChannel('{{ entry.account.id }}', '{{ entry.account.account_name|escapejs }}')"
+                  @click="pickChannel('{{ entry.account.id }}', '{{ entry.account.account_name|escapejs }}', {% if entry.private_replies %}true{% else %}false{% endif %})"
                   class="w-full flex items-center gap-3 p-3 rounded-xl border border-neutral-300 hover:border-brand-300 hover:bg-brand-50/40 transition-colors text-left cursor-pointer"
                   {% else %}
                   disabled
@@ -109,7 +109,7 @@ builder; the rule itself is still created by the first save there.
           {% empty %}
           <div class="py-10 text-center">
             <p class="text-sm font-medium text-neutral-700">{% translate "No channels connected yet" %}</p>
-            <p class="text-[13px] text-neutral-600 mt-1">{% translate "Connect a Facebook or Instagram account to automate replies." %}</p>
+            <p class="text-[13px] text-neutral-600 mt-1">{% translate "Connect a Facebook, Instagram or Threads account to automate replies." %}</p>
           </div>
           {% endfor %}
         </div>
@@ -166,6 +166,7 @@ builder; the rule itself is still created by the first save there.
       step: 1,
       accountId: '',
       accountName: '',
+      publicOnly: false,
       kind: '{{ "both" }}',
 
       kinds: [
@@ -199,10 +200,16 @@ builder; the rule itself is still created by the first save there.
         return this.step === 2 ? this.accountName : `${this.accountName} · ${kind ? kind.label : ''}`;
       },
 
-      pickChannel(id, name) {
+      // A channel answered in public only has nothing to choose in step 2.
+      pickChannel(id, name, privateReplies) {
         this.accountId = id;
         this.accountName = name;
-        this.step = 2;
+        this.publicOnly = !privateReplies;
+        if (this.publicOnly) {
+          this.pickKind('comment');
+        } else {
+          this.step = 2;
+        }
       },
 
       pickKind(value) {
@@ -219,7 +226,7 @@ builder; the rule itself is still created by the first save there.
       },
 
       back() {
-        this.step = this.step - 1;
+        this.step = this.step === 3 && this.publicOnly ? 1 : this.step - 1;
       },
     };
   }

@@ -388,8 +388,13 @@ def _node_text(node: dict[str, Any]) -> str:
     return text.strip()
 
 
-def compile_graph(graph: Any) -> CompiledFlow:
+def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
     """Compile a drawn canvas into the rule fields the engine executes.
+
+    ``private_replies`` is whether the post's platform can answer a comment in
+    private (``matching.PRIVATE_REPLY_PLATFORMS``). Without it only the trigger
+    and the comment replies compile: the message, card and condition steps stay
+    in the drawing and are reported as not running.
 
     Never raises. The input is a ``JSONField`` filled in by a browser, and the
     caller is a view saving somebody's work — a malformed graph must degrade to
@@ -429,7 +434,7 @@ def compile_graph(graph: Any) -> CompiledFlow:
                 public_texts.append(text)
             else:
                 blank_nodes += 1
-        elif node["type"] in {"send_dm", "send_card"}:
+        elif node["type"] in {"send_dm", "send_card"} and private_replies:
             text = _node_text(node)
             if text:
                 private_texts.append(text)
@@ -465,6 +470,16 @@ def compile_graph(graph: Any) -> CompiledFlow:
         private_count=len(private_texts),
         blank_nodes=blank_nodes,
     )
+    if not private_replies:
+        if any(node["type"] in {"send_dm", "send_card", "condition"} for node in nodes):
+            compiled.warnings.insert(
+                0,
+                _(
+                    "This channel has no private messages: only the comment replies are sent. "
+                    "The message, card and condition steps do not run."
+                ),
+            )
+        return compiled
     compiled.activation_error = activation_error(graph)
     if compiled.activation_error:
         compiled.warnings.insert(0, compiled.activation_error)

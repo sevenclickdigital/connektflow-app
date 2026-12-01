@@ -1192,6 +1192,7 @@ any zoom level.
                 <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8v.5z"/></svg>
                 {% translate "Reply to comment" %}
             </button>
+            {% if private_replies %}
             <button type="button" @click="addNode('send_dm')"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px] text-neutral-700 whitespace-nowrap hover:bg-neutral-100 transition-colors cursor-pointer">
                 <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -1207,6 +1208,7 @@ any zoom level.
                 <svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9v1a5 5 0 01-5 5H9"/></svg>
                 {% translate "Condition" %}
             </button>
+            {% endif %}
         </div>
         {% endif %}
     </div>

@@ -90,6 +90,14 @@ class ChannelStepTests(ChooserTestCase):
         self.assertEqual(len(entries), 1)
         self.assertTrue(entries[0]["can_automate"])
 
+    def test_a_threads_profile_is_offered_as_public_only(self):
+        self._account("threads")
+        response = self.client.get(self._new_url())
+
+        entry = response.context["channels"][0]
+        self.assertTrue(entry["can_automate"])
+        self.assertFalse(entry["private_replies"])
+
     def test_an_unsupported_account_is_listed_but_refused(self):
         """Listed, not hidden: a missing channel reads as a bug."""
         self._account("tiktok")
@@ -277,9 +285,7 @@ class EditRoutingTests(ChooserTestCase):
         self.assertIn("automations/form.html", [t.name for t in response.templates])
 
     def test_creating_without_a_channel_goes_to_the_chooser(self):
-        response = self.client.get(
-            reverse("automations:create", kwargs={"workspace_id": self.workspace.id})
-        )
+        response = self.client.get(reverse("automations:create", kwargs={"workspace_id": self.workspace.id}))
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/automations/new/", response["Location"])

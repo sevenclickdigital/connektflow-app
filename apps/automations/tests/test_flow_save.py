@@ -161,3 +161,80 @@ class OpeningPrivateMessagesTests(TestCase):
         ]
 
         self.assertEqual(flow.activation_error({"nodes": nodes, "edges": CHAIN}), "")
+
+
+class PublicOnlyChannelTests(TestCase):
+    """A Threads post: comments are answered in public, and nothing private compiles."""
+
+    def setUp(self):
+        self.editor = User.objects.create_user(
+            email="threads-editor@example.com", password="testpass123", tos_accepted_at=timezone.now()
+        )
+        org = Organization.objects.create(name="Org")
+        self.workspace = Workspace.objects.create(organization=org, name="WS")
+        OrgMembership.objects.create(user=self.editor, organization=org, org_role=OrgMembership.OrgRole.MEMBER)
+        WorkspaceMembership.objects.create(
+            user=self.editor, workspace=self.workspace, workspace_role=WorkspaceMembership.WorkspaceRole.EDITOR
+        )
+        account = SocialAccount.objects.create(
+            workspace=self.workspace,
+            platform="threads",
+            account_platform_id="th-1",
+            account_name="Profile",
+            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+        )
+        post = Post.objects.create(workspace=self.workspace, caption="hello")
+        self.platform_post = PlatformPost.objects.create(
+            post=post, social_account=account, status=PlatformPost.Status.DRAFT
+        )
+        self.client.force_login(self.editor)
+
+    def _url(self, name):
+        return reverse(
+            f"automations:{name}",
+            kwargs={"workspace_id": self.workspace.id, "platform_post_id": self.platform_post.id},
+        )
+
+    def test_the_builder_opens_with_a_comment_reply_and_no_private_steps_to_add(self):
+        response = self.client.get(self._url("flow_builder") + "?kind=both")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["supports_automation"])
+        self.assertFalse(response.context["private_replies"])
+        self.assertEqual(
+            [node["type"] for node in response.context["graph"]["nodes"]], ["trigger_comment", "reply_comment"]
+        )
+        self.assertNotContains(response, "addNode('send_dm')")
+        self.assertContains(response, "addNode('reply_comment')")
+
+    def test_only_the_comment_reply_of_a_saved_flow_reaches_the_rule(self):
+        graph = {
+            "nodes": [
+                {"id": "t", "type": "trigger_comment", "data": {"keywords": ["guia"]}},
+                {"id": "r", "type": "reply_comment", "data": {"text": "Está no link da bio!"}},
+                {"id": "d", "type": "send_dm", "data": {"text": "Aqui está"}},
+            ],
+            "edges": [{"from": "t", "to": "r"}, {"from": "t", "to": "d"}],
+        }
+
+        response = self.client.post(self._url("flow_save"), {"graph": json.dumps(graph)})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["warnings"])
+        rule = PostAutomation.objects.get(platform_post=self.platform_post).rule
+        self.assertEqual(rule.public_reply_texts, ["Está no link da bio!"])
+        self.assertFalse(rule.private_reply_enabled)
+        self.assertEqual(rule.private_reply_texts, [])
+
+    def test_a_flow_with_only_a_private_message_cannot_be_switched_on(self):
+        graph = {
+            "nodes": [
+                {"id": "t", "type": "trigger_comment", "data": {}},
+                {"id": "d", "type": "send_dm", "data": {"text": "Aqui está"}},
+            ],
+            "edges": [{"from": "t", "to": "d"}],
+        }
+
+        response = self.client.post(self._url("flow_save"), {"graph": json.dumps(graph), "activate": "1"})
+
+        self.assertEqual(response.status_code, 400)
