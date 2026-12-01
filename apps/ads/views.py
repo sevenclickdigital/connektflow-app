@@ -32,7 +32,7 @@ from apps.social_accounts.views import _sign_state, _unsign_state, finish_in_pop
 from apps.workspaces.models import Workspace
 
 from . import campaign_store, pinterest, services
-from .forms import AdSetEditForm, AssetChoiceForm, CampaignCreateForm, CampaignRenameForm
+from .forms import AdCreateForm, AdSetEditForm, AssetChoiceForm, CampaignCreateForm, CampaignRenameForm
 from .models import AdsConnection
 
 logger = logging.getLogger(__name__)
@@ -169,9 +169,11 @@ def _ready_connection(request, workspace_id):
 
 
 def _overview_shell(request, workspace_id, connection) -> dict:
-    return overview_shell(
+    shell = overview_shell(
         request, workspace_id, connection, prefix="", tile="meta_ads", facts=_account_facts(connection)
     )
+    shell["new_ad_url_name"] = "ads:ad_new"
+    return shell
 
 
 def _account_facts(connection) -> list[str]:
@@ -514,6 +516,65 @@ def campaign_new(request, workspace_id):
             "choices": form.choices,
             "step": step,
             "steps": CAMPAIGN_STEPS,
+            "chosen_image": form.chosen_image(),
+            "existing_campaigns": campaign_store.campaign_names(connection),
+        },
+    )
+
+
+@login_required
+@no_takeover
+@require_permission("manage_social_accounts")
+@ratelimit(key="user", rate="10/m", method="POST", block=True)
+@require_http_methods(["GET", "POST"])
+def ad_new(request, workspace_id, campaign_id):
+    """One more image ad in an ad set of a campaign that exists, created paused.
+
+    The campaign is checked against the connected ad account and its ad sets are
+    read from Meta before the form shows; ``services.create_ad`` checks both again.
+    """
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere:
+        return elsewhere
+    try:
+        campaign, _row = services.get_campaign(connection, campaign_id)
+        ad_sets = services.campaign_ad_sets(connection, campaign)
+    except services.AdsError as exc:
+        messages.error(request, str(exc))
+        return redirect("ads:index", workspace_id=workspace_id)
+    form = AdCreateForm(
+        request.POST or None,
+        request.FILES or None,
+        workspace=request.workspace,
+        ad_sets=ad_sets,
+        choices=services.targeting_choices(connection),
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            image_bytes = form.new_image_bytes or services.read_image(form.cleaned_data["image"])
+            services.create_ad(connection, campaign.id, form.cleaned_data["ad_set"], form.to_new_ad(image_bytes))
+        except services.AdsError as exc:
+            form.add_error(None, str(exc))
+        except OSError:
+            logger.exception("Could not read media asset %s for a Meta ad", form.cleaned_data["image"].id)
+            form.add_error("image", _("The image file could not be read. Choose another one."))
+        else:
+            campaign_store.forget_details(connection)
+            if form.cleaned_data["activate"]:
+                messages.success(request, _("Ad created and active."))
+            else:
+                messages.success(request, _("Ad created, paused. Activate it in Meta Ads Manager when it is ready."))
+            return _back_to_campaign(workspace_id, campaign.id)
+    return render(
+        request,
+        "ads/ad_new.html",
+        {
+            "workspace_id": workspace_id,
+            "connection": connection,
+            "campaign": campaign,
+            "ad_sets": ad_sets,
+            "form": form,
+            "choices": form.choices,
             "chosen_image": form.chosen_image(),
         },
     )

@@ -92,7 +92,15 @@ new_campaign_blocked: why a campaign cannot be created now, said by the button
                         {% if selected.stop_time %}<span aria-hidden="true">·</span><span>{% blocktranslate with date=selected.stop_time|date:"SHORT_DATE_FORMAT" %}Until {{ date }}{% endblocktranslate %}</span>{% endif %}
                     </p>
                 </div>
-                <a href="{% url detail_url_name workspace_id=workspace_id campaign_id=selected.id %}?{{ period.query }}" class="btn-soft">{% translate "Open the campaign" %}</a>
+                <div class="flex items-center gap-2 flex-wrap">
+                    {% if can_manage and new_ad_url_name %}
+                    <a href="{% url new_ad_url_name workspace_id=workspace_id campaign_id=selected.id %}" class="btn-outline">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        {% translate "Add an ad" %}
+                    </a>
+                    {% endif %}
+                    <a href="{% url detail_url_name workspace_id=workspace_id campaign_id=selected.id %}?{{ period.query }}" class="btn-soft">{% translate "Open the campaign" %}</a>
+                </div>
             </div>
             {% else %}
             <div class="flex items-center gap-6 border-b border-neutral-300 mb-4 px-1" role="tablist">

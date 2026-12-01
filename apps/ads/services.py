@@ -931,6 +931,21 @@ class NewCampaign:
     instagram_id: str = ""  # the Instagram account the ad signs as, when the Page has one
 
 
+@dataclass
+class NewAd:
+    """One more image ad for an ad set that exists: the creative alone."""
+
+    name: str
+    image_bytes: bytes
+    message: str
+    headline: str
+    link: str
+    call_to_action: str
+    description: str = ""
+    instagram_id: str = ""
+    active: bool = False  # paused unless the person asked for it to run at once
+
+
 def build_targeting(new: NewCampaign) -> dict:
     """Who sees the ad and where, as Meta's targeting spec."""
     # A region inside a listed country is refused as overlapping, so regions go alone.
@@ -993,7 +1008,7 @@ def build_ad_set_payload(connection: AdsConnection, new: NewCampaign, campaign_i
     return payload
 
 
-def build_story_spec(connection: AdsConnection, new: NewCampaign, image_hash: str) -> dict:
+def build_story_spec(connection: AdsConnection, new: NewCampaign | NewAd, image_hash: str) -> dict:
     link_data = {
         "link": new.link,
         "message": new.message,
@@ -1138,6 +1153,48 @@ def create_campaign(connection: AdsConnection, new: NewCampaign) -> str:
             logger.error("Meta Ads campaign %s was left half-created and could not be deleted", campaign_id)
         raise
     return campaign_id
+
+
+def create_ad(connection: AdsConnection, campaign_id: str, ad_set_id: str, new: NewAd) -> str:
+    """Add an image ad to an ad set of one of this ad account's campaigns; return the ad id.
+
+    The ad is created paused unless ``new.active``: in a running campaign an active
+    ad starts spending at once, so that is the person's choice. The ad set has to
+    be one of the campaign's, which is checked against the ad account first. A
+    refused ad takes its creative with it.
+    """
+    if not connection.is_ready:
+        raise AdsError(_("Finish connecting Meta Ads before creating ads."))
+    if not connection.page_id:
+        raise AdsError(_("Choose the Facebook Page your ads are published as in the connection settings."))
+    campaign, _row = get_campaign(connection, campaign_id)
+    if ad_set_id not in {ad_set.id for ad_set in campaign_ad_sets(connection, campaign)}:
+        raise AdsError(_("This ad set was not found in the campaign."))
+    account = connection.ad_account_id
+    image_hash = _call(connection, meta_ads.MetaAdsClient.upload_image, account, new.image_bytes)
+    creative_id = _call(
+        connection,
+        meta_ads.MetaAdsClient.create_creative,
+        account,
+        name=new.name,
+        object_story_spec=build_story_spec(connection, new, image_hash),
+    )
+    try:
+        return _call(
+            connection,
+            meta_ads.MetaAdsClient.create_ad,
+            account,
+            name=new.name,
+            ad_set_id=ad_set_id,
+            creative_id=creative_id,
+            status="ACTIVE" if new.active else "PAUSED",
+        )
+    except AdsError:
+        try:
+            _call(connection, meta_ads.MetaAdsClient.delete, creative_id)
+        except AdsError:
+            logger.warning("Meta Ads creative %s was left without an ad and could not be deleted", creative_id)
+        raise
 
 
 # ------------------------------------------------------------------

@@ -53,6 +53,26 @@ changes (``refresh``).
 
             {# ── Step 1: the campaign and its ad ── #}
             <div x-show="step === 1" class="space-y-6">
+                {% if existing_campaigns %}
+                {% comment %}
+                A campaign takes many ads: one more goes into a campaign that exists
+                from its own form (ads:ad_new), which this row opens. The 0 in the
+                address stands for the campaign picked.
+                {% endcomment %}
+                <section class="a-card p-4 flex flex-wrap items-center gap-3" x-data="{ existing: '' }">
+                    <div class="flex-1 min-w-[14rem]">
+                        <p class="text-sm font-semibold text-neutral-950">{% translate "Adding to a campaign you already have?" %}</p>
+                        <p class="text-xs text-neutral-600">{% translate "Choose it to create only a new ad there, with the audience and budget of one of its ad sets." %}</p>
+                    </div>
+                    <select x-model="existing" class="form-input-styled w-full sm:w-64" aria-label="{% translate 'Existing campaign' %}">
+                        <option value="">{% translate "Choose a campaign…" %}</option>
+                        {% for campaign_id, campaign_name in existing_campaigns %}<option value="{{ campaign_id }}">{{ campaign_name }}</option>{% endfor %}
+                    </select>
+                    <a class="btn-outline" :class="existing || 'opacity-50 pointer-events-none'" :aria-disabled="(!existing).toString()"
+                       data-url="{% url 'ads:ad_new' workspace_id=workspace_id campaign_id=0 %}"
+                       :href="existing ? $el.dataset.url.replace('/campaigns/0/', '/campaigns/' + encodeURIComponent(existing) + '/') : null">{% translate "Add an ad" %}</a>
+                </section>
+                {% endif %}
                 <section class="a-card p-5 space-y-5">
                     <h2 class="section-title">{% translate "Campaign details" %}</h2>
                     {% include "components/_form_field.html" with field=form.name %}
@@ -304,38 +324,15 @@ document.addEventListener('alpine:init', () => {
     }));
 
     Alpine.data('campaignWizard', (initialStep, lastStep) => ({
-        ...adsWizardBase(initialStep, lastStep),
-        objective: '', showMediaPicker: false, image: { id: '', url: '', name: '' }, placement: 'automatic', bid: 'LOWEST_COST_WITHOUT_CAP', onlyBrazil: false,
-        ad: { image: '', message: '', headline: '', description: '', domain: '', cta: '' },
-        tabs: ['facebook', 'instagram', 'stories'], tab: 0,
+        ...adsWizardBase(initialStep, lastStep), ...adsCreativeBase(),
+        objective: '', placement: 'automatic', bid: 'LOWEST_COST_WITHOUT_CAP', onlyBrazil: false,
         summary: { name: '', objective: '', ad: '', audience: '', placement: '', bid: '', budget: '', period: '' },
-        init() {
-            const kept = this.$refs.image.dataset;
-            this.image = { id: this.$refs.image.value, url: kept.url || '', name: kept.name || '' };
-            this.refresh(); this.watchStep();
-        },
-        // The first image among the files chosen or uploaded in the media library window.
-        pickImage(assets) {
-            const asset = (assets || []).find((a) => a.media_type === 'image');
-            if (!asset) { this.toast(this.$refs.form.dataset.notImage); return; }
-            this.setImage({ id: asset.asset_id, url: asset.url, name: asset.filename || '' });
-            // A file sent in the window arrives chosen, so the window has done its part.
-            this.showMediaPicker = false;
-        },
-        setImage(image) { this.image = image || { id: '', url: '', name: '' }; this.refresh(); },
+        init() { this.keptImage(); this.refresh(); this.watchStep(); },
         picked(name) { return [...this.$refs.form.querySelectorAll(`input[name="${name}"]:checked`)].map((b) => b.parentElement.textContent.trim()); },
         refresh() {
             const form = this.$refs.form, data = new FormData(form), t = form.dataset;
             this.objective = data.get('objective') || '';
-            const link = (data.get('link') || '').trim();
-            let domain = '';
-            try { domain = link ? new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`).hostname.replace(/^www\./, '') : ''; } catch (e) {}
-            const cta = form.querySelector('select[name="call_to_action"]');
-            this.ad = {
-                image: this.image.url,
-                message: data.get('message') || '', headline: data.get('headline') || '', description: data.get('description') || '',
-                domain, cta: cta && cta.selectedOptions[0] ? cta.selectedOptions[0].textContent.trim() : '',
-            };
+            this.readAd(data);
             this.placement = data.get('placement') || 'automatic';
             const platforms = data.getAll('platforms');
             const tabs = this.placement === 'manual' && !platforms.includes('instagram') ? ['facebook', 'stories'] : ['facebook', 'instagram', 'stories'];

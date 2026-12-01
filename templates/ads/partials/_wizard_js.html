@@ -11,6 +11,9 @@ the page's own script, which builds its ``campaignWizard`` on ``adsWizardBase``:
                   from the ``wizard-currency`` json_script) and the uploaded
                   image's preview. The page's wizard adds ``refresh()`` and may
                   add ``checked(answer)`` to read more from the check;
+  adsCreativeBase the image ad of a Meta form: the gallery image picked in the
+                  media library window and what the preview shows (also used
+                  by ads/ad_new.html, which is not a wizard);
   multiPick       the searchable multiple choice of ads/partials/_multi_pick.html.
 {% endcomment %}
 <script nonce="{{ request.csp_nonce }}">
@@ -71,6 +74,39 @@ the page's own script, which builds its ``campaignWizard`` on ``adsWizardBase``:
             this.refresh();
         },
         checkedLabel(name) { const el = this.$refs.form.querySelector(`input[name="${name}"]:checked`); return el ? el.dataset.summary : ''; },
+    });
+
+    // The image ad of a Meta form (ads/partials/_creative_source.html and
+    // _ad_preview.html): the gallery image picked in the media library window and
+    // what the preview shows. The component adds ``refresh()``, which calls ``readAd``.
+    window.adsCreativeBase = () => ({
+        showMediaPicker: false, image: { id: '', url: '', name: '' },
+        ad: { image: '', message: '', headline: '', description: '', domain: '', cta: '' },
+        tabs: ['facebook', 'instagram', 'stories'], tab: 0,
+        keptImage() {
+            const kept = this.$refs.image.dataset;
+            this.image = { id: this.$refs.image.value, url: kept.url || '', name: kept.name || '' };
+        },
+        // The first image among the files chosen or uploaded in the media library window.
+        pickImage(assets) {
+            const asset = (assets || []).find((a) => a.media_type === 'image');
+            if (!asset) { this.toast(this.$refs.form.dataset.notImage); return; }
+            this.setImage({ id: asset.asset_id, url: asset.url, name: asset.filename || '' });
+            // A file sent in the window arrives chosen, so the window has done its part.
+            this.showMediaPicker = false;
+        },
+        setImage(image) { this.image = image || { id: '', url: '', name: '' }; this.refresh(); },
+        readAd(data) {
+            const link = (data.get('link') || '').trim();
+            let domain = '';
+            try { domain = link ? new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+            const cta = this.$refs.form.querySelector('select[name="call_to_action"]');
+            this.ad = {
+                image: this.image.url,
+                message: data.get('message') || '', headline: data.get('headline') || '', description: data.get('description') || '',
+                domain, cta: cta && cta.selectedOptions[0] ? cta.selectedOptions[0].textContent.trim() : '',
+            };
+        },
     });
 
     document.addEventListener('alpine:init', () => {

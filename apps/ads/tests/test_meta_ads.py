@@ -1273,3 +1273,122 @@ class TestEditDialog:
             reverse("ads:ad_set_edit", kwargs={"workspace_id": workspace.id, "campaign_id": "777", "ad_set_id": "s1"})
             in body
         )
+
+
+# ------------------------------------------------------------------
+# One more ad in a campaign that exists
+# ------------------------------------------------------------------
+
+AD_ROUTES = {
+    **WIZARD_ROUTES,
+    **CREATION_ROUTES,
+    ("GET", "555"): {"id": "555", "name": "Natal", "status": "ACTIVE", "account_id": "111"},
+    ("GET", "555/adsets"): {
+        "data": [
+            {"id": "as-7", "name": "Mães 25-45", "status": "ACTIVE", "daily_budget": "10000"},
+            {"id": "as-8", "name": "Remarketing", "status": "PAUSED"},
+        ]
+    },
+}
+AD_POST = {
+    "name": "est - natal rena",
+    "ad_set": "as-7",
+    "image_source": "upload",
+    "message": "Coleção de Natal",
+    "headline": "Só hoje",
+    "link": "https://loja.example.com/natal",
+    "call_to_action": "SHOP_NOW",
+}
+
+
+@pytest.mark.django_db
+class TestNewAdInACampaign:
+    def _url(self, workspace, campaign_id="555"):
+        return reverse("ads:ad_new", kwargs={"workspace_id": workspace.id, "campaign_id": campaign_id})
+
+    def _post(self, workspace, user, routes=None, **changes):
+        graph, patch = fake_graph({**AD_ROUTES, **(routes or {})})
+        with patch:
+            response = _logged_in(user).post(self._url(workspace), {**AD_POST, "new_image": _png(), **changes})
+        return graph, response
+
+    def test_the_page_offers_the_ad_sets_of_the_campaign(self, workspace, manager, connection):
+        graph, patch = fake_graph(AD_ROUTES)
+        with patch:
+            response = _logged_in(manager).get(self._url(workspace))
+        body = response.content.decode()
+        assert response.status_code == 200
+        assert "Mães 25-45" in body and "Remarketing" in body and 'value="as-8"' in body
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_the_ad_goes_paused_into_the_chosen_ad_set(self, workspace, manager, connection):
+        graph, response = self._post(workspace, manager)
+        assert response.status_code == 302
+        assert response["Location"].endswith("/ads/campaigns/555/")
+        ad = graph.posted(f"{ACCOUNT}/ads")
+        assert (ad["adset_id"], ad["status"], ad["name"]) == ("as-7", "PAUSED", "est - natal rena")
+        assert json.loads(ad["creative"]) == {"creative_id": "cr-1"}
+        story = json.loads(graph.posted(f"{ACCOUNT}/adcreatives")["object_story_spec"])
+        assert story["page_id"] == "page-1" and story["instagram_user_id"] == "1784"
+        assert story["link_data"]["link"] == "https://loja.example.com/natal"
+        # Nothing but the creative and the ad is made: the campaign and the ad set stay as they are.
+        assert not [call for call in graph.calls if call[1] in (f"{ACCOUNT}/campaigns", f"{ACCOUNT}/adsets")]
+
+    def test_it_runs_at_once_only_when_asked(self, workspace, manager, connection):
+        graph, response = self._post(workspace, manager, activate="on")
+        assert response.status_code == 302
+        assert graph.posted(f"{ACCOUNT}/ads")["status"] == "ACTIVE"
+
+    def test_an_ad_set_of_another_campaign_is_refused(self, workspace, manager, connection):
+        graph, response = self._post(workspace, manager, ad_set="as-999")
+        assert response.status_code == 200
+        assert "ad_set" in response.context["form"].errors
+        assert not [call for call in graph.calls if call[0] == "POST"]
+        with fake_graph(AD_ROUTES)[1], pytest.raises(services.AdsError):
+            services.create_ad(
+                connection, "555", "as-999", services.NewAd("x", b"img", "m", "h", "https://a.b", "SHOP_NOW")
+            )
+
+    def test_a_campaign_of_another_ad_account_is_refused(self, workspace, manager, connection):
+        routes = {("GET", "555"): {"id": "555", "name": "x", "account_id": "999"}}
+        graph, response = self._post(workspace, manager, routes=routes)
+        assert response.status_code == 302
+        assert response["Location"].endswith("/ads/")
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_a_refused_ad_takes_its_creative_with_it(self, workspace, manager, connection):
+        from providers.exceptions import APIError
+
+        routes = {
+            ("POST", f"{ACCOUNT}/ads"): APIError("Meta Ads: anúncio recusado", status_code=400),
+            ("DELETE", "cr-1"): {"success": True},
+        }
+        graph, response = self._post(workspace, manager, routes=routes)
+        assert response.status_code == 200
+        assert "anúncio recusado" in response.content.decode()
+        assert ("DELETE", "cr-1", {}) in graph.calls
+
+    def test_a_viewer_cannot_add_an_ad(self, workspace, viewer, connection):
+        graph, response = self._post(workspace, viewer)
+        assert response.status_code == 403
+        assert graph.calls == []
+
+    def test_the_new_campaign_form_offers_the_stored_campaigns(self, workspace, manager, connection):
+        from apps.ads.models import AdsCampaign
+
+        connection.campaigns_synced_at = timezone.now()
+        connection.overview_numbers = {"ad_account_id": ACCOUNT}
+        connection.save(update_fields=["campaigns_synced_at", "overview_numbers"])
+        for campaign_id, name, status in (("555", "Natal", "ACTIVE"), ("556", "Antiga", "ARCHIVED")):
+            AdsCampaign.objects.create(
+                workspace=workspace,
+                connection=connection,
+                campaign_id=campaign_id,
+                name=name,
+                data={"id": campaign_id, "name": name, "status": status, "effective_status": status},
+            )
+        graph, patch = fake_graph(WIZARD_ROUTES)
+        with patch:
+            response = _logged_in(manager).get(reverse("ads:campaign_new", kwargs={"workspace_id": workspace.id}))
+        assert response.context["existing_campaigns"] == [("555", "Natal")]
+        assert '<option value="555">Natal</option>' in response.content.decode()

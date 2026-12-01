@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load i18n ads_extras %}
+{% block title %}{% translate "New ad" %} - Connekt Flow{% endblock %}
+{% block page_header %}
+<div class="page-header">
+    <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">{% include "partials/_platform_icon.html" with platform="facebook" size="md" %}</span>
+        <div>
+            <h1 class="page-title">{% translate "New ad" %}</h1>
+            <p class="page-description">{% blocktranslate with campaign=campaign.name page=connection.page_name|default:"—" %}In the campaign {{ campaign }}, published as {{ page }}. The audience, the placements and the budget are the ad set's.{% endblocktranslate %}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    {% include "composer/partials/_media_thumb_styles.html" %}
+</style>
+{% endblock %}
+
+{% block content %}
+{% comment %}
+One more image ad in an ad set of a campaign that exists (views.ad_new): the ad
+set it goes into, then the same ad card and preview as the new campaign form
+(ads/partials/_creative_source.html, _ad_preview.html), on ``adsCreativeBase``.
+{% endcomment %}
+{% translate "Choose an image: an ad does not take a video." as lbl_not_image %}
+{% url 'ads:campaign_detail' workspace_id=workspace_id campaign_id=campaign.id as campaign_url %}
+<div class="flex flex-col flex-1" x-data="adForm" @media-picked.camel.window="pickImage($event.detail.assets)"
+     @keydown.escape.window="showMediaPicker = false">
+<form method="post" class="flex flex-col flex-1" x-ref="form" @change="refresh()" @input.debounce.200ms="refresh()" data-not-image="{{ lbl_not_image }}"
+      {# A second click while Meta answers would create the ad twice. #}
+      @submit="$nextTick(() => { $refs.create.disabled = true })">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert-error mb-4" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    {% if not connection.page_id %}
+    <div class="alert-info mb-4">{% translate "Choose the Facebook Page your ads are published as in the connection settings." %} <a class="btn-link" href="{% url 'ads:settings' workspace_id=workspace_id %}">{% translate "Settings" %}</a></div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-6">
+        <div class="lg:col-span-2 space-y-6">
+            <section class="a-card p-5 space-y-5">
+                <div>
+                    <h2 class="section-title">{% translate "Where the ad goes" %}</h2>
+                    <p class="text-xs text-neutral-600 mt-1">{% translate "The ad joins the others of the ad set and shares its audience, placements, budget and bid." %}</p>
+                </div>
+                {% if ad_sets %}
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.ad_set.label }}</legend>
+                    <div class="space-y-2">
+                        {% with chosen=form.ad_set.value|default:"" %}
+                        {% for ad_set in ad_sets %}
+                        <label class="flex items-center gap-3 px-4 py-3 bg-white rounded-xl border border-neutral-300 cursor-pointer transition-colors hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-100">
+                            <input type="radio" name="{{ form.ad_set.html_name }}" value="{{ ad_set.id }}" {% if chosen == ad_set.id %}checked{% endif %} class="bb-checkbox w-4 h-4 flex-shrink-0">
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-sm font-semibold text-neutral-950 truncate">{{ ad_set.name }}</span>
+                                <span class="block text-xs text-neutral-600 truncate">
+                                    {% if ad_set.daily_budget %}{% blocktranslate with amount=ad_set.daily_budget|ads_money:connection.currency %}{{ amount }}/day{% endblocktranslate %}
+                                    {% elif ad_set.lifetime_budget %}{% blocktranslate with amount=ad_set.lifetime_budget|ads_money:connection.currency %}{{ amount }} in total{% endblocktranslate %}
+                                    {% else %}{% translate "Budget set on the campaign" %}{% endif %}
+                                </span>
+                            </span>
+                            <span class="pill pill-{{ ad_set.status_tone }} flex-shrink-0">{{ ad_set.status_label }}</span>
+                        </label>
+                        {% endfor %}
+                        {% endwith %}
+                    </div>
+                    <div data-error-slot="ad_set" class="empty:hidden">{% for error in form.ad_set.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </fieldset>
+                {% else %}
+                <p class="text-sm text-neutral-600">{% translate "This campaign has no ad set yet. Create one in Meta Ads Manager and come back to add the ad." %}</p>
+                {% endif %}
+                {% include "components/_form_field.html" with field=form.name %}
+            </section>
+
+            {% include "ads/partials/_creative_source.html" %}
+
+            <section class="a-card p-5">
+                <label class="flex items-start gap-3 cursor-pointer">
+                    {{ form.activate }}
+                    <span>
+                        <span class="block text-sm font-semibold text-neutral-950">{{ form.activate.label }}</span>
+                        <span class="block text-xs text-neutral-600">{% translate "Unticked, the ad is created paused and spends nothing until it is activated in Meta Ads Manager. Ticked, it starts running with the ad set: in an active campaign that means spending right away." %}</span>
+                    </span>
+                </label>
+            </section>
+        </div>
+
+        <aside class="space-y-4 lg:sticky lg:top-6">
+            {% include "ads/partials/_ad_preview.html" %}
+        </aside>
+    </div>
+
+    <div class="sticky bottom-0 mt-auto z-10 a-card px-4 py-3 flex items-center gap-3 shadow-lg">
+        <span class="text-sm font-semibold text-brand-800 truncate min-w-0 mr-auto">{{ campaign.name }}</span>
+        <a href="{{ campaign_url }}" class="px-3 py-2 text-sm font-semibold text-neutral-700 hover:text-neutral-950">{% translate "Cancel" %}</a>
+        <button type="submit" x-ref="create" class="btn-brand disabled:opacity-50 disabled:cursor-not-allowed" {% if not connection.page_id or not ad_sets %}disabled{% endif %}>{% translate "Create ad" %}</button>
+    </div>
+</form>
+
+{% comment %}The media library as a window, outside the form so its search and filters are not posted with the ad.{% endcomment %}
+{% url 'composer:idea_media_picker' workspace_id=workspace_id as picker_base_url %}
+{% with picker_open_url=picker_base_url|add:"?type=image" %}
+{% include "composer/partials/_media_picker_modal.html" %}
+{% endwith %}
+</div>
+
+{% include "ads/partials/_wizard_js.html" %}
+<script nonce="{{ request.csp_nonce }}">
+document.addEventListener('alpine:init', () => {
+    Alpine.data('adForm', () => ({
+        ...adsWizardBase(1, 1), ...adsCreativeBase(),
+        init() { this.keptImage(); this.refresh(); },
+        refresh() { this.readAd(new FormData(this.$refs.form)); },
+    }));
+});
+</script>
+{% endblock %}

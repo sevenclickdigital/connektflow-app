@@ -131,37 +131,14 @@ class InterestsField(forms.Field):
         return list(chosen.values())
 
 
-class CampaignCreateForm(StepsForm):
-    """A campaign with one ad set and one image ad: the creative, the audience, where
-    it runs, the bid, budget and dates. The page shows it in four steps (``STEPS``)
-    and a review.
+class AdCreativeForm(StepsForm):
+    """The image ad itself: its image, texts, link and button. Shared by the new
+    campaign form and the form that adds an ad to a campaign that exists.
 
-    The image is one of the gallery or a new upload, sent straight to the ad
-    account. Audiences, languages, states and the smallest budget come from the ad
-    account (``services.targeting_choices``); interests are searched as the person
-    types and posted with their names.
+    The image is one of the brand's gallery (``_offer_images``); the form still
+    takes a new upload sent straight to the ad account (``image_source`` "upload").
     """
 
-    STEPS = {
-        1: (
-            "name", "objective", "image_source", "image", "new_image", "message", "headline", "description",
-            "link", "call_to_action",
-        ),
-        2: (
-            "countries", "regions", "age_min", "age_max", "genders", "locales", "interests",
-            "audiences_include", "audiences_exclude", "advantage_audience",
-        ),
-        3: ("placement", "platforms", "devices"),
-        4: ("daily_budget", "bid_strategy", "bid_amount", "start_time", "end_time"),
-    }  # fmt: skip
-
-    name = forms.CharField(label=_("Campaign name"), max_length=200, widget=_input())
-    objective = forms.ChoiceField(
-        label=_("Objective"),
-        choices=[(key, services.OBJECTIVES[key]) for key in services.CREATABLE_OBJECTIVES],
-        widget=forms.RadioSelect,
-        initial="OUTCOME_TRAFFIC",
-    )
     image_source = forms.ChoiceField(
         choices=[("gallery", "gallery"), ("upload", "upload")],
         required=False,
@@ -198,6 +175,75 @@ class CampaignCreateForm(StepsForm):
         widget=forms.Select(attrs={"class": "form-input-styled w-full"}),
     )
 
+    new_image_bytes = b""
+
+    def _offer_images(self, workspace) -> None:
+        image = self.fields["image"]
+        assert isinstance(image, forms.ModelChoiceField)
+        image.queryset = MediaAsset.objects.for_workspace_with_shared(
+            workspace_id=workspace.id, organization_id=workspace.organization_id
+        ).filter(media_type=MediaAsset.MediaType.IMAGE)
+        # An image sent a moment ago is still being processed (its thumbnail); the file is already there.
+        image.queryset = image.queryset.exclude(processing_status=MediaAsset.ProcessingStatus.FAILED)
+
+    def chosen_image(self):
+        """The gallery image the form holds, for the page to show it again; None when
+        there is none or it is not one of the brand's."""
+        try:
+            return self.fields["image"].to_python(self["image"].value())
+        except forms.ValidationError:
+            return None
+
+    def clean_link(self):
+        link = self.cleaned_data["link"]
+        if not link.lower().startswith(("https://", "http://")):
+            raise forms.ValidationError(_("The link must start with https://."))
+        return link
+
+    def _clean_image(self, data) -> None:
+        if data.get("image_source") == "upload":
+            try:
+                self.new_image_bytes, _type = read_uploaded_image(
+                    data.get("new_image"), types=services.IMAGE_TYPES, max_bytes=services.IMAGE_MAX_BYTES
+                )
+            except forms.ValidationError as exc:
+                self.add_error("new_image", exc)
+            data["image"] = None
+        elif not data.get("image") and "image" not in self.errors:
+            self.add_error("image", _("Choose the image of the ad."))
+
+
+class CampaignCreateForm(AdCreativeForm):
+    """A campaign with one ad set and one image ad: the creative, the audience, where
+    it runs, the bid, budget and dates. The page shows it in four steps (``STEPS``)
+    and a review.
+
+    The image is one of the gallery or a new upload, sent straight to the ad
+    account. Audiences, languages, states and the smallest budget come from the ad
+    account (``services.targeting_choices``); interests are searched as the person
+    types and posted with their names.
+    """
+
+    STEPS = {
+        1: (
+            "name", "objective", "image_source", "image", "new_image", "message", "headline", "description",
+            "link", "call_to_action",
+        ),
+        2: (
+            "countries", "regions", "age_min", "age_max", "genders", "locales", "interests",
+            "audiences_include", "audiences_exclude", "advantage_audience",
+        ),
+        3: ("placement", "platforms", "devices"),
+        4: ("daily_budget", "bid_strategy", "bid_amount", "start_time", "end_time"),
+    }  # fmt: skip
+
+    name = forms.CharField(label=_("Campaign name"), max_length=200, widget=_input())
+    objective = forms.ChoiceField(
+        label=_("Objective"),
+        choices=[(key, services.OBJECTIVES[key]) for key in services.CREATABLE_OBJECTIVES],
+        widget=forms.RadioSelect,
+        initial="OUTCOME_TRAFFIC",
+    )
     countries = forms.MultipleChoiceField(
         label=_("Countries"),
         choices=[(code, code) for code in services.AD_COUNTRIES],
@@ -252,14 +298,7 @@ class CampaignCreateForm(StepsForm):
         super().__init__(*args, **kwargs)
         self.connection = connection
         self.choices = choices
-        self.new_image_bytes = b""
-        image = self.fields["image"]
-        assert isinstance(image, forms.ModelChoiceField)
-        image.queryset = MediaAsset.objects.for_workspace_with_shared(
-            workspace_id=workspace.id, organization_id=workspace.organization_id
-        ).filter(media_type=MediaAsset.MediaType.IMAGE)
-        # An image sent a moment ago is still being processed (its thumbnail); the file is already there.
-        image.queryset = image.queryset.exclude(processing_status=MediaAsset.ProcessingStatus.FAILED)
+        self._offer_images(workspace)
         ages = [(age, str(age)) for age in range(services.AGE_MIN, services.AGE_MAX)]
         self._set_choices("age_min", ages + [(services.AGE_MAX, f"{services.AGE_MAX}+")])
         self._set_choices("age_max", ages + [(services.AGE_MAX, f"{services.AGE_MAX}+")])
@@ -282,14 +321,6 @@ class CampaignCreateForm(StepsForm):
             "In %(currency)s: the most to bid in an auction, or the average cost to aim for per result."
         ) % {"currency": currency}
 
-    def chosen_image(self):
-        """The gallery image the form holds, for the page to show it again; None when
-        there is none or it is not one of the brand's."""
-        try:
-            return self.fields["image"].to_python(self["image"].value())
-        except forms.ValidationError:
-            return None
-
     def chosen_interests(self) -> list[dict]:
         """The interests to draw again after a refused post (the ones that parse)."""
         field = self.fields["interests"]
@@ -305,25 +336,10 @@ class CampaignCreateForm(StepsForm):
     def clean_countries(self):
         return list(self.cleaned_data["countries"])
 
-    def clean_link(self):
-        link = self.cleaned_data["link"]
-        if not link.lower().startswith(("https://", "http://")):
-            raise forms.ValidationError(_("The link must start with https://."))
-        return link
-
     def clean(self):
         data = super().clean()
         objective = data.get("objective")
-        if data.get("image_source") == "upload":
-            try:
-                self.new_image_bytes, _type = read_uploaded_image(
-                    data.get("new_image"), types=services.IMAGE_TYPES, max_bytes=services.IMAGE_MAX_BYTES
-                )
-            except forms.ValidationError as exc:
-                self.add_error("new_image", exc)
-            data["image"] = None
-        elif not data.get("image") and "image" not in self.errors:
-            self.add_error("image", _("Choose the image of the ad."))
+        self._clean_image(data)
         if objective in services.PIXEL_OBJECTIVES and not self.connection.pixel_id:
             self.add_error(
                 "objective", _("Sales and lead campaigns need a Pixel. Choose one in the connection settings.")
@@ -395,6 +411,54 @@ class CampaignCreateForm(StepsForm):
             bid_strategy=strategy,
             bid_amount=data.get("bid_amount") if strategy != services.AUTOMATIC_BID else None,
             instagram_id=(self.choices.get("identity") or {}).get("instagram_id", ""),
+        )
+
+
+class AdCreateForm(AdCreativeForm):
+    """One more image ad in an ad set of a campaign that exists. The audience, the
+    placements, the budget and the bid are the ad set's; the objective is the campaign's.
+
+    ``ad_sets`` are the campaign's, read from Meta by the view; ``choices`` is
+    ``services.targeting_choices``, for the account the ad signs as on Instagram.
+    """
+
+    name = forms.CharField(label=_("Ad name"), max_length=200, widget=_input())
+    ad_set = forms.ChoiceField(
+        label=_("Ad set"),
+        widget=forms.RadioSelect,
+        error_messages={"required": _("Choose the ad set the ad goes into.")},
+    )
+    activate = forms.BooleanField(
+        label=_("Activate the ad as soon as it is created"),
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": "bb-checkbox w-4 h-4 mt-0.5"}),
+    )
+
+    def __init__(self, *args, workspace, ad_sets, choices, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.choices = choices
+        self._set_choices("ad_set", [(ad_set.id, ad_set.name) for ad_set in ad_sets])
+        if len(ad_sets) == 1:
+            self.fields["ad_set"].initial = ad_sets[0].id
+        self._offer_images(workspace)
+
+    def clean(self):
+        data = super().clean()
+        self._clean_image(data)
+        return data
+
+    def to_new_ad(self, image_bytes: bytes) -> services.NewAd:
+        data = self.cleaned_data
+        return services.NewAd(
+            name=data["name"],
+            image_bytes=image_bytes,
+            message=data["message"],
+            headline=data["headline"],
+            link=data["link"],
+            call_to_action=data["call_to_action"],
+            description=data.get("description") or "",
+            instagram_id=(self.choices.get("identity") or {}).get("instagram_id", ""),
+            active=bool(data.get("activate")),
         )
 
 

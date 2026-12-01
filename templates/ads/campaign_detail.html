@@ -16,6 +16,10 @@
     <div class="flex items-center gap-2 flex-wrap">
         {% period_picker period range_choices %}
         {% if can_manage %}
+        <a href="{% url 'ads:ad_new' workspace_id=workspace_id campaign_id=campaign.id %}" class="btn-outline">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            {% translate "Add an ad" %}
+        </a>
         <button type="button" class="btn-outline" @click="editing = true">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
             {% translate "Edit campaign" %}

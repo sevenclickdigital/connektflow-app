@@ -177,6 +177,17 @@ def campaigns(connection: AdsConnection, days: int) -> list[Campaign]:
     return result
 
 
+def campaign_names(connection: AdsConnection) -> list[tuple[str, str]]:
+    """The id and name of the stored campaigns an ad can still be added to (not
+    archived or deleted), by name; none while the copy is of another ad account."""
+    if not is_synced(connection):
+        return []
+    live = [_campaign(connection, stored.data) for stored in connection.campaigns.all()]
+    return sorted(
+        ((c.id, c.name) for c in live if c.status not in ("ARCHIVED", "DELETED")), key=lambda pair: pair[1].lower()
+    )
+
+
 def campaign_series(connection: AdsConnection, campaign_id: str, days: int) -> dict:
     """A stored campaign's daily series for the last ``days`` days."""
     stored = connection.campaigns.filter(campaign_id=campaign_id).first()
