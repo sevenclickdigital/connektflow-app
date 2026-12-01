@@ -30,7 +30,7 @@ Legenda dos passos:
   - [x] Páginas do Facebook: `public_profile`, `business_management`, `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`
   - [x] Messenger: `pages_messaging`
   - [x] Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `instagram_manage_messages`, `instagram_manage_contents`
-  - [x] Threads: `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`
+  - [x] Threads: `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`, `threads_delete`
 - [ ] Vídeo gravado (um por permissão, roteiro em `docs/platforms/meta/app-review.md`)
 - [ ] Enviado para aprovação
 - [ ] Aprovado

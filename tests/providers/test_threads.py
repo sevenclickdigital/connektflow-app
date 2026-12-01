@@ -208,6 +208,23 @@ class TestInboxReplies:
         assert urls == ["me", "threads", "container", "container", "threads_publish"]
 
 
+class TestDeletePost:
+    @patch.object(ThreadsProvider, "_request")
+    def test_delete_post_deletes_the_post(self, mock_request):
+        mock_request.return_value = _response({"success": True, "deleted_id": "T1"})
+
+        ThreadsProvider(CREDENTIALS).delete_post("token", "T1")
+
+        mock_request.assert_called_once_with("DELETE", "https://graph.threads.net/v1.0/T1", access_token="token")
+
+    def test_the_delete_permission_is_requested_at_login(self):
+        provider = ThreadsProvider(CREDENTIALS)
+
+        assert ThreadsProvider.can_delete_post("default")
+        assert provider.delete_post_scope == "threads_delete"
+        assert "threads_delete" in provider.get_auth_url("https://app/cb", "state")
+
+
 class TestProfileInsights:
     DAY = (datetime(2026, 11, 19, tzinfo=UTC), datetime(2026, 11, 19, 23, 59, 59, tzinfo=UTC))
 

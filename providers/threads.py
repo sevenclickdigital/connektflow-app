@@ -166,6 +166,9 @@ class ThreadsProvider(SocialProvider):
     def supported_media_types(self) -> list[MediaType]:
         return [MediaType.JPEG, MediaType.PNG, MediaType.MP4, MediaType.MOV]
 
+    # Deleting a post is its own Threads permission, not part of publishing.
+    delete_post_scope = "threads_delete"
+
     @property
     def required_scopes(self) -> list[str]:
         return [
@@ -174,6 +177,9 @@ class ThreadsProvider(SocialProvider):
             "threads_manage_insights",
             "threads_manage_replies",
             "threads_read_replies",
+            # The Meta app must carry this permission: the Threads login
+            # refuses the connection over a scope the app was never given.
+            self.delete_post_scope,
         ]
 
     @property
@@ -400,6 +406,14 @@ class ThreadsProvider(SocialProvider):
             platform_post_id=thread_id,
             extra=publish_body,
         )
+
+    @classmethod
+    def can_delete_post(cls, post_format: str) -> bool:
+        # Any post of the profile, a whole carousel included; 100 a day per profile.
+        return True
+
+    def delete_post(self, access_token: str, post_id: str, *, post_format: str = "default") -> None:
+        self._request("DELETE", f"{API_BASE}/{post_id}", access_token=access_token)
 
     def _wait_for_container(self, access_token: str, creation_id: str) -> None:
         """Poll a Threads media container until it is FINISHED.

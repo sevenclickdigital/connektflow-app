@@ -14,7 +14,7 @@ Os blocos "Texto para enviar" estão em inglês porque os revisores da Meta leem
 | Item | Estado |
 |---|---|
 | Modo do app | **Ao vivo** (lido em 30/11/2026). Sem acesso avançado, as permissões só funcionam para quem tem papel no app. Antes de gravar, confirme que o diálogo de login mostra a lista completa de permissões para a conta usada; se não mostrar, volte o app para Desenvolvimento até a aprovação |
-| Envio de App Review | Existe um rascunho (`4547728542177947` → Análise do app), **não enviado**, com 27 itens: as 26 permissões deste guia, incluindo `instagram_manage_contents`, mais o Marketing API Access Tier. Nenhum envio anterior no histórico. Nenhum recurso da seção 6 está no rascunho |
+| Envio de App Review | Existe um rascunho (`4547728542177947` → Análise do app), **não enviado**, com 28 itens: as 27 permissões deste guia, incluindo `instagram_manage_contents` e `threads_delete`, mais o Marketing API Access Tier. Nenhum envio anterior no histórico. Nenhum recurso da seção 6 está no rascunho |
 | Acesso avançado | Nenhum concedido ainda |
 | Verificação da empresa | Aprovada |
 | Política de privacidade / termos | `https://connektflow.com.br/privacidade/`, `https://connektflow.com.br/termos/` |
@@ -37,7 +37,7 @@ Lido no painel em 30/11/2026, em Análise do app → **Avançar** (tela *Enviar 
 | Tratamento de dados | **Pendente**: questionário não respondido |
 | Instruções da análise | **Pendente** ("Precisa da sua análise"): o texto da seção 4 e o login do revisor |
 
-**Chamadas de teste** (Analisar → Teste): concluídas em todos os casos de uso (Threads, Páginas, Instagram, Messenger, WhatsApp) e em todas as permissões do Meta Ads. Só falta o **Marketing API Access Tier: 349 de 500 chamadas**, com pelo menos 85% de sucesso. Cada teste vale 30 dias e leva até 24 horas para aparecer.
+**Chamadas de teste** (Analisar → Teste): concluídas em todos os casos de uso (Threads, Páginas, Instagram, Messenger, WhatsApp) e em todas as permissões do Meta Ads. Faltam a de `threads_delete` (0 de 1, adicionada em 01/12/2026) e o **Marketing API Access Tier: 349 de 500 chamadas**, com pelo menos 85% de sucesso. Cada teste vale 30 dias e leva até 24 horas para aparecer.
 
 O que cada item de *Uso permitido* pede: a descrição de uso (os blocos "Texto para enviar" da seção 5), o screencast, a confirmação das chamadas de teste e o aceite do uso permitido. Além disso:
 
@@ -46,13 +46,14 @@ O que cada item de *Uso permitido* pede: a descrição de uso (os blocos "Texto 
 
 Pendências, na ordem:
 
-1. **`instagram_manage_contents` ainda não pode ser gravada.** Está no rascunho e o código pede a permissão em todo login do Instagram. Falta: publicar essa versão do código em produção; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.3. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
-2. **Gravar os screencasts**, um por permissão (seções 3 e 5). O Marketing API Access Tier e `public_profile` não pedem gravação.
-3. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.6).
-4. **Preencher cada item de *Uso permitido***: colar o texto, enviar o vídeo, aceitar. Nos dois do WhatsApp, preencher antes a Descrição do negócio.
-5. **Responder o Tratamento de dados.**
-6. **Preencher as Instruções da análise** (seção 4), com um workspace e um login criados para o revisor.
-7. **Decidir os recursos extras.** Business Asset User Profile Access, Instagram Public Content Access, Human Agent e Page Public Metadata Access são usados pelo código e não estão no rascunho. Os três primeiros têm o botão **Adicionar à análise do app** no painel (seção 8); o quarto não aparece em nenhum caso de uso do app. Human Agent e Instagram Public Content Access pedem gravação própria, e recurso no rascunho sem gravação é rejeitado. Veja a seção 6.
+1. **`threads_delete` ainda não pode ser gravada.** Em 01/12/2026 ela foi adicionada ao caso de uso *Acessar a API do Threads* (acesso padrão, **Pronto para teste**) e está no rascunho; o código a pede em todo login do Threads. Falta: publicar essa versão do código em produção; reconectar o perfil do Threads usado na gravação, para ele conceder a permissão; excluir um post pelo Connekt Flow, que é a chamada de teste (0 de 1); gravar o roteiro da seção 5.4. Um perfil conectado antes disso mostra a opção de excluir do Threads, mas a Meta recusa a exclusão (o usuário vê o motivo) até o perfil ser reconectado.
+2. **`instagram_manage_contents` ainda não pode ser gravada.** Está no rascunho e o código pede a permissão em todo login do Instagram. Falta: publicar essa versão do código em produção; reconectar a conta do Instagram usada na gravação, para ela conceder a permissão; gravar o roteiro da seção 5.3. Uma conta conectada antes disso mostra a opção de excluir do Instagram, mas a Meta recusa a exclusão (o usuário vê o motivo) até a conta ser reconectada.
+3. **Gravar os screencasts**, um por permissão (seções 3 e 5). O Marketing API Access Tier e `public_profile` não pedem gravação.
+4. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.6).
+5. **Preencher cada item de *Uso permitido***: colar o texto, enviar o vídeo, aceitar. Nos dois do WhatsApp, preencher antes a Descrição do negócio.
+6. **Responder o Tratamento de dados.**
+7. **Preencher as Instruções da análise** (seção 4), com um workspace e um login criados para o revisor.
+8. **Decidir os recursos extras.** Business Asset User Profile Access, Instagram Public Content Access, Human Agent e Page Public Metadata Access são usados pelo código e não estão no rascunho. Os três primeiros têm o botão **Adicionar à análise do app** no painel (seção 8); o quarto não aparece em nenhum caso de uso do app. Human Agent e Instagram Public Content Access pedem gravação própria, e recurso no rascunho sem gravação é rejeitado. Veja a seção 6.
 
 Sem impedir o envio: o e-mail de contato `contato@connektflow.com.br` aparece como não verificado na ferramenta de desenvolvedor, embora a etapa Configurações do app esteja concluída. As notificações da análise vão para ele; vale verificar.
 
@@ -157,11 +158,11 @@ Os setores são os casos de uso do painel da Meta, na ordem em que convém grava
 | 1 | Gerenciar tudo na sua Página | Card **Facebook** | `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`, `pages_manage_metadata` | Página; a segunda pessoa comenta num post |
 | 2 | Interagir com os clientes no Messenger | A mesma do Facebook | `pages_messaging` | A segunda pessoa manda mensagem à Página |
 | 3 | Gerenciar mensagens e conteúdo no Instagram | Card **Instagram** | `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`, `instagram_manage_comments`, `instagram_manage_messages`, `instagram_manage_contents` | Conta profissional vinculada à Página; a segunda pessoa comenta e manda Direct |
-| 4 | Acessar a API do Threads | Card **Threads** | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies` | Perfil testador do Threads; outra conta responde a um post |
+| 4 | Acessar a API do Threads | Card **Threads** | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`, `threads_delete` | Perfil testador do Threads; outra conta responde a um post |
 | 5 | Conectar-se com clientes pelo WhatsApp | Card **WhatsApp** | `whatsapp_business_management`, `whatsapp_business_messaging` | Número na conta do WhatsApp Business; um celular pessoal |
 | 6 | Criar e gerenciar anúncios com a API de Marketing | Card **Meta Ads** | `business_management`, `ads_read`, `ads_management`, `pages_manage_ads` | Conta de anúncios, Pixel e Página |
 
-São 25 vídeos (7 + 1 + 6 + 5 + 2 + 4). Não pedem gravação: `public_profile` e o Marketing API Access Tier. `business_management` aparece em cinco casos de uso no painel e é gravada uma vez, no fluxo do Meta Ads. `instagram_manage_contents` fica por último no Instagram porque exclui o post que `instagram_content_publish` publicou.
+São 26 vídeos (7 + 1 + 6 + 6 + 2 + 4). Não pedem gravação: `public_profile` e o Marketing API Access Tier. `business_management` aparece em cinco casos de uso no painel e é gravada uma vez, no fluxo do Meta Ads. `instagram_manage_contents` fica por último no Instagram porque exclui o post que `instagram_content_publish` publicou; `threads_delete` fica por último no Threads pelo mesmo motivo.
 
 ### 5.0 Conferência: o que o código pede × o que está no rascunho
 
@@ -171,7 +172,7 @@ Conferido em 30/11/2026. A coluna do código é a lista de escopos que cada logi
 |---|---|---|---|
 | Página do Facebook (inclui Messenger) | `providers/facebook.py` | `business_management`, `pages_show_list`, `pages_manage_engagement`, `pages_manage_posts`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_metadata`, `pages_messaging`, `read_insights` | Todas |
 | Instagram (Login do Facebook) | `providers/instagram.py` | `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `instagram_manage_messages`, `instagram_manage_contents`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` | Todas |
-| Threads | `providers/threads.py` | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies` | Todas |
+| Threads | `providers/threads.py` | `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`, `threads_delete` | Todas |
 | WhatsApp | `providers/whatsapp.py` (Embedded Signup) | `whatsapp_business_management`, `whatsapp_business_messaging` | Todas |
 | Meta Ads | `providers/meta_ads.py` | `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_manage_ads` | Todas, mais o Marketing API Access Tier |
 
@@ -179,7 +180,7 @@ Fora das cinco linhas:
 
 - `public_profile` está no rascunho e nenhum login a pede: a Meta a concede a todo app e a exige em todo caso de uso.
 - `email` não é pedida pelo código e não está no rascunho.
-- O Threads não pede `threads_delete`, `threads_keyword_search`, `threads_manage_mentions` nem `threads_location_tagging`: o código não exclui posts do Threads nem usa busca, menções ou local.
+- O Threads não pede `threads_keyword_search`, `threads_manage_mentions` nem `threads_location_tagging`: o código não usa busca, menções nem local.
 - `providers/instagram_login.py` (login direto do Instagram) pede as permissões `instagram_business_*`. Nenhuma está no rascunho, e está certo: esse login fica desligado enquanto `PLATFORM_INSTAGRAM_APP_ID` estiver vazio. Ligá-lo exige um pedido à parte.
 - Os quatro recursos da seção 6 são usados pelo código e não estão no rascunho.
 - **A confirmar:** o login do Instagram não pede `business_management`. A Meta só lista em `/me/accounts` uma Página cujo acesso foi dado pelo portfólio empresarial quando o token tem essa permissão; se um cliente nessa situação não vir a conta ao conectar o Instagram sozinho, a causa provável é essa.
@@ -502,7 +503,7 @@ published by mistake is removed in one step instead of leaving a copy online.
   3. Barra lateral → **Calendar** → abra o post → **Delete**. Mantenha marcado **Also delete it from Instagram** (Excluir também do Instagram) e confirme.
   4. Recarregue o perfil no instagram.com e mostre que o post sumiu.
 - **Como funciona no código:** `providers/instagram.py` pede a permissão em todo login do Instagram (`required_scopes`), então o app da Meta precisa tê-la: o Login do Facebook recusa o diálogo inteiro por um escopo que o app não tem. `SocialAccount.can_delete_post` esconde a opção de excluir do Instagram quando a conta foi reconectada e a pessoa não concedeu a permissão (`missing_scopes`). Sem a permissão, excluir um post no Connekt Flow deixa a cópia no ar no Instagram.
-- **Antes de gravar:** item 1 da seção 2 (versão publicada em produção e conta reconectada).
+- **Antes de gravar:** item 2 da seção 2 (versão publicada em produção e conta reconectada).
 
 ### 5.4 Threads — caso de uso *Acessar a API do Threads*
 
@@ -616,6 +617,25 @@ O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp
 **Conexão testada em produção em 30/11/2026**, no workspace Seven Click, com o número de gravação **+1 (555) 836-0127** (indicado pelo dono do projeto): o card ficou **Connected**, com **Messages active**, conta "7Click Soluções Corporativas". O que a janela da Meta mostra, na ordem:
 
 1. Tela de abertura ("Conecte sua conta facilmente a 7Click Soluções Corporativas", que é o nome do portfólio) → **Continuar**.
+#### `threads_delete`
+
+- **Para que serve:** `DELETE /{post}` quando o usuário exclui um post publicado e mantém marcada a opção de excluir também do Threads. A Meta limita a 100 exclusões por dia por perfil.
+- **Texto para enviar:**
+
+```
+When a user deletes a post in Connekt Flow that was already published to
+Threads, they can choose to delete it from Threads as well, so a post
+published by mistake is removed in one step instead of leaving a copy online.
+```
+
+- **Gravação:**
+  1. Conecte o perfil do Threads, mostrando `threads_delete` na tela de permissões.
+  2. Publique um post como em `threads_content_publish` e mostre no threads.com.
+  3. Barra lateral → **Calendar** → abra o post → **Delete**. Mantenha marcado **Also delete it from Threads** (Excluir também do Threads) e confirme.
+  4. Recarregue o perfil no threads.com e mostre que o post sumiu.
+- **Como funciona no código:** `providers/threads.py` pede a permissão em todo login do Threads (`required_scopes`), então o app da Meta precisa tê-la: o Threads recusa a conexão por um escopo que o app não tem. O Threads não informa quais permissões um perfil concedeu, então um perfil conectado antes mostra a opção de excluir, a Meta recusa a exclusão (o usuário vê o motivo e o registro fica) e o perfil precisa ser reconectado.
+- **Antes de gravar:** item 1 da seção 2 (versão publicada em produção e perfil reconectado).
+
 2. **Número de telefone:** a lista traz os números de todos os portfólios que o usuário do Facebook administra, inclusive os de outras empresas, já registrados em outras integrações; não escolha um desses. Para digitar um número, deixe "Insira um novo número de telefone", troque o país na lista ao lado (ela tem busca; digite o nome do país) e só então digite o número, senão o campo o formata como brasileiro. Com o número acima a Meta não pediu código de verificação.
 3. **Ativos de negócios:** portfólio e conta do WhatsApp "7Click Soluções Corporativas", já preenchidos e travados.
 4. **Revisão:** o acesso pedido (empresa, conta do WhatsApp, conta de mensagens) e três permissões → **Confirmar**.
@@ -812,11 +832,12 @@ Gravação: a gravação de `pages_messaging`, parando no cabeçalho da conversa
 
 ## 7. Ordem do trabalho
 
-1. Publicar em produção a versão que pede `instagram_manage_contents` e reconectar a conta do Instagram.
-2. Preparar o que as gravações usam (seção 3): Página de teste com Instagram profissional, perfil do Threads como testador, número de WhatsApp, conta de anúncios, e a conta de uma segunda pessoa para comentar e mandar mensagens.
-3. Gravar, um arquivo por permissão. Usar as telas de Anúncios nas gravações também soma chamadas para o Marketing API Access Tier.
-4. No painel, preencher cada item de *Uso permitido*, o Tratamento de dados e as Instruções da análise (seção 2).
-5. Quando o Marketing API Access Tier chegar a 500 chamadas, enviar. O app está ao vivo: até a aprovação, as permissões só funcionam para quem tem papel no app.
+1. Publicar em produção a versão que pede `threads_delete` e reconectar o perfil do Threads.
+2. Publicar em produção a versão que pede `instagram_manage_contents` e reconectar a conta do Instagram.
+3. Preparar o que as gravações usam (seção 3): Página de teste com Instagram profissional, perfil do Threads como testador, número de WhatsApp, conta de anúncios, e a conta de uma segunda pessoa para comentar e mandar mensagens.
+4. Gravar, um arquivo por permissão. Usar as telas de Anúncios nas gravações também soma chamadas para o Marketing API Access Tier.
+5. No painel, preencher cada item de *Uso permitido*, o Tratamento de dados e as Instruções da análise (seção 2).
+6. Quando o Marketing API Access Tier chegar a 500 chamadas, enviar. O app está ao vivo: até a aprovação, as permissões só funcionam para quem tem papel no app.
 
 ## 8. Como mexer no app da Meta
 
