@@ -1,8 +1,9 @@
 {% comment %}
 Draws the "Performance" chart of an Ads page (ads/partials/_overview_body.html):
 daily impressions and link clicks, each on its own scale. The overview arrives
-by HTMX (and again when a campaign is picked), so it is drawn when a swap settles. Included once per page, in
-``extra_js``.
+with the page when its numbers are stored, and by HTMX otherwise (and again
+when a campaign is picked), so it is drawn when the page loads and whenever a
+swap settles. Included once per page, in ``extra_js``.
 {% endcomment %}
 <script nonce="{{ request.csp_nonce }}">
 (function () {
@@ -41,5 +42,6 @@ by HTMX (and again when a campaign is picked), so it is drawn when a swap settle
         });
     }
     document.body.addEventListener('htmx:afterSettle', function () { requestAnimationFrame(draw); });
+    window.addEventListener('load', draw);
 })();
 </script>

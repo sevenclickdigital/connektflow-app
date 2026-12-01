@@ -369,6 +369,12 @@ class TestSettingsPage:
         assert response.status_code == 302
         connection.refresh_from_db()
         assert (connection.ad_account_id, connection.pixel_id, connection.page_id) == (OTHER_ACCOUNT, "", "")
+        # The new ad account has no copy of its campaigns yet: its sync is queued at once.
+        from background_task.models import Task
+
+        assert Task.objects.filter(
+            task_name="apps.ads.tasks.sync_ads_campaigns", task_params__contains=str(connection.pk)
+        ).exists()
 
     def test_a_refused_save_comes_back_on_the_last_step_with_its_error(self, connection, manager):
         graph, patch = fake_graph(self.ROUTES)

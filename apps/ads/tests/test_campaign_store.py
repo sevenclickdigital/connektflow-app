@@ -22,6 +22,21 @@ from apps.workspaces.models import Workspace
 from providers.meta_ads import Insights
 
 
+@pytest.fixture(autouse=True)
+def _empty_cache():
+    from django.core.cache import cache
+
+    cache.clear()
+
+
+def _queued_syncs(connection):
+    from background_task.models import Task
+
+    return Task.objects.filter(
+        task_name="apps.ads.tasks.sync_ads_campaigns", task_params__contains=str(connection.pk)
+    ).count()
+
+
 def _workspace(organization, name="Loja"):
     return Workspace.objects.create(organization=organization, name=name)
 
@@ -273,3 +288,166 @@ class TestHourlyTask:
         from apps.common.worker import SYNC_TASK_NAMES
 
         assert {"apps.ads.tasks.sync_all_ads_campaigns", "apps.ads.tasks.sync_ads_campaigns"} <= SYNC_TASK_NAMES
+
+
+@pytest.mark.django_db
+class TestFirstSync:
+    """An ad account just chosen has no copy: without a sync of its own the pages
+    read the platform on every load until the hourly task comes round."""
+
+    def test_choosing_an_ad_account_queues_its_sync(self, organization):
+        from providers.pinterest_ads import AdAccount
+
+        connection = _connection(_workspace(organization), ad_account_id="", status=AdsConnection.Status.PENDING)
+        pinterest._keep_account(connection, AdAccount(id="549755885175", name="Loja", currency="BRL", country="BR"))
+        assert _queued_syncs(connection) == 1
+
+    def test_an_account_that_already_has_its_copy_queues_nothing(self, organization):
+        from providers.pinterest_ads import AdAccount
+
+        connection = _connection(_workspace(organization))
+        _sync(connection, ROW)
+        pinterest._keep_account(connection, AdAccount(id="549755885175", name="Loja", currency="BRL", country="BR"))
+        assert _queued_syncs(connection) == 0
+        # Another account of the same sign-in has no copy: it is read.
+        pinterest._keep_account(connection, AdAccount(id="777", name="Outra", currency="BRL", country="BR"))
+        assert _queued_syncs(connection) == 1
+
+
+@pytest.mark.django_db
+class TestPageDrawsFromTheCopy:
+    def _client(self, workspace):
+        return TestPagesAndSync()._member(workspace, "v@example.com", "viewer")
+
+    def test_a_preset_period_comes_with_the_page_and_calls_no_platform(self, organization):
+        workspace = _workspace(organization)
+        _sync(_connection(workspace), ROW)
+        url = reverse("ads:pinterest_index", kwargs={"workspace_id": workspace.id})
+        with mock.patch.object(pinterest, "_call", side_effect=AssertionError("called Pinterest")):
+            body = self._client(workspace).get(url, {"range": 30}).content.decode()
+        assert "Natal" in body
+        assert 'hx-trigger="load"' not in body
+        # It still reloads itself after "Sync".
+        assert 'hx-trigger="adsSynced from:body"' in body
+
+    def test_without_a_copy_the_page_shows_at_once_and_loads_its_numbers_after(self, organization):
+        workspace = _workspace(organization)
+        _connection(workspace)
+        url = reverse("ads:pinterest_index", kwargs={"workspace_id": workspace.id})
+        with mock.patch.object(pinterest, "_call", side_effect=AssertionError("called Pinterest")):
+            body = self._client(workspace).get(url, {"range": 30}).content.decode()
+        assert 'hx-trigger="load"' in body
+        assert "Natal" not in body
+
+    def test_a_custom_period_is_still_loaded_after_the_page(self, organization):
+        workspace = _workspace(organization)
+        _sync(_connection(workspace), ROW)
+        url = reverse("ads:pinterest_index", kwargs={"workspace_id": workspace.id})
+        day = timezone.localdate()
+        query = {"start": (day - timedelta(days=3)).isoformat(), "end": day.isoformat()}
+        with mock.patch.object(pinterest, "_call", side_effect=AssertionError("called Pinterest")):
+            response = self._client(workspace).get(url, query)
+        assert response.context["period"].custom
+        assert 'hx-trigger="load"' in response.content.decode()
+
+
+@pytest.mark.django_db
+class TestKeptCampaignPage:
+    def _body(self, client, workspace, **query):
+        url = reverse("ads:pinterest_campaign_body", kwargs={"workspace_id": workspace.id, "campaign_id": "1"})
+        return client.get(url, {"range": 30, **query})
+
+    def test_reloading_a_campaign_reads_the_platform_once(self, organization):
+        workspace = _workspace(organization)
+        connection = _connection(workspace)
+        client = TestPagesAndSync()._member(workspace, "v@example.com", "viewer")
+        with mock.patch.object(pinterest, "campaign_detail", return_value={"totals": Insights(impressions=5)}) as read:
+            first = self._body(client, workspace)
+            again = self._body(client, workspace)
+            other_period = self._body(client, workspace, range=7)
+            assert read.call_count == 2
+            # A change made here, or "Sync", reads it again.
+            campaign_store.forget_details(connection)
+            self._body(client, workspace)
+            assert read.call_count == 3
+        assert first.context["totals"].impressions == again.context["totals"].impressions == 5
+        assert other_period.status_code == 200
+
+    def test_a_refusal_is_never_kept(self, organization):
+        workspace = _workspace(organization)
+        _connection(workspace)
+        client = TestPagesAndSync()._member(workspace, "v@example.com", "viewer")
+        with mock.patch.object(pinterest, "campaign_detail", side_effect=AdsError("fora do ar")) as read:
+            assert "fora do ar" in self._body(client, workspace).content.decode()
+            assert "fora do ar" in self._body(client, workspace).content.decode()
+        assert read.call_count == 2
+
+    def test_what_one_connection_read_is_not_found_by_another(self, organization):
+        ours = _connection(_workspace(organization))
+        theirs = _connection(_workspace(organization, "Outra"), ad_account_id="999")
+        assert campaign_store.kept_detail(ours, "1", "header", lambda: "ours") == "ours"
+        # Their read runs, and decides on its own whether the campaign is theirs.
+        with pytest.raises(AdsError):
+            campaign_store.kept_detail(theirs, "1", "header", mock.Mock(side_effect=AdsError("not yours")))
+        assert campaign_store.kept_detail(ours, "1", "header", mock.Mock(side_effect=AssertionError)) == "ours"
+        # Changing the ad account leaves what was read for the old one behind.
+        ours.ad_account_id = "888"
+        assert campaign_store.kept_detail(ours, "1", "header", lambda: "new account") == "new account"
+
+    def test_an_id_that_is_not_a_number_is_not_looked_up(self, organization):
+        connection = _connection(_workspace(organization))
+        read = mock.Mock(return_value="x")
+        campaign_store.kept_detail(connection, "1:x", "header", read)
+        campaign_store.kept_detail(connection, "1:x", "header", read)
+        assert read.call_count == 2
+
+    def test_a_sync_and_a_change_drop_what_was_kept(self, organization):
+        connection = _connection(_workspace(organization))
+        read = mock.Mock(return_value="x")
+        campaign_store.kept_detail(connection, "1", "header", read)
+        _sync(connection, ROW)
+        campaign_store.kept_detail(connection, "1", "header", read)
+        with mock.patch.object(pinterest, "_call", return_value=ROW):
+            campaign_store.refresh_campaign(connection, "1")
+        campaign_store.kept_detail(connection, "1", "header", read)
+        assert read.call_count == 3
+
+
+class TestPinterestAnalyticsRetry:
+    """Pinterest answers 503 when an analytics request does not finish in its 7 seconds."""
+
+    def _client(self, *answers):
+        from providers.pinterest_ads import PinterestAdsClient
+
+        client = PinterestAdsClient({"app_id": "a", "app_secret": "b"})
+        return client, mock.patch.object(PinterestAdsClient, "_get", side_effect=list(answers))
+
+    def _ask(self, client):
+        return client._analytics(
+            "token", "ad_accounts/1/analytics", {}, since="2026-11-01", until="2026-11-30", daily=False
+        )
+
+    def test_a_503_is_asked_again_and_answers(self):
+        from providers.exceptions import APIError
+
+        client, patch = self._client(APIError("didn't finish after 7 seconds", status_code=503), [])
+        with patch as get:
+            assert self._ask(client) == []
+        assert get.call_count == 2
+
+    def test_a_second_503_is_raised(self):
+        from providers.exceptions import APIError
+
+        slow = APIError("didn't finish after 7 seconds", status_code=503)
+        client, patch = self._client(slow, slow)
+        with patch as get, pytest.raises(APIError):
+            self._ask(client)
+        assert get.call_count == 2
+
+    def test_another_refusal_is_not_asked_again(self):
+        from providers.exceptions import APIError
+
+        client, patch = self._client(APIError("bad request", status_code=400), [])
+        with patch as get, pytest.raises(APIError):
+            self._ask(client)
+        assert get.call_count == 1

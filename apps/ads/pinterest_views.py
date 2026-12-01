@@ -38,6 +38,7 @@ from .views import (
     checked_callback,
     overview_shell,
     platform_tabs,
+    reads_stored_copy,
     start_sign_in,
     stored_or_live,
     sync_now,
@@ -75,17 +76,30 @@ def index(request, workspace_id):
         return redirect(f"{reverse('social_accounts:list', kwargs={'workspace_id': workspace_id})}#connect-platforms")
     if connection is not None and not connection.ad_account_id and can_manage:
         return redirect("ads:pinterest_settings", workspace_id=workspace_id)
-    return render(
+    context = {
+        "workspace_id": workspace_id,
+        "connection": connection,
+        "can_manage": can_manage,
+        "period": _period(request),
+        "range_choices": services.RANGE_CHOICES,
+        "platform_tabs": platform_tabs(request.workspace.id, AdsConnection.Platform.PINTEREST),
+    }
+    if connection is not None and connection.ad_account_id and reads_stored_copy(connection, context["period"]):
+        # Nothing to wait for: the numbers come with the page.
+        context.update(_overview_shell(request, workspace_id, connection))
+        context.update(stored_or_live(connection, context["period"], pinterest, request.GET.get("campaign", "")))
+        context["overview_ready"] = True
+    return render(request, "ads/pinterest/index.html", context)
+
+
+def _overview_shell(request, workspace_id, connection) -> dict:
+    return overview_shell(
         request,
-        "ads/pinterest/index.html",
-        {
-            "workspace_id": workspace_id,
-            "connection": connection,
-            "can_manage": can_manage,
-            "period": _period(request),
-            "range_choices": services.RANGE_CHOICES,
-            "platform_tabs": platform_tabs(request.workspace.id, AdsConnection.Platform.PINTEREST),
-        },
+        workspace_id,
+        connection,
+        prefix="pinterest_",
+        tile="pinterest",
+        facts=[_("Ad account"), connection.currency, _("Pinterest keeps the numbers of the last 90 days.")],
     )
 
 
@@ -101,14 +115,7 @@ def overview(request, workspace_id):
     if connection is None or not connection.ad_account_id:
         return redirect("ads:pinterest_index", workspace_id=workspace_id)
     already_failing = connection.status == AdsConnection.Status.ERROR
-    context = overview_shell(
-        request,
-        workspace_id,
-        connection,
-        prefix="pinterest_",
-        tile="pinterest",
-        facts=[_("Ad account"), connection.currency, _("Pinterest keeps the numbers of the last 90 days.")],
-    )
+    context = _overview_shell(request, workspace_id, connection)
     try:
         context.update(stored_or_live(connection, context["period"], pinterest, request.GET.get("campaign", "")))
     except services.AdsError as exc:
@@ -363,7 +370,9 @@ def campaign_detail(request, workspace_id, campaign_id):
         "error": "",
     }
     try:
-        campaign = pinterest.get_campaign(connection, campaign_id)
+        campaign = campaign_store.kept_detail(
+            connection, campaign_id, "header", lambda: pinterest.get_campaign(connection, campaign_id)
+        )
     except services.AdsError as exc:
         context["error"] = str(exc)
         return render(request, "ads/pinterest/campaign_detail.html", context, status=404)
@@ -381,14 +390,22 @@ def campaign_detail(request, workspace_id, campaign_id):
 @ratelimit(key="user", rate="30/m", method="GET", block=True)
 @require_GET
 def campaign_body(request, workspace_id, campaign_id):
-    """The campaign's numbers, ad groups and ads; checks the campaign again."""
+    """The campaign's numbers, ad groups and ads, kept for a few minutes per period
+    (``campaign_store.kept_detail``); checks the campaign again."""
     connection, elsewhere = _ready_connection(request, workspace_id)
     if elsewhere:
         return elsewhere
     period = _period(request)
     context = {"workspace_id": workspace_id, "connection": connection, "period": period, "error": ""}
     try:
-        context.update(pinterest.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param))
+        context.update(
+            campaign_store.kept_detail(
+                connection,
+                campaign_id,
+                f"body:{period.query}",
+                lambda: pinterest.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param),
+            )
+        )
     except services.AdsError as exc:
         context["error"] = str(exc)
     # The Ads page asks for the campaign without its numbers, which it already shows.

@@ -36,13 +36,17 @@
 </div>
 {% endif %}
 {% comment %}
-The page's body loads into this placeholder (the campaigns, the account header
-and the numbers): the stored copy for a preset period, the platform itself for
-a custom one or a connection not synced yet.
+The page's body (the campaigns, the account header and the numbers). A preset
+period with a stored copy comes with the page; a custom period, or a connection
+not synced yet, is read from the platform into the placeholder.
 {% endcomment %}
+{% if overview_ready %}
+{% include "ads/pinterest/partials/_overview.html" %}
+{% else %}
 <div hx-get="{{ overview_url }}?{{ period.query }}" hx-trigger="load" hx-swap="outerHTML" data-inline-error="#lazy-load-status">
     {% translate "Fetching the numbers from Pinterest…" as loading_label %}{% include "components/_skeleton.html" with label=loading_label %}
 </div>
+{% endif %}
 {% endif %}
 {% endblock %}
 

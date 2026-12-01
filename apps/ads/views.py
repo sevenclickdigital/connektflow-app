@@ -76,6 +76,12 @@ def platform_tabs(workspace_id, current: str) -> list[dict]:
     ]
 
 
+def reads_stored_copy(connection, period) -> bool:
+    """Whether ``period`` is answered from the database: a preset period of a
+    connection that has a copy. Such a page needs no placeholder: it draws at once."""
+    return not period.custom and campaign_store.is_synced(connection)
+
+
 def stored_or_live(connection, period, live, campaign_id: str = "") -> dict:
     """The overview and the campaigns of ``period``: a preset period comes from the
     stored copy; a custom one, or a connection with no copy yet, from the platform
@@ -87,7 +93,7 @@ def stored_or_live(connection, period, live, campaign_id: str = "") -> dict:
     and ``overview`` its numbers in place of the account's. An id that is not in
     the list is ignored.
     """
-    stored = not period.custom and campaign_store.is_synced(connection)
+    stored = reads_stored_copy(connection, period)
     if stored:
         context = {
             "overview": campaign_store.overview(connection, period.days),
@@ -163,6 +169,12 @@ def _ready_connection(request, workspace_id):
 # ------------------------------------------------------------------
 
 
+def _overview_shell(request, workspace_id, connection) -> dict:
+    return overview_shell(
+        request, workspace_id, connection, prefix="", tile="meta_ads", facts=_account_facts(connection)
+    )
+
+
 def _account_facts(connection) -> list[str]:
     """The line under the ad account's name: its currency, Pixel and Page."""
     return [
@@ -198,6 +210,11 @@ def index(request, workspace_id):
         return redirect(f"{reverse('social_accounts:list', kwargs={'workspace_id': workspace_id})}#connect-platforms")
     if connection is not None and not connection.ad_account_id and context["can_manage"]:
         return redirect("ads:settings", workspace_id=workspace_id)
+    if connection is not None and connection.ad_account_id and reads_stored_copy(connection, context["period"]):
+        # Nothing to wait for: the numbers come with the page.
+        context.update(_overview_shell(request, workspace_id, connection))
+        context.update(stored_or_live(connection, context["period"], services, request.GET.get("campaign", "")))
+        context["overview_ready"] = True
     return render(request, "ads/index.html", context)
 
 
@@ -218,9 +235,7 @@ def overview(request, workspace_id):
     # The index already shows the sign-in error box; a failure caused by the
     # same expired token should not repeat it.
     already_failing = connection.status == AdsConnection.Status.ERROR
-    context = overview_shell(
-        request, workspace_id, connection, prefix="", tile="meta_ads", facts=_account_facts(connection)
-    )
+    context = _overview_shell(request, workspace_id, connection)
     try:
         context.update(stored_or_live(connection, context["period"], services, request.GET.get("campaign", "")))
     except services.AdsError as exc:
@@ -546,8 +561,8 @@ def interest_search(request, workspace_id):
 @require_GET
 def campaign_detail(request, workspace_id, campaign_id):
     """The campaign's header (one call to Meta, which also checks that the campaign
-    belongs to the connected ad account) and a placeholder its numbers load into
-    (``campaign_body``)."""
+    belongs to the connected ad account; kept for a few minutes) and a placeholder
+    its numbers load into (``campaign_body``)."""
     connection, elsewhere = _ready_connection(request, workspace_id)
     if elsewhere:
         return elsewhere
@@ -560,7 +575,9 @@ def campaign_detail(request, workspace_id, campaign_id):
         "error": "",
     }
     try:
-        context["campaign"], _row = services.get_campaign(connection, campaign_id)
+        context["campaign"], _row = campaign_store.kept_detail(
+            connection, campaign_id, "header", lambda: services.get_campaign(connection, campaign_id)
+        )
     except services.AdsError as exc:
         context["error"] = str(exc)
         return render(request, "ads/campaign_detail.html", context, status=404)
@@ -573,7 +590,8 @@ def campaign_detail(request, workspace_id, campaign_id):
 @ratelimit(key="user", rate="30/m", method="GET", block=True)
 @require_GET
 def campaign_body(request, workspace_id, campaign_id):
-    """The campaign's numbers, where they come from, its ad sets and ads (nine calls).
+    """The campaign's numbers, where they come from and its ads: several calls to
+    Meta, kept for a few minutes per period (``campaign_store.kept_detail``).
 
     Loaded by the campaign page after it shows. Checks the campaign against the
     connected ad account again: this is a URL of its own.
@@ -584,7 +602,14 @@ def campaign_body(request, workspace_id, campaign_id):
     period = _period(request)
     context = {"workspace_id": workspace_id, "connection": connection, "period": period, "error": ""}
     try:
-        context.update(services.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param))
+        context.update(
+            campaign_store.kept_detail(
+                connection,
+                campaign_id,
+                f"body:{period.query}",
+                lambda: services.campaign_detail(connection, campaign_id, days=period.days, end=period.end_param),
+            )
+        )
     except services.AdsError as exc:
         context["error"] = str(exc)
     # The Ads page asks for the campaign without its numbers, which it already shows.
@@ -696,5 +721,6 @@ def ad_set_edit(request, workspace_id, campaign_id, ad_set_id):
     except services.AdsError as exc:
         messages.error(request, str(exc))
     else:
+        campaign_store.forget_details(connection)
         messages.success(request, _("Ad set updated."))
     return _back_to_campaign(workspace_id, campaign_id)

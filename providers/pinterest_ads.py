@@ -51,6 +51,7 @@ PAGE_SIZE = 100
 MAX_PAGES = 10
 # How far back analytics go, counting today.
 ANALYTICS_DAYS = 90
+ANALYTICS_RETRIES = 1
 # campaign_ids per analytics call.
 MAX_CAMPAIGN_IDS = 250
 
@@ -292,18 +293,26 @@ class PinterestAdsClient(PinterestProvider):
             )
 
     def _analytics(self, token: str, path: str, params: dict, *, since: str, until: str, daily: bool) -> list[Insights]:
-        rows = self._get(
-            token,
-            path,
-            {
-                **params,
-                "start_date": since,
-                "end_date": until,
-                "columns": ",".join(ANALYTICS_COLUMNS),
-                "granularity": "DAY" if daily else "TOTAL",
-            },
-        )
-        return [parse_analytics_row(row) for row in rows or []]
+        """Pinterest gives an analytics request 7 seconds and answers 503 when it
+        does not finish. The same request usually finishes when asked again, so a
+        503 gets ``ANALYTICS_RETRIES`` more tries before it is raised."""
+        query = {
+            **params,
+            "start_date": since,
+            "end_date": until,
+            "columns": ",".join(ANALYTICS_COLUMNS),
+            "granularity": "DAY" if daily else "TOTAL",
+        }
+        for attempt in range(ANALYTICS_RETRIES + 1):
+            try:
+                rows = self._get(token, path, query)
+            except APIError as exc:
+                if exc.status_code != 503 or attempt == ANALYTICS_RETRIES:
+                    raise
+                logger.info("Pinterest Ads %s answered 503, asking again", path)
+            else:
+                return [parse_analytics_row(row) for row in rows or []]
+        return []
 
     def account_analytics(
         self, token: str, ad_account_id: str, *, since: str, until: str, daily: bool = False

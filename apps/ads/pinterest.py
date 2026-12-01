@@ -316,6 +316,10 @@ def _keep_account(connection: AdsConnection, account: pinterest_ads.AdAccount) -
     connection.status = AdsConnection.Status.CONNECTED
     connection.last_error = ""
     connection.save()
+    # Imported here: the store reads this module.
+    from . import campaign_store
+
+    campaign_store.queue_first_sync(connection)
 
 
 def create_ad_account(connection: AdsConnection, *, name: str, country: str, currency: str) -> AdsConnection:

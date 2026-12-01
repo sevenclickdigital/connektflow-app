@@ -334,6 +334,10 @@ def choose_assets(connection: AdsConnection, *, ad_account_id: str, pixel_id: st
     connection.status = AdsConnection.Status.CONNECTED
     connection.last_error = ""
     connection.save()
+    # Imported here: the store reads this module.
+    from . import campaign_store
+
+    campaign_store.queue_first_sync(connection)
     return connection
 
 

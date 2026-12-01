@@ -13,6 +13,7 @@ import logging
 from dataclasses import asdict, fields
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
@@ -101,12 +102,59 @@ def sync(connection: AdsConnection) -> None:
         connection.overview_numbers = overview
         connection.campaigns_synced_at = timezone.now()
         connection.save(update_fields=["overview_numbers", "campaigns_synced_at", "updated_at"])
+    forget_details(connection)
 
 
 def is_synced(connection: AdsConnection) -> bool:
     """Whether a copy exists for the ad account the connection uses now."""
     stored = connection.overview_numbers or {}
     return bool(connection.campaigns_synced_at) and stored.get("ad_account_id") == connection.ad_account_id
+
+
+def queue_first_sync(connection: AdsConnection) -> None:
+    """Queue a sync for an ad account that has no copy yet (just chosen, or changed).
+
+    Without it the pages read the platform on every load until the hourly task
+    comes round, which can be most of an hour.
+    """
+    from .tasks import sync_ads_campaigns
+
+    if connection.is_ready and not is_synced(connection):
+        sync_ads_campaigns(str(connection.pk))
+
+
+# How long what a campaign's own page reads from the platform is kept. The page
+# costs several calls and seconds; "Sync" and any change made here drop it sooner.
+DETAIL_SECONDS = 5 * 60
+
+
+def _details_stamp_key(connection: AdsConnection) -> str:
+    return f"ads:details-stamp:{connection.pk}"
+
+
+def kept_detail(connection: AdsConnection, campaign_id: str, part: str, read):
+    """``read()`` for one campaign of the connection's ad account, kept for a few minutes.
+
+    Only an answer is kept, never a refusal, and under the connection and its ad
+    account: ``read`` is what checks that the campaign belongs to that account, so
+    nothing it refused can be found here. An id that is not a number is not looked
+    up at all. ``part`` names what is read (and its period).
+    """
+    if not campaign_id.isdigit():
+        return read()
+    stamp = cache.get(_details_stamp_key(connection), "")
+    key = f"ads:detail:{connection.pk}:{connection.ad_account_id}:{campaign_id}:{part}:{stamp}"
+    value = cache.get(key)
+    if value is None:
+        value = read()
+        cache.set(key, value, DETAIL_SECONDS)
+    return value
+
+
+def forget_details(connection: AdsConnection) -> None:
+    """Drop every campaign page kept for the connection: its campaigns were read
+    again or one was changed."""
+    cache.set(_details_stamp_key(connection), timezone.now().isoformat(), DETAIL_SECONDS * 2)
 
 
 def _campaign(connection: AdsConnection, row: dict) -> Campaign:
@@ -162,6 +210,7 @@ def refresh_campaign(connection: AdsConnection, campaign_id: str) -> None:
     """Store one campaign again after it was created or changed here, so the list
     shows it at once; its numbers wait for the next sync. A platform refusal is
     logged and left to that sync: the change itself already went through."""
+    forget_details(connection)
     try:
         if _is_pinterest(connection):
             row = pinterest._call(
