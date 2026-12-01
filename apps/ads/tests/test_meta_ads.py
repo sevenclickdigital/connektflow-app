@@ -309,6 +309,48 @@ class TestSettingsPage:
         assert response.context["step"] == step
         assert f'data-step="{step}"' in response.content.decode()
 
+    def test_an_account_without_pages_links_to_itself_in_business_suite(self, connection, manager):
+        routes = {
+            **self.ROUTES,
+            ("GET", "me/adaccounts"): {
+                "data": [
+                    {
+                        "id": ACCOUNT,
+                        "name": "Loja",
+                        "currency": "BRL",
+                        "account_status": 1,
+                        "business": {"id": "777", "name": "BM Loja"},
+                    }
+                ]
+            },
+            ("GET", f"{ACCOUNT}/promote_pages"): {"data": []},
+        }
+        graph, patch = fake_graph(routes)
+        with patch:
+            response = _logged_in(manager).get(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"partial": "body"},
+                HTTP_HX_REQUEST="true",
+            )
+        number = ACCOUNT.removeprefix("act_")
+        assert (
+            "https://business.facebook.com/latest/settings/ad_accounts?business_id=777"
+            f"&amp;selected_asset_id={number}&amp;selected_asset_type=ad-account"
+        ) in response.content.decode()
+
+    def test_the_business_suite_link_is_only_for_an_account_without_pages(self, connection, manager):
+        graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).get(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"partial": "body"},
+                HTTP_HX_REQUEST="true",
+            )
+        assert "business.facebook.com" not in response.content.decode()
+        assert response.context["choices"].account.business_settings_url == (
+            "https://business.facebook.com/latest/settings/ad_accounts"
+        )
+
     def test_saving_with_nothing_ticked_keeps_the_account_without_pixel_or_page(self, connection, manager):
         graph, patch = fake_graph(self.ROUTES)
         with patch:

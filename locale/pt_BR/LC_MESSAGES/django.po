@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 03:01+0000\n"
+"POT-Creation-Date: 2026-12-01 16:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -282,16 +282,19 @@ msgid "You are back in your own account."
 msgstr "Você voltou para sua própria conta."
 
 #: apps/ads/forms.py:29 apps/ads/forms.py:197 apps/ads/pinterest_views.py:109
-#: apps/ads/views.py:165 templates/ads/partials/_settings_body.html:23
+#: apps/ads/views.py:166 templates/ads/partials/_settings_body.html:41
+#: templates/ads/partials/_settings_body.html:65
 #: templates/ads/pinterest/partials/_settings_body.html:18
 msgid "Ad account"
 msgstr "Conta de anúncios"
 
-#: apps/ads/forms.py:30 templates/ads/partials/_settings_body.html:63
+#: apps/ads/forms.py:30 templates/ads/partials/_settings_body.html:46
+#: templates/ads/partials/_settings_body.html:109
 msgid "Pixel"
 msgstr "Pixel"
 
-#: apps/ads/forms.py:31 templates/ads/partials/_settings_body.html:97
+#: apps/ads/forms.py:31 templates/ads/partials/_settings_body.html:51
+#: templates/ads/partials/_settings_body.html:136
 msgid "Facebook Page"
 msgstr "Página do Facebook"
 
@@ -299,13 +302,11 @@ msgstr "Página do Facebook"
 msgid "inactive"
 msgstr "inativa"
 
-#: apps/ads/forms.py:45 apps/ads/views.py:167
-#: templates/ads/partials/_settings_body.html:71
+#: apps/ads/forms.py:45 apps/ads/views.py:168
 msgid "No Pixel"
 msgstr "Sem Pixel"
 
-#: apps/ads/forms.py:46 apps/ads/views.py:168
-#: templates/ads/partials/_settings_body.html:105
+#: apps/ads/forms.py:46 apps/ads/views.py:169
 msgid "No Page"
 msgstr "Sem Página"
 
@@ -356,7 +357,7 @@ msgid "Gender"
 msgstr "Gênero"
 
 #: apps/ads/forms.py:81 templates/ads/pinterest/campaign_new.html:26
-#: templates/composer/compose.html:2516 templates/tasks/board.html:64
+#: templates/composer/compose.html:2522 templates/tasks/board.html:64
 #: templates/tasks/board.html:69
 msgid "Everyone"
 msgstr "Todos"
@@ -944,7 +945,7 @@ msgstr ""
 "Reconecte o Pinterest Ads para criar campanhas: falta uma permissão no login "
 "atual."
 
-#: apps/ads/pinterest_views.py:297 apps/ads/views.py:437
+#: apps/ads/pinterest_views.py:297 apps/ads/views.py:446
 msgid "Campaign created, paused. Review it and activate it when you are ready."
 msgstr "Campanha criada, pausada. Revise e ative quando estiver tudo certo."
 
@@ -980,11 +981,11 @@ msgstr ""
 "Campanha ativada. O Pinterest revisa os anúncios novos antes de começar a "
 "veiculação."
 
-#: apps/ads/pinterest_views.py:436 apps/ads/views.py:552
+#: apps/ads/pinterest_views.py:436 apps/ads/views.py:561
 msgid "Campaign paused."
 msgstr "Campanha pausada."
 
-#: apps/ads/pinterest_views.py:437 apps/ads/views.py:553
+#: apps/ads/pinterest_views.py:437 apps/ads/views.py:562
 msgid "Campaign archived."
 msgstr "Campanha arquivada."
 
@@ -1247,57 +1248,57 @@ msgstr ""
 "Escolha, nas configurações da conexão, a Página do Facebook em nome da qual "
 "os anúncios são publicados."
 
-#: apps/ads/views.py:61 apps/social_accounts/views.py:346
+#: apps/ads/views.py:62 apps/social_accounts/views.py:346
 #: templates/analytics/_page_header.html:23
 #: templates/analytics/_page_header.html:107
 #: templates/analytics/meta_ads.html:4
 msgid "Meta Ads"
 msgstr "Meta Ads"
 
-#: apps/ads/views.py:67 apps/social_accounts/views.py:358
+#: apps/ads/views.py:68 apps/social_accounts/views.py:358
 msgid "Pinterest Ads"
 msgstr "Pinterest Ads"
 
-#: apps/ads/views.py:144
+#: apps/ads/views.py:145
 msgid "Campaigns updated."
 msgstr "Campanhas atualizadas."
 
-#: apps/ads/views.py:167
+#: apps/ads/views.py:168
 #, python-format
 msgid "Pixel: %(name)s"
 msgstr "Pixel: %(name)s"
 
-#: apps/ads/views.py:168
+#: apps/ads/views.py:169
 #, python-format
 msgid "Page: %(name)s"
 msgstr "Página: %(name)s"
 
-#: apps/ads/views.py:280 apps/social_accounts/views.py:550
+#: apps/ads/views.py:281 apps/social_accounts/views.py:550
 msgid "Invalid or expired OAuth state. Please try again."
 msgstr "Estado de OAuth inválido ou expirado. Tente novamente."
 
-#: apps/ads/views.py:288 apps/social_accounts/views.py:556
+#: apps/ads/views.py:289 apps/social_accounts/views.py:556
 msgid "OAuth session mismatch. Please try again."
 msgstr "A sessão de OAuth não confere. Tente novamente."
 
-#: apps/ads/views.py:303 apps/social_accounts/views.py:543
+#: apps/ads/views.py:304 apps/social_accounts/views.py:543
 msgid "Missing authorization code or state parameter."
 msgstr "Código de autorização ou parâmetro de estado ausente."
 
-#: apps/ads/views.py:326
+#: apps/ads/views.py:327
 msgid "The Meta sign-in was cancelled or refused."
 msgstr "O login da Meta foi cancelado ou recusado."
 
-#: apps/ads/views.py:340
+#: apps/ads/views.py:341
 msgid "Meta Ads connected. Choose the ad account, Pixel and Page to use."
 msgstr ""
 "Meta Ads conectado. Escolha a conta de anúncios, o Pixel e a Página a usar."
 
-#: apps/ads/views.py:389
+#: apps/ads/views.py:398
 msgid "Meta Ads settings saved."
 msgstr "Configurações do Meta Ads salvas."
 
-#: apps/ads/views.py:404
+#: apps/ads/views.py:413
 msgid ""
 "Meta Ads disconnected. Campaigns keep running in the ad account until you "
 "stop them there."
@@ -1305,25 +1306,25 @@ msgstr ""
 "Meta Ads desconectado. As campanhas continuam rodando na conta de anúncios "
 "até você pausá-las lá."
 
-#: apps/ads/views.py:435
+#: apps/ads/views.py:444
 msgid "The image file could not be read. Choose another one."
 msgstr "Não foi possível ler o arquivo da imagem. Escolha outra."
 
-#: apps/ads/views.py:551
+#: apps/ads/views.py:560
 msgid "Campaign activated. Meta reviews new ads before they start delivering."
 msgstr ""
 "Campanha ativada. A Meta revisa os anúncios novos antes de começar a "
 "veiculação."
 
-#: apps/ads/views.py:570
+#: apps/ads/views.py:579
 msgid "Give the campaign a name of up to 200 characters."
 msgstr "Dê à campanha um nome de até 200 caracteres."
 
-#: apps/ads/views.py:578
+#: apps/ads/views.py:587
 msgid "Campaign renamed."
 msgstr "Campanha renomeada."
 
-#: apps/ads/views.py:608
+#: apps/ads/views.py:617
 msgid "Ad set updated."
 msgstr "Conjunto de anúncios atualizado."
 
@@ -1581,7 +1582,7 @@ msgid "Reactions"
 msgstr "Reações"
 
 #: apps/analytics/metrics.py:22 apps/inbox/views.py:264
-#: templates/composer/compose.html:2044
+#: templates/composer/compose.html:2046
 msgid "Comments"
 msgstr "Comentários"
 
@@ -1610,7 +1611,7 @@ msgid "New follows"
 msgstr "Novos seguidores"
 
 #: apps/analytics/metrics.py:30 templates/analytics/_page_header.html:122
-#: templates/composer/compose.html:2518
+#: templates/composer/compose.html:2524
 #: templates/radar/partials/_instagram_results.html:28
 msgid "Followers"
 msgstr "Seguidores"
@@ -1683,9 +1684,9 @@ msgstr ""
 "Os dados de origem vêm de %(platform)s. São calculados pelo Connekt Flow, e "
 "não informados por %(platform)s: %(listed)s."
 
-#: apps/analytics/services.py:510 apps/composer/views.py:868
-#: apps/composer/views.py:877 apps/composer/views.py:5411
-#: templates/composer/compose.html:1659
+#: apps/analytics/services.py:510 apps/composer/views.py:905
+#: apps/composer/views.py:914 apps/composer/views.py:5464
+#: templates/composer/compose.html:1661
 msgid "and"
 msgstr "e"
 
@@ -2307,7 +2308,7 @@ msgid "Activated on payment"
 msgstr "Ativada no pagamento"
 
 #: apps/billing/tests/test_plan_checkout.py:438
-#: templates/ads/partials/_settings_body.html:50
+#: templates/ads/partials/_settings_body.html:88
 #: templates/billing/checkout.html:189
 msgid "Inactive"
 msgstr "Inativa"
@@ -4256,13 +4257,9 @@ msgstr "Você só pode mover as suas publicações."
 msgid "You don't have permission to approve posts."
 msgstr "Você não tem permissão para aprovar publicações."
 
-#: apps/calendar/status_board.py:127 apps/composer/views.py:1728
+#: apps/calendar/status_board.py:127 apps/composer/views.py:1774
 msgid "This post has to be approved before it is scheduled."
 msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
-
-#: apps/composer/views.py
-msgid "This post is already being saved."
-msgstr "Esta publicação já está sendo salva."
 
 #: apps/calendar/status_board.py:130
 msgid "Open the post and choose when it goes out before scheduling it."
@@ -4616,7 +4613,7 @@ msgid "Icon"
 msgstr "Ícone"
 
 #: apps/composer/forms.py:252 apps/social_accounts/models.py:683
-#: templates/composer/compose.html:595 templates/composer/compose.html:2499
+#: templates/composer/compose.html:597 templates/composer/compose.html:2505
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -4636,7 +4633,7 @@ msgstr "Texto do modelo"
 
 #: apps/composer/forms.py:255 apps/social_accounts/whatsapp_templates.py:56
 #: templates/calendar/partials/_staff_date_rows.html:33
-#: templates/composer/compose.html:1745
+#: templates/composer/compose.html:1747
 #: templates/composer/partials/template_gallery.html:35
 #: templates/composer/partials/template_gallery.html:126
 #: templates/composer/staff_idea_templates.html:44
@@ -4939,22 +4936,22 @@ msgstr ""
 "O %(platform)s precisa de uma imagem ou um vídeo. Adicione um a esta "
 "publicação antes de agendá-la."
 
-#: apps/composer/services.py:746 templates/composer/compose.html:2558
+#: apps/composer/services.py:746 templates/composer/compose.html:2564
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Story needs at least one photo or video."
 msgstr "Um Story precisa de pelo menos uma foto ou um vídeo."
 
-#: apps/composer/services.py:748 templates/composer/compose.html:2559
+#: apps/composer/services.py:748 templates/composer/compose.html:2565
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Reel needs exactly one video."
 msgstr "Um Reel precisa de exatamente um vídeo."
 
-#: apps/composer/services.py:750 templates/composer/compose.html:2560
+#: apps/composer/services.py:750 templates/composer/compose.html:2566
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Short needs exactly one video."
 msgstr "Um Short precisa de exatamente um vídeo."
 
-#: apps/composer/services.py:751 templates/composer/compose.html:2575
+#: apps/composer/services.py:751 templates/composer/compose.html:2581
 #: templates/composer/partials/_preview_vertical.html:16
 #: templates/composer/partials/_preview_vertical.html:22
 msgid "A profile photo needs exactly one image."
@@ -4978,7 +4975,7 @@ msgstr ""
 "O %(platform)s aceita vídeos de até %(limit)d MB no Story e este tem "
 "%(size).1f MB. Comprima o vídeo ou publique-o como Reels."
 
-#: apps/composer/services.py:904 templates/composer/compose.html:2563
+#: apps/composer/services.py:904 templates/composer/compose.html:2569
 msgid ""
 "YouTube only makes Shorts of vertical or square videos and this one is "
 "horizontal. Use a vertical video, or publish it as an ordinary video."
@@ -5073,7 +5070,7 @@ msgstr "Modelo recusado."
 msgid "Template deleted."
 msgstr "Modelo excluído."
 
-#: apps/composer/views.py:156
+#: apps/composer/views.py:157
 msgid ""
 "No open posting slot within the scheduling horizon — add posting slots or "
 "free one up."
@@ -5081,12 +5078,12 @@ msgstr ""
 "Nenhum horário livre dentro do período de agendamento — adicione horários de "
 "publicação ou libere um."
 
-#: apps/composer/views.py:671
+#: apps/composer/views.py:708
 #, python-format
 msgid "Select a Pinterest board for %(account)s."
 msgstr "Selecione uma pasta do Pinterest para %(account)s."
 
-#: apps/composer/views.py:793
+#: apps/composer/views.py:830
 #, python-format
 msgid ""
 "%(account)s: Instagram publishes a single video in the feed as a Reel. "
@@ -5095,27 +5092,27 @@ msgstr ""
 "%(account)s: o Instagram publica um vídeo único no feed como Reel. Escolha "
 "Feed ou Reels, não os dois."
 
-#: apps/composer/views.py:864
+#: apps/composer/views.py:901
 #, python-format
 msgid "%(platforms)s can only publish videos."
 msgid_plural "%(platforms)s can only publish videos."
 msgstr[0] "O %(platforms)s só publica vídeos."
 msgstr[1] "%(platforms)s só publicam vídeos."
 
-#: apps/composer/views.py:873
+#: apps/composer/views.py:910
 #, python-format
 msgid "%(platforms)s needs an image or a video."
 msgid_plural "%(platforms)s need an image or a video."
 msgstr[0] "O %(platforms)s precisa de uma imagem ou um vídeo."
 msgstr[1] "%(platforms)s precisam de uma imagem ou um vídeo."
 
-#: apps/composer/views.py:885
+#: apps/composer/views.py:922
 msgid "Add a video to this post, or deselect that account."
 msgid_plural "Add a video to this post, or deselect those accounts."
 msgstr[0] "Adicione um vídeo a esta publicação ou desmarque essa conta."
 msgstr[1] "Adicione um vídeo a esta publicação ou desmarque essas contas."
 
-#: apps/composer/views.py:893
+#: apps/composer/views.py:930
 msgid "Add an image or a video to this post, or deselect that account."
 msgid_plural ""
 "Add an image or a video to this post, or deselect those accounts."
@@ -5124,108 +5121,112 @@ msgstr[0] ""
 msgstr[1] ""
 "Adicione uma imagem ou um vídeo a esta publicação ou desmarque essas contas."
 
-#: apps/composer/views.py:1766 templates/composer/compose.html:2549
+#: apps/composer/views.py:1740
+msgid "This post is already being saved."
+msgstr "Esta publicação já está sendo salva."
+
+#: apps/composer/views.py:1814 templates/composer/compose.html:2555
 msgid "Scheduled time must be in the future."
 msgstr "O horário agendado precisa estar no futuro."
 
-#: apps/composer/views.py:1779
+#: apps/composer/views.py:1827
 msgid "Date and time required."
 msgstr "Data e hora são obrigatórias."
 
-#: apps/composer/views.py:1802 apps/composer/views.py:1846
+#: apps/composer/views.py:1850 apps/composer/views.py:1894
 msgid "No active queue found for the selected channel."
 msgstr "Nenhuma fila ativa encontrada para o canal selecionado."
 
-#: apps/composer/views.py:2121
+#: apps/composer/views.py:2174
 msgid "Read-only — not saved"
 msgstr "Somente leitura — não salvo"
 
-#: apps/composer/views.py:2159
+#: apps/composer/views.py:2212
 msgid "Nothing to save yet"
 msgstr "Nada para salvar ainda"
 
-#: apps/composer/views.py:2189
+#: apps/composer/views.py:2242
 #, python-format
 msgid "Saved %(time)s"
 msgstr "Salvo às %(time)s"
 
-#: apps/composer/views.py:2416 apps/composer/views.py:3398
-#: apps/composer/views.py:4437
+#: apps/composer/views.py:2469 apps/composer/views.py:3451
+#: apps/composer/views.py:4490
 msgid "No file provided"
 msgstr "Nenhum arquivo enviado"
 
-#: apps/composer/views.py:2421
+#: apps/composer/views.py:2474
 msgid "Only image files are allowed"
 msgstr "Apenas arquivos de imagem são permitidos"
 
-#: apps/composer/views.py:2667
+#: apps/composer/views.py:2720
 msgid "Could not read video duration."
 msgstr "Não foi possível ler a duração do vídeo."
 
-#: apps/composer/views.py:2682
+#: apps/composer/views.py:2735
 msgid "Could not extract frames."
 msgstr "Não foi possível extrair os quadros."
 
-#: apps/composer/views.py:2723
+#: apps/composer/views.py:2776
 msgid "Missing search query"
 msgstr "Informe um termo de busca"
 
-#: apps/composer/views.py:2736
+#: apps/composer/views.py:2789
 msgid "Could not reach Unsplash. Try again."
 msgstr "Não foi possível acessar o Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2741
+#: apps/composer/views.py:2794
 msgid "Unsplash rate limit reached. Try again in a few minutes."
 msgstr ""
 "Limite de requisições do Unsplash atingido. Tente novamente em alguns "
 "minutos."
 
-#: apps/composer/views.py:2743 templates/composer/compose.html:2537
+#: apps/composer/views.py:2796 templates/composer/compose.html:2543
 msgid "Unsplash search failed. Try again."
 msgstr "A busca no Unsplash falhou. Tente novamente."
 
-#: apps/composer/views.py:2771
+#: apps/composer/views.py:2824
 msgid "Unexpected response from Unsplash. Try again."
 msgstr "Resposta inesperada do Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2804
+#: apps/composer/views.py:2857
 msgid "No photos selected"
 msgstr "Nenhuma foto selecionada"
 
-#: apps/composer/views.py:2807
+#: apps/composer/views.py:2860
 #, python-format
 msgid "Select at most %(count)s photos per import."
 msgstr "Selecione no máximo %(count)s fotos por importação."
 
-#: apps/composer/views.py:2921
+#: apps/composer/views.py:2974
 msgid "Could not import the selected photos."
 msgstr "Não foi possível importar as fotos selecionadas."
 
-#: apps/composer/views.py:2965 apps/composer/views.py:3017
+#: apps/composer/views.py:3018 apps/composer/views.py:3070
 msgid "Pinterest refused to renew the connection. Reconnect the account."
 msgstr "O Pinterest recusou renovar a conexão. Reconecte a conta."
 
-#: apps/composer/views.py:2983 templates/composer/compose.html:2574
+#: apps/composer/views.py:3036 templates/composer/compose.html:2580
 msgid "Failed to fetch boards"
 msgstr "Não foi possível carregar as pastas"
 
-#: apps/composer/views.py:3013
+#: apps/composer/views.py:3066
 msgid "This pin has no Pinterest id yet."
 msgstr "Este pin ainda não tem ID no Pinterest."
 
-#: apps/composer/views.py:3023
+#: apps/composer/views.py:3076
 msgid "Pinterest did not answer for this pin."
 msgstr "O Pinterest não respondeu sobre este pin."
 
-#: apps/composer/views.py:3055
+#: apps/composer/views.py:3108
 msgid "Name the board."
 msgstr "Dê um nome à pasta."
 
-#: apps/composer/views.py:3063 templates/composer/compose.html:2570
+#: apps/composer/views.py:3116 templates/composer/compose.html:2576
 msgid "Pinterest did not create the board."
 msgstr "O Pinterest não criou a pasta."
 
-#: apps/composer/views.py:3103
+#: apps/composer/views.py:3156
 msgid ""
 "Place search isn't enabled for this app on Meta yet: it needs the Page "
 "Public Metadata Access feature approved in App Review."
@@ -5233,24 +5234,24 @@ msgstr ""
 "A busca de locais ainda não está liberada para este app na Meta: ela precisa "
 "do recurso Page Public Metadata Access aprovado na revisão do app."
 
-#: apps/composer/views.py:3107
+#: apps/composer/views.py:3160
 msgid "Could not search places right now. Try again in a moment."
 msgstr "Não foi possível buscar locais agora. Tente de novo em instantes."
 
-#: apps/composer/views.py:3577 apps/composer/views.py:3666
-#: apps/composer/views.py:3727
+#: apps/composer/views.py:3630 apps/composer/views.py:3719
+#: apps/composer/views.py:3780
 msgid "This post has already published and can't be edited."
 msgstr "Esta publicação já foi publicada e não pode ser editada."
 
-#: apps/composer/views.py:3772
+#: apps/composer/views.py:3825
 msgid "Marked as published. Thank you!"
 msgstr "Marcado como publicado. Obrigado!"
 
-#: apps/composer/views.py:3849
+#: apps/composer/views.py:3902
 msgid "You don't have permission to delete this post."
 msgstr "Você não tem permissão para excluir esta publicação."
 
-#: apps/composer/views.py:3927
+#: apps/composer/views.py:3980
 #, python-format
 msgid ""
 "%(network)s didn't give this post's link. The post may be gone from there, "
@@ -5259,30 +5260,30 @@ msgstr ""
 "%(network)s não informou o link desta publicação. Ela pode ter sido removida "
 "de lá, ou a conta pode precisar ser reconectada."
 
-#: apps/composer/views.py:3987
+#: apps/composer/views.py:4040
 msgid "Brainstorming"
 msgstr "Brainstorming"
 
-#: apps/composer/views.py:3988
+#: apps/composer/views.py:4041
 msgctxt "idea column"
 msgid "Under review"
 msgstr "Em avaliação"
 
-#: apps/composer/views.py:3989
+#: apps/composer/views.py:4042
 msgctxt "idea column"
 msgid "Approved"
 msgstr "Aprovadas"
 
-#: apps/composer/views.py:3990
+#: apps/composer/views.py:4043
 msgctxt "idea column"
 msgid "Discarded"
 msgstr "Descartadas"
 
-#: apps/composer/views.py:4022
+#: apps/composer/views.py:4075
 msgid "This is a place to plan ✍️ your content"
 msgstr "Este é o lugar para planejar ✍️ seu conteúdo"
 
-#: apps/composer/views.py:4024
+#: apps/composer/views.py:4077
 msgid ""
 "Save your Ideas before converting them into posts. Brainstorm, plan ahead, "
 "and keep everything organized in one place."
@@ -5290,83 +5291,83 @@ msgstr ""
 "Salve suas ideias antes de transformá-las em publicações. Tenha ideias, "
 "planeje com antecedência e mantenha tudo organizado em um só lugar."
 
-#: apps/composer/views.py:4056
+#: apps/composer/views.py:4109
 msgid "First ideas to explore."
 msgstr "Ideias iniciais para explorar."
 
-#: apps/composer/views.py:4057
+#: apps/composer/views.py:4110
 msgid "Weighing whether it works and in which format."
 msgstr "Analisando a viabilidade e o formato."
 
-#: apps/composer/views.py:4058
+#: apps/composer/views.py:4111
 msgid "Ideas ready for production."
 msgstr "Ideias prontas para produção."
 
-#: apps/composer/views.py:4059
+#: apps/composer/views.py:4112
 msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
-#: apps/composer/views.py:4278 apps/media_library/cropping.py:32
+#: apps/composer/views.py:4331 apps/media_library/cropping.py:32
 #: apps/media_library/services.py:1007 apps/media_library/views.py:409
 #: apps/tasks/views.py:982
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
 
-#: apps/composer/views.py:4351
+#: apps/composer/views.py:4404
 msgid "The template is now one of your ideas."
 msgstr "O modelo agora é uma das suas ideias."
 
-#: apps/composer/views.py:4860
+#: apps/composer/views.py:4913
 msgid "Name is required."
 msgstr "O nome é obrigatório."
 
-#: apps/composer/views.py:4889
+#: apps/composer/views.py:4942
 msgid "Column must be empty before deleting."
 msgstr "A coluna precisa estar vazia antes de ser excluída."
 
-#: apps/composer/views.py:5129
+#: apps/composer/views.py:5182
 msgid "CSV file too large (max 5 MB)."
 msgstr "Arquivo CSV muito grande (máx. 5 MB)."
 
-#: apps/composer/views.py:5139
+#: apps/composer/views.py:5192
 msgid "CSV file is empty."
 msgstr "O arquivo CSV está vazio."
 
-#: apps/composer/views.py:5451
+#: apps/composer/views.py:5504
 msgid "Tag name is required."
 msgstr "O nome da tag é obrigatório."
 
-#: apps/composer/views.py:5454
+#: apps/composer/views.py:5507
 msgid "Unknown tag kind."
 msgstr "Tipo de etiqueta desconhecido."
 
-#: apps/composer/views.py:5469
+#: apps/composer/views.py:5522
 msgid "Group name is required."
 msgstr "O nome do grupo é obrigatório."
 
-#: apps/composer/views.py:5480
+#: apps/composer/views.py:5533
 msgid "A group with this name already exists."
 msgstr "Já existe um grupo com este nome."
 
-#: apps/composer/views.py:5503
+#: apps/composer/views.py:5556
 msgid "The template was not sent."
 msgstr "O modelo não foi enviado."
 
-#: apps/composer/views.py:5516
+#: apps/composer/views.py:5569
 #, python-format
 msgid "You already have %(count)s templates waiting for approval."
 msgstr "Você já tem %(count)s modelos aguardando aprovação."
 
-#: apps/composer/views.py:5521
+#: apps/composer/views.py:5574
 msgid "Template sent. Thank you!"
 msgstr "Modelo enviado. Obrigado!"
 
-#: apps/composer/views.py:5522
+#: apps/composer/views.py:5575
 msgid "It reaches every brand's shelf once our team approves it."
 msgstr "Ele aparece para todas as marcas assim que a nossa equipe aprovar."
 
-#: apps/composer/views.py:5554
+#: apps/composer/views.py:5607
 msgid "This tag no longer exists."
 msgstr "Esta tag não existe mais."
 
@@ -6693,7 +6694,7 @@ msgstr ""
 "variáveis."
 
 #: apps/inbox/models.py:17 templates/approvals/partials/comment_form.html:40
-#: templates/composer/compose.html:1570
+#: templates/composer/compose.html:1572
 #: templates/composer/partials/_preview_post.html:193
 #: templates/composer/partials/_preview_post.html:268
 #: templates/tasks/partials/_task_modal.html:194
@@ -7523,7 +7524,7 @@ msgstr "Facebook"
 msgid "TikTok"
 msgstr "TikTok"
 
-#: apps/organizations/models.py:32 templates/composer/compose.html:1295
+#: apps/organizations/models.py:32 templates/composer/compose.html:1297
 msgid "YouTube"
 msgstr "YouTube"
 
@@ -7571,7 +7572,7 @@ msgstr "Mais de 50 clientes"
 msgid "Retail and e-commerce"
 msgstr "Varejo e e-commerce"
 
-#: apps/organizations/models.py:51 templates/composer/compose.html:963
+#: apps/organizations/models.py:51 templates/composer/compose.html:965
 msgid "Food and drink"
 msgstr "Comidas e bebidas"
 
@@ -9861,7 +9862,7 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/billing/checkout.html:233
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
-#: templates/composer/compose.html:1276
+#: templates/composer/compose.html:1278
 #: templates/composer/partials/_place_picker.html:20
 #: templates/composer/partials/_template_art_items.html:39
 #: templates/composer/partials/feeds_tab.html:93
@@ -10810,7 +10811,7 @@ msgid "Are you sure you want to sign out?"
 msgstr "Tem certeza de que deseja sair?"
 
 #: templates/account/logout.html:28 templates/ads/campaign_new.html:85
-#: templates/ads/partials/_settings_body.html:138
+#: templates/ads/partials/_settings_body.html:176
 #: templates/ads/pinterest/partials/_settings_body.html:38
 #: templates/affiliates/_edit_affiliate_modal.html:20
 #: templates/affiliates/_new_affiliate_modal.html:58
@@ -10836,8 +10837,8 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/components/_confirm_dialog.html:36
 #: templates/components/_period_picker.html:47
 #: templates/composer/categories.html:45 templates/composer/categories.html:91
-#: templates/composer/compose.html:1179 templates/composer/compose.html:2288
-#: templates/composer/compose.html:2364 templates/composer/compose.html:2452
+#: templates/composer/compose.html:1181 templates/composer/compose.html:2294
+#: templates/composer/compose.html:2370 templates/composer/compose.html:2458
 #: templates/composer/create_landing.html:281
 #: templates/composer/create_landing.html:800
 #: templates/composer/create_landing.html:836
@@ -11455,7 +11456,7 @@ msgid "The Meta sign-in needs to be renewed."
 msgstr "O login da Meta precisa ser renovado."
 
 #: templates/ads/index.html:36 templates/ads/index.html:44
-#: templates/ads/pinterest/index.html:34 templates/ads/settings.html:40
+#: templates/ads/pinterest/index.html:34 templates/ads/settings.html:39
 #: templates/analytics/_meta_ads_body.html:14
 msgid "Connect again"
 msgstr "Conectar de novo"
@@ -11587,7 +11588,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/calendar/partials/publish_calendar_shell.html:56
 #: templates/calendar/partials/publish_calendar_shell.html:68
 #: templates/components/_media_preview.html:23
-#: templates/composer/compose.html:2124
+#: templates/composer/compose.html:2130
 #: templates/composer/create_landing.html:362
 #: templates/composer/create_landing.html:475
 #: templates/composer/create_landing.html:548
@@ -11839,7 +11840,13 @@ msgstr ""
 "conta do Facebook que tenha acesso a uma no Meta Business Suite, ou crie uma "
 "conta de anúncios lá."
 
-#: templates/ads/partials/_settings_body.html:24
+#: templates/ads/partials/_settings_body.html:37
+#: templates/ads/pinterest/campaign_new.html:34
+#: templates/partials/_setup_steps.html:16
+msgid "Steps"
+msgstr "Etapas"
+
+#: templates/ads/partials/_settings_body.html:66
 msgid ""
 "Campaigns, numbers and new campaigns all use this account. Changing it "
 "reloads its Pixels and Pages."
@@ -11847,15 +11854,15 @@ msgstr ""
 "As campanhas, os números e as campanhas novas usam esta conta. Trocar a "
 "conta recarrega os Pixels e as Páginas dela."
 
-#: templates/ads/partials/_settings_body.html:28
+#: templates/ads/partials/_settings_body.html:70
 msgid "Search ad account"
 msgstr "Buscar conta de anúncios"
 
-#: templates/ads/partials/_settings_body.html:30
+#: templates/ads/partials/_settings_body.html:72
 msgid "Search ad account…"
 msgstr "Buscar conta de anúncios…"
 
-#: templates/ads/partials/_settings_body.html:51
+#: templates/ads/partials/_settings_body.html:89
 #: templates/ads/pinterest/partials/_settings_body.html:31
 #: templates/email_center/staff_index.html:136
 #: templates/email_center/staff_system_edit.html:21
@@ -11863,11 +11870,11 @@ msgstr "Buscar conta de anúncios…"
 msgid "In use"
 msgstr "Em uso"
 
-#: templates/ads/partials/_settings_body.html:56
+#: templates/ads/partials/_settings_body.html:93
 msgid "No ad account matches the search."
 msgstr "Nenhuma conta de anúncios corresponde à busca."
 
-#: templates/ads/partials/_settings_body.html:64
+#: templates/ads/partials/_settings_body.html:110
 msgid ""
 "The Pixel measures purchases and leads on your site. Sales and lead "
 "campaigns need one."
@@ -11875,29 +11882,29 @@ msgstr ""
 "O Pixel mede compras e cadastros no seu site. Campanhas de vendas e de "
 "cadastros precisam de um."
 
-#: templates/ads/partials/_settings_body.html:64
+#: templates/ads/partials/_settings_body.html:110
+msgid "Awareness and traffic campaigns work without one."
+msgstr "Campanhas de reconhecimento e de tráfego funcionam sem Pixel."
+
+#: templates/ads/partials/_settings_body.html:110
 #, python-format
 msgid "Only the Pixels of %(name)s are listed."
 msgstr "Aparecem só os Pixels de %(name)s."
 
-#: templates/ads/partials/_settings_body.html:72
-msgid "Awareness and traffic campaigns work without one."
-msgstr "Campanhas de reconhecimento e de tráfego funcionam sem Pixel."
-
-#: templates/ads/partials/_settings_body.html:83
+#: templates/ads/partials/_settings_body.html:122
 #, python-format
 msgid "last event %(date)s"
 msgstr "último evento em %(date)s"
 
-#: templates/ads/partials/_settings_body.html:83
+#: templates/ads/partials/_settings_body.html:122
 msgid "no event received yet"
 msgstr "nenhum evento recebido ainda"
 
-#: templates/ads/partials/_settings_body.html:85
+#: templates/ads/partials/_settings_body.html:124
 msgid "Unavailable"
 msgstr "Indisponível"
 
-#: templates/ads/partials/_settings_body.html:90
+#: templates/ads/partials/_settings_body.html:129
 msgid ""
 "This ad account has no Pixel yet. Create one in Meta Events Manager and come "
 "back to choose it."
@@ -11905,20 +11912,20 @@ msgstr ""
 "Esta conta de anúncios ainda não tem Pixel. Crie um no Gerenciador de "
 "Eventos da Meta e volte para escolhê-lo."
 
-#: templates/ads/partials/_settings_body.html:98
+#: templates/ads/partials/_settings_body.html:137
 msgid "Ads created here are published as this Page."
 msgstr "Os anúncios criados aqui são publicados em nome desta Página."
 
-#: templates/ads/partials/_settings_body.html:98
+#: templates/ads/partials/_settings_body.html:137
+msgid "You can follow campaigns, but creating one needs a Page."
+msgstr "Dá para acompanhar as campanhas, mas criar uma precisa de uma Página."
+
+#: templates/ads/partials/_settings_body.html:137
 #, python-format
 msgid "Only the Pages %(name)s can advertise for are listed."
 msgstr "Aparecem só as Páginas que %(name)s pode anunciar."
 
-#: templates/ads/partials/_settings_body.html:106
-msgid "You can follow campaigns, but creating one needs a Page."
-msgstr "Dá para acompanhar as campanhas, mas criar uma precisa de uma Página."
-
-#: templates/ads/partials/_settings_body.html:125
+#: templates/ads/partials/_settings_body.html:157
 msgid ""
 "This ad account cannot advertise for any of your Pages yet. In Meta Business "
 "Suite, give the ad account access to the Page and come back to choose it."
@@ -11927,18 +11934,46 @@ msgstr ""
 "Páginas. No Meta Business Suite, dê à conta de anúncios acesso à Página e "
 "volte para escolhê-la."
 
-#: templates/ads/partials/_settings_body.html:135
+#: templates/ads/partials/_settings_body.html:159
+msgid "Open this ad account in Meta Business Suite"
+msgstr "Abrir esta conta de anúncios no Meta Business Suite"
+
+#: templates/ads/partials/_settings_body.html:173
 msgid "Choose an ad account"
 msgstr "Escolha uma conta de anúncios"
 
-#: templates/ads/partials/_settings_body.html:141
+#: templates/ads/partials/_settings_body.html:178
+#: templates/ads/pinterest/campaign_new.html:246
+#: templates/automations/flow_new.html:158
+#: templates/calendar/partials/publish_calendar_shell.html:74
+#: templates/composer/partials/_tag_groups.html:203
+#: templates/inbox/partials/_message_panel.html:16
+#: templates/inbox/partials/_post_panel.html:15
+#: templates/radar/shopee_connect.html:9
+#: templates/social_accounts/bluesky_connect.html:10
+#: templates/social_accounts/devto_connect.html:10
+#: templates/social_accounts/mastodon_connect.html:10
+#: templates/social_accounts/partials/_connect_form.html:57
+#: templates/social_accounts/partials/_connect_form.html:60
+#: templates/social_accounts/partials/_connect_form.html:63
+msgid "Back"
+msgstr "Voltar"
+
+#: templates/ads/partials/_settings_body.html:180
+#: templates/ads/partials/_settings_body.html:184
+#: templates/ads/pinterest/campaign_new.html:247
+msgctxt "wizard step"
+msgid "Next"
+msgstr "Avançar"
+
+#: templates/ads/partials/_settings_body.html:188
 #: templates/ads/pinterest/partials/_settings_body.html:40
 #: templates/affiliates/_edit_affiliate_modal.html:21
 #: templates/automations/flow_builder.html:262
 #: templates/automations/flow_builder.html:904
 #: templates/calendar/partials/_post_card.html:53
 #: templates/calendar/staff_dates.html:65 templates/composer/categories.html:44
-#: templates/composer/categories.html:90 templates/composer/compose.html:798
+#: templates/composer/categories.html:90 templates/composer/compose.html:800
 #: templates/composer/staff_idea_template_form.html:140
 #: templates/email_center/staff_automated_edit.html:87
 #: templates/email_center/staff_system_edit.html:48
@@ -12027,11 +12062,6 @@ msgstr "ID do pin"
 #: templates/ads/pinterest/campaign_new.html:31
 msgid "This step could not be checked. Try again."
 msgstr "Não foi possível validar esta etapa. Tente novamente."
-
-#: templates/ads/pinterest/campaign_new.html:34
-#: templates/partials/_setup_steps.html:16
-msgid "Steps"
-msgstr "Etapas"
 
 #: templates/ads/pinterest/campaign_new.html:52
 msgid "Campaign details"
@@ -12238,27 +12268,6 @@ msgstr ""
 #: templates/social_accounts/partials/_import_data_modal.html:30
 msgid "Period"
 msgstr "Período"
-
-#: templates/ads/pinterest/campaign_new.html:246
-#: templates/automations/flow_new.html:158
-#: templates/calendar/partials/publish_calendar_shell.html:74
-#: templates/composer/partials/_tag_groups.html:203
-#: templates/inbox/partials/_message_panel.html:16
-#: templates/inbox/partials/_post_panel.html:15
-#: templates/radar/shopee_connect.html:9
-#: templates/social_accounts/bluesky_connect.html:10
-#: templates/social_accounts/devto_connect.html:10
-#: templates/social_accounts/mastodon_connect.html:10
-#: templates/social_accounts/partials/_connect_form.html:57
-#: templates/social_accounts/partials/_connect_form.html:60
-#: templates/social_accounts/partials/_connect_form.html:63
-msgid "Back"
-msgstr "Voltar"
-
-#: templates/ads/pinterest/campaign_new.html:247
-msgctxt "wizard step"
-msgid "Next"
-msgstr "Avançar"
 
 #: templates/ads/pinterest/index.html:22
 msgid ""
@@ -12540,7 +12549,7 @@ msgstr ""
 "Desconectar o Pinterest Ads? As campanhas continuam rodando na conta de "
 "anúncios."
 
-#: templates/ads/pinterest/settings.html:37 templates/ads/settings.html:47
+#: templates/ads/pinterest/settings.html:37 templates/ads/settings.html:46
 #: templates/radar/partials/_source_card.html:61
 #: templates/social_accounts/partials/_account_card.html:101
 #: templates/social_accounts/partials/_account_card.html:199
@@ -12554,11 +12563,11 @@ msgstr "Desconectar"
 msgid "Fetching your ad accounts from Pinterest…"
 msgstr "Buscando as suas contas de anúncios no Pinterest…"
 
-#: templates/ads/settings.html:9 templates/ads/settings.html:16
+#: templates/ads/settings.html:8 templates/ads/settings.html:15
 msgid "Meta Ads settings"
 msgstr "Configurações do Meta Ads"
 
-#: templates/ads/settings.html:22
+#: templates/ads/settings.html:21
 msgid ""
 "Choose the ad account your campaigns come from, the Pixel that measures "
 "their results and the Page the ads are published as."
@@ -12566,20 +12575,20 @@ msgstr ""
 "Escolha a conta de anúncios das suas campanhas, o Pixel que mede os "
 "resultados e a Página em nome da qual os anúncios são publicados."
 
-#: templates/ads/settings.html:32
+#: templates/ads/settings.html:31
 msgid "The Meta sign-in has expired."
 msgstr "O login da Meta expirou."
 
-#: templates/ads/settings.html:32
+#: templates/ads/settings.html:31
 #, python-format
 msgid "Signed in to Meta until %(date)s"
 msgstr "Login da Meta válido até %(date)s"
 
-#: templates/ads/settings.html:32
+#: templates/ads/settings.html:31
 msgid "Signed in to Meta"
 msgstr "Conectado à Meta"
 
-#: templates/ads/settings.html:42
+#: templates/ads/settings.html:41
 msgid ""
 "Sign in with another Facebook account, for example one that manages other ad "
 "accounts."
@@ -12587,21 +12596,21 @@ msgstr ""
 "Entre com outra conta do Facebook, por exemplo uma que gerencie outras "
 "contas de anúncios."
 
-#: templates/ads/settings.html:42
+#: templates/ads/settings.html:41
 msgid "Use another Facebook login"
 msgstr "Usar outro login do Facebook"
 
-#: templates/ads/settings.html:45
+#: templates/ads/settings.html:44
 msgid "Disconnect Meta Ads? Campaigns keep running in the ad account."
 msgstr ""
 "Desconectar o Meta Ads? As campanhas continuam rodando na conta de anúncios."
 
-#: templates/ads/settings.html:52
+#: templates/ads/settings.html:51
 #: templates/social_accounts/account_select.html:60
 msgid "Moti, the Connekt Flow robot, holding the Facebook logo"
 msgstr "Moti, o robô do Connekt Flow, segurando o logo do Facebook"
 
-#: templates/ads/settings.html:64
+#: templates/ads/settings.html:63
 msgid "Fetching your ad accounts from Meta…"
 msgstr "Buscando suas contas de anúncios na Meta…"
 
@@ -12673,7 +12682,7 @@ msgstr ""
 "e o painel são liberados assim que o afiliado é criado."
 
 #: templates/affiliates/_new_affiliate_modal.html:32
-#: templates/composer/compose.html:2510
+#: templates/composer/compose.html:2516
 msgid "Change"
 msgstr "Alterar"
 
@@ -13576,8 +13585,8 @@ msgstr "Excluir afiliado"
 #: templates/calendar/partials/_delete_post_modal.html:81
 #: templates/calendar/partials/_post_actions_menu.html:33
 #: templates/calendar/partials/_post_card.html:194
-#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1798
-#: templates/composer/compose.html:2533
+#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1800
+#: templates/composer/compose.html:2539
 #: templates/composer/create_landing.html:473
 #: templates/composer/create_landing.html:659
 #: templates/composer/create_landing.html:718
@@ -14003,7 +14012,7 @@ msgstr[0] "pedido"
 msgstr[1] "pedidos"
 
 #: templates/analytics/_shopee_orders.html:24
-#: templates/composer/compose.html:961
+#: templates/composer/compose.html:963
 msgid "Product"
 msgstr "Produto"
 
@@ -14385,7 +14394,7 @@ msgstr "compartilhado com o cliente"
 #: templates/billing/staff_account.html:93
 #: templates/calendar/partials/_list_row.html:54
 #: templates/client_portal/activity.html:46
-#: templates/composer/compose.html:2004 templates/composer/compose.html:2036
+#: templates/composer/compose.html:2006 templates/composer/compose.html:2038
 #: templates/composer/drafts_list.html:34
 #: templates/composer/partials/feed_events_batch.html:41
 #: templates/funnels/board.html:143
@@ -14407,7 +14416,7 @@ msgstr "Ver alterações"
 
 #: templates/approvals/partials/_approval_row.html:102
 #: templates/client_portal/_client_card.html:64
-#: templates/composer/compose.html:2015
+#: templates/composer/compose.html:2017
 #: templates/composer/staff_idea_templates.html:91
 #: templates/tasks/partials/_task_modal.html:290
 msgid "Approve"
@@ -14597,7 +14606,7 @@ msgstr "Começar com um fluxo pronto"
 
 #: templates/automations/flow_builder.html:262
 #: templates/automations/flow_builder.html:904
-#: templates/composer/compose.html:2530
+#: templates/composer/compose.html:2536
 #: templates/composer/partials/_crop_editor.html:64
 msgid "Saving…"
 msgstr "Salvando…"
@@ -14881,14 +14890,14 @@ msgid "Search images…"
 msgstr "Buscar imagens…"
 
 #: templates/automations/flow_builder.html:953
-#: templates/composer/compose.html:2512
+#: templates/composer/compose.html:2518
 #: templates/composer/partials/media_picker.html:251
 #: templates/tasks/partials/_art_thumb.html:46
 msgid "Uploading…"
 msgstr "Enviando…"
 
 #: templates/automations/flow_builder.html:953
-#: templates/composer/compose.html:2513
+#: templates/composer/compose.html:2519
 #: templates/composer/partials/_media_picker_modal.html:64
 #: templates/media_library/library_index.html:37
 msgid "Upload"
@@ -15460,7 +15469,7 @@ msgstr "Todos os resultados"
 msgid "Filter"
 msgstr "Filtrar"
 
-#: templates/automations/log.html:56 templates/composer/compose.html:490
+#: templates/automations/log.html:56 templates/composer/compose.html:492
 #: templates/composer/partials/media_picker.html:291
 #: templates/social_accounts/account_select.html:90
 msgid "Clear"
@@ -15761,7 +15770,7 @@ msgstr "Dê um nome acima para começar a desenhá-lo na tela."
 msgid "Dismiss"
 msgstr "Dispensar"
 
-#: templates/base.html:329 templates/composer/compose.html:2545
+#: templates/base.html:329 templates/composer/compose.html:2551
 #: templates/media_library/_video_trimmer.html:28
 msgid "Something went wrong. Please try again."
 msgstr "Algo deu errado. Tente novamente."
@@ -15881,7 +15890,7 @@ msgid "Create workspace"
 msgstr "Criar marca"
 
 #: templates/base.html:1230 templates/base.html:1286
-#: templates/calendar/queues.html:64 templates/composer/compose.html:1177
+#: templates/calendar/queues.html:64 templates/composer/compose.html:1179
 #: templates/composer/create_landing.html:4
 #: templates/composer/create_landing.html:288
 #: templates/composer/create_landing.html:843
@@ -16951,7 +16960,7 @@ msgstr "Você dá o nome agora ou depois de pagar."
 msgid "Fewer"
 msgstr "Menos"
 
-#: templates/billing/checkout.html:716 templates/composer/compose.html:656
+#: templates/billing/checkout.html:716 templates/composer/compose.html:658
 #: templates/composer/create_landing.html:495
 #: templates/composer/create_landing.html:681
 #: templates/composer/partials/_tag_groups.html:200
@@ -18774,7 +18783,7 @@ msgstr "Cobrado todo mês, em fatura própria, a partir de hoje."
 #: templates/calendar/calendar.html:4 templates/calendar/calendar.html:548
 #: templates/calendar/calendar.html:580
 #: templates/calendar/partials/_list_row.html:97
-#: templates/composer/compose.html:2501
+#: templates/composer/compose.html:2507
 msgid "Publish"
 msgstr "Publicar"
 
@@ -18862,7 +18871,7 @@ msgid "Close the column %(name)s"
 msgstr "Fechar a coluna %(name)s"
 
 #: templates/calendar/partials/_board_columns.html:67
-#: templates/composer/compose.html:517
+#: templates/composer/compose.html:519
 msgid "Publishing failed"
 msgstr "Falha na publicação"
 
@@ -18921,7 +18930,7 @@ msgid "Item"
 msgstr "Item"
 
 #: templates/calendar/partials/_day_posts.html:39
-#: templates/composer/compose.html:1914
+#: templates/composer/compose.html:1916
 msgid "Time"
 msgstr "Hora"
 
@@ -18938,12 +18947,12 @@ msgid "No posts on this day."
 msgstr "Nenhuma publicação neste dia."
 
 #: templates/calendar/partials/_delete_post_modal.html:39
-#: templates/composer/compose.html:2433
+#: templates/composer/compose.html:2439
 msgid "Delete post?"
 msgstr "Excluir publicação?"
 
 #: templates/calendar/partials/_delete_post_modal.html:40
-#: templates/composer/compose.html:2434
+#: templates/composer/compose.html:2440
 msgid ""
 "This action cannot be undone. The post and all associated data will be "
 "permanently removed."
@@ -18952,13 +18961,13 @@ msgstr ""
 "serão removidos permanentemente."
 
 #: templates/calendar/partials/_delete_post_modal.html:46
-#: templates/composer/compose.html:2440
+#: templates/composer/compose.html:2446
 #, python-format
 msgid "Also delete it from %(network)s"
 msgstr "Excluir também do %(network)s"
 
 #: templates/calendar/partials/_delete_post_modal.html:47
-#: templates/composer/compose.html:2441
+#: templates/composer/compose.html:2447
 msgid ""
 "Unticked, the post stays live there and only its record here is removed."
 msgstr ""
@@ -18966,7 +18975,7 @@ msgstr ""
 "removido."
 
 #: templates/calendar/partials/_delete_post_modal.html:50
-#: templates/composer/compose.html:2446
+#: templates/composer/compose.html:2452
 #, python-format
 msgid ""
 "This post stays live on %(network)s: it can't be deleted from here. Only its "
@@ -18976,7 +18985,7 @@ msgstr ""
 "aqui. Só o registro no Connekt Flow é removido."
 
 #: templates/calendar/partials/_delete_post_modal.html:59
-#: templates/composer/compose.html:2455
+#: templates/composer/compose.html:2461
 msgid "The post couldn't be deleted. Try again."
 msgstr "Não foi possível excluir a publicação. Tente novamente."
 
@@ -19020,7 +19029,7 @@ msgstr "Configurar automação"
 
 #: templates/calendar/partials/_list_row.html:119
 #: templates/calendar/partials/_post_card.html:181
-#: templates/composer/compose.html:573
+#: templates/composer/compose.html:575
 msgid "Clone"
 msgstr "Clonar"
 
@@ -19069,7 +19078,7 @@ msgid "All networks"
 msgstr "Todas as redes"
 
 #: templates/calendar/partials/_period_toolbar.html:91
-#: templates/composer/compose.html:1374
+#: templates/composer/compose.html:1376
 #: templates/composer/partials/_tag_field.html:26
 #: templates/contacts/form.html:128
 #: templates/contacts/partials/_results.html:87 templates/funnels/board.html:93
@@ -20097,53 +20106,53 @@ msgstr "Editar publicação"
 msgid "Create, customize and publish your content on several platforms."
 msgstr "Crie, personalize e publique seu conteúdo em várias plataformas."
 
-#: templates/composer/compose.html:486 templates/composer/compose.html:495
+#: templates/composer/compose.html:488 templates/composer/compose.html:497
 msgid "Where to publish"
 msgstr "Onde publicar"
 
-#: templates/composer/compose.html:489
+#: templates/composer/compose.html:491
 msgid "destination"
 msgstr "destino"
 
-#: templates/composer/compose.html:489
+#: templates/composer/compose.html:491
 msgid "destinations"
 msgstr "destinos"
 
-#: templates/composer/compose.html:504
+#: templates/composer/compose.html:506
 msgid "Connect channel"
 msgstr "Conectar canal"
 
-#: templates/composer/compose.html:505
+#: templates/composer/compose.html:507
 #, python-format
 msgid "%(counter)s platform available"
 msgid_plural "%(counter)s platforms available"
 msgstr[0] "%(counter)s plataforma disponível"
 msgstr[1] "%(counter)s plataformas disponíveis"
 
-#: templates/composer/compose.html:530
+#: templates/composer/compose.html:532
 msgid "Open an editable draft copy to fix and re-queue"
 msgstr "Abrir uma cópia editável para corrigir e reagendar"
 
-#: templates/composer/compose.html:531
+#: templates/composer/compose.html:533
 msgid "Clone to retry"
 msgstr "Clonar para tentar de novo"
 
-#: templates/composer/compose.html:544
+#: templates/composer/compose.html:546
 msgid "First comment not posted"
 msgstr "Primeiro comentário não publicado"
 
-#: templates/composer/compose.html:549
+#: templates/composer/compose.html:551
 msgid "The first comment couldn't be added. Add it manually on the post."
 msgstr ""
 "Não foi possível adicionar o primeiro comentário. Adicione-o manualmente na "
 "publicação."
 
-#: templates/composer/compose.html:552
+#: templates/composer/compose.html:554
 msgid "The post itself published successfully — only the comment failed."
 msgstr ""
 "A publicação em si foi publicada com sucesso — apenas o comentário falhou."
 
-#: templates/composer/compose.html:560
+#: templates/composer/compose.html:562
 msgid ""
 "This post is <span class=\"font-semibold\">scheduled</span>. Saving changes "
 "will affect the scheduled post."
@@ -20151,7 +20160,7 @@ msgstr ""
 "Esta publicação está <span class=\"font-semibold\">agendada</span>. Salvar "
 "as alterações afeta a publicação agendada."
 
-#: templates/composer/compose.html:567
+#: templates/composer/compose.html:569
 #, python-format
 msgid ""
 "This post is <span class=\"font-semibold\">%(status)s</span> and read-only. "
@@ -20161,15 +20170,15 @@ msgstr ""
 "somente leitura. Use <span class=\"font-semibold\">Clonar</span> para "
 "republicar uma cópia editável."
 
-#: templates/composer/compose.html:572
+#: templates/composer/compose.html:574
 msgid "Create an editable draft copy"
 msgstr "Criar uma cópia editável como rascunho"
 
-#: templates/composer/compose.html:585
+#: templates/composer/compose.html:587
 msgid "Already published on"
 msgstr "Já publicado em"
 
-#: templates/composer/compose.html:587
+#: templates/composer/compose.html:589
 msgid ""
 "Shared fields like the caption are used by that post too — editing them here "
 "changes its record."
@@ -20177,55 +20186,55 @@ msgstr ""
 "Campos compartilhados, como a legenda, também são usados por aquela "
 "publicação — editá-los aqui altera o registro dela."
 
-#: templates/composer/compose.html:618 templates/composer/compose.html:2497
+#: templates/composer/compose.html:620 templates/composer/compose.html:2503
 msgid "Post content"
 msgstr "Conteúdo da publicação"
 
-#: templates/composer/compose.html:623
+#: templates/composer/compose.html:625
 msgid "What would you like to share?"
 msgstr "O que você quer compartilhar?"
 
-#: templates/composer/compose.html:659 templates/composer/compose.html:2223
+#: templates/composer/compose.html:661 templates/composer/compose.html:2229
 msgid "Search Unsplash"
 msgstr "Buscar no Unsplash"
 
-#: templates/composer/compose.html:685
+#: templates/composer/compose.html:687
 #: templates/inbox/partials/_reply_composer.html:113
 msgid "Insert emoji"
 msgstr "Inserir emoji"
 
-#: templates/composer/compose.html:778
+#: templates/composer/compose.html:780
 #: templates/radar/staff_market_hashtags.html:81
 msgid "Add hashtag"
 msgstr "Adicionar hashtag"
 
-#: templates/composer/compose.html:786
+#: templates/composer/compose.html:788
 msgid "Search or type a new hashtag…"
 msgstr "Buscar ou digitar uma hashtag nova…"
 
-#: templates/composer/compose.html:792
+#: templates/composer/compose.html:794
 msgid "No saved hashtags yet. Type one above to save it."
 msgstr "Nenhuma hashtag salva ainda. Digite uma acima para salvar."
 
-#: templates/composer/compose.html:808
+#: templates/composer/compose.html:810
 msgid "In the text, not saved yet"
 msgstr "No texto, ainda não salvas"
 
-#: templates/composer/compose.html:813
+#: templates/composer/compose.html:815
 msgid "Save for next time"
 msgstr "Salvar para usar de novo"
 
-#: templates/composer/compose.html:822
+#: templates/composer/compose.html:824
 #: templates/composer/partials/_tag_field.html:79
 #: templates/composer/partials/_tag_groups.html:143
 msgid "Tag groups"
 msgstr "Grupos de tags"
 
-#: templates/composer/compose.html:823
+#: templates/composer/compose.html:825
 msgid "Type a hashtag"
 msgstr "Digitar uma hashtag"
 
-#: templates/composer/compose.html:826
+#: templates/composer/compose.html:828
 #: templates/composer/partials/media_picker.html:308
 #: templates/composer/partials/media_picker.html:309
 #: templates/composer/partials/media_picker.html:365
@@ -20233,20 +20242,20 @@ msgstr "Digitar uma hashtag"
 msgid "Insert"
 msgstr "Inserir"
 
-#: templates/composer/compose.html:838
+#: templates/composer/compose.html:840
 #: templates/radar/partials/_source_card.html:75
 msgid "Available soon"
 msgstr "Disponível em breve"
 
-#: templates/composer/compose.html:840
+#: templates/composer/compose.html:842
 msgid "AI assistant"
 msgstr "Assistente IA"
 
-#: templates/composer/compose.html:914
+#: templates/composer/compose.html:916
 msgid "Customization"
 msgstr "Personalização"
 
-#: templates/composer/compose.html:923
+#: templates/composer/compose.html:925
 msgid ""
 "The post may go out with black bars or be cropped by the platform. Adjust "
 "the crop of these media."
@@ -20254,15 +20263,15 @@ msgstr ""
 "A publicação pode sair com bordas pretas ou ser cortada pela plataforma. "
 "Ajuste o corte dessas mídias."
 
-#: templates/composer/compose.html:927
+#: templates/composer/compose.html:929
 msgid "Adjust"
 msgstr "Ajustar"
 
-#: templates/composer/compose.html:944
+#: templates/composer/compose.html:946
 msgid "Notify me to publish the Story by hand"
 msgstr "Me avisar para publicar o Story manualmente"
 
-#: templates/composer/compose.html:947
+#: templates/composer/compose.html:949
 msgid ""
 "Nothing is sent to the platform. At the scheduled time you get an e-mail and "
 "a notification with the media to download and the caption to copy, so you "
@@ -20272,7 +20281,7 @@ msgstr ""
 "e uma notificação com a mídia para baixar e a legenda para copiar, e publica "
 "pelo app com música, figurinhas ou enquetes."
 
-#: templates/composer/compose.html:948
+#: templates/composer/compose.html:950
 msgid ""
 "Stories disappear after 24 hours and are published without the caption. Use "
 "a vertical photo or video (9:16)."
@@ -20280,44 +20289,44 @@ msgstr ""
 "Stories somem depois de 24 horas e são publicados sem a legenda. Use uma "
 "foto ou vídeo na vertical (9:16)."
 
-#: templates/composer/compose.html:954
+#: templates/composer/compose.html:956
 msgid "Photo category"
 msgstr "Categoria da foto"
 
-#: templates/composer/compose.html:958
+#: templates/composer/compose.html:960
 msgid "Additional"
 msgstr "Adicional"
 
-#: templates/composer/compose.html:959
+#: templates/composer/compose.html:961
 msgid "Exterior"
 msgstr "Fachada"
 
-#: templates/composer/compose.html:960
+#: templates/composer/compose.html:962
 msgid "Interior"
 msgstr "Interior"
 
-#: templates/composer/compose.html:962
+#: templates/composer/compose.html:964
 msgid "At work"
 msgstr "No trabalho"
 
-#: templates/composer/compose.html:964
+#: templates/composer/compose.html:966
 msgid "Menu"
 msgstr "Cardápio"
 
-#: templates/composer/compose.html:965
+#: templates/composer/compose.html:967
 msgid "Common area"
 msgstr "Áreas comuns"
 
-#: templates/composer/compose.html:966
+#: templates/composer/compose.html:968
 msgid "Rooms"
 msgstr "Quartos"
 
-#: templates/composer/compose.html:967
+#: templates/composer/compose.html:969
 msgctxt "google business photo"
 msgid "Team"
 msgstr "Equipe"
 
-#: templates/composer/compose.html:969
+#: templates/composer/compose.html:971
 msgid ""
 "Adds the image to the photos on your Business Profile instead of creating a "
 "post. The caption becomes the photo description."
@@ -20325,11 +20334,11 @@ msgstr ""
 "Adiciona a imagem às fotos do seu Perfil da Empresa em vez de criar uma "
 "postagem. A legenda vira a descrição da foto."
 
-#: templates/composer/compose.html:986
+#: templates/composer/compose.html:988
 msgid "Caption for this channel"
 msgstr "Legenda para este canal"
 
-#: templates/composer/compose.html:1017
+#: templates/composer/compose.html:1019
 msgid ""
 "Facebook doesn't take a location or a feeling on a feed video. A Reel takes "
 "the location."
@@ -20337,32 +20346,32 @@ msgstr ""
 "O Facebook não aceita localização nem sentimento em vídeo do feed. O Reels "
 "aceita a localização."
 
-#: templates/composer/compose.html:1022 templates/composer/compose.html:1073
+#: templates/composer/compose.html:1024 templates/composer/compose.html:1075
 msgid "Shown on the feed post and on Reels. Stories don't take a location."
 msgstr ""
 "Aparece na publicação do feed e nos Reels. Stories não aceitam localização."
 
-#: templates/composer/compose.html:1028
+#: templates/composer/compose.html:1030
 msgid "Feeling / activity"
 msgstr "Sentimento / atividade"
 
-#: templates/composer/compose.html:1031
+#: templates/composer/compose.html:1033
 msgid "None"
 msgstr "Nenhum"
 
-#: templates/composer/compose.html:1036
+#: templates/composer/compose.html:1038
 msgid "Feed post only: text, link or up to 10 photos."
 msgstr "Só na publicação do feed: texto, link ou até 10 fotos."
 
-#: templates/composer/compose.html:1056
+#: templates/composer/compose.html:1058
 msgid "Collaborators"
 msgstr "Colaboradores"
 
-#: templates/composer/compose.html:1058 templates/composer/compose.html:1066
+#: templates/composer/compose.html:1060 templates/composer/compose.html:1068
 msgid "@profile1, @profile2"
 msgstr "@perfil1, @perfil2"
 
-#: templates/composer/compose.html:1060
+#: templates/composer/compose.html:1062
 msgid ""
 "Up to 3 profiles. Each gets an invite and, once accepted, the post shows on "
 "their profile too. Feed and Reels only."
@@ -20370,11 +20379,11 @@ msgstr ""
 "Até 3 perfis. Cada um recebe um convite e, ao aceitar, a publicação aparece "
 "também no perfil dele. Só no Feed e no Reels."
 
-#: templates/composer/compose.html:1064
+#: templates/composer/compose.html:1066
 msgid "Tag people"
 msgstr "Marcar pessoas"
 
-#: templates/composer/compose.html:1068
+#: templates/composer/compose.html:1070
 msgid ""
 "Public profiles only. Tagged on the photo (the first one in a carousel), on "
 "Reels and on Stories."
@@ -20382,163 +20391,163 @@ msgstr ""
 "Só perfis públicos. A marcação vai na foto (a primeira, no carrossel), nos "
 "Reels e nos Stories."
 
-#: templates/composer/compose.html:1082
+#: templates/composer/compose.html:1084
 msgid "Also show the Reel on the profile grid"
 msgstr "Mostrar o Reels também na grade do perfil"
 
-#: templates/composer/compose.html:1141
+#: templates/composer/compose.html:1143
 msgid "Select Board"
 msgstr "Selecionar pasta"
 
-#: templates/composer/compose.html:1147
+#: templates/composer/compose.html:1149
 msgid "Select a board…"
 msgstr "Selecione uma pasta…"
 
-#: templates/composer/compose.html:1154
+#: templates/composer/compose.html:1156
 msgid "Loading boards…"
 msgstr "Carregando pastas…"
 
-#: templates/composer/compose.html:1156
+#: templates/composer/compose.html:1158
 msgid "This account has no board yet. Create one here."
 msgstr "Esta conta ainda não tem pastas. Crie uma aqui."
 
-#: templates/composer/compose.html:1166
+#: templates/composer/compose.html:1168
 msgid "New board"
 msgstr "Nova pasta"
 
-#: templates/composer/compose.html:1169
+#: templates/composer/compose.html:1171
 msgid "Reload boards"
 msgstr "Atualizar pastas"
 
-#: templates/composer/compose.html:1174
+#: templates/composer/compose.html:1176
 msgid "Board name"
 msgstr "Nome da pasta"
 
-#: templates/composer/compose.html:1185
+#: templates/composer/compose.html:1187
 msgid "Destination Link"
 msgstr "Link de destino"
 
-#: templates/composer/compose.html:1189
+#: templates/composer/compose.html:1191
 msgid "https://example.com/your-page"
 msgstr "https://exemplo.com/sua-pagina"
 
-#: templates/composer/compose.html:1192
+#: templates/composer/compose.html:1194
 msgid "Where people go when they click the pin"
 msgstr "Para onde as pessoas vão ao clicar no pin"
 
-#: templates/composer/compose.html:1196
+#: templates/composer/compose.html:1198
 msgid "Tag Products"
 msgstr "Marcar produtos"
 
-#: templates/composer/compose.html:1200
+#: templates/composer/compose.html:1202
 msgid "Product URLs or IDs (comma-separated)"
 msgstr "URLs ou IDs de produtos (separados por vírgula)"
 
-#: templates/composer/compose.html:1202
+#: templates/composer/compose.html:1204
 msgid "Requires a connected product catalog"
 msgstr "Requer um catálogo de produtos conectado"
 
-#: templates/composer/compose.html:1214 templates/composer/compose.html:1357
+#: templates/composer/compose.html:1216 templates/composer/compose.html:1359
 msgid "Advanced"
 msgstr "Avançado"
 
-#: templates/composer/compose.html:1224
+#: templates/composer/compose.html:1226
 msgid "Allow people to comment"
 msgstr "Permitir comentários"
 
-#: templates/composer/compose.html:1233
+#: templates/composer/compose.html:1235
 msgid "Show similar products"
 msgstr "Mostrar produtos semelhantes"
 
-#: templates/composer/compose.html:1237
+#: templates/composer/compose.html:1239
 msgid "Alt Text"
 msgstr "Texto alternativo"
 
-#: templates/composer/compose.html:1239
+#: templates/composer/compose.html:1241
 msgid "Describe this pin for accessibility…"
 msgstr "Descreva este pin para acessibilidade…"
 
-#: templates/composer/compose.html:1248
+#: templates/composer/compose.html:1250
 msgid "Video Cover Image"
 msgstr "Imagem de capa do vídeo"
 
-#: templates/composer/compose.html:1278
+#: templates/composer/compose.html:1280
 msgid "Required for video pins. PNG or JPG, same dimensions as video."
 msgstr ""
 "Obrigatória para pins de vídeo. PNG ou JPG, nas mesmas dimensões do vídeo."
 
-#: templates/composer/compose.html:1298
+#: templates/composer/compose.html:1300
 msgid "Custom Thumbnail"
 msgstr "Miniatura personalizada"
 
-#: templates/composer/compose.html:1319
+#: templates/composer/compose.html:1321
 #: templates/intelligence/_panel_score_packaging.html:68
 msgid "Remove thumbnail"
 msgstr "Remover miniatura"
 
-#: templates/composer/compose.html:1334
+#: templates/composer/compose.html:1336
 #: templates/media_library/asset_detail.html:4
 msgid "Media Library"
 msgstr "Biblioteca de mídia"
 
-#: templates/composer/compose.html:1339
+#: templates/composer/compose.html:1341
 msgid "Visibility"
 msgstr "Visibilidade"
 
-#: templates/composer/compose.html:1342
+#: templates/composer/compose.html:1344
 msgid "Public"
 msgstr "Pública"
 
-#: templates/composer/compose.html:1343
+#: templates/composer/compose.html:1345
 msgid "Unlisted"
 msgstr "Não listada"
 
-#: templates/composer/compose.html:1344
+#: templates/composer/compose.html:1346
 msgid "Private"
 msgstr "Privada"
 
-#: templates/composer/compose.html:1368
+#: templates/composer/compose.html:1370
 msgid "Made for Kids"
 msgstr "Conteúdo infantil"
 
-#: templates/composer/compose.html:1369
+#: templates/composer/compose.html:1371
 msgid "Required by COPPA - mark if this video is directed at children under 13"
 msgstr ""
 "Exigido pela COPPA — marque se este vídeo é direcionado a menores de 13 anos"
 
-#: templates/composer/compose.html:1378
+#: templates/composer/compose.html:1380
 msgid "vlog, travel, daily"
 msgstr "vlog, viagem, dia a dia"
 
-#: templates/composer/compose.html:1380
+#: templates/composer/compose.html:1382
 msgid "Comma-separated"
 msgstr "Separados por vírgula"
 
-#: templates/composer/compose.html:1387
+#: templates/composer/compose.html:1389
 msgid "Remove override"
 msgstr "Remover personalização"
 
-#: templates/composer/compose.html:1469
+#: templates/composer/compose.html:1471
 msgid "TikTok only publishes videos."
 msgstr "O TikTok só publica vídeos."
 
-#: templates/composer/compose.html:1470
+#: templates/composer/compose.html:1472
 msgid "Add a video to schedule this post, or deselect the account."
 msgstr "Adicione um vídeo para agendar esta publicação, ou desmarque a conta."
 
-#: templates/composer/compose.html:1475
+#: templates/composer/compose.html:1477
 msgid "Who can see this post"
 msgstr "Quem pode ver esta publicação"
 
-#: templates/composer/compose.html:1540 templates/composer/compose.html:1556
+#: templates/composer/compose.html:1542 templates/composer/compose.html:1558
 msgid "Branded content visibility cannot be set to private."
 msgstr "Conteúdo de marca não pode ter visibilidade privada."
 
-#: templates/composer/compose.html:1552
+#: templates/composer/compose.html:1554
 msgid "Loading account settings…"
 msgstr "Carregando configurações da conta…"
 
-#: templates/composer/compose.html:1554
+#: templates/composer/compose.html:1556
 msgid ""
 "This TikTok app hasn't passed TikTok's content audit yet — only private "
 "posting (“Only you”) is available until the audit is approved."
@@ -20547,43 +20556,43 @@ msgstr ""
 "só a publicação privada (“Somente você”) fica disponível até a auditoria ser "
 "aprovada."
 
-#: templates/composer/compose.html:1564
+#: templates/composer/compose.html:1566
 msgid "Allow users to:"
 msgstr "Permitir que usuários:"
 
-#: templates/composer/compose.html:1576
+#: templates/composer/compose.html:1578
 msgid "Duet"
 msgstr "Duetem"
 
-#: templates/composer/compose.html:1582
+#: templates/composer/compose.html:1584
 msgid "Stitch"
 msgstr "Usem Stitch"
 
-#: templates/composer/compose.html:1590
+#: templates/composer/compose.html:1592
 msgid "Disclose post content"
 msgstr "Divulgar o conteúdo da publicação"
 
-#: templates/composer/compose.html:1591
+#: templates/composer/compose.html:1593
 msgid "Let others know this post promotes a brand, product or service."
 msgstr "Avise que esta publicação promove uma marca, produto ou serviço."
 
-#: templates/composer/compose.html:1605
+#: templates/composer/compose.html:1607
 msgid "Your brand"
 msgstr "Sua marca"
 
-#: templates/composer/compose.html:1606
+#: templates/composer/compose.html:1608
 msgid "You are promoting yourself or your own business."
 msgstr "Você está promovendo a si mesmo ou seu próprio negócio."
 
-#: templates/composer/compose.html:1616
+#: templates/composer/compose.html:1618
 msgid "Branded content"
 msgstr "Conteúdo de marca"
 
-#: templates/composer/compose.html:1617
+#: templates/composer/compose.html:1619
 msgid "You are promoting another brand or a third party."
 msgstr "Você está promovendo outra marca ou um terceiro."
 
-#: templates/composer/compose.html:1623
+#: templates/composer/compose.html:1625
 msgid ""
 "Branded content isn't available until your TikTok app passes TikTok's "
 "content audit, because branded content can't be posted privately."
@@ -20592,44 +20601,44 @@ msgstr ""
 "pela auditoria de conteúdo do TikTok, porque conteúdo de marca não pode ser "
 "publicado de forma privada."
 
-#: templates/composer/compose.html:1626
+#: templates/composer/compose.html:1628
 msgid ""
 "Set visibility to public, friends, or followers to enable branded content."
 msgstr ""
 "Defina a visibilidade como pública, amigos ou seguidores para habilitar "
 "conteúdo de marca."
 
-#: templates/composer/compose.html:1634
+#: templates/composer/compose.html:1636
 msgid ""
 "You need to indicate if your content promotes yourself, a third party, or "
 "both."
 msgstr ""
 "Você precisa indicar se o conteúdo promove você, um terceiro, ou ambos."
 
-#: templates/composer/compose.html:1645
+#: templates/composer/compose.html:1647
 msgid "AI-generated content"
 msgstr "Conteúdo gerado por IA"
 
-#: templates/composer/compose.html:1646
+#: templates/composer/compose.html:1648
 msgid ""
 "Add TikTok's AI-generated label if the post contains AI-generated content."
 msgstr ""
 "Adicione o selo de IA do TikTok se a publicação contiver conteúdo gerado por "
 "IA."
 
-#: templates/composer/compose.html:1657
+#: templates/composer/compose.html:1659
 msgid "By posting, you agree to TikTok's"
 msgstr "Ao publicar, você concorda com a"
 
-#: templates/composer/compose.html:1659
+#: templates/composer/compose.html:1661
 msgid "Branded Content Policy"
 msgstr "Política de Conteúdo de Marca"
 
-#: templates/composer/compose.html:1661
+#: templates/composer/compose.html:1663
 msgid "Music Usage Confirmation"
 msgstr "Confirmação de Uso de Música"
 
-#: templates/composer/compose.html:1665
+#: templates/composer/compose.html:1667
 msgid ""
 "After you publish, it may take a few minutes for your video to process and "
 "appear on your TikTok profile."
@@ -20637,63 +20646,63 @@ msgstr ""
 "Depois de publicar, pode levar alguns minutos até o vídeo ser processado e "
 "aparecer no seu perfil do TikTok."
 
-#: templates/composer/compose.html:1687
+#: templates/composer/compose.html:1689
 msgid "Comment automation"
 msgstr "Automação de comentários"
 
-#: templates/composer/compose.html:1735 templates/composer/compose.html:2508
+#: templates/composer/compose.html:1737 templates/composer/compose.html:2514
 msgid "Set up flow"
 msgstr "Configurar fluxo"
 
-#: templates/composer/compose.html:1748
+#: templates/composer/compose.html:1750
 msgid "No category"
 msgstr "Sem categoria"
 
-#: templates/composer/compose.html:1766
+#: templates/composer/compose.html:1768
 msgid "First Comment"
 msgstr "Primeiro comentário"
 
-#: templates/composer/compose.html:1769
+#: templates/composer/compose.html:1771
 msgid "First comment posted after the main post…"
 msgstr "Primeiro comentário publicado após a publicação principal…"
 
-#: templates/composer/compose.html:1778
+#: templates/composer/compose.html:1780
 msgid "Posted on:"
 msgstr "Vai em:"
 
-#: templates/composer/compose.html:1780
+#: templates/composer/compose.html:1782
 msgid "Not on:"
 msgstr "Não vai em:"
 
-#: templates/composer/compose.html:1808
+#: templates/composer/compose.html:1810
 msgid "Draft saved"
 msgstr "Rascunho salvo"
 
-#: templates/composer/compose.html:1824
+#: templates/composer/compose.html:1826
 msgid "Save Draft"
 msgstr "Salvar rascunho"
 
-#: templates/composer/compose.html:1835
+#: templates/composer/compose.html:1837
 msgid "Submit for Approval"
 msgstr "Enviar para aprovação"
 
-#: templates/composer/compose.html:1836
+#: templates/composer/compose.html:1838
 msgid "For Approval"
 msgstr "Para aprovação"
 
-#: templates/composer/compose.html:1847
+#: templates/composer/compose.html:1849
 msgid "Resubmit"
 msgstr "Enviar novamente"
 
-#: templates/composer/compose.html:1867 templates/composer/compose.html:2500
+#: templates/composer/compose.html:1869 templates/composer/compose.html:2506
 msgid "Schedule"
 msgstr "Agendar"
 
-#: templates/composer/compose.html:1872
+#: templates/composer/compose.html:1874
 msgid "Schedule Post"
 msgstr "Agendar publicação"
 
-#: templates/composer/compose.html:1936
+#: templates/composer/compose.html:1938
 msgid ""
 "Saving as a draft keeps this as a <span class=\"font-medium text-"
 "neutral-600\">proposed</span> time. Use <span class=\"font-medium text-"
@@ -20703,287 +20712,287 @@ msgstr ""
 "neutral-600\">proposto</span>. Use <span class=\"font-medium text-"
 "neutral-600\">Definir agendamento</span> para publicar neste horário."
 
-#: templates/composer/compose.html:1941
+#: templates/composer/compose.html:1943
 msgid "Set Schedule"
 msgstr "Definir agendamento"
 
-#: templates/composer/compose.html:1953
+#: templates/composer/compose.html:1955
 msgid "Publish now"
 msgstr "Publicar agora"
 
-#: templates/composer/compose.html:1967
+#: templates/composer/compose.html:1969
 msgid "Awaiting internal review"
 msgstr "Aguardando revisão interna"
 
-#: templates/composer/compose.html:1972
+#: templates/composer/compose.html:1974
 msgid "Awaiting client approval"
 msgstr "Aguardando aprovação do cliente"
 
-#: templates/composer/compose.html:1977
+#: templates/composer/compose.html:1979
 msgid "Changes requested - edit and resubmit"
 msgstr "Alterações solicitadas — edite e reenvie"
 
-#: templates/composer/compose.html:1982
+#: templates/composer/compose.html:1984
 msgid "Rejected - edit and resubmit or delete"
 msgstr "Rejeitada — edite e reenvie ou exclua"
 
-#: templates/composer/compose.html:1987
+#: templates/composer/compose.html:1989
 msgid "Approved - saving changes sends it back for re-approval"
 msgstr "Aprovada — salvar alterações a envia de volta para nova aprovação"
 
-#: templates/composer/compose.html:1992
+#: templates/composer/compose.html:1994
 msgid "On hold - a client paused this; resume it from the approvals queue"
 msgstr "Em espera — um cliente pausou; retome pela fila de aprovações"
 
-#: templates/composer/compose.html:2002
+#: templates/composer/compose.html:2004
 msgid "Reviewer"
 msgstr "Revisor"
 
-#: templates/composer/compose.html:2003
+#: templates/composer/compose.html:2005
 msgid "rejected"
 msgstr "rejeitou"
 
-#: templates/composer/compose.html:2003
+#: templates/composer/compose.html:2005
 msgid "requested changes"
 msgstr "solicitou alterações"
 
-#: templates/composer/compose.html:2016
+#: templates/composer/compose.html:2018
 msgid "Request Changes"
 msgstr "Solicitar alterações"
 
-#: templates/composer/compose.html:2018
+#: templates/composer/compose.html:2020
 msgid "What needs to change?"
 msgstr "O que precisa mudar?"
 
-#: templates/composer/compose.html:2022
+#: templates/composer/compose.html:2024
 msgid "Submit"
 msgstr "Enviar"
 
-#: templates/composer/compose.html:2028
+#: templates/composer/compose.html:2030
 msgid "Approval History"
 msgstr "Histórico de aprovações"
 
-#: templates/composer/compose.html:2087
+#: templates/composer/compose.html:2093
 msgid "Post preview"
 msgstr "Prévia da publicação"
 
-#: templates/composer/compose.html:2091
+#: templates/composer/compose.html:2097
 msgid "Previous platform"
 msgstr "Plataforma anterior"
 
-#: templates/composer/compose.html:2094
+#: templates/composer/compose.html:2100
 msgid "Next platform"
 msgstr "Próxima plataforma"
 
-#: templates/composer/compose.html:2123
+#: templates/composer/compose.html:2129
 msgid "Media to adjust"
 msgstr "Mídias para ajustar"
 
-#: templates/composer/compose.html:2130
+#: templates/composer/compose.html:2136
 msgid "Select a media to adjust it."
 msgstr "Selecione uma mídia para ajustá-la."
 
-#: templates/composer/compose.html:2185
+#: templates/composer/compose.html:2191
 msgid "Select Thumbnail"
 msgstr "Selecionar miniatura"
 
-#: templates/composer/compose.html:2224
+#: templates/composer/compose.html:2230
 msgid "Free high-resolution photos &middot; add one or many"
 msgstr "Fotos gratuitas em alta resolução &middot; adicione uma ou várias"
 
-#: templates/composer/compose.html:2236
+#: templates/composer/compose.html:2242
 msgid "Search free high-resolution photos…"
 msgstr "Buscar fotos gratuitas em alta resolução…"
 
-#: templates/composer/compose.html:2239
+#: templates/composer/compose.html:2245
 #: templates/composer/staff_idea_templates.html:51
 #: templates/radar/instagram.html:95 templates/radar/shopee.html:138
 msgid "Search"
 msgstr "Buscar"
 
-#: templates/composer/compose.html:2256
+#: templates/composer/compose.html:2262
 msgid "No results. Try another search."
 msgstr "Nenhum resultado. Tente outra busca."
 
-#: templates/composer/compose.html:2272
+#: templates/composer/compose.html:2278
 #: templates/media_library/_asset_info.html:50
 msgctxt "Unsplash credit"
 msgid "Photo by"
 msgstr "Foto de"
 
-#: templates/composer/compose.html:2275
+#: templates/composer/compose.html:2281
 #: templates/media_library/_asset_info.html:52
 msgctxt "Unsplash credit"
 msgid "on"
 msgstr "no"
 
-#: templates/composer/compose.html:2319
+#: templates/composer/compose.html:2325
 msgid "Choose thumbnail from video"
 msgstr "Escolher miniatura do vídeo"
 
-#: templates/composer/compose.html:2320
+#: templates/composer/compose.html:2326
 msgid "Scrub to the frame you want, then grab it"
 msgstr "Avance até o quadro que quiser e capture"
 
-#: templates/composer/compose.html:2360
+#: templates/composer/compose.html:2366
 msgid "Frame at"
 msgstr "Quadro em"
 
-#: templates/composer/compose.html:2387
+#: templates/composer/compose.html:2393
 msgid "Post saved"
 msgstr "Publicação salva"
 
-#: templates/composer/compose.html:2495
+#: templates/composer/compose.html:2501
 msgid "Saved at"
 msgstr "Salvo às"
 
-#: templates/composer/compose.html:2496
+#: templates/composer/compose.html:2502
 msgid "Not saved yet"
 msgstr "Ainda não salvo"
 
-#: templates/composer/compose.html:2498
+#: templates/composer/compose.html:2504
 msgid "Caption / Description"
 msgstr "Legenda / Descrição"
 
-#: templates/composer/compose.html:2502
+#: templates/composer/compose.html:2508
 msgid "override"
 msgstr "personalizado"
 
-#: templates/composer/compose.html:2503
+#: templates/composer/compose.html:2509
 msgid "Own title for this channel…"
 msgstr "Título próprio para este canal…"
 
-#: templates/composer/compose.html:2504
+#: templates/composer/compose.html:2510
 msgid "Own caption for this channel…"
 msgstr "Legenda própria para este canal…"
 
-#: templates/composer/compose.html:2505
+#: templates/composer/compose.html:2511
 msgid "Reply to comments and send a DM automatically"
 msgstr "Responder aos comentários e enviar um direct automaticamente"
 
-#: templates/composer/compose.html:2506
+#: templates/composer/compose.html:2512
 msgid "Save this draft to set up an automation"
 msgstr "Salve este rascunho para configurar uma automação"
 
-#: templates/composer/compose.html:2507
+#: templates/composer/compose.html:2513
 msgid "Edit flow"
 msgstr "Editar fluxo"
 
-#: templates/composer/compose.html:2509
+#: templates/composer/compose.html:2515
 msgid "Enter a title…"
 msgstr "Digite um título…"
 
-#: templates/composer/compose.html:2511
+#: templates/composer/compose.html:2517
 msgid "Pick from Library"
 msgstr "Escolher da biblioteca"
 
-#: templates/composer/compose.html:2514
+#: templates/composer/compose.html:2520
 msgid "Drag & drop a thumbnail"
 msgstr "Arraste e solte uma miniatura"
 
-#: templates/composer/compose.html:2515
+#: templates/composer/compose.html:2521
 #, python-brace-format
 msgid "Posting to @{name}"
 msgstr "Publicando em @{name}"
 
-#: templates/composer/compose.html:2517
+#: templates/composer/compose.html:2523
 msgid "Friends"
 msgstr "Amigos"
 
-#: templates/composer/compose.html:2519
+#: templates/composer/compose.html:2525
 msgid "Only you"
 msgstr "Somente você"
 
-#: templates/composer/compose.html:2520
+#: templates/composer/compose.html:2526
 msgid "Your photo/video will be labeled as 'Paid partnership'"
 msgstr "Sua foto/vídeo receberá o rótulo “Parceria paga”"
 
-#: templates/composer/compose.html:2521
+#: templates/composer/compose.html:2527
 msgid "Your photo/video will be labeled as 'Promotional content'"
 msgstr "Sua foto/vídeo receberá o rótulo “Conteúdo promocional”"
 
-#: templates/composer/compose.html:2522
+#: templates/composer/compose.html:2528
 msgid "Select who can view this post"
 msgstr "Selecione quem pode ver esta publicação"
 
-#: templates/composer/compose.html:2523
+#: templates/composer/compose.html:2529
 #, python-brace-format
 msgid "Cover at {time}"
 msgstr "Capa em {time}"
 
-#: templates/composer/compose.html:2524
+#: templates/composer/compose.html:2530
 msgid "1 photo selected"
 msgstr "1 foto selecionada"
 
-#: templates/composer/compose.html:2525
+#: templates/composer/compose.html:2531
 #, python-brace-format
 msgid "{n} photos selected"
 msgstr "{n} fotos selecionadas"
 
-#: templates/composer/compose.html:2526
+#: templates/composer/compose.html:2532
 msgid "Select photos to add"
 msgstr "Selecione as fotos para adicionar"
 
-#: templates/composer/compose.html:2527
+#: templates/composer/compose.html:2533
 msgid "Adding…"
 msgstr "Adicionando…"
 
-#: templates/composer/compose.html:2528
+#: templates/composer/compose.html:2534
 #, python-brace-format
 msgid "Add {n} images"
 msgstr "Adicionar {n} imagens"
 
-#: templates/composer/compose.html:2529
+#: templates/composer/compose.html:2535
 msgid "Add images"
 msgstr "Adicionar imagens"
 
-#: templates/composer/compose.html:2531
+#: templates/composer/compose.html:2537
 msgid "Use this frame"
 msgstr "Usar este quadro"
 
-#: templates/composer/compose.html:2532
+#: templates/composer/compose.html:2538
 #: templates/composer/create_landing.html:817
 msgid "Deleting…"
 msgstr "Excluindo…"
 
-#: templates/composer/compose.html:2534
+#: templates/composer/compose.html:2540
 msgid "Thumbnail must be an image (JPG or PNG)."
 msgstr "A miniatura deve ser uma imagem (JPG ou PNG)."
 
-#: templates/composer/compose.html:2535
+#: templates/composer/compose.html:2541
 msgid "Thumbnail upload failed."
 msgstr "Falha ao enviar a miniatura."
 
-#: templates/composer/compose.html:2536
+#: templates/composer/compose.html:2542
 msgid "Unsplash search failed."
 msgstr "Falha na busca do Unsplash."
 
-#: templates/composer/compose.html:2538
+#: templates/composer/compose.html:2544
 msgid "You cannot mix images and video in one post."
 msgstr "Não é possível misturar imagens e vídeo em uma publicação."
 
-#: templates/composer/compose.html:2539
+#: templates/composer/compose.html:2545
 msgid "Import failed. Try again."
 msgstr "Falha na importação. Tente novamente."
 
-#: templates/composer/compose.html:2540
+#: templates/composer/compose.html:2546
 msgid "Frame previews unavailable for this video — use the scrubber instead."
 msgstr ""
 "Prévias de quadros indisponíveis para este vídeo — use o controle deslizante."
 
-#: templates/composer/compose.html:2541
+#: templates/composer/compose.html:2547
 msgid "Could not load video frames."
 msgstr "Não foi possível carregar os quadros do vídeo."
 
-#: templates/composer/compose.html:2542
+#: templates/composer/compose.html:2548
 msgid "Video is still loading — try again in a moment."
 msgstr "O vídeo ainda está carregando — tente novamente em instantes."
 
-#: templates/composer/compose.html:2543
+#: templates/composer/compose.html:2549
 msgid "Could not capture this frame."
 msgstr "Não foi possível capturar este quadro."
 
-#: templates/composer/compose.html:2544
+#: templates/composer/compose.html:2550
 msgid ""
 "Cannot capture frames from this video (cross-origin storage). Upload a "
 "thumbnail instead."
@@ -20991,11 +21000,11 @@ msgstr ""
 "Não é possível capturar quadros deste vídeo (armazenamento de outra origem). "
 "Envie uma miniatura."
 
-#: templates/composer/compose.html:2546
+#: templates/composer/compose.html:2552
 msgid "Only one video file can be uploaded at a time."
 msgstr "Só é possível enviar um arquivo de vídeo por vez."
 
-#: templates/composer/compose.html:2547
+#: templates/composer/compose.html:2553
 msgid ""
 "You cannot mix images and video. Please upload either images or a single "
 "video."
@@ -21003,11 +21012,11 @@ msgstr ""
 "Não é possível misturar imagens e vídeo. Envie apenas imagens ou um único "
 "vídeo."
 
-#: templates/composer/compose.html:2548
+#: templates/composer/compose.html:2554
 msgid "Please select both a date and time."
 msgstr "Selecione a data e o horário."
 
-#: templates/composer/compose.html:2550
+#: templates/composer/compose.html:2556
 msgid ""
 "Could not reach the server, so nothing was saved. Check your connection and "
 "try again."
@@ -21015,33 +21024,33 @@ msgstr ""
 "Não foi possível falar com o servidor, então nada foi salvo. Verifique sua "
 "conexão e tente novamente."
 
-#: templates/composer/compose.html:2551
+#: templates/composer/compose.html:2557
 msgid "Stories (9:16)"
 msgstr "Stories (9:16)"
 
-#: templates/composer/compose.html:2552
+#: templates/composer/compose.html:2558
 msgid "Reels (9:16)"
 msgstr "Reels (9:16)"
 
-#: templates/composer/compose.html:2553
+#: templates/composer/compose.html:2559
 msgid "Instagram feed (4:5 to 1.91:1)"
 msgstr "feed do Instagram (4:5 a 1.91:1)"
 
-#: templates/composer/compose.html:2554
+#: templates/composer/compose.html:2560
 #, python-brace-format
 msgid "1 media outside the {format} ratio"
 msgstr "1 mídia fora da proporção de {format}"
 
-#: templates/composer/compose.html:2555
+#: templates/composer/compose.html:2561
 #, python-brace-format
 msgid "{count} media outside the {format} ratio"
 msgstr "{count} mídias fora da proporção de {format}"
 
-#: templates/composer/compose.html:2556
+#: templates/composer/compose.html:2562
 msgid "outside the ratio"
 msgstr "fora da proporção"
 
-#: templates/composer/compose.html:2557
+#: templates/composer/compose.html:2563
 #, python-brace-format
 msgid ""
 "This crop applies to {format} only; the other formats keep the original "
@@ -21050,7 +21059,7 @@ msgstr ""
 "Este corte vale só para {format}; os outros formatos continuam com a imagem "
 "original."
 
-#: templates/composer/compose.html:2561
+#: templates/composer/compose.html:2567
 #, python-brace-format
 msgid ""
 "{platform} takes Story videos of up to {limit} seconds and this one has "
@@ -21059,7 +21068,7 @@ msgstr ""
 "O {platform} aceita vídeos de até {limit} segundos no Story e este tem "
 "{duration}. Corte o vídeo ou publique-o como Reels."
 
-#: templates/composer/compose.html:2562
+#: templates/composer/compose.html:2568
 #, python-brace-format
 msgid ""
 "{platform} takes Story videos of up to {limit} MB and this one has {size} "
@@ -21068,7 +21077,7 @@ msgstr ""
 "O {platform} aceita vídeos de até {limit} MB no Story e este tem {size} MB. "
 "Comprima o vídeo ou publique-o como Reels."
 
-#: templates/composer/compose.html:2564
+#: templates/composer/compose.html:2570
 #, python-brace-format
 msgid ""
 "YouTube makes Shorts of videos up to {limit} minutes and this one has "
@@ -21077,72 +21086,72 @@ msgstr ""
 "O YouTube faz Shorts de vídeos de até {limit} minutos e este tem {duration} "
 "segundos. Corte o vídeo ou publique-o como vídeo comum."
 
-#: templates/composer/compose.html:2565
+#: templates/composer/compose.html:2571
 msgid "Post settings"
 msgstr "Configurações da publicação"
 
-#: templates/composer/compose.html:2566
+#: templates/composer/compose.html:2572
 msgid "Choose a board for the pin."
 msgstr "Escolha uma pasta para o pin."
 
-#: templates/composer/compose.html:2567
+#: templates/composer/compose.html:2573
 msgid "Add an image or a video, or deselect this channel."
 msgstr "Adicione uma imagem ou um vídeo, ou desmarque este canal."
 
-#: templates/composer/compose.html:2568
+#: templates/composer/compose.html:2574
 msgid "Add a video, or deselect this channel."
 msgstr "Adicione um vídeo, ou desmarque este canal."
 
-#: templates/composer/compose.html:2569
+#: templates/composer/compose.html:2575
 msgid "Could not save the hashtag."
 msgstr "Não foi possível salvar a hashtag."
 
-#: templates/composer/compose.html:2571
+#: templates/composer/compose.html:2577
 msgid "Write the text or add an image or a video."
 msgstr "Escreva o texto ou adicione uma imagem ou um vídeo."
 
-#: templates/composer/compose.html:2572
+#: templates/composer/compose.html:2578
 #, python-brace-format
 msgid "The text has {count} characters, over the {limit} this channel takes."
 msgstr ""
 "O texto tem {count} caracteres, acima dos {limit} que este canal aceita."
 
-#: templates/composer/compose.html:2573
+#: templates/composer/compose.html:2579
 msgid "Write a title for the article."
 msgstr "Escreva um título para o artigo."
 
-#: templates/composer/compose.html:2576
+#: templates/composer/compose.html:2582
 #, python-brace-format
 msgid "Trim the video for {format}"
 msgstr "Cortar o vídeo para {format}"
 
-#: templates/composer/compose.html:2577
+#: templates/composer/compose.html:2583
 #, python-brace-format
 msgid "Compress the video for {format}"
 msgstr "Comprimir o vídeo para {format}"
 
-#: templates/composer/compose.html:2578
+#: templates/composer/compose.html:2584
 msgid "Adjust length"
 msgstr "Ajustar duração"
 
-#: templates/composer/compose.html:2579
+#: templates/composer/compose.html:2585
 #: templates/media_library/_video_trimmer.html:160
 msgid "Compress video"
 msgstr "Comprimir vídeo"
 
-#: templates/composer/compose.html:2580
+#: templates/composer/compose.html:2586
 msgid ""
 "Preparing the video for this format. It can be published once it is ready."
 msgstr ""
 "Preparando o vídeo para este formato. Dá para publicar assim que ele ficar "
 "pronto."
 
-#: templates/composer/compose.html:2581
+#: templates/composer/compose.html:2587
 #, python-brace-format
 msgid "The video for {format} is ready."
 msgstr "O vídeo para {format} está pronto."
 
-#: templates/composer/compose.html:2582
+#: templates/composer/compose.html:2588
 #, python-brace-format
 msgid "The video for {format} could not be adjusted: {reason}"
 msgstr "Não foi possível ajustar o vídeo para {format}: {reason}"

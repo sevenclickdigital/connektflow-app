@@ -99,10 +99,28 @@ class AdAccount:
     timezone: str
     status: int
     business_name: str = ""
+    business_id: str = ""
 
     @property
     def is_active(self) -> bool:
         return self.status == ACCOUNT_ACTIVE
+
+    @property
+    def business_settings_url(self) -> str:
+        """This ad account in Meta Business Suite's settings, where Pages and people are linked to it.
+
+        An ad account outside a business portfolio has no page of its own there,
+        so the link opens the list of ad accounts.
+        """
+        base = "https://business.facebook.com/latest/settings/ad_accounts"
+        if not self.business_id:
+            return base
+        query = {
+            "business_id": self.business_id,
+            "selected_asset_id": self.id.removeprefix("act_"),
+            "selected_asset_type": "ad-account",
+        }
+        return f"{base}?{urlencode(query)}"
 
 
 @dataclass(frozen=True)
@@ -313,6 +331,7 @@ class MetaAdsClient(HttpProvider):
                 timezone=row.get("timezone_name") or "",
                 status=_int(row.get("account_status")),
                 business_name=(row.get("business") or {}).get("name", ""),
+                business_id=str((row.get("business") or {}).get("id", "")),
             )
             for row in rows
             if row.get("id")

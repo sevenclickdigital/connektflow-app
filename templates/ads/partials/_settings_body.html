@@ -153,6 +153,10 @@ partial=body), and rendered inline by a POST that failed so its errors show.
                 {% endwith %}
                 {% if not choices.pages %}
                 <p class="text-xs text-neutral-600 px-1">{% translate "This ad account cannot advertise for any of your Pages yet. In Meta Business Suite, give the ad account access to the Page and come back to choose it." %}</p>
+                <a href="{{ choices.account.business_settings_url }}" target="_blank" rel="noopener noreferrer" class="btn-outline mt-3">
+                    {% translate "Open this ad account in Meta Business Suite" %}
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5h5v5M19 5l-9 9M11 7H6a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1v-5"/></svg>
+                </a>
                 {% endif %}
             </div>
         </section>
