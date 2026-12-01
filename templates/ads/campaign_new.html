@@ -13,6 +13,12 @@
 </div>
 {% endblock %}
 
+{% block extra_head %}
+<style>
+    {% include "composer/partials/_media_thumb_styles.html" %}
+</style>
+{% endblock %}
+
 {% block content %}
 {% comment %}
 The whole campaign in one form shown in four steps (Alpine ``step``): the
@@ -25,12 +31,13 @@ upload preview come from ads/partials/_wizard_js.html, shared with the
 Pinterest wizard; the preview on the side and the review read the form as it
 changes (``refresh``).
 {% endcomment %}
-{% translate "Everyone" as lbl_everyone %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "New image" as lbl_new_image %}{% translate "Image of the gallery" as lbl_gallery_image %}{% translate "All devices" as lbl_all_devices %}{% translate "interests" as lbl_interests %}{% translate "audiences" as lbl_audiences %}{% translate "Expanded automatically" as lbl_expanded %}
+{% translate "Everyone" as lbl_everyone %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "Choose an image: an ad does not take a video." as lbl_not_image %}{% translate "All devices" as lbl_all_devices %}{% translate "interests" as lbl_interests %}{% translate "audiences" as lbl_audiences %}{% translate "Expanded automatically" as lbl_expanded %}
 {{ connection.currency|json_script:"wizard-currency" }}
-<form method="post" enctype="multipart/form-data" x-ref="form" x-data="campaignWizard({{ step }}, {{ steps|length }})" @change="refresh()" @input.debounce.200ms="refresh()"
-      data-source="{{ form.image_source.value|default:'gallery' }}"
+<div x-data="campaignWizard({{ step }}, {{ steps|length }})" @media-picked.camel.window="pickImage($event.detail.assets)"
+     @keydown.escape.window="showMediaPicker = false">
+<form method="post" x-ref="form" @change="refresh()" @input.debounce.200ms="refresh()"
       data-everyone="{{ lbl_everyone }}" data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}"
-      data-new-image="{{ lbl_new_image }}" data-gallery-image="{{ lbl_gallery_image }}" data-all-devices="{{ lbl_all_devices }}" data-interests="{{ lbl_interests }}" data-audiences="{{ lbl_audiences }}" data-expanded="{{ lbl_expanded }}"
+      data-not-image="{{ lbl_not_image }}" data-all-devices="{{ lbl_all_devices }}" data-interests="{{ lbl_interests }}" data-audiences="{{ lbl_audiences }}" data-expanded="{{ lbl_expanded }}"
       data-check-url="{% url 'ads:campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
     {% csrf_token %}
 
@@ -256,6 +263,17 @@ changes (``refresh``).
     </div>
 </form>
 
+{% comment %}
+The media library as a window, outside the form so its search and filters are
+not posted with the campaign. What is picked or uploaded there comes back in
+``mediaPicked``; an upload is kept in the gallery.
+{% endcomment %}
+{% url 'composer:idea_media_picker' workspace_id=workspace_id as picker_base_url %}
+{% with picker_open_url=picker_base_url|add:"?type=image" %}
+{% include "composer/partials/_media_picker_modal.html" %}
+{% endwith %}
+</div>
+
 {% include "ads/partials/_wizard_js.html" %}
 <script nonce="{{ request.csp_nonce }}">
 document.addEventListener('alpine:init', () => {
@@ -290,22 +308,34 @@ document.addEventListener('alpine:init', () => {
 
     Alpine.data('campaignWizard', (initialStep, lastStep) => ({
         ...adsWizardBase(initialStep, lastStep),
-        objective: '', source: 'gallery', placement: 'automatic', bid: 'LOWEST_COST_WITHOUT_CAP', onlyBrazil: false,
+        objective: '', showMediaPicker: false, image: { id: '', url: '', name: '' }, placement: 'automatic', bid: 'LOWEST_COST_WITHOUT_CAP', onlyBrazil: false,
         ad: { image: '', message: '', headline: '', description: '', domain: '', cta: '' },
         tabs: ['facebook', 'instagram', 'stories'], tab: 0,
         summary: { name: '', objective: '', ad: '', audience: '', placement: '', bid: '', budget: '', period: '' },
-        init() { this.source = this.$refs.form.dataset.source === 'upload' ? 'upload' : 'gallery'; this.refresh(); this.watchStep(); },
+        init() {
+            const kept = this.$refs.image.dataset;
+            this.image = { id: this.$refs.image.value, url: kept.url || '', name: kept.name || '' };
+            this.refresh(); this.watchStep();
+        },
+        // The first image among the files chosen or uploaded in the media library window.
+        pickImage(assets) {
+            const asset = (assets || []).find((a) => a.media_type === 'image');
+            if (!asset) { this.toast(this.$refs.form.dataset.notImage); return; }
+            this.setImage({ id: asset.asset_id, url: asset.url, name: asset.filename || '' });
+            // A file sent in the window arrives chosen, so the window has done its part.
+            this.showMediaPicker = false;
+        },
+        setImage(image) { this.image = image || { id: '', url: '', name: '' }; this.refresh(); },
         picked(name) { return [...this.$refs.form.querySelectorAll(`input[name="${name}"]:checked`)].map((b) => b.parentElement.textContent.trim()); },
         refresh() {
             const form = this.$refs.form, data = new FormData(form), t = form.dataset;
             this.objective = data.get('objective') || '';
-            const chosenImage = form.querySelector('input[name="image"]:checked');
             const link = (data.get('link') || '').trim();
             let domain = '';
             try { domain = link ? new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`).hostname.replace(/^www\./, '') : ''; } catch (e) {}
             const cta = form.querySelector('select[name="call_to_action"]');
             this.ad = {
-                image: this.source === 'upload' ? this.uploadUrl : (chosenImage ? chosenImage.dataset.image : ''),
+                image: this.image.url,
                 message: data.get('message') || '', headline: data.get('headline') || '', description: data.get('description') || '',
                 domain, cta: cta && cta.selectedOptions[0] ? cta.selectedOptions[0].textContent.trim() : '',
             };
@@ -327,7 +357,7 @@ document.addEventListener('alpine:init', () => {
             this.summary = {
                 name: data.get('name') || '—',
                 objective: this.checkedLabel('objective'),
-                ad: [this.source === 'upload' ? `${t.newImage}${this.uploadName ? ': ' + this.uploadName : ''}` : (chosenImage ? `${t.galleryImage}: ${chosenImage.dataset.name}` : '—'), this.ad.headline, this.ad.domain].filter(Boolean).join(' · '),
+                ad: [this.image.name || (this.image.id ? '' : '—'), this.ad.headline, this.ad.domain].filter(Boolean).join(' · '),
                 audience: [
                     places.join(', '), `${data.get('age_min') || '18'}–${data.get('age_max') || '65'} ${t.years}`,
                     genders.length ? genders.join(', ') : t.everyone,

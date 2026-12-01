@@ -736,6 +736,26 @@ class TestCampaignWizard:
             response = _logged_in(manager).post(self._url(workspace), data)
         return graph, response
 
+    def test_a_refused_form_shows_the_chosen_image_again(self, workspace, manager, connection):
+        asset = _gallery_image(workspace, manager)
+        _graph, response = self._post(workspace, manager, image_source="gallery", image=str(asset.id), name="")
+        assert response.status_code == 200
+        body = response.content.decode()
+        assert f'value="{asset.id}"' in body and 'data-url="/media/test/vitrine.jpg"' in body
+
+    def test_an_image_still_being_processed_is_accepted(self, workspace, manager, connection):
+        from apps.media_library.models import MediaAsset
+
+        asset = _gallery_image(workspace, manager)
+        MediaAsset.objects.filter(pk=asset.pk).update(processing_status=MediaAsset.ProcessingStatus.PENDING)
+        graph, patch = fake_graph(WIZARD_ROUTES)
+        with patch:
+            response = _logged_in(manager).post(
+                self._url(workspace, "campaign_check"),
+                {**WIZARD_POST, "image_source": "gallery", "image": str(asset.id), "up_to": "1"},
+            )
+        assert response.json()["errors"] == {}
+
     def test_the_page_offers_what_the_ad_account_has(self, workspace, manager, connection):
         asset = _gallery_image(workspace, manager)
         graph, patch = fake_graph(WIZARD_ROUTES)
@@ -746,7 +766,8 @@ class TestCampaignWizard:
         assert "campaignWizard(1, 5)" in body
         for offered in ("Compradores", "Português (Brasil)", "São Paulo", "loja.ig", "https://cdn.example/page.jpg"):
             assert offered in body
-        assert f'value="{asset.id}"' in body and 'data-image="/media/test/vitrine.jpg"' in body
+        # The image comes from the media library window, not from a list on the page.
+        assert str(asset.id) not in body and "ideas/media-picker/?type=image" in body
         assert response.context["choices"]["min_daily_budget"] == Decimal("5.62")
         fields = response.context["form"].fields
         assert [value for value, _label in fields["platforms"].choices] == [

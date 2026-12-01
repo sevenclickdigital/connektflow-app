@@ -248,7 +248,9 @@ class CampaignCreateForm(StepsForm):
         assert isinstance(image, forms.ModelChoiceField)
         image.queryset = MediaAsset.objects.for_workspace_with_shared(
             workspace_id=workspace.id, organization_id=workspace.organization_id
-        ).filter(media_type=MediaAsset.MediaType.IMAGE, processing_status=MediaAsset.ProcessingStatus.COMPLETED)
+        ).filter(media_type=MediaAsset.MediaType.IMAGE)
+        # An image sent a moment ago is still being processed (its thumbnail); the file is already there.
+        image.queryset = image.queryset.exclude(processing_status=MediaAsset.ProcessingStatus.FAILED)
         ages = [(age, str(age)) for age in range(services.AGE_MIN, services.AGE_MAX)]
         self._set_choices("age_min", ages + [(services.AGE_MAX, f"{services.AGE_MAX}+")])
         self._set_choices("age_max", ages + [(services.AGE_MAX, f"{services.AGE_MAX}+")])
@@ -270,6 +272,14 @@ class CampaignCreateForm(StepsForm):
         self.fields["bid_amount"].help_text = _(
             "In %(currency)s: the most to bid in an auction, or the average cost to aim for per result."
         ) % {"currency": currency}
+
+    def chosen_image(self):
+        """The gallery image the form holds, for the page to show it again; None when
+        there is none or it is not one of the brand's."""
+        try:
+            return self.fields["image"].to_python(self["image"].value())
+        except forms.ValidationError:
+            return None
 
     def chosen_interests(self) -> list[dict]:
         """The interests to draw again after a refused post (the ones that parse)."""

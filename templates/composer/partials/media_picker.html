@@ -427,7 +427,7 @@ rules have to arrive with it.
       // instead of attached. Several versions of one file can be picked.
       toggle(id, data) {
         const i = this.picked.indexOf(id);
-        if (data) this.pickedMedia[id] = { asset_id: id, url: data.assetUrl || '', media_type: data.assetType || 'image' };
+        if (data) this.pickedMedia[id] = { asset_id: id, url: data.assetUrl || '', media_type: data.assetType || 'image', filename: data.assetName || '' };
         if (i === -1) {
           this.pickedGroup[id] = (data && data.assetGroup) || id;
           this.picked.push(id);

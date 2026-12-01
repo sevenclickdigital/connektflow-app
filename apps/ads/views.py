@@ -39,7 +39,6 @@ logger = logging.getLogger(__name__)
 
 OAUTH_SESSION_KEY = "ads_oauth"
 STATE_PLATFORM = "meta_ads"
-IMAGE_PICKER_LIMIT = 48
 INTEREST_QUERY_MIN, INTEREST_QUERY_MAX = 2, 80
 SETTINGS_STEPS = ("account", "pixel", "page")
 
@@ -515,8 +514,7 @@ def campaign_new(request, workspace_id):
             "choices": form.choices,
             "step": step,
             "steps": CAMPAIGN_STEPS,
-            # The picker shows the newest images; any image of the gallery is still accepted.
-            "images": form.fields["image"].queryset.order_by("-created_at")[:IMAGE_PICKER_LIMIT],
+            "chosen_image": form.chosen_image(),
         },
     )
 
