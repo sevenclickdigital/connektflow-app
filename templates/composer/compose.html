@@ -444,6 +444,8 @@
         <form id="composer-form"
               hx-post="{% if post %}{% url 'composer:save_post_edit' workspace_id=workspace.id post_id=post.id %}{% else %}{% url 'composer:save_post' workspace_id=workspace.id %}{% endif %}"
               hx-swap="none"
+              hx-sync="this:drop"
+              @htmx:before-request="onFormSending($event)"
               @htmx:after-request="onFormSaved($event)"
               @htmx:send-error="onFormSendError($event)"
               @click="rememberAction($event)"
@@ -1919,8 +1921,8 @@
 
                 <!-- Publish now -->
                 <button type="submit" name="action" value="publish_now" id="publish-now-btn"
-                        :disabled="selectedAccounts.length === 0 || !!targetProblem()"
-                        :class="(selectedAccounts.length === 0 || targetProblem()) && 'opacity-50 cursor-not-allowed'"
+                        :disabled="formBusy || selectedAccounts.length === 0 || !!targetProblem()"
+                        :class="(formBusy || selectedAccounts.length === 0 || targetProblem()) && 'opacity-50 cursor-not-allowed'"
                         :title="targetProblem()"
                         class="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 text-sm font-semibold text-white bg-brand-700 rounded-xl hover:bg-brand-800 shadow-sm transition-all duration-150 cursor-pointer flex-shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
@@ -2029,6 +2031,10 @@
         <!-- The post being edited: autosave reuses it instead of making a draft, and the
              live preview reads its media from it, read-only posts included. -->
         <input type="hidden" name="_autosave_post_id" :value="autosavedPostId" form="composer-form">
+        {% if new_post_id %}
+        {# The id of the post this page creates: a second submit or an autosave racing it lands on the same post. #}
+        <input type="hidden" name="_new_post_id" value="{{ new_post_id }}" form="composer-form">
+        {% endif %}
         {% if not post_is_readonly %}
         <!-- Auto-save trigger (every 30 seconds). A read-only post has nothing to save;
              the endpoint refuses it too. -->
@@ -2930,6 +2936,9 @@ function composerApp() {
                     .then(targets => { if (targets) this.automationTargets = targets; })
                     .catch(() => {});
             };
+            // A page brought back by the browser's Back button keeps the state
+            // it left with: the form was busy, and would stay locked.
+            window.addEventListener('pageshow', (e) => { if (e.persisted) this.formBusy = false; });
             document.body.addEventListener('autosaved', (e) => {
                 const detail = e.detail || {};
                 if (detail.isNew) adoptPost(detail.postId);
@@ -3883,19 +3892,32 @@ function composerApp() {
         // The action of the submit button last clicked (save_draft, schedule,
         // publish_now…), so the response handler knows what was asked for.
         lastAction: '',
+        // True from a submit until its answer, and on through the redirect
+        // after Schedule or Publish now: a second click must not send it again.
+        formBusy: false,
+        onFormSending(event) {
+            if (event.detail.elt !== event.currentTarget) return;
+            if (this.formBusy) {
+                event.preventDefault();
+                return;
+            }
+            this.formBusy = true;
+        },
         rememberAction(event) {
             const button = event.target.closest('button[name="action"]');
-            if (button) this.lastAction = button.value;
+            if (button && !this.formBusy) this.lastAction = button.value;
         },
         // The request never reached the server (offline, server restarting):
         // say so instead of leaving the click looking ignored.
         onFormSendError(event) {
             if (event.detail.elt !== event.currentTarget) return;
+            this.formBusy = false;
             this.formError = cLabel('save-unreachable');
             setTimeout(() => { this.formError = ''; }, 6000);
         },
 
         saveDraft() {
+            if (this.formBusy) return;
             this.lastAction = 'save_draft';
             const form = document.getElementById('composer-form');
             const actionInput = document.createElement('input');
@@ -3912,6 +3934,8 @@ function composerApp() {
             // child elements (e.g. the pending-media remove button).
             if (event.detail.elt !== event.currentTarget) return;
             const xhr = event.detail.xhr;
+            const leaving = event.detail.successful && ['schedule', 'publish_now'].includes(this.lastAction);
+            if (!leaving) this.formBusy = false;
             if (event.detail.successful) {
                 const action = this.lastAction;
                 if (action === 'schedule' || action === 'publish_now') {

@@ -7,6 +7,7 @@ import logging
 import re
 import uuid
 from datetime import UTC, date, datetime, time
+from functools import wraps
 from urllib.parse import urljoin
 
 import httpx
@@ -17,7 +18,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache, caches
 from django.core.exceptions import PermissionDenied, SuspiciousOperation, ValidationError
 from django.core.paginator import Paginator
-from django.db import models, transaction
+from django.db import IntegrityError, models, transaction
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -199,6 +200,42 @@ def _is_valid_uuid(value):
     except (ValueError, TypeError):
         return False
     return True
+
+
+def _reserved_post_id(request):
+    """The id the composer page reserved for the post it is creating, or None.
+
+    A new post has no id in the URL, so two requests from the same page (a
+    double click on Publish now, an autosave racing a save) would each create
+    one. The page names the id up front and every request of it creates, or
+    finds, that same post. It is only ever looked up within the workspace.
+    """
+    value = request.POST.get("_new_post_id", "").strip()
+    return uuid.UUID(value) if _is_valid_uuid(value) else None
+
+
+def _one_post_per_composer(duplicate_response):
+    """Answer with ``duplicate_response()`` when a request loses the race to
+    create the post its page reserved, instead of failing on the taken id."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapper(request, workspace_id, post_id=None):
+            try:
+                return view(request, workspace_id, post_id)
+            except IntegrityError:
+                reserved = _reserved_post_id(request)
+                if (
+                    post_id
+                    or reserved is None
+                    or not Post.objects.filter(id=reserved, workspace_id=workspace_id).exists()
+                ):
+                    raise
+                return duplicate_response()
+
+        return wrapper
+
+    return decorator
 
 
 def _parse_selected_account_ids(raw):
@@ -1383,6 +1420,8 @@ def compose(request, workspace_id, post_id=None):
     context = {
         "workspace": workspace,
         "post": post,
+        # The id of the post this page creates, see ``_reserved_post_id``.
+        "new_post_id": "" if post else str(uuid.uuid4()),
         "form": form,
         "social_accounts": social_accounts,
         # Every channel on offer, connected or not; not while scoped to one account.
@@ -1698,10 +1737,17 @@ def _attach_pending_media(request, post, workspace, session_key, *, pending_ids=
 @login_required
 @require_permission("create_posts")
 @require_POST
+@_one_post_per_composer(lambda: JsonResponse({"errors": {"save": _("This post is already being saved.")}}, status=409))
 def save_post(request, workspace_id, post_id=None):
     """Save or update a post (draft, schedule, or publish action)."""
     workspace = _get_workspace(request, workspace_id)
     action = request.POST.get("action", "save_draft")
+
+    # A page that is creating a post names it: once an earlier request of the
+    # same page has created it, this one updates it like any existing post.
+    reserved_id = None if post_id else _reserved_post_id(request)
+    if reserved_id and Post.objects.filter(id=reserved_id, workspace=workspace).exists():
+        post_id = reserved_id
 
     if post_id:
         post = get_object_or_404(Post, id=post_id, workspace=workspace)
@@ -1735,6 +1781,8 @@ def save_post(request, workspace_id, post_id=None):
     post.workspace = workspace
     if not post_id:
         post.author = request.user
+        if reserved_id:
+            post.id = reserved_id
 
     pinterest_board_error = _validate_pinterest_board_selection(request, post, workspace)
     if pinterest_board_error is not None:
@@ -2085,6 +2133,7 @@ def _workspace_now(workspace):
 @login_required
 @require_permission("create_posts")
 @require_POST
+@_one_post_per_composer(lambda: HttpResponse(status=204))
 def autosave(request, workspace_id, post_id=None):
     """Auto-save endpoint called every 30 seconds via HTMX.
 
@@ -2103,11 +2152,15 @@ def autosave(request, workspace_id, post_id=None):
         # A previous autosave of this composer session may already have created
         # the draft; the client then names it in the body.
         client_post_id = request.POST.get("_autosave_post_id", "").strip()
-        if _is_valid_uuid(client_post_id):
+        if not _is_valid_uuid(client_post_id):
+            client_post_id = _reserved_post_id(request)
+        if client_post_id:
             post = Post.objects.filter(id=client_post_id, workspace=workspace).first()
 
     if post is None:
         post = Post(workspace=workspace, author=request.user)
+        # The id the page reserved, so a save racing this autosave lands on the same post.
+        post.id = (None if post_id else _reserved_post_id(request)) or post.id
         is_new = True
     else:
         # The same rules for an existing post, whichever way its id arrived.
