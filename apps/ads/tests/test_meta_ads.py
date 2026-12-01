@@ -268,9 +268,69 @@ class TestSettingsPage:
         assert response.status_code == 200
         body = response.content.decode()
         assert "Outra marca" in body
-        assert f'href="?account={ACCOUNT}"' in body
+        assert f'name="account" value="{ACCOUNT}" data-name="Loja" @change="pickAccount($el)"\n' in body
+        assert body.count('name="account"') == 2
         assert response.context["choices"].account.id == ACCOUNT
         assert response.context["form"]["pixel_id"].value() == "px-1"
+        assert response.context["step"] == "account"
+
+    def test_each_choice_is_a_checkbox_with_the_saved_one_ticked(self, connection, manager):
+        graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).get(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"partial": "body"},
+                HTTP_HX_REQUEST="true",
+            )
+        body = response.content.decode()
+        assert 'type="radio"' not in body
+        assert 'type="checkbox" name="pixel_id" value="px-1" @change="only($el)" checked' in body
+        assert 'type="checkbox" name="page_id" value="page-1" @change="only($el)" checked' in body
+
+    @pytest.mark.parametrize(
+        ("query", "step"),
+        [
+            ({"account": OTHER_ACCOUNT, "step": "pixel"}, "pixel"),
+            ({"account": OTHER_ACCOUNT, "step": "page"}, "page"),
+            ({"account": OTHER_ACCOUNT, "step": "x'; alert(1)"}, "account"),
+            ({"account": "act_unknown", "step": "pixel"}, "account"),
+        ],
+    )
+    def test_opens_on_the_asked_step_only_when_it_is_one_and_has_an_account(self, connection, manager, query, step):
+        connection.ad_account_id = ""
+        connection.save(update_fields=["ad_account_id"])
+        graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).get(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {**query, "partial": "body"},
+                HTTP_HX_REQUEST="true",
+            )
+        assert response.context["step"] == step
+        assert f'data-step="{step}"' in response.content.decode()
+
+    def test_saving_with_nothing_ticked_keeps_the_account_without_pixel_or_page(self, connection, manager):
+        graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).post(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"ad_account_id": OTHER_ACCOUNT},
+            )
+        assert response.status_code == 302
+        connection.refresh_from_db()
+        assert (connection.ad_account_id, connection.pixel_id, connection.page_id) == (OTHER_ACCOUNT, "", "")
+
+    def test_a_refused_save_comes_back_on_the_last_step_with_its_error(self, connection, manager):
+        graph, patch = fake_graph(self.ROUTES)
+        with patch:
+            response = _logged_in(manager).post(
+                reverse("ads:settings", kwargs={"workspace_id": connection.workspace_id}),
+                {"ad_account_id": OTHER_ACCOUNT, "page_id": "page-1"},
+            )
+        assert response.status_code == 200
+        assert response.context["step"] == "page"
+        assert response.context["form"].errors["page_id"]
+        assert "alert-error" in response.content.decode()
 
     def test_picking_another_account_shows_only_its_pixels_and_pages(self, connection, manager):
         graph, patch = fake_graph(self.ROUTES)

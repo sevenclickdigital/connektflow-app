@@ -2,9 +2,8 @@
 {% load i18n static %}
 {% comment %}
 Laid out like social_accounts/account_select.html: header with Moti and a
-summary card, then one list per choice and the save bar fixed at the bottom.
-The ad account rows are links (?account=…) because changing the account
-reloads its Pixels from Meta; the Pixel and Page rows are radios of the form.
+summary card, then the choices as three steps (ad account, Pixel, Page), one
+list each, and the action bar fixed at the bottom.
 {% endcomment %}
 {% block title %}{% translate "Meta Ads settings" %} - Connekt Flow{% endblock %}
 {% block content_width %}max-w-5xl{% endblock %}

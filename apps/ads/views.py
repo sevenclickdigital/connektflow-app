@@ -38,6 +38,7 @@ logger = logging.getLogger(__name__)
 OAUTH_SESSION_KEY = "ads_oauth"
 STATE_PLATFORM = "meta_ads"
 IMAGE_PICKER_LIMIT = 48
+SETTINGS_STEPS = ("account", "pixel", "page")
 
 
 def _period(request) -> Period:
@@ -346,7 +347,11 @@ def meta_callback(request):
 @ratelimit(key="user", rate="20/m", block=True)
 @require_http_methods(["GET", "POST"])
 def connection_settings(request, workspace_id):
-    """Pick the ad account, the Pixel and the Page. ``?account=`` reloads the Pixels of another account.
+    """Pick the ad account, the Pixel and the Page, one step each.
+
+    ``?account=`` reads the Pixels and Pages of another account and ``?step=``
+    opens on that step, which is how the account step moves on to an account
+    whose lists are not on the page yet.
 
     A GET shows the page at once; the lists, read from Meta (up to three calls),
     load into it after (``partial=body``). A POST that fails renders them inline.
@@ -375,6 +380,10 @@ def connection_settings(request, workspace_id):
     if len(choices.pages) == 1 and not initial["page_id"]:
         initial["page_id"] = choices.pages[0].id
     form = AssetChoiceForm(request.POST or None, initial=initial, choices=choices)
+    # A refused save comes back to the step it was sent from.
+    step = "page" if request.method == "POST" else request.GET.get("step", "")
+    if step not in SETTINGS_STEPS or choices.account is None:
+        step = "account"
     if request.method == "POST" and form.is_valid():
         try:
             services.choose_assets(
@@ -388,7 +397,7 @@ def connection_settings(request, workspace_id):
         else:
             messages.success(request, _("Meta Ads settings saved."))
             return redirect("ads:index", workspace_id=workspace_id)
-    return render(request, body_template, {**base, "form": form, "choices": choices, "error": ""})
+    return render(request, body_template, {**base, "form": form, "choices": choices, "step": step, "error": ""})
 
 
 @login_required
