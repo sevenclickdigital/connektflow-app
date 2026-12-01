@@ -14,13 +14,21 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 
-from apps.analytics.history_import import IMPORT_MARKER, import_history, importable_count
+from apps.analytics.history_import import (
+    IMPORT_MARKER,
+    import_history,
+    importable_count,
+    refresh_imported_previews,
+)
+from apps.analytics.services import _first_media_preview
 from apps.composer.models import PlatformPost, Post
 from apps.organizations.models import Organization
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
+from providers.meta_history import facebook_post
 from providers.types import ExistingPost
 
 
@@ -227,3 +235,106 @@ def test_a_start_date_keeps_only_the_posts_from_then_on(account):
     assert result.imported == 2
     ids = set(PlatformPost.objects.filter(social_account=account).values_list("platform_post_id", flat=True))
     assert ids == {"recent", "undated"}
+
+
+@pytest.mark.django_db
+def test_a_post_published_under_another_id_is_not_imported_again(account):
+    """Facebook lists ``PAGEID_POSTID`` and a publish keeps ``POSTID``."""
+    post = Post.objects.create(workspace=account.workspace, caption="ours")
+    PlatformPost.objects.create(
+        post=post,
+        social_account=account,
+        status=PlatformPost.Status.PUBLISHED,
+        platform_post_id="777",
+        published_at=timezone.now(),
+    )
+    provider = FakeProvider([facebook_post({"id": "111_777", "message": "ours"}), facebook_post({"id": "111_888"})])
+
+    assert importable_count(account, provider=provider, access_token="tok") == 1
+    result = _run(account, provider)
+
+    assert (result.imported, result.skipped) == (1, 1)
+    assert set(PlatformPost.objects.filter(social_account=account).values_list("platform_post_id", flat=True)) == {
+        "777",
+        "111_888",
+    }
+
+
+@pytest.mark.django_db
+def test_an_imported_post_previews_the_platforms_picture(account):
+    _run(account, FakeProvider([_existing("p1")]))
+    imported = PlatformPost.objects.get(platform_post_id="p1")
+
+    assert _first_media_preview(imported) == {"url": "https://cdn.test/p1.jpg", "kind": "image", "remote": True}
+
+
+@pytest.mark.django_db
+def test_only_an_imported_post_previews_an_address_from_its_extra(account):
+    post = Post.objects.create(workspace=account.workspace, caption="ours")
+    ours = PlatformPost.objects.create(
+        post=post,
+        social_account=account,
+        status=PlatformPost.Status.PUBLISHED,
+        platform_post_id="p9",
+        platform_extra={"thumbnail_url": "https://cdn.test/p9.jpg"},
+    )
+    unsafe = PlatformPost.objects.create(
+        post=Post.objects.create(workspace=account.workspace),
+        social_account=account,
+        status=PlatformPost.Status.PUBLISHED,
+        platform_post_id="p10",
+        platform_extra={IMPORT_MARKER: True, "thumbnail_url": "javascript:alert(1)"},
+    )
+
+    assert _first_media_preview(ours) is None
+    assert _first_media_preview(unsafe) is None
+
+
+@pytest.fixture
+def clean_cache():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+@pytest.mark.django_db
+def test_the_refresh_renews_the_picture_of_imported_posts_only(account, clean_cache):
+    _run(account, FakeProvider([_existing("p1"), _existing("p2")]))
+    ours = PlatformPost.objects.create(
+        post=Post.objects.create(workspace=account.workspace),
+        social_account=account,
+        status=PlatformPost.Status.PUBLISHED,
+        platform_post_id="p3",
+    )
+    renewed = ExistingPost(
+        platform_post_id="p1", media_url="https://cdn.test/new.jpg", thumbnail_url="https://cdn.test/new.jpg"
+    )
+    provider = FakeProvider([renewed, _existing("p2"), _existing("p3")])
+
+    changed = refresh_imported_previews(account, provider=provider, access_token="tok")
+
+    assert changed == 1
+    extra = PlatformPost.objects.get(platform_post_id="p1").platform_extra
+    assert extra["thumbnail_url"] == "https://cdn.test/new.jpg"
+    assert extra[IMPORT_MARKER] is True
+    ours.refresh_from_db()
+    assert "thumbnail_url" not in (ours.platform_extra or {})
+
+
+@pytest.mark.django_db
+def test_the_refresh_reads_the_history_once_per_interval(account, clean_cache):
+    _run(account, FakeProvider([_existing("p1")]))
+    provider = FakeProvider([_existing("p1")])
+
+    refresh_imported_previews(account, provider=provider, access_token="tok")
+    refresh_imported_previews(account, provider=provider, access_token="tok")
+
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.django_db
+def test_the_refresh_reads_nothing_for_an_account_without_imported_posts(account, clean_cache):
+    provider = FakeProvider([_existing("p1")])
+
+    assert refresh_imported_previews(account, provider=provider, access_token="tok") == 0
+    assert provider.calls == []

@@ -21,7 +21,7 @@
         <video src="{{ media_preview.url }}" controls muted preload="metadata"
                style="width: 100%; height: 260px; border-radius: 12px; object-fit: cover; background: var(--surface-2);"></video>
         {% elif media_preview %}
-        <img src="{{ media_preview.url }}" alt=""
+        <img src="{{ media_preview.url }}" alt=""{% if media_preview.remote %} referrerpolicy="no-referrer" x-data @error="$el.style.visibility='hidden'"{% endif %}
              style="width: 100%; height: 260px; border-radius: 12px; object-fit: cover; background: var(--surface-2);">
         {% else %}
         <div style="width: 100%; height: 260px; border-radius: 12px; background: var(--surface-2);"></div>

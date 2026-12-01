@@ -26,6 +26,7 @@ from apps.social_accounts.models import SocialAccount
 
 from .constants import NO_ANALYTICS_PLATFORMS
 from .derive import DerivedMetric, derive, engagement_rate, kind_of
+from .history_import import imported_preview_url
 from .metrics import (
     ACCOUNT_ONLY,
     METRICS,
@@ -1000,16 +1001,20 @@ def _media_kind(post: PlatformPost) -> str:
     return platform_default.get(post.social_account.platform, "Post")
 
 
-def _first_media_preview(post: PlatformPost) -> dict[str, str] | None:
+def _first_media_preview(post: PlatformPost) -> dict[str, Any] | None:
     """First attachment's preview: {"url", "kind"} where kind is "image" or "video".
 
     Prefers the asset's generated thumbnail (always an image). Falls back to the
     asset's own file so videos without a poster still render — the template uses
     a ``<video>`` element with ``#t=0.5`` to show a poster frame.
+
+    An imported post has no attachment; its preview is the picture the platform
+    gave, marked ``remote`` because that address can stop loading.
     """
     pm = next(iter(post.post.media_attachments.all()), None)
     if pm is None:
-        return None
+        remote = imported_preview_url(post)
+        return {"url": remote, "kind": "image", "remote": True} if remote else None
     asset = pm.media_asset
     if asset.thumbnail:
         return {"url": asset.thumbnail.url, "kind": "image"}

@@ -243,6 +243,10 @@ class ExistingPost:
     #: ``"image"``, ``"video"``, ``"carousel"`` — the platform's own word for
     #: it, normalised. Empty when the platform does not say.
     media_kind: str = ""
+    #: Other ids the same post is stored under when this product publishes it
+    #: (Facebook lists ``PAGEID_POSTID`` and a publish keeps ``POSTID``), so an
+    #: import recognises its own posts.
+    also_known_as: tuple[str, ...] = ()
     extra: dict = field(default_factory=dict)
 
 

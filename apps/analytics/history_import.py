@@ -35,6 +35,11 @@ IMPORT_MARKER = "imported_from_platform"
 #: click into thousands of API calls.
 DEFAULT_IMPORT_LIMIT = 200
 
+#: How often an account's imported pictures are read again. The platforms sign
+#: a picture's address and let it expire within days, so the one kept at import
+#: stops loading unless it is renewed.
+PREVIEW_REFRESH_SECONDS = 24 * 60 * 60
+
 
 @dataclass(frozen=True)
 class ImportResult:
@@ -53,6 +58,19 @@ def _is_imported(platform_post) -> bool:
     return bool((platform_post.platform_extra or {}).get(IMPORT_MARKER))
 
 
+def imported_preview_url(platform_post) -> str:
+    """The picture the platform gave for an imported post, or ``""``.
+
+    An address on the platform's own servers, shown as it is: an imported post
+    has no file in the media library.
+    """
+    extra = platform_post.platform_extra or {}
+    if not extra.get(IMPORT_MARKER):
+        return ""
+    url = str(extra.get("thumbnail_url") or "")
+    return url if url.startswith("https://") else ""
+
+
 def importable_count(account, *, provider=None, access_token: str | None = None) -> int:
     """How many posts an import would bring in, without importing them.
 
@@ -62,8 +80,7 @@ def importable_count(account, *, provider=None, access_token: str | None = None)
     posts = _read_history(account, provider=provider, access_token=access_token)
     if not posts:
         return 0
-    known = _known_platform_post_ids(account, [p.platform_post_id for p in posts])
-    return len([p for p in posts if p.platform_post_id not in known])
+    return len(_not_yet_known(account, posts))
 
 
 def _read_history(account, *, provider=None, access_token: str | None = None, limit=DEFAULT_IMPORT_LIMIT):
@@ -83,6 +100,13 @@ def _read_history(account, *, provider=None, access_token: str | None = None, li
         # no history to offer. The specific error is logged, not raised.
         logger.warning("history import: %s refused the history read: %s", account.platform, exc)
         return []
+
+
+def _not_yet_known(account, posts: list) -> list:
+    """The posts of ``posts`` no ``PlatformPost`` of this account holds yet,
+    under the id the platform lists or any other it is stored under."""
+    known = _known_platform_post_ids(account, [i for p in posts for i in (p.platform_post_id, *p.also_known_as)])
+    return [p for p in posts if known.isdisjoint((p.platform_post_id, *p.also_known_as))]
 
 
 def _known_platform_post_ids(account, candidate_ids: list[str]) -> set[str]:
@@ -121,8 +145,7 @@ def import_history(account, *, provider=None, access_token: str | None = None, l
     if not existing:
         return ImportResult()
 
-    known = _known_platform_post_ids(account, [p.platform_post_id for p in existing])
-    to_create = [p for p in existing if p.platform_post_id not in known]
+    to_create = _not_yet_known(account, existing)
 
     workspace = account.workspace
     now = timezone.now()
@@ -164,9 +187,9 @@ def import_history(account, *, provider=None, access_token: str | None = None, l
         "history import: %s — %s imported, %s already known",
         account,
         created,
-        len(known),
+        len(existing) - created,
     )
-    return ImportResult(imported=created, skipped=len(known), available=len(existing))
+    return ImportResult(imported=created, skipped=len(existing) - created, available=len(existing))
 
 
 def import_channel_history(account):
@@ -180,3 +203,37 @@ def import_channel_history(account):
 
     result = import_history(account)
     return result, backfill_account_series(account)
+
+
+def refresh_imported_previews(account, *, provider=None, access_token: str | None = None) -> int:
+    """Renew the picture address of the account's imported posts, at most once
+    every ``PREVIEW_REFRESH_SECONDS``. Returns how many rows changed.
+
+    One read of the account's history serves every imported post, and an
+    account with none costs no call at all. A read that fails is tried again
+    only when the next interval comes round, like a read that worked.
+    """
+    from django.core.cache import cache
+
+    from apps.composer.models import PlatformPost
+
+    if not cache.add(f"analytics:imported-previews:{account.pk}", 1, PREVIEW_REFRESH_SECONDS):
+        return 0
+    imported = list(
+        PlatformPost.objects.filter(social_account=account, platform_extra__has_key=IMPORT_MARKER).only(
+            "id", "platform_post_id", "platform_extra"
+        )
+    )
+    if not imported:
+        return 0
+    fresh = {p.platform_post_id: p for p in _read_history(account, provider=provider, access_token=access_token)}
+
+    changed = []
+    for row in imported:
+        entry = fresh.get(row.platform_post_id)
+        if entry is None or not entry.thumbnail_url or row.platform_extra.get("thumbnail_url") == entry.thumbnail_url:
+            continue
+        row.platform_extra = {**row.platform_extra, "media_url": entry.media_url, "thumbnail_url": entry.thumbnail_url}
+        changed.append(row)
+    PlatformPost.objects.bulk_update(changed, ["platform_extra"])
+    return len(changed)

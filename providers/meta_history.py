@@ -164,6 +164,7 @@ def facebook_post(entry: dict) -> ExistingPost | None:
         media_url=picture,
         thumbnail_url=picture,
         media_kind=kind,
+        also_known_as=(post_id.rsplit("_", 1)[1],) if "_" in post_id else (),
         extra=entry,
     )
 

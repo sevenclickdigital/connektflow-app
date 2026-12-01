@@ -1433,6 +1433,7 @@ def _sync_one_account(account, on_date, now, *, cache, force_today=False, deadli
     """
     from apps.common import quota
 
+    from .history_import import refresh_imported_previews
     from .models import AccountInsightsSnapshot
 
     try:
@@ -1484,6 +1485,7 @@ def _sync_one_account(account, on_date, now, *, cache, force_today=False, deadli
 
         if blocked(post_scope):
             return 0, 0, 0
+        refresh_imported_previews(account, provider=provider, access_token=access_token)
         candidates = _due_posts_for(account, now)
         due = [p for p in candidates if _post_cadence_due(p, now, platform=account.platform)]
         due = _fill_post_batch(due, candidates, batch_size=_post_batch_size(provider), now=now)
