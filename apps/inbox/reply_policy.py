@@ -40,6 +40,8 @@ def reply_eligibility(message, *, origin=PROGRAMMATIC, actor=None, credentials=N
         "standard_reply_until": None,
         "human_reply_until": None,
         "human_agent": False,
+        # A WhatsApp template goes out with the window open or closed.
+        "can_send_template": False,
     }
     account = message.social_account
     if message.message_type == InboxMessage.MessageType.TAG:
@@ -163,7 +165,7 @@ def _whatsapp_eligibility(message, result, *, now=None):
     if latest is None or latest > now:
         latest = message.received_at
     until = latest + timedelta(hours=24)
-    result.update(standard_reply_until=until)
+    result.update(standard_reply_until=until, can_send_template=True)
     if now < until:
         result.update(can_send=True, window="standard")
         return result

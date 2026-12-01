@@ -126,12 +126,20 @@ def provider_error_detail(exc: Exception) -> str:
 
 
 def _dispatch_to_platform(
-    message: InboxMessage, body: str, *, origin=PROGRAMMATIC, actor=None, quote_platform_id: str = ""
+    message: InboxMessage,
+    body: str,
+    *,
+    origin=PROGRAMMATIC,
+    actor=None,
+    quote_platform_id: str = "",
+    template: dict | None = None,
 ) -> str:
     """Post ``body`` back to the platform and return the platform's reply ID.
 
     ``quote_platform_id`` is the platform id of the customer's message the
-    reply quotes, when the person picked one. Raises if the platform refuses
+    reply quotes, when the person picked one. ``template`` (``{"name",
+    "language"}``) sends that WhatsApp template in place of ``body``, which
+    the reply window does not hold back. Raises if the platform refuses
     the reply, so the caller can avoid recording it as delivered when it never
     was.
     """
@@ -166,7 +174,13 @@ def _dispatch_to_platform(
         raise MessagingError(reply_eligibility(message)["reason"], platform=account.platform)
     else:
         policy = reply_eligibility(message, origin=origin, actor=actor, credentials=credentials)
-        if not policy["can_send"]:
+        if template:
+            if not policy["can_send_template"]:
+                raise MessagingError(
+                    policy["reason"] or _("This conversation cannot receive a template."), platform=account.platform
+                )
+            extra["template"] = template
+        elif not policy["can_send"]:
             raise MessagingError(policy["reason"], platform=account.platform)
         result = provider.reply_to_message(
             access_token=account.oauth_access_token,
@@ -200,11 +214,14 @@ def _apply_post_send_side_effects(message: InboxMessage) -> None:
 # ---------------------------------------------------------------------------
 
 
-def create_reply_draft(*, message: InboxMessage, body: str, author=None, quote: dict | None = None) -> InboxReply:
+def create_reply_draft(
+    *, message: InboxMessage, body: str, author=None, quote: dict | None = None, template: dict | None = None
+) -> InboxReply:
     """Create a ``draft`` reply against ``message``. Not sent anywhere.
 
     ``quote`` is the snapshot from ``quote_for`` when the reply quotes one of
-    the customer's messages.
+    the customer's messages. ``template`` (``{"name", "language"}``) marks the
+    reply as a WhatsApp template, whose text is ``body``.
     """
     body = (body or "").strip()
     if not body:
@@ -214,7 +231,7 @@ def create_reply_draft(*, message: InboxMessage, body: str, author=None, quote: 
         author=author,
         body=body,
         status=InboxReply.Status.DRAFT,
-        extra={"quote": quote} if quote else {},
+        extra={key: value for key, value in (("quote", quote), ("template", template)) if value},
     )
 
 
@@ -277,6 +294,7 @@ def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> Inb
                 origin=origin,
                 actor=actor,
                 quote_platform_id=((reply.extra or {}).get("quote") or {}).get("platform_id", ""),
+                template=(reply.extra or {}).get("template"),
             )
         except Exception as exc:
             if isinstance(exc, NotImplementedError) and not (
@@ -319,7 +337,13 @@ def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> Inb
 
 
 def send_reply(
-    *, message: InboxMessage, body: str, author=None, origin=PROGRAMMATIC, quote: dict | None = None
+    *,
+    message: InboxMessage,
+    body: str,
+    author=None,
+    origin=PROGRAMMATIC,
+    quote: dict | None = None,
+    template: dict | None = None,
 ) -> InboxReply:
     """Create a reply and send it in one step (the classic composer flow).
 
@@ -327,13 +351,49 @@ def send_reply(
     Other providers retain their existing failed-row cleanup behavior.
     """
     with transaction.atomic():
-        reply = create_reply_draft(message=message, body=body, author=author, quote=quote)
+        reply = create_reply_draft(message=message, body=body, author=author, quote=quote, template=template)
     try:
         return send_reply_now(reply, actor=author, origin=origin)
     except Exception:
         if not (message.message_type == "dm" and message.social_account.platform in META_DM_PLATFORMS):
             InboxReply.objects.filter(pk=reply.pk, status=InboxReply.Status.FAILED).delete()
         raise
+
+
+def reply_templates(message: InboxMessage) -> list:
+    """The WhatsApp templates that can be sent into ``message``'s conversation.
+
+    Read from Meta on each call. Raises ``MessagingError`` with a sentence for
+    the person when the conversation takes no template or the list fails.
+    """
+    from apps.social_accounts.whatsapp_templates import TemplateError, sendable_templates
+
+    if not supports_message_actions(message):
+        raise MessagingError(_("This conversation cannot receive a template."), platform="whatsapp")
+    try:
+        return sendable_templates(message.social_account)
+    except TemplateError as exc:
+        raise MessagingError(str(exc), platform="whatsapp") from exc
+
+
+def send_template_reply(
+    *, message: InboxMessage, name: str, language: str, author=None, origin=PROGRAMMATIC
+) -> InboxReply:
+    """Send the approved template ``name`` in ``language`` to the customer and record it as a reply.
+
+    The name comes from the browser, so it only counts when the account's own
+    list at Meta has it approved; the reply keeps the template's text.
+    """
+    template = next((t for t in reply_templates(message) if t.name == name and t.language == language), None)
+    if template is None:
+        raise MessagingError(_("This template is not approved for this WhatsApp number."), platform="whatsapp")
+    return send_reply(
+        message=message,
+        body=template.body,
+        author=author,
+        origin=origin,
+        template={"name": template.name, "language": template.language},
+    )
 
 
 def react_to_message(*, message: InboxMessage, emoji: str, actor=None, origin=PROGRAMMATIC) -> InboxMessage:

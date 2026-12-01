@@ -31,6 +31,7 @@ from apps.notifications.engine import notify
 from apps.notifications.models import EventType
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
+from providers.exceptions import MessagingError
 
 from . import services as inbox_services
 from .forms import (
@@ -698,27 +699,46 @@ def _get_workspace_reply(workspace, reply_id):
 @require_permission("reply_from_inbox")
 @require_POST
 def send_reply(request, workspace_id, message_id):
-    """Send a reply via the platform API and record it."""
+    """Send a reply via the platform API and record it.
+
+    With ``template_name`` and ``template_language`` the reply is that WhatsApp
+    template instead of the text in ``body``.
+    """
     workspace = _get_workspace(request, workspace_id)
     message = get_object_or_404(InboxMessage, id=message_id, workspace=workspace)
-
-    form = ReplyForm(request.POST)
-    if not form.is_valid():
-        return HttpResponse("Invalid reply.", status=400)
-
-    body = form.cleaned_data["body"]
     account = message.social_account
-    try:
-        quote = inbox_services.quote_for(message, request.POST.get("quote", "").strip())
-    except ValueError as exc:
-        return HttpResponse(str(exc), status=400)
+    template_name = request.POST.get("template_name", "").strip()
+
+    if template_name:
+
+        def send():
+            return inbox_services.send_template_reply(
+                message=message,
+                name=template_name,
+                language=request.POST.get("template_language", "").strip(),
+                author=request.user,
+                origin="web_inbox",
+            )
+
+    else:
+        form = ReplyForm(request.POST)
+        if not form.is_valid():
+            return HttpResponse("Invalid reply.", status=400)
+        body = form.cleaned_data["body"]
+        try:
+            quote = inbox_services.quote_for(message, request.POST.get("quote", "").strip())
+        except ValueError as exc:
+            return HttpResponse(str(exc), status=400)
+
+        def send():
+            return inbox_services.send_reply(
+                message=message, body=body, author=request.user, origin="web_inbox", quote=quote
+            )
 
     # A reply is only recorded if the platform accepted it. Recording it
     # regardless would show the team a sent reply the customer never got.
     try:
-        reply = inbox_services.send_reply(
-            message=message, body=body, author=request.user, origin="web_inbox", quote=quote
-        )
+        reply = send()
     except Exception as exc:
         logger.warning(
             "Reply failed: message_id=%s platform=%s error_type=%s %s",
@@ -733,6 +753,7 @@ def send_reply(request, workspace_id, message_id):
             {
                 "platform_label": account.get_platform_display(),
                 "reason": inbox_services.reply_failure_reason(exc),
+                "is_template": bool(template_name),
             },
         )
         # htmx does not swap on a 4xx/5xx, so the failure is reported as a
@@ -749,6 +770,25 @@ def send_reply(request, workspace_id, message_id):
         "tail": True,
     }
     return render(request, "inbox/partials/_reply_item.html", context)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_GET
+def reply_templates(request, workspace_id, message_id):
+    """The WhatsApp templates the open conversation can be sent, for the composer's picker.
+
+    Read from Meta when the picker opens, not with the panel: most
+    conversations are answered with plain text.
+    """
+    workspace = _get_workspace(request, workspace_id)
+    message = get_object_or_404(InboxMessage, id=message_id, workspace=workspace)
+    context = {"workspace": workspace, "message": message}
+    try:
+        context["templates"] = inbox_services.reply_templates(message)
+    except MessagingError as exc:
+        context["list_error"] = str(exc)
+    return render(request, "inbox/partials/_reply_templates.html", context)
 
 
 @login_required

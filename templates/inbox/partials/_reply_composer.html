@@ -2,7 +2,7 @@
 <!-- Reply composer: component in static/js/inbox-reply.js -->
 <div class="border-t border-neutral-100 px-4 sm:px-5 pt-2 pb-4 flex-shrink-0"
      x-data="inboxReply({ limit: {{ reply_limit|default:0 }}, canSend: {% if reply_eligibility.can_send %}true{% else %}false{% endif %}, firstName: '{{ sender_first_name|escapejs }}' })"
-     @keydown.escape="showEmoji = false; savedOpen = false"
+     @keydown.escape="showEmoji = false; savedOpen = false; templatesOpen = false"
      @inbox-quote.window="setQuote($event.detail)">
 
     <!-- Pending draft replies (agent-created or saved for later) -->
@@ -47,6 +47,9 @@
             <svg class="w-4 h-4 mt-0.5 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
             <span>{{ reply_eligibility.reason }}</span>
         </div>
+        {% if reply_eligibility.can_send_template %}
+        <div class="flex flex-wrap items-center gap-2 mt-2">{% include "inbox/partials/_reply_template_picker.html" %}</div>
+        {% endif %}
         {% else %}
         {% if reply_eligibility.human_agent %}
         <p class="mb-2 text-xs text-amber-800">{% translate "Human support reply: review the message before sending. This reply uses your app's approved seven-day Human Agent access." %}</p>
@@ -68,6 +71,7 @@
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 {% if not saved_replies %}{% translate "Create a saved reply" %}{% endif %}
             </a>
+            {% if reply_eligibility.can_send_template %}{% include "inbox/partials/_reply_template_picker.html" %}{% endif %}
         </div>
         <form hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
               hx-target="#inbox-thread"

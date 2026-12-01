@@ -594,3 +594,139 @@ class TestMessageActions:
         _post(client, _payload(messages=[{**reaction, "id": "wamid.r2", "reaction": {"message_id": "wamid.out"}}]))
         reply.refresh_from_db()
         assert "customer_reaction" not in reply.extra
+
+
+class TestTemplates:
+    """An approved template is sent from the conversation, with the 24-hour window open or closed."""
+
+    TEMPLATES = [
+        {
+            "id": "t-1",
+            "name": "atendimento",
+            "status": "APPROVED",
+            "language": "pt_BR",
+            "components": [{"type": "BODY", "text": "Recebemos a sua solicitação."}],
+        },
+        {
+            "id": "t-2",
+            "name": "em_analise",
+            "status": "PENDING",
+            "language": "pt_BR",
+            "components": [{"type": "BODY", "text": "Ainda em análise."}],
+        },
+        {
+            "id": "t-3",
+            "name": "com_variavel",
+            "status": "APPROVED",
+            "language": "pt_BR",
+            "components": [{"type": "BODY", "text": "Olá, {{1}}!"}],
+        },
+    ]
+
+    @pytest.fixture
+    def member_client(self, client, user, workspace):
+        OrgMembership.objects.create(
+            user=user, organization=workspace.organization, org_role=OrgMembership.OrgRole.OWNER
+        )
+        WorkspaceMembership.objects.create(
+            user=user, workspace=workspace, workspace_role=WorkspaceMembership.WorkspaceRole.OWNER
+        )
+        client.force_login(user)
+        return client
+
+    def _message(self, account, hours_ago=30):
+        return InboxMessage.objects.create(
+            workspace=account.workspace,
+            social_account=account,
+            platform_message_id="wamid.in",
+            message_type="dm",
+            sender_name="Rita",
+            sender_handle="5511988887777",
+            extra={"sender_id": "5511988887777"},
+            received_at=timezone.now() - timedelta(hours=hours_ago),
+        )
+
+    def _meta(self):
+        def answer(method, url, **kwargs):
+            response = MagicMock(status_code=200)
+            if method == "GET":
+                response.json.return_value = {"data": self.TEMPLATES}
+            else:
+                response.json.return_value = {"messages": [{"id": "wamid.out"}]}
+            return response
+
+        return patch.object(WhatsAppProvider, "_request", side_effect=answer)
+
+    def _url(self, name, message):
+        return reverse(f"inbox:{name}", kwargs={"workspace_id": message.workspace_id, "message_id": message.id})
+
+    def _sends(self, request):
+        return [call for call in request.call_args_list if call.args[0] == "POST"]
+
+    def test_the_closed_window_still_allows_a_template(self, wa_account):
+        policy = reply_eligibility(self._message(wa_account))
+        assert (policy["can_send"], policy["can_send_template"]) == (False, True)
+
+    def test_the_picker_lists_only_what_can_be_sent_as_it_is(self, member_client, wa_account):
+        message = self._message(wa_account)
+        with self._meta():
+            response = member_client.get(self._url("reply_templates", message))
+
+        assert response.status_code == 200
+        assert b"atendimento" in response.content
+        assert b"em_analise" not in response.content
+        assert b"com_variavel" not in response.content
+
+    def test_an_approved_template_is_sent_after_the_window_closed(self, member_client, wa_account):
+        message = self._message(wa_account)
+        with self._meta() as request:
+            response = member_client.post(
+                self._url("send_reply", message), {"template_name": "atendimento", "template_language": "pt_BR"}
+            )
+
+        assert response.status_code == 200
+        assert "HX-Reply-Failed" not in response
+        (send,) = self._sends(request)
+        payload = send.kwargs["json"]
+        assert payload["to"] == "5511988887777"
+        assert payload["type"] == "template"
+        assert payload["template"] == {"name": "atendimento", "language": {"code": "pt_BR"}}
+        assert "text" not in payload
+        reply = InboxReply.objects.get()
+        assert reply.status == InboxReply.Status.SENT
+        assert reply.body == "Recebemos a sua solicitação."
+        assert reply.extra["template"] == {"name": "atendimento", "language": "pt_BR"}
+
+    @pytest.mark.parametrize("name", ["em_analise", "com_variavel", "inexistente"])
+    def test_a_template_outside_the_sendable_list_is_refused(self, member_client, wa_account, name):
+        message = self._message(wa_account)
+        with self._meta() as request:
+            response = member_client.post(
+                self._url("send_reply", message), {"template_name": name, "template_language": "pt_BR"}
+            )
+
+        assert response["HX-Reply-Failed"] == "1"
+        assert self._sends(request) == []
+        assert not InboxReply.objects.exists()
+
+    def test_the_templates_of_another_workspace_cannot_be_read_or_sent(self, member_client, wa_account, organization):
+        from apps.workspaces.models import Workspace
+
+        other = Workspace.objects.create(name="Other", organization=organization)
+        account = SocialAccount.objects.create(
+            workspace=other,
+            platform="whatsapp",
+            account_platform_id="3003",
+            webhook_target_id="4004",
+            oauth_access_token="other-token",
+        )
+        message = self._message(account)
+        with self._meta() as request:
+            listed = member_client.get(self._url("reply_templates", message))
+            sent = member_client.post(
+                self._url("send_reply", message), {"template_name": "atendimento", "template_language": "pt_BR"}
+            )
+
+        assert listed.status_code in (403, 404)
+        assert sent.status_code in (403, 404)
+        assert request.call_args_list == []

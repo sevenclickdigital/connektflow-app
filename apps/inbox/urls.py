@@ -16,6 +16,7 @@ urlpatterns = [
     path("<uuid:message_id>/media/<int:index>/", views.message_media, name="message_media"),
     # Reply to message
     path("<uuid:message_id>/reply/", views.send_reply, name="send_reply"),
+    path("<uuid:message_id>/reply/templates/", views.reply_templates, name="reply_templates"),
     path("<uuid:message_id>/react/", views.react_message, name="react_message"),
     path("<uuid:message_id>/thread/", views.message_thread, name="message_thread"),
     # Draft replies

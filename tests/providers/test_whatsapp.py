@@ -70,3 +70,34 @@ def test_a_template_is_created_as_a_body_only_component():
     )
     # Meta filed it under another category than the one asked for.
     assert (template.id, template.status, template.category) == ("t-9", "PENDING", "MARKETING")
+
+
+def test_a_template_with_something_to_fill_in_is_marked():
+    provider = _provider()
+    listed = {
+        "data": [
+            {"id": "t-1", "name": "plain", "components": [{"type": "BODY", "text": "Oi."}]},
+            {"id": "t-2", "name": "variable", "components": [{"type": "BODY", "text": "Oi, {{1}}."}]},
+            {
+                "id": "t-3",
+                "name": "image",
+                "components": [{"type": "HEADER", "format": "IMAGE"}, {"type": "BODY", "text": "Oi."}],
+            },
+            {
+                "id": "t-4",
+                "name": "link",
+                "components": [
+                    {"type": "BODY", "text": "Oi."},
+                    {"type": "BUTTONS", "buttons": [{"type": "URL", "url": "https://loja.example/{{1}}"}]},
+                ],
+            },
+        ]
+    }
+    provider._request = MagicMock(return_value=_resp(listed))
+
+    assert {t.name: t.needs_parameters for t in provider.list_message_templates("token")} == {
+        "plain": False,
+        "variable": True,
+        "image": True,
+        "link": True,
+    }

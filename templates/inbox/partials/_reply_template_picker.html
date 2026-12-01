@@ -1,0 +1,19 @@
+{% load i18n %}
+{% comment %}
+The WhatsApp template picker of the reply composer (_reply_composer.html): a
+chip and, on its own line of the same wrapping row, the list it opens. A
+template is the only message WhatsApp delivers once the 24-hour window
+closes, so the composer shows this with the reply box and with the notice that
+replaces it. The list loads from Meta the first time it opens
+(inbox:reply_templates) and each template posts to inbox:send_reply.
+{% endcomment %}
+<button type="button" class="chip" :class="templatesOpen && 'active'" @click="templatesOpen = !templatesOpen" :aria-expanded="templatesOpen"
+        hx-get="{% url 'inbox:reply_templates' workspace_id=workspace.id message_id=message.id %}"
+        hx-trigger="click once" hx-target="#reply-templates" hx-swap="innerHTML">
+    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+    {% translate "Send a template" %}
+</button>
+<div id="reply-templates" x-show="templatesOpen" x-cloak @htmx:after-request="templatesOpen = false"
+     class="basis-full max-h-64 overflow-y-auto rounded-lg border border-neutral-300 bg-white">
+    <p class="px-4 py-3 text-[13px] text-neutral-600">{% translate "Loading templates…" %}</p>
+</div>

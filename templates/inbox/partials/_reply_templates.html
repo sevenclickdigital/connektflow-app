@@ -1,0 +1,34 @@
+{% load i18n %}
+{% comment %}
+The WhatsApp templates the open conversation can be sent, loaded into the
+composer's picker (_reply_composer.html). Expects: templates
+(inbox.services.reply_templates) or list_error, workspace, message.
+{% endcomment %}
+{% if list_error %}
+<p class="px-4 py-3 text-[13px] text-[var(--error-700)]" role="alert">{{ list_error }}</p>
+{% elif not templates %}
+<p class="px-4 py-3 text-[13px] text-neutral-600">
+    {% translate "This number has no approved template to send." %}
+    <a href="{% url 'social_accounts:whatsapp_templates' workspace_id=workspace.id account_id=message.social_account_id %}" class="font-semibold text-brand-800 underline underline-offset-2">{% translate "Message templates" %}</a>
+</p>
+{% else %}
+<ul class="divide-y divide-neutral-300">
+    {% for template in templates %}
+    <li>
+        <form class="flex items-start gap-3 px-4 py-3"
+              hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
+              hx-target="#inbox-thread" hx-swap="beforeend" hx-sync="this:drop"
+              hx-confirm="{% translate 'Send this template to the customer now?' %}">
+            {% csrf_token %}
+            <input type="hidden" name="template_name" value="{{ template.name }}">
+            <input type="hidden" name="template_language" value="{{ template.language }}">
+            <div class="min-w-0 flex-1">
+                <p class="text-[12px] font-semibold text-neutral-950 break-all">{{ template.name }} <span class="font-normal text-neutral-500">· {{ template.language }}</span></p>
+                <p class="mt-0.5 text-[13px] text-neutral-800 whitespace-pre-wrap break-words">{{ template.body }}</p>
+            </div>
+            <button type="submit" class="btn-brand !py-1.5 !px-3 text-xs flex-shrink-0">{% translate "Send" %}</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}

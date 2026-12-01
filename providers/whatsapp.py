@@ -58,9 +58,23 @@ _RATE_LIMIT_CODES = {4, 80007, 130429, 131048, 131056}
 TEMPLATE_LIST_LIMIT = 300
 
 
+def _needs_parameters(component: dict) -> bool:
+    """Whether a template component must be filled in when the template is sent."""
+    kind = str(component.get("type") or "").upper()
+    if kind == "HEADER" and str(component.get("format") or "TEXT").upper() != "TEXT":
+        return True
+    if "{{" in str(component.get("text") or ""):
+        return True
+    return any(
+        "{{" in str(button.get("url") or "") or str(button.get("type") or "").upper() in ("OTP", "COPY_CODE")
+        for button in component.get("buttons") or []
+    )
+
+
 def _message_template(item: dict) -> MessageTemplate:
+    components = item.get("components") or []
     body = next(
-        (c.get("text") or "" for c in item.get("components") or [] if str(c.get("type") or "").upper() == "BODY"),
+        (c.get("text") or "" for c in components if str(c.get("type") or "").upper() == "BODY"),
         "",
     )
     return MessageTemplate(
@@ -70,6 +84,7 @@ def _message_template(item: dict) -> MessageTemplate:
         category=str(item.get("category") or ""),
         status=str(item.get("status") or ""),
         body=body,
+        needs_parameters=any(_needs_parameters(c) for c in components),
     )
 
 
@@ -269,7 +284,7 @@ class WhatsAppProvider(SocialProvider):
         *,
         human_agent: bool = False,
     ) -> ReplyResult:
-        """Send a text message to the customer as the next message in the chat.
+        """Send a text message, or an approved template, as the next message in the chat.
 
         WhatsApp addresses the customer's number (``wa_id``), carried in
         ``extra["recipient_id"]``. ``message_id`` is not sent: with it WhatsApp
@@ -279,22 +294,28 @@ class WhatsAppProvider(SocialProvider):
         ``human_agent`` has no WhatsApp equivalent:
         outside the 24-hour window only templates are delivered, which
         ``reply_policy`` checks before this is called.
+
+        With ``extra["template"]`` (``{"name", "language"}``) the template of
+        that name is sent instead of ``text``, by name alone: it must be one
+        that takes no parameters. WhatsApp delivers it whether or not the
+        24-hour window is open.
         """
         recipient = str((extra or {}).get("recipient_id") or (extra or {}).get("sender_id") or "")
         if not recipient:
             raise MessagingError(_("The original message is missing the customer's number."), platform="whatsapp")
-        text = (text or "").strip()
-        if not text or len(text) > MAX_TEXT_LENGTH:
-            raise MessagingError(
-                _("WhatsApp messages must contain text and fit within 4,096 characters."), platform="whatsapp"
-            )
-        payload = {
-            "messaging_product": "whatsapp",
-            "recipient_type": "individual",
-            "to": recipient,
-            "type": "text",
-            "text": {"body": text, "preview_url": True},
-        }
+        payload: dict = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": recipient}
+        template = (extra or {}).get("template")
+        if template:
+            payload["type"] = "template"
+            payload["template"] = {"name": template["name"], "language": {"code": template["language"]}}
+        else:
+            text = (text or "").strip()
+            if not text or len(text) > MAX_TEXT_LENGTH:
+                raise MessagingError(
+                    _("WhatsApp messages must contain text and fit within 4,096 characters."), platform="whatsapp"
+                )
+            payload["type"] = "text"
+            payload["text"] = {"body": text, "preview_url": True}
         quoted = str((extra or {}).get("quote_message_id") or "")
         if quoted:
             payload["context"] = {"message_id": quoted}

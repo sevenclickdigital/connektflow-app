@@ -205,6 +205,8 @@ class MessageTemplate:
     ``status`` and ``category`` are the Cloud API's own values (``APPROVED``,
     ``PENDING``, ``REJECTED``…; ``MARKETING``, ``UTILITY``, ``AUTHENTICATION``).
     ``body`` is the text of the BODY component, the only one read here.
+    ``needs_parameters`` says the template cannot be sent by name alone: some
+    component has a variable to fill in or a media header to attach.
     """
 
     id: str
@@ -213,6 +215,7 @@ class MessageTemplate:
     category: str = ""
     status: str = ""
     body: str = ""
+    needs_parameters: bool = False
 
 
 @dataclass(frozen=True)

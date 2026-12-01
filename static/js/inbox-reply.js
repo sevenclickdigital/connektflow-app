@@ -31,6 +31,7 @@ window.inboxReply = function (options) {
     firstName: options.firstName || '',
     savedOpen: false,
     savedQuery: '',
+    templatesOpen: false,
     quote: null,
     sending: null,
 

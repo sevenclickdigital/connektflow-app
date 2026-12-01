@@ -16,6 +16,7 @@ customer put on the reply sits under the bubble (``reply.extra.customer_reaction
             <p class="text-[12px] text-neutral-600 line-clamp-2 break-words">{% if reply.extra.quote.text %}{{ reply.extra.quote.text }}{% else %}{% translate "Attachment" %}{% endif %}</p>
         </div>
         {% endif %}
+        {% if reply.extra.template %}<p class="text-[11px] font-semibold text-neutral-600 mb-0.5">{% blocktranslate with name=reply.extra.template.name %}Template: {{ name }}{% endblocktranslate %}</p>{% endif %}
         <span class="whitespace-pre-wrap break-words">{{ reply.body }}</span>
         <span class="chat-meta">{{ time }}
             <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="{% translate 'Sent' %}"><path d="M1.5 13l4 4L15 7.5"/><path d="M9 16l1 1L20.5 7.5"/></svg>

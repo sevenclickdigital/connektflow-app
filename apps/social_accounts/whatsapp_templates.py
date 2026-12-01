@@ -2,7 +2,8 @@
 
 A template belongs to the WhatsApp Business Account behind the number, lives
 at Meta and is reviewed there: nothing is stored here. The screen lists what
-the account has and creates text-only templates.
+the account has and creates text-only templates; the inbox sends the approved
+ones (``sendable_templates``).
 """
 
 from django import forms
@@ -120,3 +121,16 @@ def create_template(account, *, name: str, category: str, language: str, body: s
         )
     except ProviderError as exc:
         raise TemplateError(_error_text(exc)) from exc
+
+
+def sendable_templates(account) -> list[MessageTemplate]:
+    """The templates the inbox can send from this number: approved, and complete by name alone.
+
+    A template with variables or a media header needs values this does not
+    collect, so it is left out. Raises ``TemplateError``.
+    """
+    try:
+        templates = _account_provider(account).list_message_templates(account.oauth_access_token)
+    except ProviderError as exc:
+        raise TemplateError(_error_text(exc)) from exc
+    return [t for t in templates if t.status == "APPROVED" and t.body and not t.needs_parameters]
