@@ -1,89 +1,349 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% block title %}{% translate "New campaign" %} - Connekt Flow{% endblock %}
 {% block page_header %}
 <div class="page-header">
-    <div>
-        <h1 class="page-title">{% translate "New campaign" %}</h1>
-        <p class="page-description">{% blocktranslate with account=connection.ad_account_name page=connection.page_name|default:"—" %}In the ad account {{ account }}, published as {{ page }}. It is created paused: nothing is spent until you activate it.{% endblocktranslate %}</p>
+    <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">{% include "partials/_platform_icon.html" with platform="facebook" size="md" %}</span>
+        <div>
+            <h1 class="page-title">{% translate "New Meta campaign" %}</h1>
+            <p class="page-description">{% blocktranslate with account=connection.ad_account_name page=connection.page_name|default:"—" %}In the ad account {{ account }}, published as {{ page }}. It is created paused: nothing is spent until you activate it.{% endblocktranslate %}</p>
+        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block content %}
-<form method="post" class="max-w-3xl space-y-6">
+{% comment %}
+The whole campaign in one form shown in four steps (Alpine ``step``): the
+campaign and its ad, the audience, where it appears, budget and launch, then a
+review. The form posts once at the end; a refused field reopens its step
+(``step`` from the view, CampaignCreateForm.STEPS). Moving forward first asks
+the server to check the steps before the target (ads:campaign_check), whose
+errors land in each field's ``data-error-slot``. The steps, the check and the
+upload preview come from ads/partials/_wizard_js.html, shared with the
+Pinterest wizard; the preview on the side and the review read the form as it
+changes (``refresh``).
+{% endcomment %}
+{% translate "Everyone" as lbl_everyone %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "New image" as lbl_new_image %}{% translate "Image of the gallery" as lbl_gallery_image %}{% translate "All devices" as lbl_all_devices %}{% translate "interests" as lbl_interests %}{% translate "audiences" as lbl_audiences %}{% translate "Expanded automatically" as lbl_expanded %}
+{{ connection.currency|json_script:"wizard-currency" }}
+<form method="post" enctype="multipart/form-data" x-ref="form" x-data="campaignWizard({{ step }}, {{ steps|length }})" @change="refresh()" @input.debounce.200ms="refresh()"
+      data-source="{{ form.image_source.value|default:'gallery' }}"
+      data-everyone="{{ lbl_everyone }}" data-no-dates="{{ lbl_no_dates }}" data-from="{{ lbl_from }}" data-until="{{ lbl_until }}" data-years="{{ lbl_years }}" data-per-day="{{ lbl_per_day }}"
+      data-new-image="{{ lbl_new_image }}" data-gallery-image="{{ lbl_gallery_image }}" data-all-devices="{{ lbl_all_devices }}" data-interests="{{ lbl_interests }}" data-audiences="{{ lbl_audiences }}" data-expanded="{{ lbl_expanded }}"
+      data-check-url="{% url 'ads:campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
     {% csrf_token %}
-    {% if form.non_field_errors %}<div class="alert-error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    {% include "ads/partials/_wizard_steps.html" %}
+
+    {% if form.non_field_errors %}<div class="alert-error mb-4" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
     {% if not connection.page_id %}
-    <div class="alert-info">{% translate "Choose the Facebook Page your ads are published as in the connection settings." %} <a class="btn-link" href="{% url 'ads:settings' workspace_id=workspace_id %}">{% translate "Settings" %}</a></div>
+    <div class="alert-info mb-4">{% translate "Choose the Facebook Page your ads are published as in the connection settings." %} <a class="btn-link" href="{% url 'ads:settings' workspace_id=workspace_id %}">{% translate "Settings" %}</a></div>
     {% endif %}
 
-    <section class="a-card p-5 space-y-4">
-        <h2 class="section-title">{% translate "Campaign" %}</h2>
-        {% include "components/_form_field.html" with field=form.name %}
-        <fieldset>
-            <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.objective.label }}</legend>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {% for radio in form.objective %}
-                <label class="flex items-center gap-2 a-card px-3 py-2 cursor-pointer hover:border-brand-700">
-                    {{ radio.tag }} <span class="text-sm text-neutral-950">{{ radio.choice_label }}</span>
-                </label>
-                {% endfor %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 space-y-6">
+
+            {# ── Step 1: the campaign and its ad ── #}
+            <div x-show="step === 1" class="space-y-6">
+                <section class="a-card p-5 space-y-5">
+                    <h2 class="section-title">{% translate "Campaign details" %}</h2>
+                    {% include "components/_form_field.html" with field=form.name %}
+                    <fieldset>
+                        <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.objective.label }}</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                            {% for radio in form.objective %}
+                            <label class="relative flex flex-col gap-1.5 p-4 bg-white rounded-xl border border-neutral-300 cursor-pointer transition-colors hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-100">
+                                <span class="flex items-center gap-2">
+                                    <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %} class="bb-checkbox w-4 h-4" data-summary="{{ radio.choice_label }}">
+                                    <svg class="w-5 h-5 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        {% if radio.data.value == "OUTCOME_AWARENESS" %}<path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                                        {% elif radio.data.value == "OUTCOME_TRAFFIC" %}<path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"/>
+                                        {% elif radio.data.value == "OUTCOME_SALES" %}<path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                        {% else %}<path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>{% endif %}
+                                    </svg>
+                                </span>
+                                <span class="text-sm font-semibold text-neutral-950">{{ radio.choice_label }}</span>
+                                <span class="text-xs text-neutral-600">
+                                    {% if radio.data.value == "OUTCOME_AWARENESS" %}{% translate "Show your ad to as many people as possible." %}
+                                    {% elif radio.data.value == "OUTCOME_TRAFFIC" %}{% translate "Bring clicks to your site." %}
+                                    {% elif radio.data.value == "OUTCOME_SALES" %}{% translate "Bring purchases on your site, measured by the Pixel." %}
+                                    {% else %}{% translate "Bring sign-ups on your site, measured by the Pixel." %}{% endif %}
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <p class="text-xs mt-1.5 text-neutral-600">{% translate "Sales and Leads optimise for the Pixel's purchase and lead events." %}{% if connection.pixel_name %} {% blocktranslate with pixel=connection.pixel_name %}Pixel: {{ pixel }}.{% endblocktranslate %}{% endif %}</p>
+                        <div data-error-slot="objective" class="empty:hidden">{% for error in form.objective.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                    </fieldset>
+                </section>
+
+                {% include "ads/partials/_creative_source.html" %}
             </div>
-            <p class="text-xs mt-1.5 text-neutral-600">{% translate "Sales and Leads optimise for the Pixel's purchase and lead events." %}{% if connection.pixel_name %} {% blocktranslate with pixel=connection.pixel_name %}Pixel: {{ pixel }}.{% endblocktranslate %}{% endif %}</p>
-            {% for error in form.objective.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
-        </fieldset>
-    </section>
 
-    <section class="a-card p-5 space-y-4">
-        <h2 class="section-title">{% translate "Budget and schedule" %}</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {% include "components/_form_field.html" with field=form.daily_budget %}
-            {% include "components/_form_field.html" with field=form.start_time %}
-            {% include "components/_form_field.html" with field=form.end_time %}
-        </div>
-        <p class="text-xs text-neutral-600">{% translate "Without a start, delivery begins as soon as the campaign is activated. Without an end, it runs until you pause it." %}</p>
-    </section>
-
-    <section class="a-card p-5 space-y-4">
-        <h2 class="section-title">{% translate "Audience" %}</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            {% include "components/_form_field.html" with field=form.countries class="sm:col-span-2" %}
-            {% include "components/_form_field.html" with field=form.age_min %}
-            {% include "components/_form_field.html" with field=form.age_max %}
-            {% include "components/_form_field.html" with field=form.gender class="sm:col-span-2" %}
-        </div>
-    </section>
-
-    <section class="a-card p-5 space-y-4">
-        <h2 class="section-title">{% translate "Ad" %}</h2>
-        <fieldset>
-            <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.image.label }}</legend>
-            {% if images %}
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                {% for asset in images %}
-                <label class="relative block cursor-pointer rounded-lg overflow-hidden border border-neutral-300 has-[:checked]:ring-2 has-[:checked]:ring-brand-700">
-                    <input type="radio" name="{{ form.image.html_name }}" value="{{ asset.id }}" class="sr-only" {% if form.image.value|stringformat:"s" == asset.id|stringformat:"s" %}checked{% endif %} required>
-                    <img src="{% if asset.thumbnail %}{{ asset.thumbnail.url }}{% else %}{{ asset.file.url }}{% endif %}" alt="{{ asset.filename }}" class="w-full aspect-square object-cover" loading="lazy">
+            {# ── Step 2: the audience ── #}
+            <section x-show="step === 2" x-cloak class="a-card p-5 space-y-5">
+                <div>
+                    <h2 class="section-title">{% translate "Audience" %}</h2>
+                    <p class="text-xs text-neutral-600 mt-1">{% translate "Who sees the ad on Facebook and Instagram. Anything left empty means everyone." %}</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.countries.label }}</label>
+                    {% translate "Search a country…" as ph_country %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.countries placeholder=ph_country names="region" %}
+                    <div data-error-slot="countries" class="empty:hidden">{% for error in form.countries.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </div>
+                {% if choices.regions %}
+                <div x-show="onlyBrazil" x-cloak>
+                    <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "States" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+                    {% translate "Every state" as ph_states %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.regions placeholder=ph_states %}
+                    <div data-error-slot="regions" class="empty:hidden">{% for error in form.regions.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </div>
+                {% endif %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include "components/_form_field.html" with field=form.age_min %}
+                    {% include "components/_form_field.html" with field=form.age_max %}
+                </div>
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Gender" %}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        {% for box in form.genders %}
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-neutral-300 bg-white text-sm cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                            {{ box.tag }} <span>{{ box.choice_label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "None ticked: everyone." %}</p>
+                </fieldset>
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Languages" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+                    {% if choices.locales %}
+                    {% translate "Every language" as ph_lang %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.locales placeholder=ph_lang %}
+                    {% else %}
+                    <p class="text-sm text-neutral-600">{% blocktranslate with reason=choices.errors.locales|default:"" %}Meta did not send its languages. {{ reason }}{% endblocktranslate %}</p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Interests" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+                    {% include "ads/partials/_interest_pick.html" %}
+                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "People Meta sees as interested in at least one of these subjects." %}</p>
+                    <div data-error-slot="interests" class="empty:hidden">{% for error in form.interests.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Include audiences" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+                        {% if choices.audiences %}
+                        {% translate "Your audiences…" as ph_aud %}
+                        {% include "ads/partials/_multi_pick.html" with field=form.audiences_include placeholder=ph_aud %}
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Exclude audiences" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+                        {% if choices.audiences %}
+                        {% include "ads/partials/_multi_pick.html" with field=form.audiences_exclude placeholder=ph_aud %}
+                        {% endif %}
+                        <div data-error-slot="audiences_exclude" class="empty:hidden">{% for error in form.audiences_exclude.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                    </div>
+                    {% if not choices.audiences %}
+                    <p class="sm:col-span-2 -mt-2 text-sm text-neutral-600">{% if choices.errors.audiences %}{% blocktranslate with reason=choices.errors.audiences %}Meta did not send your audiences: {{ reason }}{% endblocktranslate %}{% else %}{% translate "This ad account has no audiences yet: customer lists, site visitors and look-alikes are made in Meta Ads Manager." %}{% endif %}</p>
+                    {% endif %}
+                </div>
+                <label class="flex items-start gap-3 p-3 rounded-xl border border-neutral-300 bg-white cursor-pointer">
+                    {{ form.advantage_audience }}
+                    <span>
+                        <span class="block text-sm font-semibold text-neutral-950">{{ form.advantage_audience.label }}</span>
+                        <span class="block text-xs text-neutral-600">{% translate "Advantage+ audience: Meta also shows the ad to people likely to respond beyond what you chose. Age, gender and interests become suggestions; countries, languages and excluded audiences stay as limits." %}</span>
+                    </span>
                 </label>
-                {% endfor %}
-            </div>
-            {% else %}
-            <p class="text-sm text-neutral-600">{% translate "There are no images in the gallery yet." %} <a class="btn-link" href="{% url 'media_library:index' workspace_id=workspace_id %}">{% translate "Open the gallery" %}</a></p>
-            {% endif %}
-            {% for error in form.image.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
-        </fieldset>
-        {% include "components/_form_field.html" with field=form.message %}
-        {% include "components/_form_field.html" with field=form.headline %}
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {% include "components/_form_field.html" with field=form.link class="sm:col-span-2" %}
-            {% include "components/_form_field.html" with field=form.call_to_action %}
-        </div>
-    </section>
+            </section>
 
-    <div class="flex justify-end gap-2">
-        <a href="{% url 'ads:index' workspace_id=workspace_id %}" class="btn-outline">{% translate "Cancel" %}</a>
-        <button type="submit" class="btn-brand" {% if not connection.page_id %}disabled{% endif %}>{% translate "Create paused campaign" %}</button>
+            {# ── Step 3: where it appears ── #}
+            <section x-show="step === 3" x-cloak class="a-card p-5 space-y-5">
+                <h2 class="section-title">{% translate "Where it appears" %}</h2>
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.placement.label }}</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {% for radio in form.placement %}
+                        <label class="flex flex-col gap-1 p-4 bg-white rounded-xl border border-neutral-300 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-100">
+                            <span class="flex items-center gap-2"><input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %} class="bb-checkbox w-4 h-4" data-summary="{{ radio.choice_label }}"><span class="text-sm font-semibold text-neutral-950">{{ radio.choice_label }}</span></span>
+                            <span class="text-xs text-neutral-600">{% if radio.data.value == "automatic" %}{% translate "Advantage+ placements: Meta shows the ad wherever it does best across Facebook, Instagram, Messenger and Audience Network (recommended)." %}{% else %}{% translate "Only on the platforms you tick below." %}{% endif %}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <fieldset x-show="placement === 'manual'" x-cloak>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Platforms" %}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        {% for box in form.platforms %}
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-neutral-300 bg-white text-sm cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                            <input type="checkbox" name="{{ box.data.name }}" value="{{ box.data.value }}" class="bb-checkbox w-4 h-4" {% if box.data.selected or box.data.value == "facebook" %}checked{% endif %} {% if box.data.value == "facebook" %}@click.prevent{% endif %}> {{ box.choice_label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "Facebook is always one of them: Meta does not run an ad set without it." %}</p>
+                    <div data-error-slot="platforms" class="empty:hidden">{% for error in form.platforms.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </fieldset>
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Devices" %}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        {% for box in form.devices %}
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-neutral-300 bg-white text-sm cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">{{ box.tag }} {{ box.choice_label }}</label>
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "None ticked: every device." %}</p>
+                    <div data-error-slot="devices" class="empty:hidden">{% for error in form.devices.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </fieldset>
+            </section>
+
+            {# ── Step 4: budget and launch ── #}
+            <section x-show="step === 4" x-cloak class="a-card p-5 space-y-5">
+                <h2 class="section-title">{% translate "Budget and launch" %}</h2>
+                <div>
+                    {% include "components/_form_field.html" with field=form.daily_budget %}
+                    {% if choices.min_daily_budget %}<p class="text-xs mt-1.5 text-neutral-600" x-text="$el.dataset.label + ' ' + money($el.dataset.amount)" data-amount="{{ choices.min_daily_budget|unlocalize }}" data-label="{% translate 'Smallest daily budget this ad account takes:' %}"></p>{% endif %}
+                </div>
+                <fieldset>
+                    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.bid_strategy.label }}</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {% for radio in form.bid_strategy %}
+                        <label class="flex flex-col gap-1 p-4 bg-white rounded-xl border border-neutral-300 cursor-pointer has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-100">
+                            <span class="flex items-center gap-2"><input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %} class="bb-checkbox w-4 h-4" data-summary="{{ radio.choice_label }}"><span class="text-sm font-semibold text-neutral-950">{{ radio.choice_label }}</span></span>
+                            <span class="text-xs text-neutral-600">{% if radio.data.value == "LOWEST_COST_WITHOUT_CAP" %}{% translate "Meta bids to get the most out of the budget (recommended)." %}{% elif radio.data.value == "LOWEST_COST_WITH_BID_CAP" %}{% translate "Never bid more than this in an auction." %}{% else %}{% translate "Keep the average cost of each result close to this value." %}{% endif %}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <div data-error-slot="bid_strategy" class="empty:hidden">{% for error in form.bid_strategy.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
+                </fieldset>
+                <div x-show="bid !== 'LOWEST_COST_WITHOUT_CAP'" x-cloak>
+                    {% include "components/_form_field.html" with field=form.bid_amount hide_optional=True %}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {% include "components/_form_field.html" with field=form.start_time %}
+                    {% include "components/_form_field.html" with field=form.end_time %}
+                </div>
+                <p class="text-xs text-neutral-600">{% translate "Without a start, delivery begins as soon as the campaign is activated. Without an end, it runs until you pause it." %}</p>
+            </section>
+
+            {# ── Step 5: review ── #}
+            <section x-show="step === 5" x-cloak class="a-card p-5">
+                <div class="mb-3"><h2 class="section-title">{% translate "Campaign summary" %}</h2><p class="text-xs text-neutral-600 mt-1">{% translate "Check everything before creating. The campaign is created paused: nothing is spent until you activate it." %}</p></div>
+                <dl class="divide-y divide-neutral-200 text-sm">
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{{ form.name.label }}</dt><dd class="text-neutral-600" x-text="summary.name"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{% translate "Objective" %}</dt><dd class="text-neutral-600" x-text="summary.objective"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{% translate "Ad" %}</dt><dd class="text-neutral-600" x-text="summary.ad"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{% translate "Audience" %}</dt><dd class="text-neutral-600" x-text="summary.audience"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{% translate "Where it appears" %}</dt><dd class="text-neutral-600" x-text="summary.placement"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{{ form.bid_strategy.label }}</dt><dd class="text-neutral-600" x-text="summary.bid"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{{ form.daily_budget.label }}</dt><dd class="text-neutral-600" x-text="summary.budget"></dd></div>
+                    <div class="py-2.5"><dt class="font-semibold text-neutral-950">{% translate "Period" %}</dt><dd class="text-neutral-600" x-text="summary.period"></dd></div>
+                </dl>
+            </section>
+
+            <div class="flex justify-end gap-2">
+                <a href="{% url 'ads:index' workspace_id=workspace_id %}" class="btn-outline" x-show="step === 1">{% translate "Cancel" %}</a>
+                <button type="button" class="btn-outline" x-show="step > 1" x-cloak @click="step--">{% translate "Back" %}</button>
+                <button type="button" class="btn-brand" x-show="step < lastStep" :disabled="checking" @click="go(step + 1)">{% translate "Next" context "wizard step" %}</button>
+                <button type="submit" class="btn-brand" x-show="step === lastStep" x-cloak {% if not connection.page_id %}disabled{% endif %}>{% translate "Create paused campaign" %}</button>
+            </div>
+        </div>
+
+        {# ── Ad preview, on every step ── #}
+        <aside class="space-y-4 lg:sticky lg:top-6">
+            {% include "ads/partials/_ad_preview.html" %}
+        </aside>
     </div>
 </form>
+
+{% include "ads/partials/_wizard_js.html" %}
+<script nonce="{{ request.csp_nonce }}">
+document.addEventListener('alpine:init', () => {
+    const { lang, ...names } = adsWizardNames;
+
+    // The interests of the audience, searched at Meta as the person types. The
+    // chosen ones travel as hidden inputs ("<id>:<name>") and tell the form they changed.
+    Alpine.data('interestPick', () => ({
+        open: false, q: '', loading: false, failed: '', results: [], chosen: [],
+        init() { this.chosen = JSON.parse(document.getElementById('wizard-interests').textContent) || []; },
+        async search() {
+            const q = this.q.trim();
+            this.failed = '';
+            if (q.length < 2) { this.results = []; return; }
+            this.loading = true;
+            let answer = null;
+            try {
+                const response = await fetch(`${this.$root.dataset.url}?q=${encodeURIComponent(q)}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                answer = await response.json();
+            } catch (e) {}
+            if (q !== this.q.trim()) return;
+            this.loading = false;
+            this.results = (answer && answer.results) || [];
+            this.failed = !answer || answer.error ? ((answer && answer.error) || this.$root.dataset.failed) : '';
+        },
+        has(id) { return this.chosen.some((item) => item.id === id); },
+        toggle(item) {
+            this.chosen = this.has(item.id) ? this.chosen.filter((c) => c.id !== item.id) : [...this.chosen, { id: item.id, name: item.name }];
+            this.$nextTick(() => this.$root.dispatchEvent(new Event('change', { bubbles: true })));
+        },
+    }));
+
+    Alpine.data('campaignWizard', (initialStep, lastStep) => ({
+        ...adsWizardBase(initialStep, lastStep),
+        objective: '', source: 'gallery', placement: 'automatic', bid: 'LOWEST_COST_WITHOUT_CAP', onlyBrazil: false,
+        ad: { image: '', message: '', headline: '', description: '', domain: '', cta: '' },
+        tabs: ['facebook', 'instagram', 'stories'], tab: 0,
+        summary: { name: '', objective: '', ad: '', audience: '', placement: '', bid: '', budget: '', period: '' },
+        init() { this.source = this.$refs.form.dataset.source === 'upload' ? 'upload' : 'gallery'; this.refresh(); this.watchStep(); },
+        picked(name) { return [...this.$refs.form.querySelectorAll(`input[name="${name}"]:checked`)].map((b) => b.parentElement.textContent.trim()); },
+        refresh() {
+            const form = this.$refs.form, data = new FormData(form), t = form.dataset;
+            this.objective = data.get('objective') || '';
+            const chosenImage = form.querySelector('input[name="image"]:checked');
+            const link = (data.get('link') || '').trim();
+            let domain = '';
+            try { domain = link ? new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+            const cta = form.querySelector('select[name="call_to_action"]');
+            this.ad = {
+                image: this.source === 'upload' ? this.uploadUrl : (chosenImage ? chosenImage.dataset.image : ''),
+                message: data.get('message') || '', headline: data.get('headline') || '', description: data.get('description') || '',
+                domain, cta: cta && cta.selectedOptions[0] ? cta.selectedOptions[0].textContent.trim() : '',
+            };
+            this.placement = data.get('placement') || 'automatic';
+            const platforms = data.getAll('platforms');
+            const tabs = this.placement === 'manual' && !platforms.includes('instagram') ? ['facebook', 'stories'] : ['facebook', 'instagram', 'stories'];
+            if (tabs.join() !== this.tabs.join()) { this.tabs = tabs; this.tab = 0; }
+            this.bid = data.get('bid_strategy') || 'LOWEST_COST_WITHOUT_CAP';
+            const countries = data.getAll('countries');
+            this.onlyBrazil = countries.length === 1 && countries[0] === 'BR';
+            const states = this.onlyBrazil ? this.picked('regions') : [];
+            const places = states.length ? states : countries.map((c) => { try { return names.region ? names.region.of(c) : c; } catch (e) { return c; } });
+            const genders = this.picked('genders');
+            const interests = data.getAll('interests').length, audiences = data.getAll('audiences_include').length;
+            const devices = this.picked('devices');
+            const budget = data.get('daily_budget'), amount = data.get('bid_amount');
+            const start = data.get('start_time'), end = data.get('end_time');
+            const fmt = (v) => new Date(v).toLocaleDateString(lang);
+            this.summary = {
+                name: data.get('name') || '—',
+                objective: this.checkedLabel('objective'),
+                ad: [this.source === 'upload' ? `${t.newImage}${this.uploadName ? ': ' + this.uploadName : ''}` : (chosenImage ? `${t.galleryImage}: ${chosenImage.dataset.name}` : '—'), this.ad.headline, this.ad.domain].filter(Boolean).join(' · '),
+                audience: [
+                    places.join(', '), `${data.get('age_min') || '18'}–${data.get('age_max') || '65'} ${t.years}`,
+                    genders.length ? genders.join(', ') : t.everyone,
+                    interests ? `${interests} ${t.interests}` : '', audiences ? `${audiences} ${t.audiences}` : '',
+                    data.get('advantage_audience') ? t.expanded : '',
+                ].filter(Boolean).join(' · '),
+                placement: [
+                    this.checkedLabel('placement') + (this.placement === 'manual' ? `: ${this.picked('platforms').join(', ')}` : ''),
+                    devices.length ? devices.join(', ') : t.allDevices,
+                ].join(' · '),
+                bid: this.checkedLabel('bid_strategy') + (this.bid !== 'LOWEST_COST_WITHOUT_CAP' && amount ? ` · ${this.money(amount)}` : ''),
+                budget: budget ? `${this.money(budget)} ${t.perDay}` : '—',
+                period: start || end ? [start ? `${t.from} ${fmt(start)}` : '', end ? `${t.until} ${fmt(end)}` : ''].filter(Boolean).join(' ') : t.noDates,
+            };
+        },
+    }));
+});
+</script>
 {% endblock %}

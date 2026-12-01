@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 16:17+0000\n"
+"POT-Creation-Date: 2026-12-01 16:40+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -281,188 +281,91 @@ msgstr "Sua sessão de operador foi encerrada. Entre novamente."
 msgid "You are back in your own account."
 msgstr "Você voltou para sua própria conta."
 
-#: apps/ads/forms.py:29 apps/ads/forms.py:197 apps/ads/pinterest_views.py:109
-#: apps/ads/views.py:166 templates/ads/partials/_settings_body.html:41
+#: apps/ads/forms.py:37 apps/ads/forms.py:304
+msgid "Choose the image of the ad."
+msgstr "Escolha a imagem do anúncio."
+
+#: apps/ads/forms.py:42
+msgid "Use a JPG or PNG image."
+msgstr "Use uma imagem JPG ou PNG."
+
+#: apps/ads/forms.py:44
+#, python-format
+msgid "The image is over %(size)s MB."
+msgstr "A imagem tem mais de %(size)s MB."
+
+#: apps/ads/forms.py:47
+msgid "This file is not a JPG or PNG image."
+msgstr "Este arquivo não é uma imagem JPG ou PNG."
+
+#: apps/ads/forms.py:83 apps/ads/forms.py:417 apps/ads/pinterest_views.py:110
+#: apps/ads/views.py:169 templates/ads/partials/_settings_body.html:41
 #: templates/ads/partials/_settings_body.html:65
 #: templates/ads/pinterest/partials/_settings_body.html:18
 msgid "Ad account"
 msgstr "Conta de anúncios"
 
-#: apps/ads/forms.py:30 templates/ads/partials/_settings_body.html:46
+#: apps/ads/forms.py:84 templates/ads/partials/_settings_body.html:46
 #: templates/ads/partials/_settings_body.html:109
 msgid "Pixel"
 msgstr "Pixel"
 
-#: apps/ads/forms.py:31 templates/ads/partials/_settings_body.html:51
+#: apps/ads/forms.py:85 templates/ads/partials/_settings_body.html:51
 #: templates/ads/partials/_settings_body.html:136
 msgid "Facebook Page"
 msgstr "Página do Facebook"
 
-#: apps/ads/forms.py:42
+#: apps/ads/forms.py:96
 msgid "inactive"
 msgstr "inativa"
 
-#: apps/ads/forms.py:45 apps/ads/views.py:168
+#: apps/ads/forms.py:99 apps/ads/views.py:171
 msgid "No Pixel"
 msgstr "Sem Pixel"
 
-#: apps/ads/forms.py:46 apps/ads/views.py:169
+#: apps/ads/forms.py:100 apps/ads/views.py:172
 msgid "No Page"
 msgstr "Sem Página"
 
-#: apps/ads/forms.py:50 apps/ads/forms.py:160 apps/ads/forms.py:276
-#: apps/ads/forms.py:551 templates/calendar/partials/event_form.html:67
+#: apps/ads/forms.py:118
+msgid "Choose the interests from the search results."
+msgstr "Escolha os interesses nos resultados da busca."
+
+#: apps/ads/forms.py:121
+#, python-format
+msgid "At most %(count)s interests."
+msgstr "No máximo %(count)s interesses."
+
+#: apps/ads/forms.py:149 apps/ads/forms.py:380 apps/ads/forms.py:485
+#: apps/ads/forms.py:730 templates/calendar/partials/event_form.html:67
 msgid "Campaign name"
 msgstr "Nome da campanha"
 
-#: apps/ads/forms.py:52 apps/ads/forms.py:277 apps/composer/forms.py:174
-#: templates/ads/pinterest/campaign_new.html:236
+#: apps/ads/forms.py:151 apps/ads/forms.py:486 apps/composer/forms.py:174
+#: templates/ads/campaign_new.html:234
+#: templates/ads/pinterest/campaign_new.html:229
 #: templates/composer/partials/template_gallery.html:356
 msgid "Objective"
 msgstr "Objetivo"
 
-#: apps/ads/forms.py:58 apps/ads/forms.py:165 apps/ads/forms.py:337
-#: apps/ads/forms.py:553 templates/ads/partials/_campaign_edit_modal.html:69
-msgid "Daily budget"
-msgstr "Orçamento diário"
-
-#: apps/ads/forms.py:64 apps/ads/forms.py:357
-msgid "Starts"
-msgstr "Começa em"
-
-#: apps/ads/forms.py:65 apps/ads/forms.py:172 apps/ads/forms.py:358
-#: apps/ads/forms.py:560
-msgid "Ends"
-msgstr "Termina em"
-
-#: apps/ads/forms.py:67 apps/ads/forms.py:310
-msgid "Countries"
-msgstr "Países"
-
-#: apps/ads/forms.py:70
-msgid "Two-letter codes separated by commas, e.g. BR, PT."
-msgstr "Códigos de duas letras separados por vírgula, ex.: BR, PT."
-
-#: apps/ads/forms.py:74 apps/ads/forms.py:305
-msgid "Minimum age"
-msgstr "Idade mínima"
-
-#: apps/ads/forms.py:77 apps/ads/forms.py:306
-msgid "Maximum age"
-msgstr "Idade máxima"
-
-#: apps/ads/forms.py:80 apps/contacts/forms.py:102
-#: apps/contacts/services.py:526 templates/ads/pinterest/campaign_new.html:106
-msgid "Gender"
-msgstr "Gênero"
-
-#: apps/ads/forms.py:81 templates/ads/pinterest/campaign_new.html:26
-#: templates/composer/compose.html:2522 templates/tasks/board.html:64
-#: templates/tasks/board.html:69
-msgid "Everyone"
-msgstr "Todos"
-
-#: apps/ads/forms.py:81 apps/ads/pinterest.py:74 apps/ads/services.py:698
-msgid "Men"
-msgstr "Homens"
-
-#: apps/ads/forms.py:81 apps/ads/pinterest.py:74 apps/ads/services.py:698
-msgid "Women"
-msgstr "Mulheres"
-
-#: apps/ads/forms.py:86 apps/ads/forms.py:293 apps/composer/idea_icons.py:57
-#: apps/media_library/models.py:93
+#: apps/ads/forms.py:163 apps/ads/forms.py:170 apps/ads/forms.py:502
+#: apps/composer/idea_icons.py:57 apps/media_library/models.py:93
 msgid "Image"
 msgstr "Imagem"
 
-#: apps/ads/forms.py:90
+#: apps/ads/forms.py:168
 msgid "Choose one of the images of the gallery."
 msgstr "Escolha uma das imagens da galeria."
 
-#: apps/ads/forms.py:93
+#: apps/ads/forms.py:172
 msgid "Primary text"
 msgstr "Texto principal"
 
-#: apps/ads/forms.py:97
+#: apps/ads/forms.py:176
 msgid "Headline"
 msgstr "Título"
 
-#: apps/ads/forms.py:98 apps/ads/forms.py:302
-msgid "Destination link"
-msgstr "Link de destino"
-
-#: apps/ads/forms.py:100 templates/automations/flow_builder.html:678
-msgid "Button"
-msgstr "Botão"
-
-#: apps/ads/forms.py:113 apps/ads/forms.py:388
-#, python-format
-msgid "In %(currency)s, the ad account's currency."
-msgstr "Em %(currency)s, a moeda da conta de anúncios."
-
-#: apps/ads/forms.py:123
-msgid "The link must start with https://."
-msgstr "O link deve começar com https://."
-
-#: apps/ads/forms.py:129
-msgid "The maximum age must be at least the minimum age."
-msgstr "A idade máxima precisa ser maior ou igual à mínima."
-
-#: apps/ads/forms.py:132 apps/ads/forms.py:436
-msgid "The end must be after the start."
-msgstr "O fim precisa ser depois do início."
-
-#: apps/ads/forms.py:135
-msgid ""
-"Sales and lead campaigns need a Pixel. Choose one in the connection settings."
-msgstr ""
-"Campanhas de vendas e de cadastros precisam de um Pixel. Escolha um nas "
-"configurações da conexão."
-
-#: apps/ads/forms.py:177 apps/ads/forms.py:565
-msgid "The end must be in the future."
-msgstr "O fim precisa ser no futuro."
-
-#: apps/ads/forms.py:189
-msgid "Use two-letter country codes separated by commas, e.g. BR, PT."
-msgstr "Use códigos de país de duas letras separados por vírgula, ex.: BR, PT."
-
-#: apps/ads/forms.py:207
-msgid "Ad account name"
-msgstr "Nome da conta de anúncios"
-
-#: apps/ads/forms.py:209
-msgid "Country"
-msgstr "País"
-
-#: apps/ads/forms.py:214
-msgid "Currency"
-msgstr "Moeda"
-
-#: apps/ads/forms.py:278 apps/tasks/creative_formats.py:146
-#: templates/ads/pinterest/campaign_new.html:235
-#: templates/ads/pinterest/partials/_campaign_details.html:35
-#: templates/ads/pinterest/partials/_campaign_details.html:38
-msgid "Pin"
-msgstr "Pin"
-
-#: apps/ads/forms.py:280
-msgid "Or the ID of another pin"
-msgstr "Ou o ID de outro pin"
-
-#: apps/ads/forms.py:283
-msgid "The number at the end of the pin's address on Pinterest."
-msgstr "O número no fim do endereço do pin no Pinterest."
-
-#: apps/ads/forms.py:286
-msgid "Pinterest tag"
-msgstr "Tag do Pinterest"
-
-#: apps/ads/forms.py:294
-msgid "Pin title"
-msgstr "Título do pin"
-
-#: apps/ads/forms.py:296 apps/composer/forms.py:253
+#: apps/ads/forms.py:178 apps/ads/forms.py:505 apps/composer/forms.py:253
 #: apps/social_accounts/models.py:637 apps/social_accounts/models.py:645
 #: templates/automations/flow_builder.html:1164
 #: templates/composer/create_landing.html:430
@@ -473,37 +376,196 @@ msgstr "Título do pin"
 msgid "Description"
 msgstr "Descrição"
 
-#: apps/ads/forms.py:314
+#: apps/ads/forms.py:181
+msgid "A short line under the headline, where the placement has room for it."
+msgstr "Uma linha curta abaixo do título, onde o posicionamento tiver espaço para ela."
+
+#: apps/ads/forms.py:184 apps/ads/forms.py:511
+msgid "Destination link"
+msgstr "Link de destino"
+
+#: apps/ads/forms.py:186 templates/automations/flow_builder.html:678
+msgid "Button"
+msgstr "Botão"
+
+#: apps/ads/forms.py:193 apps/ads/forms.py:519
+msgid "Countries"
+msgstr "Países"
+
+#: apps/ads/forms.py:197 apps/ads/forms.py:523
 msgid "Choose at least one country."
 msgstr "Escolha pelo menos um país."
 
-#: apps/ads/forms.py:319
-msgid "Keywords"
-msgstr "Palavras-chave"
+#: apps/ads/forms.py:200 apps/ads/forms.py:514
+msgid "Minimum age"
+msgstr "Idade mínima"
 
-#: apps/ads/forms.py:326
+#: apps/ads/forms.py:201 apps/ads/forms.py:515
+msgid "Maximum age"
+msgstr "Idade máxima"
+
+#: apps/ads/forms.py:207 apps/ads/forms.py:535
 msgid "Expand the audience automatically"
 msgstr "Expandir o público automaticamente"
 
-#: apps/ads/forms.py:329 apps/ads/pinterest_views.py:355
-#: templates/ads/pinterest/campaign_new.html:177
-#: templates/ads/pinterest/campaign_new.html:238
-msgid "Where it appears"
-msgstr "Onde aparece"
+#: apps/ads/forms.py:210 templates/ads/partials/_breakdowns.html:30
+#: templates/ads/pinterest/campaign_new.html:172
+msgid "Placement"
+msgstr "Posicionamento"
 
-#: apps/ads/forms.py:344
+#: apps/ads/forms.py:211 apps/ads/pinterest.py:109 apps/ads/services.py:107
+#: apps/contacts/forms.py:125
+msgid "Automatic"
+msgstr "Automático"
+
+#: apps/ads/forms.py:211
+msgid "Choose the platforms"
+msgstr "Escolher as plataformas"
+
+#: apps/ads/forms.py:219 apps/ads/forms.py:385 apps/ads/forms.py:546
+#: apps/ads/forms.py:732 templates/ads/partials/_campaign_edit_modal.html:69
+msgid "Daily budget"
+msgstr "Orçamento diário"
+
+#: apps/ads/forms.py:226 apps/ads/forms.py:553
 msgid "Bid"
 msgstr "Lance"
 
-#: apps/ads/forms.py:350
+#: apps/ads/forms.py:232 apps/ads/forms.py:559
 msgid "Bid amount"
 msgstr "Valor do lance"
 
-#: apps/ads/forms.py:360
+#: apps/ads/forms.py:239 apps/ads/forms.py:566
+msgid "Starts"
+msgstr "Começa em"
+
+#: apps/ads/forms.py:240 apps/ads/forms.py:392 apps/ads/forms.py:567
+#: apps/ads/forms.py:739
+msgid "Ends"
+msgstr "Termina em"
+
+#: apps/ads/forms.py:267 apps/ads/forms.py:597
+#, python-format
+msgid "In %(currency)s, the ad account's currency."
+msgstr "Em %(currency)s, a moeda da conta de anúncios."
+
+#: apps/ads/forms.py:271
+#, python-format
+msgid ""
+"In %(currency)s: the most to bid in an auction, or the average cost to aim "
+"for per result."
+msgstr "Em %(currency)s: o máximo a oferecer em um leilão, ou o custo médio desejado por resultado."
+
+#: apps/ads/forms.py:289
+msgid "The link must start with https://."
+msgstr "O link deve começar com https://."
+
+#: apps/ads/forms.py:307
+msgid ""
+"Sales and lead campaigns need a Pixel. Choose one in the connection settings."
+msgstr ""
+"Campanhas de vendas e de cadastros precisam de um Pixel. Escolha um nas "
+"configurações da conexão."
+
+#: apps/ads/forms.py:311
+msgid "The maximum age must be at least the minimum age."
+msgstr "A idade máxima precisa ser maior ou igual à mínima."
+
+#: apps/ads/forms.py:313 apps/ads/forms.py:669
+msgid "States narrow a Brazilian audience: choose Brazil as the only country."
+msgstr ""
+"Os estados restringem um público brasileiro: deixe o Brasil como único país."
+
+#: apps/ads/forms.py:315 apps/ads/forms.py:674
+msgid "An audience cannot be both included and excluded."
+msgstr "Um público não pode ser incluído e excluído ao mesmo tempo."
+
+#: apps/ads/forms.py:320
+msgid "Keep Facebook ticked: Meta does not run an ad set without it."
+msgstr "Mantenha o Facebook marcado: a Meta não veicula um conjunto de anúncios sem ele."
+
+#: apps/ads/forms.py:323
+msgid ""
+"Messenger shows ads on phones only. Tick phones too, or leave Messenger out."
+msgstr "O Messenger só mostra anúncios em celulares. Marque também os celulares ou deixe o Messenger de fora."
+
+#: apps/ads/forms.py:331 apps/ads/forms.py:656 apps/ads/services.py:978
+msgid "Say how much to bid."
+msgstr "Informe o valor do lance."
+
+#: apps/ads/forms.py:333
+msgid "Awareness has no result to set a cost goal for. Use a bid cap."
+msgstr "Reconhecimento não tem um resultado para definir meta de custo. Use um limite de lance."
+
+#: apps/ads/forms.py:338
+#, python-format
+msgid ""
+"The smallest daily budget this ad account takes is %(amount)s %(currency)s."
+msgstr "O menor orçamento diário que esta conta de anúncios aceita é %(amount)s %(currency)s."
+
+#: apps/ads/forms.py:343 apps/ads/forms.py:628
+msgid "The end must be after the start."
+msgstr "O fim precisa ser depois do início."
+
+#: apps/ads/forms.py:397 apps/ads/forms.py:744
+msgid "The end must be in the future."
+msgstr "O fim precisa ser no futuro."
+
+#: apps/ads/forms.py:409
+msgid "Use two-letter country codes separated by commas, e.g. BR, PT."
+msgstr "Use códigos de país de duas letras separados por vírgula, ex.: BR, PT."
+
+#: apps/ads/forms.py:427
+msgid "Ad account name"
+msgstr "Nome da conta de anúncios"
+
+#: apps/ads/forms.py:429
+msgid "Country"
+msgstr "País"
+
+#: apps/ads/forms.py:434
+msgid "Currency"
+msgstr "Moeda"
+
+#: apps/ads/forms.py:487 apps/tasks/creative_formats.py:146
+#: templates/ads/pinterest/campaign_new.html:228
+#: templates/ads/pinterest/partials/_campaign_details.html:35
+#: templates/ads/pinterest/partials/_campaign_details.html:38
+msgid "Pin"
+msgstr "Pin"
+
+#: apps/ads/forms.py:489
+msgid "Or the ID of another pin"
+msgstr "Ou o ID de outro pin"
+
+#: apps/ads/forms.py:492
+msgid "The number at the end of the pin's address on Pinterest."
+msgstr "O número no fim do endereço do pin no Pinterest."
+
+#: apps/ads/forms.py:495
+msgid "Pinterest tag"
+msgstr "Tag do Pinterest"
+
+#: apps/ads/forms.py:503
+msgid "Pin title"
+msgstr "Título do pin"
+
+#: apps/ads/forms.py:528
+msgid "Keywords"
+msgstr "Palavras-chave"
+
+#: apps/ads/forms.py:538 apps/ads/views.py:433
+#: templates/ads/campaign_new.html:164 templates/ads/campaign_new.html:237
+#: templates/ads/pinterest/campaign_new.html:170
+#: templates/ads/pinterest/campaign_new.html:231
+msgid "Where it appears"
+msgstr "Onde aparece"
+
+#: apps/ads/forms.py:569
 msgid "Frequency cap"
 msgstr "Limite de frequência"
 
-#: apps/ads/forms.py:364
+#: apps/ads/forms.py:573
 msgid ""
 "At most this many times per person in 30 days. Awareness with an end date "
 "only."
@@ -511,60 +573,56 @@ msgstr ""
 "No máximo esta quantidade de vezes por pessoa em 30 dias. Só para "
 "Reconhecimento com data de fim."
 
-#: apps/ads/forms.py:373 apps/ads/forms.py:374
+#: apps/ads/forms.py:582 apps/ads/forms.py:583
 msgid "Any"
 msgstr "Qualquer"
 
-#: apps/ads/forms.py:391
+#: apps/ads/forms.py:600
 #, python-format
 msgid "In %(currency)s, per click or per 1,000 impressions."
 msgstr "Em %(currency)s, por clique ou por mil impressões."
 
-#: apps/ads/forms.py:427
+#: apps/ads/forms.py:619
 #, python-format
 msgid "At most %(count)s keywords."
 msgstr "No máximo %(count)s palavras-chave."
 
-#: apps/ads/forms.py:434
+#: apps/ads/forms.py:626
 msgid "The start must be in the future. Leave it empty to start on activation."
 msgstr ""
 "O início precisa ser no futuro. Deixe vazio para começar quando a campanha "
 "for ativada."
 
-#: apps/ads/forms.py:445
+#: apps/ads/forms.py:637
 msgid "A pin ID has only digits."
 msgstr "O ID de um pin tem só números."
 
-#: apps/ads/forms.py:448 apps/ads/pinterest.py:836
+#: apps/ads/forms.py:640 apps/ads/pinterest.py:836
 msgid "Choose the pin the ad promotes."
 msgstr "Escolha o pin que o anúncio promove."
 
-#: apps/ads/forms.py:452
+#: apps/ads/forms.py:644
 msgid "Video views promote a video pin; an uploaded image cannot run them."
 msgstr ""
 "Visualização de vídeo promove um pin de vídeo; uma imagem enviada não serve "
 "para esse objetivo."
 
-#: apps/ads/forms.py:456
+#: apps/ads/forms.py:648
 msgid "Video views promote a video pin. Choose one of your video pins."
 msgstr ""
 "Visualização de vídeo promove um pin de vídeo. Escolha um dos seus pins de "
 "vídeo."
 
-#: apps/ads/forms.py:458
+#: apps/ads/forms.py:650
 msgid "Video views only take the automatic bid."
 msgstr "Visualização de vídeo só aceita o lance automático."
 
-#: apps/ads/forms.py:460
+#: apps/ads/forms.py:652
 msgid "Sales optimise for a Pinterest tag. Choose the tag of your site."
 msgstr ""
 "Vendas se otimizam por uma tag do Pinterest. Escolha a tag do seu site."
 
-#: apps/ads/forms.py:464
-msgid "Say how much to bid."
-msgstr "Informe o valor do lance."
-
-#: apps/ads/forms.py:468
+#: apps/ads/forms.py:660
 #, python-format
 msgid ""
 "Pinterest's minimum bid for this objective and these countries is %(amount)s "
@@ -573,46 +631,21 @@ msgstr ""
 "O lance mínimo do Pinterest para este objetivo e estes países é %(amount)s "
 "%(currency)s."
 
-#: apps/ads/forms.py:474
+#: apps/ads/forms.py:666
 msgid "The maximum age must not be below the minimum."
 msgstr "A idade máxima não pode ser menor que a mínima."
 
-#: apps/ads/forms.py:477
-msgid "States narrow a Brazilian audience: choose Brazil as the only country."
-msgstr ""
-"Os estados restringem um público brasileiro: deixe o Brasil como único país."
-
-#: apps/ads/forms.py:479
+#: apps/ads/forms.py:671
 msgid ""
 "Keywords only work in search. Show the ad in search too, or remove them."
 msgstr ""
 "Palavras-chave só funcionam na busca. Mostre o anúncio também na busca ou "
 "remova as palavras-chave."
 
-#: apps/ads/forms.py:482
-msgid "An audience cannot be both included and excluded."
-msgstr "Um público não pode ser incluído e excluído ao mesmo tempo."
-
-#: apps/ads/forms.py:484
+#: apps/ads/forms.py:676
 msgid "The frequency cap needs the Awareness objective and an end date."
 msgstr ""
 "O limite de frequência exige o objetivo Reconhecimento e uma data de fim."
-
-#: apps/ads/forms.py:490
-msgid "Choose the image of the ad."
-msgstr "Escolha a imagem do anúncio."
-
-#: apps/ads/forms.py:496
-msgid "Use a JPG or PNG image."
-msgstr "Use uma imagem JPG ou PNG."
-
-#: apps/ads/forms.py:499
-msgid "The image is over 20 MB."
-msgstr "A imagem tem mais de 20 MB."
-
-#: apps/ads/forms.py:503
-msgid "This file is not a JPG or PNG image."
-msgstr "Este arquivo não é uma imagem JPG ou PNG."
 
 #: apps/ads/models.py:40
 msgid "Choosing the ad account"
@@ -631,7 +664,7 @@ msgstr "Conectada"
 msgid "Needs attention"
 msgstr "Precisa de atenção"
 
-#: apps/ads/pinterest.py:46 apps/ads/pinterest.py:57 apps/ads/services.py:42
+#: apps/ads/pinterest.py:46 apps/ads/pinterest.py:57 apps/ads/services.py:43
 msgid "Awareness"
 msgstr "Reconhecimento"
 
@@ -643,12 +676,12 @@ msgstr "Consideração"
 msgid "Video views"
 msgstr "Visualizações de vídeo"
 
-#: apps/ads/pinterest.py:50 apps/ads/services.py:46
+#: apps/ads/pinterest.py:50 apps/ads/services.py:47
 #: apps/composer/models.py:1159 apps/radar/reports.py:46
 msgid "Sales"
 msgstr "Vendas"
 
-#: apps/ads/pinterest.py:51 apps/ads/services.py:45
+#: apps/ads/pinterest.py:51 apps/ads/services.py:46
 #: templates/ads/partials/_breakdowns.html:34
 #: templates/ads/partials/_insights.html:54
 msgid "Leads"
@@ -670,13 +703,21 @@ msgstr "Visitas ao site"
 msgid "App installs"
 msgstr "Instalações do app"
 
-#: apps/ads/pinterest.py:56 apps/ads/services.py:44
+#: apps/ads/pinterest.py:56 apps/ads/services.py:45
 #: apps/composer/idea_icons.py:77 apps/composer/models.py:1157
 #: apps/workspaces/dashboard.py:134 templates/contacts/list.html:90
 #: templates/contacts/partials/_results.html:89
 #: templates/inbox/partials/_message_details.html:91
 msgid "Engagement"
 msgstr "Engajamento"
+
+#: apps/ads/pinterest.py:74 apps/ads/services.py:75 apps/ads/services.py:750
+msgid "Women"
+msgstr "Mulheres"
+
+#: apps/ads/pinterest.py:74 apps/ads/services.py:75 apps/ads/services.py:750
+msgid "Men"
+msgstr "Homens"
 
 #: apps/ads/pinterest.py:74
 msgid "Unspecified"
@@ -690,7 +731,7 @@ msgstr "Feed e busca"
 msgid "Home feed and related pins"
 msgstr "Feed inicial e pins relacionados"
 
-#: apps/ads/pinterest.py:98 apps/ads/services.py:724
+#: apps/ads/pinterest.py:98 apps/ads/services.py:776
 msgid "Search results"
 msgstr "Resultados de busca"
 
@@ -713,10 +754,6 @@ msgstr "Computador"
 msgid "Mobile browser"
 msgstr "Navegador no celular"
 
-#: apps/ads/pinterest.py:109 apps/contacts/forms.py:125
-msgid "Automatic"
-msgstr "Automático"
-
 #: apps/ads/pinterest.py:110
 msgid "Maximum bid"
 msgstr "Lance máximo"
@@ -725,7 +762,7 @@ msgstr "Lance máximo"
 msgid "Target average cost"
 msgstr "Custo médio desejado"
 
-#: apps/ads/pinterest.py:121 apps/ads/pinterest.py:122 apps/ads/services.py:70
+#: apps/ads/pinterest.py:121 apps/ads/pinterest.py:122 apps/ads/services.py:121
 #: apps/billing/models.py:75 apps/billing/models.py:297
 #: apps/email_center/forms.py:98 templates/api_keys/_key_row.html:10
 #: templates/billing/cancel_subscription.html:33
@@ -739,7 +776,7 @@ msgstr "Custo médio desejado"
 msgid "Active"
 msgstr "Ativa"
 
-#: apps/ads/pinterest.py:123 apps/ads/services.py:71
+#: apps/ads/pinterest.py:123 apps/ads/services.py:122
 #: apps/automations/models.py:200 apps/social_accounts/whatsapp_templates.py:38
 msgid "Paused"
 msgstr "Pausada"
@@ -760,7 +797,7 @@ msgstr "Concluído"
 msgid "Disabled"
 msgstr "Desativado"
 
-#: apps/ads/pinterest.py:127 apps/ads/services.py:80
+#: apps/ads/pinterest.py:127 apps/ads/services.py:131
 msgctxt "ad status"
 msgid "Archived"
 msgstr "Arquivada"
@@ -778,13 +815,13 @@ msgstr "Arquivada"
 msgid "Draft"
 msgstr "Rascunho"
 
-#: apps/ads/pinterest.py:129 apps/ads/services.py:75
+#: apps/ads/pinterest.py:129 apps/ads/services.py:126
 #: apps/social_accounts/whatsapp_templates.py:35
 #: apps/social_accounts/whatsapp_templates.py:36 apps/tasks/models.py:22
 msgid "In review"
 msgstr "Em revisão"
 
-#: apps/ads/pinterest.py:130 apps/ads/services.py:76
+#: apps/ads/pinterest.py:130 apps/ads/services.py:127
 #: apps/approvals/templatetags/approval_extras.py:16
 #: apps/calendar/status_board.py:50 apps/composer/models.py:478
 #: apps/composer/models.py:1209 apps/social_accounts/whatsapp_templates.py:34
@@ -793,7 +830,7 @@ msgstr "Em revisão"
 msgid "Approved"
 msgstr "Aprovado"
 
-#: apps/ads/pinterest.py:131 apps/ads/services.py:79
+#: apps/ads/pinterest.py:131 apps/ads/services.py:130
 #: apps/affiliates/models.py:129
 #: apps/approvals/templatetags/approval_extras.py:24
 #: apps/composer/models.py:480 apps/composer/models.py:1211
@@ -851,7 +888,7 @@ msgstr ""
 msgid "Pinterest refused the request: %(detail)s"
 msgstr "O Pinterest recusou o pedido: %(detail)s"
 
-#: apps/ads/pinterest.py:183 apps/ads/services.py:141
+#: apps/ads/pinterest.py:183 apps/ads/services.py:193
 msgid "no reason given"
 msgstr "nenhum motivo informado"
 
@@ -872,12 +909,12 @@ msgstr ""
 "O Pinterest guarda os números dos últimos 90 dias. Escolha um período dentro "
 "deles."
 
-#: apps/ads/pinterest.py:434 apps/ads/pinterest.py:437 apps/ads/services.py:596
-#: apps/ads/services.py:599
+#: apps/ads/pinterest.py:434 apps/ads/pinterest.py:437 apps/ads/services.py:648
+#: apps/ads/services.py:651
 msgid "This campaign was not found in the connected ad account."
 msgstr "Esta campanha não foi encontrada na conta de anúncios conectada."
 
-#: apps/ads/pinterest.py:605 apps/ads/services.py:806
+#: apps/ads/pinterest.py:605 apps/ads/services.py:858
 msgid "Unknown campaign status."
 msgstr "Status de campanha desconhecido."
 
@@ -897,39 +934,39 @@ msgstr "Grupo de anúncios"
 msgid "Finish connecting Pinterest Ads before creating campaigns."
 msgstr "Termine de conectar o Pinterest Ads antes de criar campanhas."
 
-#: apps/ads/pinterest.py:819 apps/ads/services.py:935
+#: apps/ads/pinterest.py:819 apps/ads/services.py:1099
 msgid "Choose one of the offered objectives."
 msgstr "Escolha um dos objetivos oferecidos."
 
-#: apps/ads/pinterest_views.py:109
+#: apps/ads/pinterest_views.py:110
 msgid "Pinterest keeps the numbers of the last 90 days."
 msgstr "O Pinterest guarda os números dos últimos 90 dias."
 
-#: apps/ads/pinterest_views.py:143 apps/social_accounts/views.py:466
+#: apps/ads/pinterest_views.py:144 apps/social_accounts/views.py:466
 msgid "This platform is not available."
 msgstr "Esta plataforma não está disponível."
 
-#: apps/ads/pinterest_views.py:166
+#: apps/ads/pinterest_views.py:167
 msgid "The Pinterest sign-in was cancelled or refused."
 msgstr "O login do Pinterest foi cancelado ou recusado."
 
-#: apps/ads/pinterest_views.py:180
+#: apps/ads/pinterest_views.py:181
 msgid "Pinterest Ads connected. Choose the ad account to use."
 msgstr "Pinterest Ads conectado. Escolha a conta de anúncios que vai usar."
 
-#: apps/ads/pinterest_views.py:217
+#: apps/ads/pinterest_views.py:218
 msgid "Pinterest Ads settings saved."
 msgstr "Configurações do Pinterest Ads salvas."
 
-#: apps/ads/pinterest_views.py:234
+#: apps/ads/pinterest_views.py:235
 msgid "Give the ad account a name and choose its country and currency."
 msgstr "Dê um nome à conta de anúncios e escolha o país e a moeda dela."
 
-#: apps/ads/pinterest_views.py:241
+#: apps/ads/pinterest_views.py:242
 msgid "Ad account opened on Pinterest and chosen for this brand."
 msgstr "Conta de anúncios aberta no Pinterest e escolhida para esta marca."
 
-#: apps/ads/pinterest_views.py:255
+#: apps/ads/pinterest_views.py:256
 msgid ""
 "Pinterest Ads disconnected. Campaigns keep running in the ad account until "
 "you stop them there."
@@ -937,7 +974,7 @@ msgstr ""
 "Pinterest Ads desconectado. As campanhas continuam rodando na conta de "
 "anúncios até você pará-las lá."
 
-#: apps/ads/pinterest_views.py:278
+#: apps/ads/pinterest_views.py:279
 msgid ""
 "Reconnect Pinterest Ads to create campaigns: the sign-in is missing a "
 "permission."
@@ -945,51 +982,26 @@ msgstr ""
 "Reconecte o Pinterest Ads para criar campanhas: falta uma permissão no login "
 "atual."
 
-#: apps/ads/pinterest_views.py:297 apps/ads/views.py:446
+#: apps/ads/pinterest_views.py:298 apps/ads/views.py:489
 msgid "Campaign created, paused. Review it and activate it when you are ready."
 msgstr "Campanha criada, pausada. Revise e ative quando estiver tudo certo."
 
-#: apps/ads/pinterest_views.py:353 templates/ads/campaign_detail.html:3
-#: templates/ads/campaign_detail.html:7 templates/ads/campaign_new.html:22
-#: templates/ads/partials/_campaigns_table.html:14
-#: templates/ads/pinterest/campaign_detail.html:3
-#: templates/ads/pinterest/campaign_detail.html:7
-#: templates/analytics/_meta_ads_body.html:52
-msgid "Campaign"
-msgstr "Campanha"
-
-#: apps/ads/pinterest_views.py:354 templates/ads/campaign_new.html:49
-#: templates/ads/pinterest/campaign_new.html:98
-#: templates/ads/pinterest/campaign_new.html:237
-msgid "Audience"
-msgstr "Público"
-
-#: apps/ads/pinterest_views.py:356
-#: templates/ads/pinterest/campaign_new.html:202
-msgid "Budget and launch"
-msgstr "Orçamento e lançamento"
-
-#: apps/ads/pinterest_views.py:357
-msgctxt "wizard step"
-msgid "Review"
-msgstr "Revisão"
-
-#: apps/ads/pinterest_views.py:435
+#: apps/ads/pinterest_views.py:421
 msgid ""
 "Campaign activated. Pinterest reviews new ads before they start delivering."
 msgstr ""
 "Campanha ativada. O Pinterest revisa os anúncios novos antes de começar a "
 "veiculação."
 
-#: apps/ads/pinterest_views.py:436 apps/ads/views.py:561
+#: apps/ads/pinterest_views.py:422 apps/ads/views.py:643
 msgid "Campaign paused."
 msgstr "Campanha pausada."
 
-#: apps/ads/pinterest_views.py:437 apps/ads/views.py:562
+#: apps/ads/pinterest_views.py:423 apps/ads/views.py:644
 msgid "Campaign archived."
 msgstr "Campanha arquivada."
 
-#: apps/ads/pinterest_views.py:471 apps/calendar/views.py:2254
+#: apps/ads/pinterest_views.py:457 apps/calendar/views.py:2254
 msgid "Campaign updated."
 msgstr "Campanha atualizada."
 
@@ -1024,73 +1036,116 @@ msgstr "Cliques no link"
 msgid "Results"
 msgstr "Resultados"
 
-#: apps/ads/services.py:43
+#: apps/ads/services.py:44
 msgid "Traffic"
 msgstr "Tráfego"
 
-#: apps/ads/services.py:47
+#: apps/ads/services.py:48
 msgid "App promotion"
 msgstr "Promoção de app"
 
-#: apps/ads/services.py:60
+#: apps/ads/services.py:61
 msgid "Learn more"
 msgstr "Saiba mais"
 
-#: apps/ads/services.py:61
+#: apps/ads/services.py:62
 msgid "Shop now"
 msgstr "Comprar agora"
 
-#: apps/ads/services.py:62 templates/account/login.html:117
+#: apps/ads/services.py:63
+msgid "Order now"
+msgstr "Pedir agora"
+
+#: apps/ads/services.py:64
+msgid "Book now"
+msgstr "Reservar agora"
+
+#: apps/ads/services.py:65 templates/account/login.html:117
 #: templates/account/signup.html:4
 msgid "Sign up"
 msgstr "Criar conta"
 
-#: apps/ads/services.py:63
+#: apps/ads/services.py:66
+msgid "Apply now"
+msgstr "Inscrever-se agora"
+
+#: apps/ads/services.py:67
 msgid "Contact us"
 msgstr "Fale conosco"
 
-#: apps/ads/services.py:64
+#: apps/ads/services.py:68
+msgid "Get quote"
+msgstr "Pedir orçamento"
+
+#: apps/ads/services.py:69
 msgid "Subscribe"
 msgstr "Assinar"
 
-#: apps/ads/services.py:65
+#: apps/ads/services.py:70 templates/components/_media_preview.html:20
+#: templates/composer/manual_publish.html:31
+#: templates/media_library/_asset_detail_panel.html:64
+#: templates/media_library/_asset_detail_panel.html:71
+#: templates/tasks/partials/_checklist_item.html:26
+#: templates/tasks/partials/_checklist_item.html:61
+#: templates/tasks/partials/_checklist_item.html:75
+msgid "Download"
+msgstr "Baixar"
+
+#: apps/ads/services.py:71
 msgid "Get offer"
 msgstr "Obter oferta"
 
-#: apps/ads/services.py:72
+#: apps/ads/services.py:101
+msgid "Phones and tablets"
+msgstr "Celulares e tablets"
+
+#: apps/ads/services.py:102
+msgctxt "ad device"
+msgid "Computers"
+msgstr "Computadores"
+
+#: apps/ads/services.py:108
+msgid "Bid cap"
+msgstr "Limite de lance"
+
+#: apps/ads/services.py:109
+msgid "Cost per result goal"
+msgstr "Meta de custo por resultado"
+
+#: apps/ads/services.py:123
 msgid "Campaign paused"
 msgstr "Campanha pausada"
 
-#: apps/ads/services.py:73
+#: apps/ads/services.py:124
 msgid "Ad set paused"
 msgstr "Conjunto pausado"
 
-#: apps/ads/services.py:74 apps/composer/models.py:1040
+#: apps/ads/services.py:125 apps/composer/models.py:1040
 msgid "Processing"
 msgstr "Processando"
 
-#: apps/ads/services.py:77
+#: apps/ads/services.py:128
 msgid "With issues"
 msgstr "Com problemas"
 
-#: apps/ads/services.py:78
+#: apps/ads/services.py:129
 msgid "Billing pending"
 msgstr "Pagamento pendente"
 
-#: apps/ads/services.py:81
+#: apps/ads/services.py:132
 msgid "Deleted"
 msgstr "Excluída"
 
-#: apps/ads/services.py:115
+#: apps/ads/services.py:167
 msgid "The Meta app is not configured. Ask your administrator to set it up."
 msgstr ""
 "O app da Meta não está configurado. Peça ao administrador para configurá-lo."
 
-#: apps/ads/services.py:137
+#: apps/ads/services.py:189
 msgid "The Meta sign-in expired or was revoked. Connect Meta Ads again."
 msgstr "O login da Meta expirou ou foi revogado. Conecte o Meta Ads de novo."
 
-#: apps/ads/services.py:139
+#: apps/ads/services.py:191
 msgid ""
 "Meta is limiting requests to this ad account right now. Try again in a few "
 "minutes."
@@ -1098,67 +1153,67 @@ msgstr ""
 "A Meta está limitando os pedidos a esta conta de anúncios agora. Tente "
 "novamente em alguns minutos."
 
-#: apps/ads/services.py:141
+#: apps/ads/services.py:193
 #, python-format
 msgid "Meta refused the request: %(detail)s"
 msgstr "A Meta recusou o pedido: %(detail)s"
 
-#: apps/ads/services.py:266
+#: apps/ads/services.py:318
 msgid "Choose one of the ad accounts your Meta sign-in can manage."
 msgstr ""
 "Escolha uma das contas de anúncios que o seu login da Meta pode administrar."
 
-#: apps/ads/services.py:269
+#: apps/ads/services.py:321
 msgid "That Pixel does not belong to the chosen ad account."
 msgstr "Esse Pixel não pertence à conta de anúncios escolhida."
 
-#: apps/ads/services.py:272
+#: apps/ads/services.py:324
 msgid "Choose one of the Pages your Meta sign-in manages."
 msgstr "Escolha uma das Páginas que o seu login da Meta administra."
 
-#: apps/ads/services.py:401 templates/ads/partials/_insights.html:59
+#: apps/ads/services.py:453 templates/ads/partials/_insights.html:59
 msgid "Return on ad spend"
 msgstr "Retorno sobre o investimento (ROAS)"
 
-#: apps/ads/services.py:402 apps/ads/services.py:408
+#: apps/ads/services.py:454 apps/ads/services.py:460
 msgid "Cost per lead"
 msgstr "Custo por cadastro"
 
-#: apps/ads/services.py:403 templates/ads/partials/_insights.html:39
+#: apps/ads/services.py:455 templates/ads/partials/_insights.html:39
 msgid "Cost per click"
 msgstr "Custo por clique"
 
-#: apps/ads/services.py:404 templates/ads/partials/_insights.html:44
+#: apps/ads/services.py:456 templates/ads/partials/_insights.html:44
 msgid "Cost per 1,000 impressions"
 msgstr "Custo por mil impressões"
 
-#: apps/ads/services.py:407
+#: apps/ads/services.py:459
 msgid "ROAS"
 msgstr "ROAS"
 
-#: apps/ads/services.py:409
+#: apps/ads/services.py:461
 msgid "CPC"
 msgstr "CPC"
 
-#: apps/ads/services.py:410
+#: apps/ads/services.py:462
 msgid "CPM"
 msgstr "CPM"
 
-#: apps/ads/services.py:698
+#: apps/ads/services.py:750
 msgid "Not informed"
 msgstr "Não informado"
 
-#: apps/ads/services.py:707 apps/social_accounts/models.py:27
+#: apps/ads/services.py:759 apps/social_accounts/models.py:27
 msgid "Feed"
 msgstr "Feed"
 
-#: apps/ads/services.py:708 apps/ads/services.py:709 apps/ads/services.py:710
+#: apps/ads/services.py:760 apps/ads/services.py:761 apps/ads/services.py:762
 #: apps/analytics/services.py:815 apps/composer/models.py:1152
 #: templates/composer/partials/_crop_editor.html:67
 msgid "Stories"
 msgstr "Stories"
 
-#: apps/ads/services.py:711 apps/ads/services.py:712 apps/ads/services.py:713
+#: apps/ads/services.py:763 apps/ads/services.py:764 apps/ads/services.py:765
 #: apps/analytics/services.py:813 apps/composer/models.py:557
 #: apps/composer/models.py:1151 apps/composer/services.py:1285
 #: apps/social_accounts/models.py:720 apps/tasks/creative_formats.py:96
@@ -1166,81 +1221,81 @@ msgstr "Stories"
 msgid "Reels"
 msgstr "Reels"
 
-#: apps/ads/services.py:714
+#: apps/ads/services.py:766
 msgid "Reels overlay"
 msgstr "Sobreposição em Reels"
 
-#: apps/ads/services.py:715
+#: apps/ads/services.py:767
 msgid "Explore"
 msgstr "Explorar"
 
-#: apps/ads/services.py:716 apps/ads/services.py:717
+#: apps/ads/services.py:768 apps/ads/services.py:769
 msgid "Explore home"
 msgstr "Início do Explorar"
 
-#: apps/ads/services.py:718 apps/ads/services.py:719
+#: apps/ads/services.py:770 apps/ads/services.py:771
 msgid "Profile feed"
 msgstr "Feed do perfil"
 
-#: apps/ads/services.py:720
+#: apps/ads/services.py:772
 msgid "Marketplace"
 msgstr "Marketplace"
 
-#: apps/ads/services.py:721
+#: apps/ads/services.py:773
 msgid "Video feeds"
 msgstr "Feeds de vídeo"
 
-#: apps/ads/services.py:722
+#: apps/ads/services.py:774
 msgid "In-stream video"
 msgstr "Vídeo in-stream"
 
-#: apps/ads/services.py:723
+#: apps/ads/services.py:775
 msgid "Right column"
 msgstr "Coluna da direita"
 
-#: apps/ads/services.py:725 templates/inbox/feed.html:7
+#: apps/ads/services.py:777 templates/inbox/feed.html:7
 #: templates/inbox/feed.html:118 templates/inbox/message_detail.html:7
 msgid "Inbox"
 msgstr "Caixa de entrada"
 
-#: apps/ads/services.py:726
+#: apps/ads/services.py:778
 msgid "Apps and sites"
 msgstr "Apps e sites"
 
-#: apps/ads/services.py:727
+#: apps/ads/services.py:779
 msgid "Rewarded video"
 msgstr "Vídeo com recompensa"
 
-#: apps/ads/services.py:831
+#: apps/ads/services.py:883
 msgid "This ad set is not part of the campaign."
 msgstr "Este conjunto de anúncios não faz parte da campanha."
 
-#: apps/ads/services.py:835
+#: apps/ads/services.py:887
 msgid "This ad set has a lifetime budget. Change it in Meta Ads Manager."
 msgstr ""
 "Este conjunto de anúncios tem orçamento total. Altere-o no Gerenciador de "
 "Anúncios da Meta."
 
-#: apps/ads/services.py:879
+#: apps/ads/services.py:968
 msgid "Ad set"
 msgstr "Conjunto de anúncios"
 
-#: apps/ads/services.py:890 apps/ads/services.py:937
+#: apps/ads/services.py:983 apps/ads/services.py:1101
 msgid ""
 "Choose a Pixel in the connection settings to run sales or lead campaigns."
 msgstr ""
 "Escolha um Pixel nas configurações da conexão para rodar campanhas de vendas "
 "ou de cadastros."
 
-#: apps/ads/services.py:915 apps/ads/services.py:919
+#: apps/ads/services.py:1079 apps/ads/services.py:1083
 msgid "The image is larger than Meta accepts (30 MB)."
 msgstr "A imagem é maior do que a Meta aceita (30 MB)."
 
-#: apps/ads/services.py:931
+#: apps/ads/services.py:1095
 msgid "Finish connecting Meta Ads before creating campaigns."
 msgstr "Termine de conectar o Meta Ads antes de criar campanhas."
 
-#: apps/ads/services.py:933 templates/ads/campaign_new.html:18
+#: apps/ads/services.py:1097 templates/ads/campaign_new.html:41
 msgid ""
 "Choose the Facebook Page your ads are published as in the connection "
 "settings."
@@ -1248,57 +1303,57 @@ msgstr ""
 "Escolha, nas configurações da conexão, a Página do Facebook em nome da qual "
 "os anúncios são publicados."
 
-#: apps/ads/views.py:62 apps/social_accounts/views.py:346
+#: apps/ads/views.py:65 apps/social_accounts/views.py:346
 #: templates/analytics/_page_header.html:23
 #: templates/analytics/_page_header.html:107
 #: templates/analytics/meta_ads.html:4
 msgid "Meta Ads"
 msgstr "Meta Ads"
 
-#: apps/ads/views.py:68 apps/social_accounts/views.py:358
+#: apps/ads/views.py:71 apps/social_accounts/views.py:358
 msgid "Pinterest Ads"
 msgstr "Pinterest Ads"
 
-#: apps/ads/views.py:145
+#: apps/ads/views.py:148
 msgid "Campaigns updated."
 msgstr "Campanhas atualizadas."
 
-#: apps/ads/views.py:168
+#: apps/ads/views.py:171
 #, python-format
 msgid "Pixel: %(name)s"
 msgstr "Pixel: %(name)s"
 
-#: apps/ads/views.py:169
+#: apps/ads/views.py:172
 #, python-format
 msgid "Page: %(name)s"
 msgstr "Página: %(name)s"
 
-#: apps/ads/views.py:281 apps/social_accounts/views.py:550
+#: apps/ads/views.py:284 apps/social_accounts/views.py:550
 msgid "Invalid or expired OAuth state. Please try again."
 msgstr "Estado de OAuth inválido ou expirado. Tente novamente."
 
-#: apps/ads/views.py:289 apps/social_accounts/views.py:556
+#: apps/ads/views.py:292 apps/social_accounts/views.py:556
 msgid "OAuth session mismatch. Please try again."
 msgstr "A sessão de OAuth não confere. Tente novamente."
 
-#: apps/ads/views.py:304 apps/social_accounts/views.py:543
+#: apps/ads/views.py:307 apps/social_accounts/views.py:543
 msgid "Missing authorization code or state parameter."
 msgstr "Código de autorização ou parâmetro de estado ausente."
 
-#: apps/ads/views.py:327
+#: apps/ads/views.py:330
 msgid "The Meta sign-in was cancelled or refused."
 msgstr "O login da Meta foi cancelado ou recusado."
 
-#: apps/ads/views.py:341
+#: apps/ads/views.py:344
 msgid "Meta Ads connected. Choose the ad account, Pixel and Page to use."
 msgstr ""
 "Meta Ads conectado. Escolha a conta de anúncios, o Pixel e a Página a usar."
 
-#: apps/ads/views.py:398
+#: apps/ads/views.py:401
 msgid "Meta Ads settings saved."
 msgstr "Configurações do Meta Ads salvas."
 
-#: apps/ads/views.py:413
+#: apps/ads/views.py:416
 msgid ""
 "Meta Ads disconnected. Campaigns keep running in the ad account until you "
 "stop them there."
@@ -1306,25 +1361,51 @@ msgstr ""
 "Meta Ads desconectado. As campanhas continuam rodando na conta de anúncios "
 "até você pausá-las lá."
 
-#: apps/ads/views.py:444
+#: apps/ads/views.py:431 templates/ads/campaign_detail.html:3
+#: templates/ads/campaign_detail.html:7
+#: templates/ads/partials/_campaigns_table.html:14
+#: templates/ads/pinterest/campaign_detail.html:3
+#: templates/ads/pinterest/campaign_detail.html:7
+#: templates/analytics/_meta_ads_body.html:52
+msgid "Campaign"
+msgstr "Campanha"
+
+#: apps/ads/views.py:432 templates/ads/campaign_new.html:87
+#: templates/ads/campaign_new.html:236
+#: templates/ads/pinterest/campaign_new.html:91
+#: templates/ads/pinterest/campaign_new.html:230
+msgid "Audience"
+msgstr "Público"
+
+#: apps/ads/views.py:434 templates/ads/campaign_new.html:202
+#: templates/ads/pinterest/campaign_new.html:195
+msgid "Budget and launch"
+msgstr "Orçamento e lançamento"
+
+#: apps/ads/views.py:435
+msgctxt "wizard step"
+msgid "Review"
+msgstr "Revisão"
+
+#: apps/ads/views.py:487
 msgid "The image file could not be read. Choose another one."
 msgstr "Não foi possível ler o arquivo da imagem. Escolha outra."
 
-#: apps/ads/views.py:560
+#: apps/ads/views.py:642
 msgid "Campaign activated. Meta reviews new ads before they start delivering."
 msgstr ""
 "Campanha ativada. A Meta revisa os anúncios novos antes de começar a "
 "veiculação."
 
-#: apps/ads/views.py:579
+#: apps/ads/views.py:661
 msgid "Give the campaign a name of up to 200 characters."
 msgstr "Dê à campanha um nome de até 200 caracteres."
 
-#: apps/ads/views.py:587
+#: apps/ads/views.py:669
 msgid "Campaign renamed."
 msgstr "Campanha renomeada."
 
-#: apps/ads/views.py:617
+#: apps/ads/views.py:699
 msgid "Ad set updated."
 msgstr "Conjunto de anúncios atualizado."
 
@@ -5382,6 +5463,12 @@ msgstr "Tipo de contato"
 #: apps/contacts/forms.py:101 apps/contacts/services.py:525
 msgid "Date of birth"
 msgstr "Data de nascimento"
+
+#: apps/contacts/forms.py:102 apps/contacts/services.py:526
+#: templates/ads/campaign_new.html:109
+#: templates/ads/pinterest/campaign_new.html:99
+msgid "Gender"
+msgstr "Gênero"
 
 #: apps/contacts/forms.py:103 apps/contacts/models.py:51
 #: apps/contacts/services.py:527
@@ -9664,8 +9751,9 @@ msgid "Event cover"
 msgstr "Capa de evento"
 
 #: apps/tasks/creative_formats.py:109 apps/tasks/creative_formats.py:158
-#: templates/ads/campaign_new.html:59
+#: templates/ads/campaign_new.html:235
 #: templates/ads/partials/_breakdowns.html:30
+#: templates/ads/partials/_creative_source.html:12
 msgid "Ad"
 msgstr "Anúncio"
 
@@ -9858,7 +9946,8 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 
 #: apps/tasks/views.py:191 templates/accounts/staff_team.html:85
 #: templates/accounts/staff_team.html:87
-#: templates/ads/pinterest/partials/_multi_pick.html:28
+#: templates/ads/partials/_interest_pick.html:19
+#: templates/ads/partials/_multi_pick.html:28
 #: templates/billing/checkout.html:233
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
@@ -10810,7 +10899,7 @@ msgstr "Sair"
 msgid "Are you sure you want to sign out?"
 msgstr "Tem certeza de que deseja sair?"
 
-#: templates/account/logout.html:28 templates/ads/campaign_new.html:85
+#: templates/account/logout.html:28 templates/ads/campaign_new.html:245
 #: templates/ads/partials/_settings_body.html:176
 #: templates/ads/pinterest/partials/_settings_body.html:38
 #: templates/affiliates/_edit_affiliate_modal.html:20
@@ -11364,14 +11453,18 @@ msgstr "Editar campanha"
 msgid "Fetching the numbers from Meta…"
 msgstr "Buscando os números na Meta…"
 
-#: templates/ads/campaign_new.html:3 templates/ads/campaign_new.html:7
+#: templates/ads/campaign_new.html:3
 #: templates/ads/partials/_overview_body.html:24
 #: templates/ads/pinterest/campaign_new.html:3
 #: templates/calendar/partials/event_form.html:56
 msgid "New campaign"
 msgstr "Nova campanha"
 
-#: templates/ads/campaign_new.html:8
+#: templates/ads/campaign_new.html:9
+msgid "New Meta campaign"
+msgstr "Nova campanha da Meta"
+
+#: templates/ads/campaign_new.html:10
 #, python-format
 msgid ""
 "In the ad account %(account)s, published as %(page)s. It is created paused: "
@@ -11380,7 +11473,70 @@ msgstr ""
 "Na conta de anúncios %(account)s, publicada como %(page)s. Ela é criada "
 "pausada: nada é gasto até você ativá-la."
 
-#: templates/ads/campaign_new.html:18
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+#: templates/composer/compose.html:2522 templates/tasks/board.html:64
+#: templates/tasks/board.html:69
+msgid "Everyone"
+msgstr "Todos"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "No dates set"
+msgstr "Sem data definida"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "From"
+msgstr "De"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "until"
+msgstr "até"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "years"
+msgstr "anos"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "per day"
+msgstr "por dia"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "New image"
+msgstr "Nova imagem"
+
+#: templates/ads/campaign_new.html:28
+msgid "Image of the gallery"
+msgstr "Imagem da galeria"
+
+#: templates/ads/campaign_new.html:28
+#: templates/ads/pinterest/campaign_new.html:27
+msgid "All devices"
+msgstr "Todos os dispositivos"
+
+#: templates/ads/campaign_new.html:28
+msgid "interests"
+msgstr "interesses"
+
+#: templates/ads/campaign_new.html:28
+msgid "audiences"
+msgstr "públicos"
+
+#: templates/ads/campaign_new.html:28
+msgid "Expanded automatically"
+msgstr "Expandido automaticamente"
+
+#: templates/ads/campaign_new.html:34
+#: templates/ads/pinterest/campaign_new.html:32
+msgid "This step could not be checked. Try again."
+msgstr "Não foi possível validar esta etapa. Tente novamente."
+
+#: templates/ads/campaign_new.html:41
 #: templates/automations/flow_builder.html:201
 #: templates/composer/create_landing.html:462
 #: templates/composer/create_landing.html:648
@@ -11393,22 +11549,193 @@ msgstr ""
 msgid "Settings"
 msgstr "Configurações"
 
-#: templates/ads/campaign_new.html:33
+#: templates/ads/campaign_new.html:50
+#: templates/ads/pinterest/campaign_new.html:45
+msgid "Campaign details"
+msgstr "Informações da campanha"
+
+#: templates/ads/campaign_new.html:68
+msgid "Show your ad to as many people as possible."
+msgstr "Mostre seu anúncio para o máximo de pessoas."
+
+#: templates/ads/campaign_new.html:69
+msgid "Bring clicks to your site."
+msgstr "Traga cliques para o seu site."
+
+#: templates/ads/campaign_new.html:70
+msgid "Bring purchases on your site, measured by the Pixel."
+msgstr "Gere compras no seu site, medidas pelo Pixel."
+
+#: templates/ads/campaign_new.html:71
+msgid "Bring sign-ups on your site, measured by the Pixel."
+msgstr "Gere cadastros no seu site, medidos pelo Pixel."
+
+#: templates/ads/campaign_new.html:76
 msgid "Sales and Leads optimise for the Pixel's purchase and lead events."
 msgstr ""
 "Vendas e Cadastros otimizam para os eventos de compra e de cadastro do Pixel."
 
-#: templates/ads/campaign_new.html:33
+#: templates/ads/campaign_new.html:76
 #, python-format
 msgid "Pixel: %(pixel)s."
 msgstr "Pixel: %(pixel)s."
 
-#: templates/ads/campaign_new.html:39
-msgid "Budget and schedule"
-msgstr "Orçamento e período"
+#: templates/ads/campaign_new.html:88
+msgid ""
+"Who sees the ad on Facebook and Instagram. Anything left empty means "
+"everyone."
+msgstr "Quem vê o anúncio no Facebook e no Instagram. O que ficar em branco vale para todos."
 
-#: templates/ads/campaign_new.html:45
-#: templates/ads/pinterest/campaign_new.html:224
+#: templates/ads/campaign_new.html:92
+#: templates/ads/pinterest/campaign_new.html:116
+msgid "Search a country…"
+msgstr "Buscar um país…"
+
+#: templates/ads/campaign_new.html:98
+#: templates/ads/pinterest/campaign_new.html:121
+msgid "States"
+msgstr "Estados"
+
+#: templates/ads/campaign_new.html:98 templates/ads/campaign_new.html:120
+#: templates/ads/campaign_new.html:129 templates/ads/campaign_new.html:136
+#: templates/ads/campaign_new.html:143
+#: templates/ads/pinterest/campaign_new.html:121
+#: templates/ads/pinterest/campaign_new.html:127
+#: templates/ads/pinterest/campaign_new.html:142
+#: templates/ads/pinterest/campaign_new.html:149
+#: templates/components/_form_field.html:12
+#: templates/composer/create_landing.html:442
+#: templates/composer/create_landing.html:628
+#: templates/composer/partials/template_gallery.html:132
+#: templates/composer/partials/template_gallery.html:138
+#: templates/composer/partials/template_gallery.html:143
+#: templates/composer/partials/template_gallery.html:165
+#: templates/composer/partials/template_gallery.html:205
+#: templates/composer/partials/template_gallery.html:227
+#: templates/partials/_channel_picker.html:20
+#: templates/tasks/partials/_new_item_modal.html:71
+#: templates/tasks/partials/_new_item_options.html:44
+msgid "optional"
+msgstr "opcional"
+
+#: templates/ads/campaign_new.html:99
+#: templates/ads/pinterest/campaign_new.html:122
+msgid "Every state"
+msgstr "Todos os estados"
+
+#: templates/ads/campaign_new.html:117
+#: templates/ads/pinterest/campaign_new.html:107
+msgid "None ticked: everyone."
+msgstr "Nenhum marcado: todos."
+
+#: templates/ads/campaign_new.html:120
+#: templates/ads/pinterest/campaign_new.html:110
+msgid "Languages"
+msgstr "Idiomas"
+
+#: templates/ads/campaign_new.html:122
+#: templates/ads/pinterest/campaign_new.html:111
+msgid "Every language"
+msgstr "Todos os idiomas"
+
+#: templates/ads/campaign_new.html:125
+#, python-format
+msgid "Meta did not send its languages. %(reason)s"
+msgstr "A Meta não enviou os idiomas. %(reason)s"
+
+#: templates/ads/campaign_new.html:129
+#: templates/ads/partials/_interest_pick.html:26
+#: templates/ads/pinterest/campaign_new.html:127
+msgid "Interests"
+msgstr "Interesses"
+
+#: templates/ads/campaign_new.html:131
+msgid "People Meta sees as interested in at least one of these subjects."
+msgstr "Pessoas que a Meta vê como interessadas em pelo menos um destes assuntos."
+
+#: templates/ads/campaign_new.html:136
+#: templates/ads/pinterest/campaign_new.html:142
+msgid "Include audiences"
+msgstr "Incluir públicos"
+
+#: templates/ads/campaign_new.html:138
+#: templates/ads/pinterest/campaign_new.html:144
+msgid "Your audiences…"
+msgstr "Seus públicos…"
+
+#: templates/ads/campaign_new.html:143
+#: templates/ads/pinterest/campaign_new.html:149
+msgid "Exclude audiences"
+msgstr "Excluir públicos"
+
+#: templates/ads/campaign_new.html:150
+#, python-format
+msgid "Meta did not send your audiences: %(reason)s"
+msgstr "A Meta não enviou seus públicos: %(reason)s"
+
+#: templates/ads/campaign_new.html:150
+msgid ""
+"This ad account has no audiences yet: customer lists, site visitors and look-"
+"alikes are made in Meta Ads Manager."
+msgstr "Esta conta de anúncios ainda não tem públicos: listas de clientes, visitantes do site e públicos semelhantes são criados no Gerenciador de Anúncios da Meta."
+
+#: templates/ads/campaign_new.html:157
+msgid ""
+"Advantage+ audience: Meta also shows the ad to people likely to respond "
+"beyond what you chose. Age, gender and interests become suggestions; "
+"countries, languages and excluded audiences stay as limits."
+msgstr "Público Advantage+: a Meta também mostra o anúncio para pessoas com chance de responder além do que você escolheu. Idade, gênero e interesses viram sugestões; países, idiomas e públicos excluídos continuam como limites."
+
+#: templates/ads/campaign_new.html:171
+msgid ""
+"Advantage+ placements: Meta shows the ad wherever it does best across "
+"Facebook, Instagram, Messenger and Audience Network (recommended)."
+msgstr "Posicionamentos Advantage+: a Meta mostra o anúncio onde ele rende mais entre Facebook, Instagram, Messenger e Audience Network (recomendado)."
+
+#: templates/ads/campaign_new.html:171
+msgid "Only on the platforms you tick below."
+msgstr "Só nas plataformas que você marcar abaixo."
+
+#: templates/ads/campaign_new.html:177
+#: templates/calendar/partials/list_view.html:15
+#: templates/layouts/admin_shell.html:130
+#: templates/social_accounts/staff_platforms.html:14
+#: templates/social_accounts/staff_platforms.html:18
+msgid "Platforms"
+msgstr "Plataformas"
+
+#: templates/ads/campaign_new.html:185
+msgid "Facebook is always one of them: Meta does not run an ad set without it."
+msgstr "O Facebook sempre é uma delas: a Meta não veicula um conjunto de anúncios sem ele."
+
+#: templates/ads/campaign_new.html:189
+#: templates/ads/pinterest/campaign_new.html:183
+msgid "Devices"
+msgstr "Dispositivos"
+
+#: templates/ads/campaign_new.html:195
+#: templates/ads/pinterest/campaign_new.html:189
+msgid "None ticked: every device."
+msgstr "Nenhum marcado: todos os dispositivos."
+
+#: templates/ads/campaign_new.html:205
+msgid "Smallest daily budget this ad account takes:"
+msgstr "Menor orçamento diário que esta conta de anúncios aceita:"
+
+#: templates/ads/campaign_new.html:213
+msgid "Meta bids to get the most out of the budget (recommended)."
+msgstr "A Meta define o lance para render o máximo do orçamento (recomendado)."
+
+#: templates/ads/campaign_new.html:213
+msgid "Never bid more than this in an auction."
+msgstr "Nunca oferece mais do que isto em um leilão."
+
+#: templates/ads/campaign_new.html:213
+msgid "Keep the average cost of each result close to this value."
+msgstr "Mantém o custo médio de cada resultado perto deste valor."
+
+#: templates/ads/campaign_new.html:226
+#: templates/ads/pinterest/campaign_new.html:217
 msgid ""
 "Without a start, delivery begins as soon as the campaign is activated. "
 "Without an end, it runs until you pause it."
@@ -11416,16 +11743,55 @@ msgstr ""
 "Sem início, a veiculação começa assim que a campanha for ativada. Sem fim, "
 "ela roda até você pausá-la."
 
-#: templates/ads/campaign_new.html:72
-msgid "There are no images in the gallery yet."
-msgstr "Ainda não há imagens na galeria."
+#: templates/ads/campaign_new.html:231
+#: templates/ads/pinterest/campaign_new.html:225
+msgid "Campaign summary"
+msgstr "Resumo da campanha"
 
-#: templates/ads/campaign_new.html:72
-msgid "Open the gallery"
-msgstr "Abrir a galeria"
+#: templates/ads/campaign_new.html:231
+#: templates/ads/pinterest/campaign_new.html:225
+msgid ""
+"Check everything before creating. The campaign is created paused: nothing is "
+"spent until you activate it."
+msgstr ""
+"Confira tudo antes de criar. A campanha é criada pausada: nada é gasto até "
+"você ativá-la."
 
-#: templates/ads/campaign_new.html:86
-#: templates/ads/pinterest/campaign_new.html:248
+#: templates/ads/campaign_new.html:240
+#: templates/ads/pinterest/campaign_new.html:234
+#: templates/components/_period_picker.html:14 templates/funnels/board.html:31
+#: templates/social_accounts/partials/_import_data_modal.html:30
+msgid "Period"
+msgstr "Período"
+
+#: templates/ads/campaign_new.html:246
+#: templates/ads/partials/_settings_body.html:178
+#: templates/ads/pinterest/campaign_new.html:239
+#: templates/automations/flow_new.html:158
+#: templates/calendar/partials/publish_calendar_shell.html:74
+#: templates/composer/partials/_tag_groups.html:203
+#: templates/inbox/partials/_message_panel.html:16
+#: templates/inbox/partials/_post_panel.html:15
+#: templates/radar/shopee_connect.html:9
+#: templates/social_accounts/bluesky_connect.html:10
+#: templates/social_accounts/devto_connect.html:10
+#: templates/social_accounts/mastodon_connect.html:10
+#: templates/social_accounts/partials/_connect_form.html:57
+#: templates/social_accounts/partials/_connect_form.html:60
+#: templates/social_accounts/partials/_connect_form.html:63
+msgid "Back"
+msgstr "Voltar"
+
+#: templates/ads/campaign_new.html:247
+#: templates/ads/partials/_settings_body.html:180
+#: templates/ads/partials/_settings_body.html:184
+#: templates/ads/pinterest/campaign_new.html:240
+msgctxt "wizard step"
+msgid "Next"
+msgstr "Avançar"
+
+#: templates/ads/campaign_new.html:248
+#: templates/ads/pinterest/campaign_new.html:241
 msgid "Create paused campaign"
 msgstr "Criar campanha pausada"
 
@@ -11474,6 +11840,51 @@ msgstr ""
 msgid "Account settings"
 msgstr "Configurações da conta"
 
+#: templates/ads/partials/_ad_preview.html:9
+#: templates/ads/pinterest/partials/_ad_preview.html:9
+msgid "__N__ of __T__"
+msgstr "__N__ de __T__"
+
+#: templates/ads/partials/_ad_preview.html:10
+msgid "Sponsored"
+msgstr "Patrocinado"
+
+#: templates/ads/partials/_ad_preview.html:17
+#: templates/ads/pinterest/partials/_ad_preview.html:17
+msgid "Ad preview"
+msgstr "Prévia do anúncio"
+
+#: templates/ads/partials/_ad_preview.html:18
+msgid "See how your ad may appear on Facebook and Instagram."
+msgstr "Veja como seu anúncio pode aparecer no Facebook e no Instagram."
+
+#: templates/ads/partials/_ad_preview.html:35
+msgid "Choose the image of the ad to see the preview."
+msgstr "Escolha a imagem do anúncio para ver a prévia."
+
+#: templates/ads/partials/_ad_preview.html:95
+#: templates/ads/pinterest/partials/_ad_preview.html:84
+#: templates/affiliates/panel.html:243 templates/automations/log.html:114
+#: templates/calendar/partials/_period_toolbar.html:21
+#: templates/composer/partials/_preview_vertical.html:60
+#: templates/media_library/_asset_grid.html:65
+#: templates/media_library/_shared_asset_grid.html:25
+#: templates/partials/_scroll_arrows.html:12
+msgid "Previous"
+msgstr "Anterior"
+
+#: templates/ads/partials/_ad_preview.html:100
+#: templates/ads/pinterest/partials/_ad_preview.html:89
+#: templates/affiliates/panel.html:244 templates/automations/log.html:118
+#: templates/calendar/partials/_period_toolbar.html:26
+#: templates/composer/partials/_preview_vertical.html:62
+#: templates/media_library/_asset_grid.html:80
+#: templates/media_library/_shared_asset_grid.html:38
+#: templates/notifications/partials/history_list.html:109
+#: templates/partials/_scroll_arrows.html:17
+msgid "Next"
+msgstr "Próxima"
+
 #: templates/ads/partials/_breakdowns.html:15
 msgid "What brings the results"
 msgstr "De onde vêm os resultados"
@@ -11495,11 +11906,6 @@ msgstr "Idade e sexo"
 #: templates/ads/partials/_breakdowns.html:21
 msgid "Placements"
 msgstr "Posicionamentos"
-
-#: templates/ads/partials/_breakdowns.html:30
-#: templates/ads/pinterest/campaign_new.html:179
-msgid "Placement"
-msgstr "Posicionamento"
 
 #: templates/ads/partials/_breakdowns.html:31
 #: templates/ads/partials/_campaigns_table.html:17
@@ -11763,10 +12169,70 @@ msgstr "Ver detalhes da campanha"
 msgid "This ad account has no campaigns yet."
 msgstr "Esta conta de anúncios ainda não tem campanhas."
 
+#: templates/ads/partials/_creative_source.html:13
+msgid "One image with its texts, the link it opens and the button."
+msgstr "Uma imagem com seus textos, o link que ela abre e o botão."
+
+#: templates/ads/partials/_creative_source.html:19
+msgid "Gallery images"
+msgstr "Imagens da galeria"
+
+#: templates/ads/partials/_creative_source.html:23
+#: templates/ads/pinterest/partials/_pin_source.html:27
+msgid "Upload a new image"
+msgstr "Enviar nova imagem"
+
+#: templates/ads/partials/_creative_source.html:47
+msgid "There are no images in the gallery yet."
+msgstr "Ainda não há imagens na galeria."
+
+#: templates/ads/partials/_creative_source.html:47
+msgid "Open the gallery"
+msgstr "Abrir a galeria"
+
+#: templates/ads/partials/_creative_source.html:54
+msgid ""
+"JPG or PNG, up to 30 MB. Square (1:1) or vertical (4:5) images work best."
+msgstr "JPG ou PNG, até 30 MB. Imagens quadradas (1:1) ou verticais (4:5) funcionam melhor."
+
+#: templates/ads/partials/_creative_source.html:56
+#: templates/ads/pinterest/partials/_pin_source.html:78
+msgid ""
+"Choose the image again: the browser does not keep it after the page reloads."
+msgstr ""
+"Escolha a imagem de novo: o navegador não a guarda quando a página recarrega."
+
+#: templates/ads/partials/_creative_source.html:57
+msgid "The image goes to the ad account only: it is not added to your gallery."
+msgstr "A imagem vai só para a conta de anúncios: ela não entra na sua galeria."
+
+#: templates/ads/partials/_image_dropzone.html:19
+msgid "Drag an image here or click to choose"
+msgstr "Arraste uma imagem aqui ou clique para escolher"
+
 #: templates/ads/partials/_insights.html:29
 #, python-format
 msgid "Frequency %(frequency)s"
 msgstr "Frequência %(frequency)s"
+
+#: templates/ads/partials/_interest_pick.html:11
+msgid "The interests could not be searched. Try again."
+msgstr "Não foi possível buscar os interesses. Tente novamente."
+
+#: templates/ads/partials/_interest_pick.html:26
+#: templates/ads/pinterest/campaign_new.html:129
+msgid "Search interests…"
+msgstr "Buscar interesses…"
+
+#: templates/ads/partials/_interest_pick.html:39
+#: templates/composer/partials/_place_picker.html:58
+msgid "Searching…"
+msgstr "Buscando…"
+
+#: templates/ads/partials/_interest_pick.html:41
+#: templates/ads/partials/_multi_pick.html:37
+msgid "Nothing found."
+msgstr "Nada encontrado."
 
 #: templates/ads/partials/_overview.html:8
 msgid "Open in Meta Ads Manager"
@@ -11841,7 +12307,7 @@ msgstr ""
 "conta de anúncios lá."
 
 #: templates/ads/partials/_settings_body.html:37
-#: templates/ads/pinterest/campaign_new.html:34
+#: templates/ads/partials/_wizard_steps.html:7
 #: templates/partials/_setup_steps.html:16
 msgid "Steps"
 msgstr "Etapas"
@@ -11942,30 +12408,6 @@ msgstr "Abrir esta conta de anúncios no Meta Business Suite"
 msgid "Choose an ad account"
 msgstr "Escolha uma conta de anúncios"
 
-#: templates/ads/partials/_settings_body.html:178
-#: templates/ads/pinterest/campaign_new.html:246
-#: templates/automations/flow_new.html:158
-#: templates/calendar/partials/publish_calendar_shell.html:74
-#: templates/composer/partials/_tag_groups.html:203
-#: templates/inbox/partials/_message_panel.html:16
-#: templates/inbox/partials/_post_panel.html:15
-#: templates/radar/shopee_connect.html:9
-#: templates/social_accounts/bluesky_connect.html:10
-#: templates/social_accounts/devto_connect.html:10
-#: templates/social_accounts/mastodon_connect.html:10
-#: templates/social_accounts/partials/_connect_form.html:57
-#: templates/social_accounts/partials/_connect_form.html:60
-#: templates/social_accounts/partials/_connect_form.html:63
-msgid "Back"
-msgstr "Voltar"
-
-#: templates/ads/partials/_settings_body.html:180
-#: templates/ads/partials/_settings_body.html:184
-#: templates/ads/pinterest/campaign_new.html:247
-msgctxt "wizard step"
-msgid "Next"
-msgstr "Avançar"
-
 #: templates/ads/partials/_settings_body.html:188
 #: templates/ads/pinterest/partials/_settings_body.html:40
 #: templates/affiliates/_edit_affiliate_modal.html:21
@@ -12022,75 +12464,39 @@ msgstr ""
 "Na conta de anúncios %(account)s, promovendo um dos seus pins. Ela é criada "
 "pausada: nada é gasto até você ativá-la."
 
-#: templates/ads/pinterest/campaign_new.html:26
+#: templates/ads/pinterest/campaign_new.html:27
 msgid "All ages"
 msgstr "Todas as idades"
 
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "All devices"
-msgstr "Todos os dispositivos"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "No dates set"
-msgstr "Sem data definida"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "From"
-msgstr "De"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "until"
-msgstr "até"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "years"
-msgstr "anos"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "per day"
-msgstr "por dia"
-
-#: templates/ads/pinterest/campaign_new.html:26
-msgid "New image"
-msgstr "Nova imagem"
-
-#: templates/ads/pinterest/campaign_new.html:26
+#: templates/ads/pinterest/campaign_new.html:27
 #: templates/composer/partials/_pinterest_pin.html:19
 msgid "Pin ID"
 msgstr "ID do pin"
 
-#: templates/ads/pinterest/campaign_new.html:31
-msgid "This step could not be checked. Try again."
-msgstr "Não foi possível validar esta etapa. Tente novamente."
-
-#: templates/ads/pinterest/campaign_new.html:52
-msgid "Campaign details"
-msgstr "Informações da campanha"
-
-#: templates/ads/pinterest/campaign_new.html:70
+#: templates/ads/pinterest/campaign_new.html:63
 msgid "Show your pin to as many people as possible."
 msgstr "Mostre seu pin para o máximo de pessoas."
 
-#: templates/ads/pinterest/campaign_new.html:71
+#: templates/ads/pinterest/campaign_new.html:64
 msgid "Bring clicks to your pin and its site."
 msgstr "Traga cliques para o seu pin e o site dele."
 
-#: templates/ads/pinterest/campaign_new.html:72
+#: templates/ads/pinterest/campaign_new.html:65
 msgid "Bring checkouts on your site, measured by the Pinterest tag."
 msgstr "Gere compras no seu site, medidas pela tag do Pinterest."
 
-#: templates/ads/pinterest/campaign_new.html:73
+#: templates/ads/pinterest/campaign_new.html:66
 msgid "Get your video pin watched to the end."
 msgstr "Faça seu pin de vídeo ser assistido até o fim."
 
-#: templates/ads/pinterest/campaign_new.html:83
+#: templates/ads/pinterest/campaign_new.html:76
 msgid ""
 "Pinterest optimises the ads for the checkouts this tag records on your site."
 msgstr ""
 "O Pinterest otimiza os anúncios pelas compras que esta tag registra no seu "
 "site."
 
-#: templates/ads/pinterest/campaign_new.html:85
+#: templates/ads/pinterest/campaign_new.html:78
 msgid ""
 "This ad account has no Pinterest tag yet. Install the tag on your site in "
 "Pinterest Ads Manager to run Sales campaigns."
@@ -12099,80 +12505,29 @@ msgstr ""
 "site pelo Gerenciador de Anúncios do Pinterest para criar campanhas de "
 "Vendas."
 
-#: templates/ads/pinterest/campaign_new.html:89
+#: templates/ads/pinterest/campaign_new.html:82
 msgid "Video views promote a video pin and always bid automatically."
 msgstr ""
 "Visualização de vídeo promove um pin de vídeo e sempre usa lance automático."
 
-#: templates/ads/pinterest/campaign_new.html:99
+#: templates/ads/pinterest/campaign_new.html:92
 msgid "Who sees the ad on Pinterest. Anything left empty means everyone."
 msgstr "Quem vê o anúncio no Pinterest. O que ficar em branco vale para todos."
 
-#: templates/ads/pinterest/campaign_new.html:114
-msgid "None ticked: everyone."
-msgstr "Nenhum marcado: todos."
-
-#: templates/ads/pinterest/campaign_new.html:117
-msgid "Languages"
-msgstr "Idiomas"
-
-#: templates/ads/pinterest/campaign_new.html:118
-msgid "Every language"
-msgstr "Todos os idiomas"
-
-#: templates/ads/pinterest/campaign_new.html:123
-msgid "Search a country…"
-msgstr "Buscar um país…"
-
-#: templates/ads/pinterest/campaign_new.html:128
-msgid "States"
-msgstr "Estados"
-
-#: templates/ads/pinterest/campaign_new.html:128
-#: templates/ads/pinterest/campaign_new.html:134
-#: templates/ads/pinterest/campaign_new.html:149
-#: templates/ads/pinterest/campaign_new.html:156
-#: templates/components/_form_field.html:12
-#: templates/composer/create_landing.html:442
-#: templates/composer/create_landing.html:628
-#: templates/composer/partials/template_gallery.html:132
-#: templates/composer/partials/template_gallery.html:138
-#: templates/composer/partials/template_gallery.html:143
-#: templates/composer/partials/template_gallery.html:165
-#: templates/composer/partials/template_gallery.html:205
-#: templates/composer/partials/template_gallery.html:227
-#: templates/partials/_channel_picker.html:20
-#: templates/tasks/partials/_new_item_modal.html:71
-#: templates/tasks/partials/_new_item_options.html:44
-msgid "optional"
-msgstr "opcional"
-
-#: templates/ads/pinterest/campaign_new.html:129
-msgid "Every state"
-msgstr "Todos os estados"
-
-#: templates/ads/pinterest/campaign_new.html:134
-msgid "Interests"
-msgstr "Interesses"
-
-#: templates/ads/pinterest/campaign_new.html:136
-msgid "Search interests…"
-msgstr "Buscar interesses…"
-
-#: templates/ads/pinterest/campaign_new.html:138
+#: templates/ads/pinterest/campaign_new.html:131
 msgid "People who engage with these subjects on Pinterest."
 msgstr "Pessoas que interagem com esses assuntos no Pinterest."
 
-#: templates/ads/pinterest/campaign_new.html:140
+#: templates/ads/pinterest/campaign_new.html:133
 #, python-format
 msgid "Pinterest did not send its interests: %(reason)s"
 msgstr "O Pinterest não enviou os interesses: %(reason)s"
 
-#: templates/ads/pinterest/campaign_new.html:140
+#: templates/ads/pinterest/campaign_new.html:133
 msgid "Pinterest offers no interests for this ad account."
 msgstr "O Pinterest não oferece interesses para esta conta de anúncios."
 
-#: templates/ads/pinterest/campaign_new.html:145
+#: templates/ads/pinterest/campaign_new.html:138
 msgid ""
 "Separated by commas. They show the ad to people who search these words, so "
 "they need search in Where it appears."
@@ -12180,24 +12535,12 @@ msgstr ""
 "Separadas por vírgula. Elas mostram o anúncio para quem busca essas "
 "palavras, por isso precisam da busca em Onde aparece."
 
-#: templates/ads/pinterest/campaign_new.html:149
-msgid "Include audiences"
-msgstr "Incluir públicos"
-
-#: templates/ads/pinterest/campaign_new.html:151
-msgid "Your audiences…"
-msgstr "Seus públicos…"
-
 #: templates/ads/pinterest/campaign_new.html:156
-msgid "Exclude audiences"
-msgstr "Excluir públicos"
-
-#: templates/ads/pinterest/campaign_new.html:163
 #, python-format
 msgid "Pinterest did not send your audiences: %(reason)s"
 msgstr "O Pinterest não enviou seus públicos: %(reason)s"
 
-#: templates/ads/pinterest/campaign_new.html:163
+#: templates/ads/pinterest/campaign_new.html:156
 msgid ""
 "This ad account has no audiences yet: customer lists, site visitors and look-"
 "alikes are made in Pinterest Ads Manager."
@@ -12206,7 +12549,7 @@ msgstr ""
 "visitantes do site e públicos semelhantes são criados no Gerenciador de "
 "Anúncios do Pinterest."
 
-#: templates/ads/pinterest/campaign_new.html:170
+#: templates/ads/pinterest/campaign_new.html:163
 msgid ""
 "Pinterest Performance+: Pinterest also shows the ad to people likely to "
 "respond beyond what you chose."
@@ -12214,60 +12557,34 @@ msgstr ""
 "Pinterest Performance+: o Pinterest também mostra o anúncio para pessoas com "
 "chance de responder além do que você escolheu."
 
-#: templates/ads/pinterest/campaign_new.html:184
+#: templates/ads/pinterest/campaign_new.html:177
 msgid "Pinterest chooses where the ad does best (recommended)."
 msgstr "O Pinterest escolhe onde o anúncio rende mais (recomendado)."
 
-#: templates/ads/pinterest/campaign_new.html:184
+#: templates/ads/pinterest/campaign_new.html:177
 msgid "In the home feed and next to related pins."
 msgstr "No feed inicial e ao lado de pins relacionados."
 
-#: templates/ads/pinterest/campaign_new.html:184
+#: templates/ads/pinterest/campaign_new.html:177
 msgid "Among the results when people search."
 msgstr "Entre os resultados quando as pessoas buscam."
 
-#: templates/ads/pinterest/campaign_new.html:190
-msgid "Devices"
-msgstr "Dispositivos"
-
-#: templates/ads/pinterest/campaign_new.html:196
-msgid "None ticked: every device."
-msgstr "Nenhum marcado: todos os dispositivos."
-
-#: templates/ads/pinterest/campaign_new.html:210
+#: templates/ads/pinterest/campaign_new.html:203
 msgid "Pinterest bids to get the most out of the budget (recommended)."
 msgstr ""
 "O Pinterest define o lance para render o máximo do orçamento (recomendado)."
 
-#: templates/ads/pinterest/campaign_new.html:210
+#: templates/ads/pinterest/campaign_new.html:203
 msgid "Never pay more than this per click or per 1,000 impressions."
 msgstr "Nunca pague mais que isso por clique ou por mil impressões."
 
-#: templates/ads/pinterest/campaign_new.html:210
+#: templates/ads/pinterest/campaign_new.html:203
 msgid "Keep the average cost close to this value."
 msgstr "Mantém o custo médio perto deste valor."
 
-#: templates/ads/pinterest/campaign_new.html:218
+#: templates/ads/pinterest/campaign_new.html:211
 msgid "Minimum Pinterest accepts for this objective and these countries:"
 msgstr "Mínimo que o Pinterest aceita para este objetivo e estes países:"
-
-#: templates/ads/pinterest/campaign_new.html:232
-msgid "Campaign summary"
-msgstr "Resumo da campanha"
-
-#: templates/ads/pinterest/campaign_new.html:232
-msgid ""
-"Check everything before creating. The campaign is created paused: nothing is "
-"spent until you activate it."
-msgstr ""
-"Confira tudo antes de criar. A campanha é criada pausada: nada é gasto até "
-"você ativá-la."
-
-#: templates/ads/pinterest/campaign_new.html:241
-#: templates/components/_period_picker.html:14 templates/funnels/board.html:31
-#: templates/social_accounts/partials/_import_data_modal.html:30
-msgid "Period"
-msgstr "Período"
 
 #: templates/ads/pinterest/index.html:22
 msgid ""
@@ -12289,17 +12606,9 @@ msgstr ""
 msgid "The Pinterest sign-in needs to be renewed."
 msgstr "O login do Pinterest precisa ser renovado."
 
-#: templates/ads/pinterest/partials/_ad_preview.html:9
-msgid "__N__ of __T__"
-msgstr "__N__ de __T__"
-
 #: templates/ads/pinterest/partials/_ad_preview.html:10
 msgid "Promoted by"
 msgstr "Promovido por"
-
-#: templates/ads/pinterest/partials/_ad_preview.html:17
-msgid "Ad preview"
-msgstr "Prévia do anúncio"
 
 #: templates/ads/pinterest/partials/_ad_preview.html:18
 msgid "See how your ad may appear on Pinterest."
@@ -12329,27 +12638,6 @@ msgstr "Promovido"
 #: templates/ads/pinterest/partials/_ad_preview.html:77
 msgid "Visit site"
 msgstr "Visitar site"
-
-#: templates/ads/pinterest/partials/_ad_preview.html:84
-#: templates/affiliates/panel.html:243 templates/automations/log.html:114
-#: templates/calendar/partials/_period_toolbar.html:21
-#: templates/composer/partials/_preview_vertical.html:60
-#: templates/media_library/_asset_grid.html:65
-#: templates/media_library/_shared_asset_grid.html:25
-#: templates/partials/_scroll_arrows.html:12
-msgid "Previous"
-msgstr "Anterior"
-
-#: templates/ads/pinterest/partials/_ad_preview.html:89
-#: templates/affiliates/panel.html:244 templates/automations/log.html:118
-#: templates/calendar/partials/_period_toolbar.html:26
-#: templates/composer/partials/_preview_vertical.html:62
-#: templates/media_library/_asset_grid.html:80
-#: templates/media_library/_shared_asset_grid.html:38
-#: templates/notifications/partials/history_list.html:109
-#: templates/partials/_scroll_arrows.html:17
-msgid "Next"
-msgstr "Próxima"
 
 #: templates/ads/pinterest/partials/_campaign_details.html:11
 msgid "Ad groups"
@@ -12407,10 +12695,6 @@ msgstr ""
 "Ativar esta campanha? O Pinterest começa a gastar o orçamento assim que os "
 "anúncios forem aprovados."
 
-#: templates/ads/pinterest/partials/_multi_pick.html:37
-msgid "Nothing found."
-msgstr "Nada encontrado."
-
 #: templates/ads/pinterest/partials/_overview.html:10
 msgid "Open in Pinterest Ads Manager"
 msgstr "Abrir no Gerenciador de Anúncios do Pinterest"
@@ -12432,10 +12716,6 @@ msgstr ""
 #: templates/ads/pinterest/partials/_pin_source.html:23
 msgid "Published pins"
 msgstr "Pins publicados"
-
-#: templates/ads/pinterest/partials/_pin_source.html:27
-msgid "Upload a new image"
-msgstr "Enviar nova imagem"
 
 #: templates/ads/pinterest/partials/_pin_source.html:36
 msgid "Search your pins…"
@@ -12465,21 +12745,11 @@ msgstr "Usar o ID de um pin feito fora do Connekt Flow"
 msgid "Back to my pins"
 msgstr "Voltar para os meus pins"
 
-#: templates/ads/pinterest/partials/_pin_source.html:85
-msgid "Drag an image here or click to choose"
-msgstr "Arraste uma imagem aqui ou clique para escolher"
-
-#: templates/ads/pinterest/partials/_pin_source.html:86
+#: templates/ads/pinterest/partials/_pin_source.html:76
 msgid "JPG or PNG, up to 20 MB. Vertical 2:3 images work best."
 msgstr "JPG ou PNG, até 20 MB. Imagens verticais 2:3 funcionam melhor."
 
-#: templates/ads/pinterest/partials/_pin_source.html:92
-msgid ""
-"Choose the image again: the browser does not keep it after the page reloads."
-msgstr ""
-"Escolha a imagem de novo: o navegador não a guarda quando a página recarrega."
-
-#: templates/ads/pinterest/partials/_pin_source.html:96
+#: templates/ads/pinterest/partials/_pin_source.html:82
 msgid ""
 "The pin is made only for the ad: it does not appear on your profile or "
 "boards."
@@ -19320,13 +19590,6 @@ msgstr ""
 msgid "Delete campaign"
 msgstr "Excluir campanha"
 
-#: templates/calendar/partials/list_view.html:15
-#: templates/layouts/admin_shell.html:130
-#: templates/social_accounts/staff_platforms.html:14
-#: templates/social_accounts/staff_platforms.html:18
-msgid "Platforms"
-msgstr "Plataformas"
-
 #: templates/calendar/partials/list_view.html:16
 msgid "Author"
 msgstr "Autor"
@@ -20018,16 +20281,6 @@ msgid ""
 msgstr ""
 "Sua equipe poderá compartilhar relatórios de desempenho com você aqui. Volte "
 "em breve!"
-
-#: templates/components/_media_preview.html:20
-#: templates/composer/manual_publish.html:31
-#: templates/media_library/_asset_detail_panel.html:64
-#: templates/media_library/_asset_detail_panel.html:71
-#: templates/tasks/partials/_checklist_item.html:26
-#: templates/tasks/partials/_checklist_item.html:61
-#: templates/tasks/partials/_checklist_item.html:75
-msgid "Download"
-msgstr "Baixar"
 
 #: templates/components/_period_picker.html:18
 #, python-format
@@ -21805,10 +22058,6 @@ msgstr "Localização"
 #: templates/composer/partials/_place_picker.html:46
 msgid "Search for a place"
 msgstr "Buscar um local"
-
-#: templates/composer/partials/_place_picker.html:58
-msgid "Searching…"
-msgstr "Buscando…"
 
 #: templates/composer/partials/_preview_post.html:28
 msgid "Video thumbnail"
@@ -31079,6 +31328,12 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid "Two-letter codes separated by commas, e.g. BR, PT."
+#~ msgstr "Códigos de duas letras separados por vírgula, ex.: BR, PT."
+
+#~ msgid "Budget and schedule"
+#~ msgstr "Orçamento e período"
 
 #, python-format
 #~ msgid ""

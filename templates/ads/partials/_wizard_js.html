@@ -1,0 +1,101 @@
+{% comment %}
+What the new campaign wizards of Meta and Pinterest share. Include it before
+the page's own script, which builds its ``campaignWizard`` on ``adsWizardBase``:
+
+  adsWizardNames  the browser's names for ISO country and language codes, in
+                  the page's language;
+  adsWizardBase   the steps (``step``, ``go``: forward only once the server
+                  finds the steps before the target right, at the form's
+                  ``data-check-url``), the errors in each field's
+                  ``data-error-slot``, money in the account's currency (read
+                  from the ``wizard-currency`` json_script) and the uploaded
+                  image's preview. The page's wizard adds ``refresh()`` and may
+                  add ``checked(answer)`` to read more from the check;
+  multiPick       the searchable multiple choice of ads/partials/_multi_pick.html.
+{% endcomment %}
+<script nonce="{{ request.csp_nonce }}">
+(() => {
+    const lang = document.documentElement.lang || undefined;
+    const namer = (type) => { try { return new Intl.DisplayNames(lang ? [lang] : undefined, { type }); } catch (e) { return null; } };
+    const names = { lang, region: namer('region'), language: namer('language') };
+    window.adsWizardNames = names;
+
+    window.adsWizardBase = (initialStep, lastStep) => ({
+        step: initialStep, lastStep, checking: false, dragging: false, uploadUrl: '', uploadName: '',
+        watchStep() { this.$watch('step', () => this.$refs.form.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
+        money(value) {
+            const currency = JSON.parse(document.getElementById('wizard-currency').textContent) || '';
+            try { return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(Number(value)); } catch (e) { return `${currency} ${value}`; }
+        },
+        // Going back is free; going forward asks the server whether every step before
+        // the target is filled in correctly, and stops on the first one that is not.
+        async go(target) {
+            if (target <= this.step) { this.step = target; return; }
+            if (this.checking) return;
+            const form = this.$refs.form, data = new FormData(form), upTo = target - 1;
+            data.set('up_to', upTo);
+            if (upTo > 1) data.delete('new_image');
+            this.checking = true;
+            let answer = null;
+            try {
+                const response = await fetch(form.dataset.checkUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (response.ok) answer = await response.json();
+            } catch (e) {}
+            this.checking = false;
+            if (!answer) { this.toast(form.dataset.checkFailed); return; }
+            this.checked(answer);
+            this.showErrors(answer.errors);
+            this.step = answer.step || target;
+        },
+        checked(answer) {},
+        toast(message) { document.body.dispatchEvent(new CustomEvent('showToast', { detail: { title: message, tone: 'error' } })); },
+        // Each field's errors go in its slot; a field without one says it in a toast.
+        showErrors(errors) {
+            const form = this.$refs.form;
+            form.querySelectorAll('[data-error-slot]').forEach((slot) => slot.replaceChildren());
+            Object.entries(errors).forEach(([name, messages]) => {
+                const slot = form.querySelector(`[data-error-slot="${name}"]`);
+                if (!slot) { this.toast(messages.join(' ')); return; }
+                messages.forEach((message) => {
+                    const p = document.createElement('p');
+                    p.className = 'text-xs mt-1.5 text-[var(--error-700)]';
+                    p.textContent = message;
+                    slot.append(p);
+                });
+            });
+        },
+        pickUpload(file) {
+            if (this.uploadUrl) URL.revokeObjectURL(this.uploadUrl);
+            this.uploadUrl = file ? URL.createObjectURL(file) : '';
+            this.uploadName = file ? file.name : '';
+            this.refresh();
+        },
+        checkedLabel(name) { const el = this.$refs.form.querySelector(`input[name="${name}"]:checked`); return el ? el.dataset.summary : ''; },
+    });
+
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('multiPick', (kind) => ({
+            open: false, q: '', chosen: [], anyMatch: true,
+            removeLabel: '',
+            init() {
+                this.removeLabel = this.$refs.panel.dataset.removeLabel;
+                const n = names[kind];
+                if (n) this.$refs.panel.querySelectorAll('[data-pick-label]').forEach((el) => {
+                    try { const name = n.of(el.dataset.code); if (name) el.textContent = name.charAt(0).toLocaleUpperCase(lang) + name.slice(1); } catch (e) {}
+                });
+                this.refresh();
+            },
+            boxes() { return [...this.$refs.panel.querySelectorAll('input[type=checkbox]')]; },
+            refresh() {
+                this.chosen = this.boxes().filter((b) => b.checked).map((b) => ({ value: b.value, label: b.nextElementSibling.textContent.trim() }));
+                this.anyMatch = this.boxes().some((b) => this.matches(b.parentElement));
+            },
+            matches(el) { const q = this.q.trim().toLowerCase(); return !q || el.textContent.toLowerCase().includes(q); },
+            unpick(value) {
+                const box = this.boxes().find((b) => b.value === value);
+                if (box) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); }
+            },
+        }));
+    });
+})();
+</script>

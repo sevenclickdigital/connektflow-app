@@ -14,7 +14,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy, pgettext_lazy
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.decorators import ratelimit
 
@@ -32,8 +31,10 @@ from .forms import (
 )
 from .models import AdsConnection
 from .views import (
+    CAMPAIGN_STEPS,
     _can_manage,
     _period,
+    check_steps,
     checked_callback,
     overview_shell,
     platform_tabs,
@@ -329,10 +330,6 @@ def campaign_check(request, workspace_id):
     connection, elsewhere = _ready_connection(request, workspace_id)
     if elsewhere or not pinterest.can_create_campaigns(connection):
         return JsonResponse({}, status=409)
-    try:
-        up_to = min(max(int(request.POST.get("up_to", "")), 1), len(PinterestCampaignCreateForm.STEPS))
-    except ValueError:
-        return JsonResponse({}, status=400)
     form = PinterestCampaignCreateForm(
         request.POST,
         request.FILES or None,
@@ -340,22 +337,11 @@ def campaign_check(request, workspace_id):
         pins=pinterest.promotable_pins(request.workspace),
         choices=pinterest.targeting_choices(connection),
     )
-    form.is_valid()
-    errors = form.errors_up_to(up_to, skip=() if up_to == 1 else ("new_image",))
-    step = next((n for n, names in form.STEPS.items() if any(name in errors for name in names)), None)
+    answer = check_steps(request, form)
+    if answer is None:
+        return JsonResponse({}, status=400)
     floor = form.bid_floor()
-    return JsonResponse({"errors": errors, "step": step, "bid_floor": str(floor) if floor else ""})
-
-
-# The new campaign form's steps; the form says which fields each of the first four
-# holds (PinterestCampaignCreateForm.STEPS), the last is the review and the button.
-CAMPAIGN_STEPS = (
-    gettext_lazy("Campaign"),
-    gettext_lazy("Audience"),
-    gettext_lazy("Where it appears"),
-    gettext_lazy("Budget and launch"),
-    pgettext_lazy("wizard step", "Review"),
-)
+    return JsonResponse({**answer, "bid_floor": str(floor) if floor else ""})
 
 
 @login_required

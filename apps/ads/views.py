@@ -14,9 +14,11 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy, pgettext_lazy, to_locale
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_ratelimit.decorators import ratelimit
@@ -38,6 +40,7 @@ logger = logging.getLogger(__name__)
 OAUTH_SESSION_KEY = "ads_oauth"
 STATE_PLATFORM = "meta_ads"
 IMAGE_PICKER_LIMIT = 48
+INTEREST_QUERY_MIN, INTEREST_QUERY_MAX = 2, 80
 SETTINGS_STEPS = ("account", "pixel", "page")
 
 
@@ -422,29 +425,71 @@ def disconnect(request, workspace_id):
 # ------------------------------------------------------------------
 
 
+# The new campaign form's steps, on Meta and on Pinterest; each form says which
+# fields the first four hold (``StepsForm.STEPS``), the last is the review and the button.
+CAMPAIGN_STEPS = (
+    gettext_lazy("Campaign"),
+    gettext_lazy("Audience"),
+    gettext_lazy("Where it appears"),
+    gettext_lazy("Budget and launch"),
+    pgettext_lazy("wizard step", "Review"),
+)
+
+
+def check_steps(request, form) -> dict | None:
+    """What is still wrong in a new campaign form up to the step the page asks about
+    (``up_to``): the errors by field and the first step that has one. ``None`` when
+    ``up_to`` is not a number. An uploaded image is only sent, and checked, with step 1."""
+    try:
+        up_to = min(max(int(request.POST.get("up_to", "")), 1), len(form.STEPS))
+    except ValueError:
+        return None
+    form.is_valid()
+    errors = form.errors_up_to(up_to, skip=() if up_to == 1 else ("new_image",))
+    step = next((n for n, names in form.STEPS.items() if any(name in errors for name in names)), None)
+    return {"errors": errors, "step": step}
+
+
+def _campaign_form(request, connection) -> CampaignCreateForm:
+    return CampaignCreateForm(
+        request.POST or None,
+        request.FILES or None,
+        workspace=request.workspace,
+        connection=connection,
+        choices=services.targeting_choices(connection),
+    )
+
+
 @login_required
 @no_takeover
 @require_permission("manage_social_accounts")
 @ratelimit(key="user", rate="10/m", method="POST", block=True)
 @require_http_methods(["GET", "POST"])
 def campaign_new(request, workspace_id):
+    """The new campaign form, in steps. A refused field reopens its step; a refusal
+    from Meta while creating comes back on the review."""
     connection, elsewhere = _ready_connection(request, workspace_id)
     if elsewhere:
         return elsewhere
-    form = CampaignCreateForm(request.POST or None, workspace=request.workspace, connection=connection)
-    if request.method == "POST" and form.is_valid():
-        try:
-            image_bytes = services.read_image(form.cleaned_data["image"])
-            campaign_id = services.create_campaign(connection, form.to_new_campaign(image_bytes))
-            campaign_store.refresh_campaign(connection, campaign_id)
-        except services.AdsError as exc:
-            form.add_error(None, str(exc))
-        except OSError:
-            logger.exception("Could not read media asset %s for a Meta ad", form.cleaned_data["image"].id)
-            form.add_error("image", _("The image file could not be read. Choose another one."))
+    form = _campaign_form(request, connection)
+    step = 1
+    if request.method == "POST":
+        if form.is_valid():
+            try:
+                image_bytes = form.new_image_bytes or services.read_image(form.cleaned_data["image"])
+                campaign_id = services.create_campaign(connection, form.to_new_campaign(image_bytes))
+                campaign_store.refresh_campaign(connection, campaign_id)
+            except services.AdsError as exc:
+                form.add_error(None, str(exc))
+                step = len(CAMPAIGN_STEPS)
+            except OSError:
+                logger.exception("Could not read media asset %s for a Meta ad", form.cleaned_data["image"].id)
+                form.add_error("image", _("The image file could not be read. Choose another one."))
+            else:
+                messages.success(request, _("Campaign created, paused. Review it and activate it when you are ready."))
+                return redirect("ads:campaign_detail", workspace_id=workspace_id, campaign_id=campaign_id)
         else:
-            messages.success(request, _("Campaign created, paused. Review it and activate it when you are ready."))
-            return redirect("ads:campaign_detail", workspace_id=workspace_id, campaign_id=campaign_id)
+            step = form.first_step_with_errors()
     return render(
         request,
         "ads/campaign_new.html",
@@ -452,10 +497,47 @@ def campaign_new(request, workspace_id):
             "workspace_id": workspace_id,
             "connection": connection,
             "form": form,
+            "choices": form.choices,
+            "step": step,
+            "steps": CAMPAIGN_STEPS,
             # The picker shows the newest images; any image of the gallery is still accepted.
             "images": form.fields["image"].queryset.order_by("-created_at")[:IMAGE_PICKER_LIMIT],
         },
     )
+
+
+@login_required
+@no_takeover
+@require_permission("manage_social_accounts")
+@ratelimit(key="user", rate="60/m", block=True)
+@require_POST
+def campaign_check(request, workspace_id):
+    """What is still wrong in the new campaign form up to step ``up_to``, so the page
+    only moves on from a step that is filled in correctly. Creates nothing."""
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere:
+        return JsonResponse({}, status=409)
+    answer = check_steps(request, _campaign_form(request, connection))
+    return JsonResponse(answer or {}, status=200 if answer else 400)
+
+
+@login_required
+@require_permission("manage_social_accounts")
+@ratelimit(key="user", rate="60/m", block=True)
+@require_GET
+def interest_search(request, workspace_id):
+    """The interests Meta offers for what was typed, for the new campaign's audience."""
+    connection, elsewhere = _ready_connection(request, workspace_id)
+    if elsewhere:
+        return JsonResponse({}, status=409)
+    query = request.GET.get("q", "").strip()[:INTEREST_QUERY_MAX]
+    if len(query) < INTEREST_QUERY_MIN:
+        return JsonResponse({"results": []})
+    try:
+        results = services.search_interests(connection, query, locale=to_locale(get_language() or ""))
+    except services.AdsError as exc:
+        return JsonResponse({"error": str(exc)}, status=502)
+    return JsonResponse({"results": results})
 
 
 @login_required

@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+The numbered steps over a new campaign form (Meta and Pinterest), inside the
+form's Alpine scope: ``step`` is the current one and ``go(n)`` moves to another
+(ads/partials/_wizard_js.html). Expects: steps (the labels, in order).
+{% endcomment %}
+<ol class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm mb-6" aria-label="{% translate 'Steps' %}">
+    {% for label in steps %}
+    {% if not forloop.first %}<li class="w-6 sm:w-12 h-px bg-neutral-300" aria-hidden="true"></li>{% endif %}
+    <li><button type="button" @click="go({{ forloop.counter }})" class="flex items-center gap-2" :aria-current="step === {{ forloop.counter }} ? 'step' : null">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border"
+              :class="step === {{ forloop.counter }} ? 'bg-brand-700 text-white border-brand-700' : (step > {{ forloop.counter }} ? 'bg-brand-100 text-brand-800 border-brand-100' : 'bg-white text-neutral-600 border-neutral-300')">{{ forloop.counter }}</span>
+        <span :class="step === {{ forloop.counter }} ? 'font-semibold text-brand-800' : 'text-neutral-700'">{{ label }}</span></button></li>
+    {% endfor %}
+</ol>

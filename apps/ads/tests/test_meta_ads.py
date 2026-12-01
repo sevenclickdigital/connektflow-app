@@ -28,7 +28,10 @@ OTHER_ACCOUNT = "act_999"
 
 
 class FakeGraph:
-    """Answers ``_request`` from a ``{(METHOD, path): body}`` table and records every call."""
+    """Answers ``_request`` from a ``{(METHOD, path): body}`` table and records every call.
+
+    A body may be a function of the request's params, for a path that answers
+    several questions (``search``)."""
 
     def __init__(self, routes: dict):
         self.routes = routes
@@ -40,6 +43,8 @@ class FakeGraph:
         body = self.routes.get((method, path))
         if body is None:
             raise AssertionError(f"unexpected Graph call {method} {path}")
+        if callable(body):
+            body = body(kwargs.get("params") or {})
         if isinstance(body, Exception):
             raise body
         return httpx.Response(200, json=body, request=httpx.Request(method, url))
@@ -55,6 +60,9 @@ def fake_graph(routes):
 
 @pytest.fixture(autouse=True)
 def _meta_app(settings):
+    from django.core.cache import cache
+
+    cache.clear()
     settings.BILLING_REQUIRE_SUBSCRIPTION = False
     settings.PLATFORM_CREDENTIALS_FROM_ENV = {
         **settings.PLATFORM_CREDENTIALS_FROM_ENV,
@@ -576,6 +584,339 @@ class TestCampaignCreation:
         graph, patch = fake_graph(CREATION_ROUTES)
         with patch, pytest.raises(services.AdsError):
             services.create_campaign(connection, _new_campaign())
+        assert graph.calls == []
+
+    def test_the_audience_placements_and_bid_reach_the_ad_set(self, connection):
+        new = _new_campaign(
+            objective="OUTCOME_TRAFFIC",
+            description="Frete grátis",
+            regions=["454", "460"],
+            locales=[16],
+            interests=[{"id": "6003", "name": "Moda"}],
+            audiences_include=["900"],
+            audiences_exclude=["901"],
+            platforms=["facebook", "instagram"],
+            devices=["mobile"],
+            bid_strategy="LOWEST_COST_WITH_BID_CAP",
+            bid_amount=Decimal("1.20"),
+            instagram_id="1784",
+        )
+        graph, patch = fake_graph(CREATION_ROUTES)
+        with patch:
+            services.create_campaign(connection, new)
+
+        ad_set = graph.posted(f"{ACCOUNT}/adsets")
+        assert (ad_set["bid_strategy"], ad_set["bid_amount"]) == ("LOWEST_COST_WITH_BID_CAP", 120)
+        targeting = json.loads(ad_set["targeting"])
+        # States go alone: Meta refuses a region inside a country that is also listed.
+        assert targeting["geo_locations"] == {"regions": [{"key": "454"}, {"key": "460"}]}
+        assert targeting["locales"] == [16]
+        assert targeting["flexible_spec"] == [{"interests": [{"id": "6003", "name": "Moda"}]}]
+        assert targeting["custom_audiences"] == [{"id": "900"}]
+        assert targeting["excluded_custom_audiences"] == [{"id": "901"}]
+        assert targeting["publisher_platforms"] == ["facebook", "instagram"]
+        assert targeting["device_platforms"] == ["mobile"]
+        assert (targeting["age_min"], targeting["age_max"]) == (25, 45)
+
+        story = json.loads(graph.posted(f"{ACCOUNT}/adcreatives")["object_story_spec"])
+        assert story["instagram_user_id"] == "1784"
+        assert story["link_data"]["description"] == "Frete grátis"
+
+    def test_an_automatic_campaign_names_no_platform_device_or_bid(self, connection):
+        graph, patch = fake_graph(CREATION_ROUTES)
+        with patch:
+            services.create_campaign(connection, _new_campaign())
+        ad_set = graph.posted(f"{ACCOUNT}/adsets")
+        assert ad_set["bid_strategy"] == "LOWEST_COST_WITHOUT_CAP"
+        assert "bid_amount" not in ad_set
+        targeting = json.loads(ad_set["targeting"])
+        assert not {"publisher_platforms", "device_platforms", "locales", "flexible_spec"} & set(targeting)
+        story = json.loads(graph.posted(f"{ACCOUNT}/adcreatives")["object_story_spec"])
+        assert "instagram_user_id" not in story
+
+    def test_an_expanded_audience_sends_the_ages_as_a_suggestion(self, connection):
+        targeting = services.build_targeting(_new_campaign(age_min=30, age_max=45, advantage_audience=True))
+        assert targeting["targeting_automation"] == {"advantage_audience": 1}
+        # Meta takes no hard maximum and a hard minimum only up to 25 with Advantage+.
+        assert (targeting["age_min"], targeting["age_max"]) == (25, 65)
+        assert targeting["age_range"] == [30, 45]
+        untouched = services.build_targeting(_new_campaign(age_min=18, age_max=65, advantage_audience=True))
+        assert "age_range" not in untouched
+
+    def test_a_bid_cap_without_an_amount_is_refused_before_the_ad_set(self, connection):
+        graph, patch = fake_graph({**CREATION_ROUTES, ("DELETE", "c-1"): {"success": True}})
+        with patch, pytest.raises(services.AdsError):
+            services.create_campaign(connection, _new_campaign(bid_strategy="COST_CAP"))
+        assert not [call for call in graph.calls if call[1] == f"{ACCOUNT}/adsets"]
+        assert ("DELETE", "c-1", {}) in graph.calls
+
+
+# ------------------------------------------------------------------
+# The new campaign wizard
+# ------------------------------------------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def _search(params):
+    if params.get("type") == "adlocale":
+        return {"data": [{"key": 16, "name": "Português (Brasil)"}, {"key": 6, "name": "Inglês (EUA)"}]}
+    if params.get("type") == "adgeolocation":
+        return {"data": [{"key": "454", "name": "Rio de Janeiro"}, {"key": "460", "name": "São Paulo"}]}
+    assert params.get("type") == "adinterest"
+    return {"data": [{"id": "6003", "name": "Moda", "topic": "Compras"}, {"name": "sem id"}]}
+
+
+WIZARD_ROUTES = {
+    ("GET", f"{ACCOUNT}/customaudiences"): {
+        "data": [{"id": "900", "name": "Compradores"}, {"id": "901", "name": "Visitantes"}]
+    },
+    ("GET", "search"): _search,
+    ("GET", ACCOUNT): {"min_daily_budget": 562},
+    ("GET", "page-1"): {
+        "picture": {"data": {"url": "https://cdn.example/page.jpg"}},
+        "instagram_business_account": {"id": "1784", "username": "loja.ig"},
+    },
+    ("GET", f"{ACCOUNT}/instagram_accounts"): {"data": [{"id": "1784"}]},
+}
+
+WIZARD_POST = {
+    "name": "Black Friday",
+    "objective": "OUTCOME_TRAFFIC",
+    "image_source": "upload",
+    "message": "Até 50% off",
+    "headline": "Só hoje",
+    "link": "https://loja.example.com/bf",
+    "call_to_action": "SHOP_NOW",
+    "countries": ["BR"],
+    "age_min": "18",
+    "age_max": "65",
+    "placement": "automatic",
+    "daily_budget": "25.50",
+    "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+}
+
+
+def _png(name="anuncio.png", content=PNG, content_type="image/png"):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile(name, content, content_type=content_type)
+
+
+def _gallery_image(workspace, user):
+    from apps.media_library.models import MediaAsset
+
+    return MediaAsset.objects.create(
+        organization=workspace.organization,
+        workspace=workspace,
+        uploaded_by=user,
+        file="test/vitrine.jpg",
+        filename="vitrine.jpg",
+        media_type=MediaAsset.MediaType.IMAGE,
+        mime_type="image/jpeg",
+        processing_status=MediaAsset.ProcessingStatus.COMPLETED,
+    )
+
+
+@pytest.mark.django_db
+class TestCampaignWizard:
+    def _url(self, workspace, name="campaign_new"):
+        return reverse(f"ads:{name}", kwargs={"workspace_id": workspace.id})
+
+    def _post(self, workspace, manager, routes=None, **changes):
+        graph, patch = fake_graph({**WIZARD_ROUTES, **CREATION_ROUTES, **(routes or {})})
+        data = {**WIZARD_POST, "new_image": _png(), **changes}
+        with patch, mock.patch("apps.ads.campaign_store.refresh_campaign"):
+            response = _logged_in(manager).post(self._url(workspace), data)
+        return graph, response
+
+    def test_the_page_offers_what_the_ad_account_has(self, workspace, manager, connection):
+        asset = _gallery_image(workspace, manager)
+        graph, patch = fake_graph(WIZARD_ROUTES)
+        with patch:
+            response = _logged_in(manager).get(self._url(workspace))
+        assert response.status_code == 200
+        body = response.content.decode()
+        assert "campaignWizard(1, 5)" in body
+        for offered in ("Compradores", "Português (Brasil)", "São Paulo", "loja.ig", "https://cdn.example/page.jpg"):
+            assert offered in body
+        assert f'value="{asset.id}"' in body and 'data-image="/media/test/vitrine.jpg"' in body
+        assert response.context["choices"]["min_daily_budget"] == Decimal("5.62")
+        fields = response.context["form"].fields
+        assert [value for value, _label in fields["platforms"].choices] == [
+            "facebook",
+            "instagram",
+            "messenger",
+            "audience_network",
+        ]
+        assert [value for value, _label in fields["genders"].choices] == ["1", "2"]
+        assert [value for value, _label in fields["devices"].choices] == ["mobile", "desktop"]
+        # The wizard's own script must carry the CSP nonce, or production blocks it.
+        script = body[: body.index("Alpine.data('campaignWizard'")]
+        assert 'nonce="' in script[script.rindex("<script") :].split(">", 1)[0]
+
+    def test_a_list_meta_refuses_does_not_stop_the_form(self, workspace, manager, connection):
+        from providers.exceptions import APIError
+
+        routes = {
+            **WIZARD_ROUTES,
+            ("GET", f"{ACCOUNT}/customaudiences"): APIError("Meta Ads: sem acesso", status_code=400),
+        }
+        graph, patch = fake_graph(routes)
+        with patch:
+            response = _logged_in(manager).get(self._url(workspace))
+        assert response.status_code == 200
+        assert response.context["choices"]["audiences"] == []
+        assert "sem acesso" in response.content.decode()
+
+    def test_the_instagram_account_is_used_only_when_the_ad_account_lists_it(self, connection):
+        routes = {**WIZARD_ROUTES, ("GET", f"{ACCOUNT}/instagram_accounts"): {"data": [{"id": "other"}]}}
+        graph, patch = fake_graph(routes)
+        with patch:
+            identity = services.targeting_choices(connection)["identity"]
+        assert identity == {"picture": "https://cdn.example/page.jpg", "instagram_id": "", "instagram_username": ""}
+
+    def test_an_uploaded_image_goes_to_the_ad_account_and_the_campaign_is_created(self, workspace, manager, connection):
+        import base64
+
+        graph, response = self._post(
+            workspace,
+            manager,
+            regions=["460"],
+            locales=["16"],
+            interests=["6003:Moda"],
+            audiences_include=["900"],
+            genders=["2"],
+            placement="manual",
+            platforms=["facebook", "instagram"],
+            devices=["mobile"],
+        )
+        assert response.status_code == 302
+        assert response["Location"] == reverse(
+            "ads:campaign_detail", kwargs={"workspace_id": workspace.id, "campaign_id": "c-1"}
+        )
+        assert graph.posted(f"{ACCOUNT}/adimages")["bytes"] == base64.b64encode(PNG).decode()
+        targeting = json.loads(graph.posted(f"{ACCOUNT}/adsets")["targeting"])
+        assert targeting["geo_locations"] == {"regions": [{"key": "460"}]}
+        assert targeting["genders"] == [2]
+        assert targeting["flexible_spec"] == [{"interests": [{"id": "6003", "name": "Moda"}]}]
+        assert targeting["publisher_platforms"] == ["facebook", "instagram"]
+        story = json.loads(graph.posted(f"{ACCOUNT}/adcreatives")["object_story_spec"])
+        assert story["instagram_user_id"] == "1784"
+
+    def test_automatic_placement_ignores_ticked_platforms(self, workspace, manager, connection):
+        graph, response = self._post(workspace, manager, platforms=["instagram"])
+        assert response.status_code == 302
+        assert "publisher_platforms" not in json.loads(graph.posted(f"{ACCOUNT}/adsets")["targeting"])
+
+    @pytest.mark.parametrize(
+        ("changes", "field", "step"),
+        [
+            ({"new_image": _png(content=b"<html>", content_type="image/png")}, "new_image", 1),
+            ({"new_image": _png(name="a.gif", content_type="image/gif")}, "new_image", 1),
+            ({"image_source": "gallery"}, "image", 1),
+            ({"countries": ["BR", "PT"], "regions": ["460"]}, "regions", 2),
+            ({"age_min": "40", "age_max": "30"}, "age_max", 2),
+            ({"interests": ["abc:Moda"]}, "interests", 2),
+            ({"audiences_include": ["900"], "audiences_exclude": ["900"]}, "audiences_exclude", 2),
+            ({"audiences_include": ["777"]}, "audiences_include", 2),
+            ({"placement": "manual", "platforms": ["instagram"]}, "platforms", 3),
+            ({"placement": "manual", "platforms": ["facebook", "messenger"], "devices": ["desktop"]}, "devices", 3),
+            ({"daily_budget": "5.00"}, "daily_budget", 4),
+            ({"bid_strategy": "LOWEST_COST_WITH_BID_CAP"}, "bid_amount", 4),
+            ({"objective": "OUTCOME_AWARENESS", "bid_strategy": "COST_CAP", "bid_amount": "2"}, "bid_strategy", 4),
+        ],
+    )
+    def test_a_refused_field_creates_nothing_and_reopens_its_step(
+        self, workspace, manager, connection, changes, field, step
+    ):
+        graph, response = self._post(workspace, manager, **changes)
+        assert response.status_code == 200
+        assert field in response.context["form"].errors
+        assert response.context["step"] == step
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_a_sales_campaign_without_pixel_is_refused_on_the_objective(self, workspace, manager, connection):
+        connection.pixel_id = ""
+        connection.save()
+        graph, response = self._post(workspace, manager, objective="OUTCOME_SALES")
+        assert "objective" in response.context["form"].errors
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_an_image_of_another_workspace_is_not_accepted(self, workspace, manager, connection, organization):
+        from apps.workspaces.models import Workspace
+
+        other = Workspace.objects.create(name="Outro WS", organization=organization)
+        foreign = _gallery_image(other, manager)
+        graph, response = self._post(workspace, manager, image_source="gallery", image=str(foreign.id))
+        assert response.status_code == 200
+        assert "image" in response.context["form"].errors
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_meta_refusing_the_campaign_comes_back_on_the_review_with_its_reason(self, workspace, manager, connection):
+        from providers.exceptions import APIError
+
+        routes = {
+            ("POST", f"{ACCOUNT}/adsets"): APIError("Meta Ads: orçamento baixo demais", status_code=400),
+            ("DELETE", "c-1"): {"success": True},
+        }
+        graph, response = self._post(workspace, manager, routes=routes, interests=["6003:Moda"])
+        assert response.status_code == 200
+        assert response.context["step"] == 5
+        body = response.content.decode()
+        assert "orçamento baixo demais" in body
+        # The interests picked in the search are drawn again.
+        assert '[{"id": "6003", "name": "Moda"}]' in body
+
+    def test_next_is_held_by_the_errors_of_the_steps_before_it(self, workspace, manager, connection):
+        graph, patch = fake_graph(WIZARD_ROUTES)
+        client = _logged_in(manager)
+        with patch:
+            first = client.post(
+                self._url(workspace, "campaign_check"), {**WIZARD_POST, "name": "", "up_to": "1", "new_image": _png()}
+            ).json()
+            later = client.post(
+                self._url(workspace, "campaign_check"), {**WIZARD_POST, "daily_budget": "", "up_to": "2"}
+            ).json()
+            last = client.post(
+                self._url(workspace, "campaign_check"), {**WIZARD_POST, "daily_budget": "", "up_to": "4"}
+            ).json()
+            bad = client.post(self._url(workspace, "campaign_check"), {**WIZARD_POST, "up_to": "x"})
+        assert first["step"] == 1 and "name" in first["errors"]
+        # The image is only sent with step 1, and a later step's error does not hold an earlier one.
+        assert later == {"errors": {}, "step": None}
+        assert last["step"] == 4 and "daily_budget" in last["errors"]
+        assert bad.status_code == 400
+        assert not [call for call in graph.calls if call[0] == "POST"]
+
+    def test_interests_are_searched_at_meta_in_the_page_language(self, workspace, manager, connection):
+        graph, patch = fake_graph(WIZARD_ROUTES)
+        client = _logged_in(manager)
+        with patch:
+            answer = client.get(self._url(workspace, "interest_search"), {"q": "moda"}).json()
+            short = client.get(self._url(workspace, "interest_search"), {"q": "m"}).json()
+        assert answer == {"results": [{"id": "6003", "name": "Moda", "topic": "Compras"}]}
+        assert short == {"results": []}
+        searches = [params for method, path, params in graph.calls if path == "search"]
+        assert len(searches) == 1
+        assert (searches[0]["q"], searches[0]["locale"]) == ("moda", "pt_BR")
+
+    def test_a_failed_interest_search_says_why(self, workspace, manager, connection):
+        from providers.exceptions import APIError
+
+        graph, patch = fake_graph({("GET", "search"): APIError("Meta Ads: fora do ar", status_code=500)})
+        with patch:
+            response = _logged_in(manager).get(self._url(workspace, "interest_search"), {"q": "moda"})
+        assert response.status_code == 502
+        assert "fora do ar" in response.json()["error"]
+
+    def test_a_viewer_reaches_none_of_it(self, workspace, viewer, connection):
+        client = _logged_in(viewer)
+        graph, patch = fake_graph({})
+        with patch:
+            assert client.post(self._url(workspace, "campaign_check"), {"up_to": "1"}).status_code == 403
+            assert client.get(self._url(workspace, "interest_search"), {"q": "moda"}).status_code == 403
+            assert client.post(self._url(workspace), WIZARD_POST).status_code == 403
         assert graph.calls == []
 
 

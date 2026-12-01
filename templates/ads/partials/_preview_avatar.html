@@ -1,0 +1,5 @@
+{% comment %}
+Who signs the ad in the Meta ad preview: the Page's picture, or the first
+letter of ``name`` when Meta sent none. ``small`` for the Stories header.
+{% endcomment %}
+{% if choices.identity.picture %}<img src="{{ choices.identity.picture }}" alt="" referrerpolicy="no-referrer" class="{% if small %}w-6 h-6{% else %}w-8 h-8{% endif %} rounded-full object-cover flex-shrink-0">{% else %}<span class="{% if small %}w-6 h-6 text-[10px]{% else %}w-8 h-8 text-xs{% endif %} rounded-full bg-neutral-200 text-neutral-700 font-semibold flex items-center justify-center flex-shrink-0" aria-hidden="true">{{ name|make_list|first|upper }}</span>{% endif %}

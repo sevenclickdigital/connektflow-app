@@ -1,9 +1,9 @@
 {% load i18n %}
 {% comment %}
-A searchable multiple choice for the new Pinterest campaign: the chosen values
+A searchable multiple choice for the new campaign wizards: the chosen values
 as removable chips over a panel of checkboxes to search and tick. The boxes are
 the form's own inputs (``field.html_name``), so the form posts them as usual;
-``multiPick`` (campaign_new.html) only filters them and draws the chips.
+``multiPick`` (ads/partials/_wizard_js.html) only filters them and draws the chips.
 
 Expects: field (a bound MultipleChoiceField), placeholder; optional names =
 "region" or "language" to let the browser name the ISO codes in the page's

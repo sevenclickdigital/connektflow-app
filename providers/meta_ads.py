@@ -59,6 +59,7 @@ ADS_SCOPES = [
 ZERO_DECIMAL_CURRENCIES = frozenset({"CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TWD", "VND"})
 
 PAGE_SIZE = 100
+INTEREST_SEARCH_LIMIT = 15
 # A guard against a cursor chain that never ends, not a limit anyone should reach.
 MAX_PAGES = 10
 
@@ -366,6 +367,52 @@ class MetaAdsClient(HttpProvider):
             for row in raw
             if row.get("id")
         ]
+
+    def page_identity(self, token: str, ad_account_id: str, page_id: str) -> dict:
+        """How the ads of this Page sign themselves: its picture and, when the ad
+        account may advertise as it, the Instagram account linked to the Page.
+
+        ``instagram_id`` is only given for an account listed in the ad account's
+        own ``instagram_accounts``: a creative naming one it cannot use is refused.
+        """
+        page = self._get(token, page_id, {"fields": "picture,instagram_business_account{id,username}"})
+        linked = page.get("instagram_business_account") or {}
+        allowed = {
+            str(row.get("id")) for row in self._get_all(token, f"{ad_account_id}/instagram_accounts", {"fields": "id"})
+        }
+        usable = bool(linked.get("id")) and str(linked["id"]) in allowed
+        return {
+            "picture": ((page.get("picture") or {}).get("data") or {}).get("url", ""),
+            "instagram_id": str(linked["id"]) if usable else "",
+            "instagram_username": linked.get("username", "") if usable else "",
+        }
+
+    def custom_audiences(self, token: str, ad_account_id: str) -> list[dict]:
+        """The ad account's custom and lookalike audiences (``id``, ``name``, ``subtype``)."""
+        return self._get_all(token, f"{ad_account_id}/customaudiences", {"fields": "id,name,subtype"})
+
+    def min_daily_budget(self, token: str, ad_account_id: str) -> int:
+        """The smallest daily budget the account takes, in its currency's minor unit (0 when unknown)."""
+        return _int(self._get(token, ad_account_id, {"fields": "min_daily_budget"}).get("min_daily_budget"))
+
+    def search_interests(self, token: str, query: str, *, locale: str = "") -> list[dict]:
+        """Interests whose name matches ``query``, named in ``locale`` (e.g. ``pt_BR``)."""
+        params = {"type": "adinterest", "q": query, "limit": INTEREST_SEARCH_LIMIT}
+        if locale:
+            params["locale"] = locale
+        return self._get(token, "search", params).get("data") or []
+
+    def locales(self, token: str) -> list[dict]:
+        """Every language an audience can be narrowed to (``key``, ``name``)."""
+        return self._get_all(token, "search", {"type": "adlocale"})
+
+    def regions(self, token: str, country: str) -> list[dict]:
+        """The states or provinces of a country (``key``, ``name``)."""
+        return self._get_all(
+            token,
+            "search",
+            {"type": "adgeolocation", "location_types": json.dumps(["region"]), "country_code": country},
+        )
 
     def campaigns(self, token: str, ad_account_id: str) -> list[dict]:
         return self._get_all(token, f"{ad_account_id}/campaigns", {"fields": CAMPAIGN_FIELDS})

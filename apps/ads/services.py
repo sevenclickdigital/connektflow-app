@@ -21,6 +21,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -59,11 +60,61 @@ OPTIMIZATION_GOALS = {
 CALLS_TO_ACTION = {
     "LEARN_MORE": gettext_lazy("Learn more"),
     "SHOP_NOW": gettext_lazy("Shop now"),
+    "ORDER_NOW": gettext_lazy("Order now"),
+    "BOOK_NOW": gettext_lazy("Book now"),
     "SIGN_UP": gettext_lazy("Sign up"),
+    "APPLY_NOW": gettext_lazy("Apply now"),
     "CONTACT_US": gettext_lazy("Contact us"),
+    "GET_QUOTE": gettext_lazy("Get quote"),
     "SUBSCRIBE": gettext_lazy("Subscribe"),
+    "DOWNLOAD": gettext_lazy("Download"),
     "GET_OFFER": gettext_lazy("Get offer"),
 }
+
+# Meta's own numbers for the genders an audience is narrowed to; none means everyone.
+TARGET_GENDERS = {"1": gettext_lazy("Men"), "2": gettext_lazy("Women")}
+AGE_MIN, AGE_MAX = 18, 65
+# With Advantage+ audience the chosen ages are a suggestion: Meta only takes a
+# hard minimum up to this age and no hard maximum.
+ADVANTAGE_HARD_AGE_MIN = 25
+# The countries offered (ISO 3166-1); the page names them in its own language.
+AD_COUNTRIES = (
+    "BR", "PT", "US", "AR", "AT", "AU", "BE", "BG", "BO", "CA", "CH", "CL", "CO", "CR", "CZ", "DE", "DK",
+    "DO", "EC", "EE", "EG", "ES", "FI", "FR", "GB", "GR", "GT", "HK", "HN", "HR", "HU", "ID", "IE", "IL",
+    "IN", "IS", "IT", "JP", "KE", "KR", "LT", "LU", "LV", "MA", "MX", "MY", "MZ", "NG", "NI", "NL", "NO",
+    "NZ", "PA", "PE", "PH", "PL", "PR", "PY", "RO", "RS", "SA", "SE", "SG", "SI", "SK", "SV", "TH", "TR",
+    "TW", "UA", "UY", "VE", "VN", "ZA", "AE", "AO", "CV",
+)  # fmt: skip
+# The one country whose states the form offers.
+REGION_COUNTRY = "BR"
+
+# Where the ad runs when the person chooses instead of Meta. Facebook is always
+# one of them: Meta refuses a list of platforms without it.
+AD_PLATFORMS = {
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "messenger": "Messenger",
+    "audience_network": "Audience Network",
+}
+REQUIRED_PLATFORM = "facebook"
+AD_DEVICES = {
+    "mobile": gettext_lazy("Phones and tablets"),
+    "desktop": pgettext_lazy("ad device", "Computers"),
+}
+
+AUTOMATIC_BID = "LOWEST_COST_WITHOUT_CAP"
+BID_STRATEGIES = {
+    AUTOMATIC_BID: gettext_lazy("Automatic"),
+    "LOWEST_COST_WITH_BID_CAP": gettext_lazy("Bid cap"),
+    "COST_CAP": gettext_lazy("Cost per result goal"),
+}
+# Reach has no result to cost: Meta takes a cost goal only for the other objectives.
+COST_CAP_OBJECTIVES = frozenset({"OUTCOME_TRAFFIC", "OUTCOME_LEADS", "OUTCOME_SALES"})
+
+# How long what the ad account offers the creation form is kept: the form reads
+# it again on every step it checks.
+CHOICES_CACHE_SECONDS = 5 * 60
+CATALOGUE_CACHE_SECONDS = 24 * 60 * 60
 
 # ``effective_status`` → (label, pill tone).
 EFFECTIVE_STATUSES = {
@@ -86,6 +137,7 @@ RANGE_CHOICES = (7, 14, 30, 90)
 DEFAULT_RANGE = 30
 
 IMAGE_MAX_BYTES = 30 * 1024 * 1024
+IMAGE_TYPES = ("image/jpeg", "image/png")
 
 
 class AdsError(Exception):
@@ -861,29 +913,70 @@ class NewCampaign:
     headline: str
     link: str
     call_to_action: str
+    description: str = ""
+    regions: list[str] = field(default_factory=list)  # Meta's region keys; they replace the country
+    locales: list[int] = field(default_factory=list)
+    interests: list[dict] = field(default_factory=list)  # {"id", "name"}
+    audiences_include: list[str] = field(default_factory=list)
+    audiences_exclude: list[str] = field(default_factory=list)
+    advantage_audience: bool = False
+    platforms: list[str] = field(default_factory=list)  # [] lets Meta place the ad
+    devices: list[str] = field(default_factory=list)  # [] every device
+    bid_strategy: str = AUTOMATIC_BID
+    bid_amount: Decimal | None = None
+    instagram_id: str = ""  # the Instagram account the ad signs as, when the Page has one
+
+
+def build_targeting(new: NewCampaign) -> dict:
+    """Who sees the ad and where, as Meta's targeting spec."""
+    # A region inside a listed country is refused as overlapping, so regions go alone.
+    geo: dict = {"regions": [{"key": key} for key in new.regions]} if new.regions else {"countries": new.countries}
+    # Explicit from v23 on: without it Meta refuses the ad set.
+    targeting: dict = {
+        "geo_locations": geo,
+        "targeting_automation": {"advantage_audience": 1 if new.advantage_audience else 0},
+    }
+    if new.advantage_audience:
+        targeting["age_min"] = min(new.age_min, ADVANTAGE_HARD_AGE_MIN)
+        targeting["age_max"] = AGE_MAX
+        if (new.age_min, new.age_max) != (AGE_MIN, AGE_MAX):
+            targeting["age_range"] = [new.age_min, new.age_max]
+    else:
+        targeting["age_min"] = new.age_min
+        targeting["age_max"] = new.age_max
+    if new.genders:
+        targeting["genders"] = new.genders
+    if new.locales:
+        targeting["locales"] = new.locales
+    if new.interests:
+        targeting["flexible_spec"] = [{"interests": [{"id": i["id"], "name": i["name"]} for i in new.interests]}]
+    if new.audiences_include:
+        targeting["custom_audiences"] = [{"id": audience} for audience in new.audiences_include]
+    if new.audiences_exclude:
+        targeting["excluded_custom_audiences"] = [{"id": audience} for audience in new.audiences_exclude]
+    if new.platforms:
+        targeting["publisher_platforms"] = new.platforms
+    if new.devices:
+        targeting["device_platforms"] = new.devices
+    return targeting
 
 
 def build_ad_set_payload(connection: AdsConnection, new: NewCampaign, campaign_id: str) -> dict:
-    """The ad set Meta needs for the objective: what it optimises for, budget, audience."""
-    targeting: dict = {
-        "geo_locations": {"countries": new.countries},
-        "age_min": new.age_min,
-        "age_max": new.age_max,
-        # Explicit from v23 on: without it Meta refuses the ad set. 0 keeps the
-        # age and gender chosen here as limits rather than suggestions.
-        "targeting_automation": {"advantage_audience": 0},
-    }
-    if new.genders:
-        targeting["genders"] = new.genders
+    """The ad set Meta needs for the objective: what it optimises for, budget, bid, audience."""
+    targeting = build_targeting(new)
     payload = {
         "name": f"{new.name} — {_('Ad set')}",
         "campaign_id": campaign_id,
         "daily_budget": meta_ads.to_minor_units(new.daily_budget, connection.currency),
         "billing_event": "IMPRESSIONS",
         "optimization_goal": OPTIMIZATION_GOALS[new.objective],
-        "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+        "bid_strategy": new.bid_strategy,
         "targeting": json.dumps(targeting),
     }
+    if new.bid_strategy != AUTOMATIC_BID:
+        if not new.bid_amount:
+            raise AdsError(_("Say how much to bid."))
+        payload["bid_amount"] = meta_ads.to_minor_units(new.bid_amount, connection.currency)
     event = PIXEL_OBJECTIVES.get(new.objective)
     if event:
         if not connection.pixel_id:
@@ -897,16 +990,87 @@ def build_ad_set_payload(connection: AdsConnection, new: NewCampaign, campaign_i
 
 
 def build_story_spec(connection: AdsConnection, new: NewCampaign, image_hash: str) -> dict:
-    return {
-        "page_id": connection.page_id,
-        "link_data": {
-            "link": new.link,
-            "message": new.message,
-            "name": new.headline,
-            "image_hash": image_hash,
-            "call_to_action": {"type": new.call_to_action, "value": {"link": new.link}},
-        },
+    link_data = {
+        "link": new.link,
+        "message": new.message,
+        "name": new.headline,
+        "image_hash": image_hash,
+        "call_to_action": {"type": new.call_to_action, "value": {"link": new.link}},
     }
+    if new.description:
+        link_data["description"] = new.description
+    spec: dict = {"page_id": connection.page_id, "link_data": link_data}
+    if new.instagram_id:
+        spec["instagram_user_id"] = new.instagram_id
+    return spec
+
+
+def _kept(key: str, seconds: int, read):
+    """``read()``, kept for ``seconds``. A refusal is raised and not kept."""
+    value = cache.get(key)
+    if value is None:
+        value = read()
+        cache.set(key, value, seconds)
+    return value
+
+
+def targeting_choices(connection: AdsConnection) -> dict:
+    """What the ad account offers the creation form: its audiences, the languages and
+    Brazilian states Meta targets, the smallest daily budget it takes and how the Page
+    signs its ads. Each is read on its own; one Meta refuses comes back as its reason
+    in ``errors`` and the form goes on without it."""
+    client = meta_ads.MetaAdsClient
+    account, page = connection.ad_account_id, connection.page_id
+    prefix = f"meta-ads:{connection.pk}:{account}"
+    choices: dict = {
+        "audiences": [],
+        "locales": [],
+        "regions": [],
+        "identity": {},
+        "min_daily_budget": None,
+        "errors": {},
+    }
+
+    def read(name: str, key: str, seconds: int, fn, *args):
+        try:
+            return _kept(f"{prefix}:{key}", seconds, lambda: _call(connection, fn, *args))
+        except AdsError as exc:
+            choices["errors"][name] = str(exc)
+            return None
+
+    rows = read("audiences", "audiences", CHOICES_CACHE_SECONDS, client.custom_audiences, account)
+    choices["audiences"] = [
+        {"id": str(row["id"]), "name": row.get("name") or str(row["id"])} for row in rows or [] if row.get("id")
+    ]
+    rows = read("locales", "locales", CATALOGUE_CACHE_SECONDS, client.locales)
+    choices["locales"] = sorted(
+        ({"id": str(row["key"]), "name": row.get("name") or str(row["key"])} for row in rows or [] if row.get("key")),
+        key=lambda option: option["name"],
+    )
+    rows = read("regions", f"regions:{REGION_COUNTRY}", CATALOGUE_CACHE_SECONDS, client.regions, REGION_COUNTRY)
+    choices["regions"] = sorted(
+        ({"id": str(row["key"]), "name": row.get("name") or str(row["key"])} for row in rows or [] if row.get("key")),
+        key=lambda option: option["name"],
+    )
+    minimum = read("min_daily_budget", "min-budget", CHOICES_CACHE_SECONDS, client.min_daily_budget, account)
+    if minimum:
+        choices["min_daily_budget"] = meta_ads.from_minor_units(minimum, connection.currency)
+    if page:
+        choices["identity"] = (
+            read("identity", f"identity:{page}", CHOICES_CACHE_SECONDS, client.page_identity, account, page) or {}
+        )
+    return choices
+
+
+def search_interests(connection: AdsConnection, query: str, *, locale: str = "") -> list[dict]:
+    """Interests matching ``query`` for the audience picker: ``id``, ``name`` and, when
+    Meta says it, the subject the interest belongs to."""
+    rows = _call(connection, meta_ads.MetaAdsClient.search_interests, query, locale=locale)
+    return [
+        {"id": str(row["id"]), "name": row.get("name") or "", "topic": row.get("topic") or ""}
+        for row in rows
+        if row.get("id") and row.get("name")
+    ]
 
 
 def read_image(asset) -> bytes:

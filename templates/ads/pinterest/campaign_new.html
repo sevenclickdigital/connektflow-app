@@ -21,7 +21,8 @@ form posts once at the end; a refused field reopens its step (``step`` from
 the view, PinterestCampaignCreateForm.STEPS). Moving forward first asks the
 server to check the steps before the target (``go`` → pinterest_campaign_check),
 whose errors land in each field's ``data-error-slot``. The summary on the side reads
-the form as it changes.
+the form as it changes. The steps, the check and the upload preview come from
+ads/partials/_wizard_js.html, shared with the Meta wizard.
 {% endcomment %}
 {% translate "Everyone" as lbl_everyone %}{% translate "All ages" as lbl_all_ages %}{% translate "All devices" as lbl_all_devices %}{% translate "No dates set" as lbl_no_dates %}{% translate "From" as lbl_from %}{% translate "until" as lbl_until %}{% translate "years" as lbl_years %}{% translate "per day" as lbl_per_day %}{% translate "New image" as lbl_new_image %}{% translate "Pin ID" as lbl_pin_id %}
 {{ connection.currency|json_script:"wizard-currency" }}
@@ -31,15 +32,7 @@ the form as it changes.
       data-check-url="{% url 'ads:pinterest_campaign_check' workspace_id=workspace_id %}" data-check-failed="{% translate 'This step could not be checked. Try again.' %}">
     {% csrf_token %}
 
-    <ol class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm mb-6" aria-label="{% translate 'Steps' %}">
-        {% for label in steps %}
-        {% if not forloop.first %}<li class="w-6 sm:w-12 h-px bg-neutral-300" aria-hidden="true"></li>{% endif %}
-        <li><button type="button" @click="go({{ forloop.counter }})" class="flex items-center gap-2" :aria-current="step === {{ forloop.counter }} ? 'step' : null">
-            <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border"
-                  :class="step === {{ forloop.counter }} ? 'bg-brand-700 text-white border-brand-700' : (step > {{ forloop.counter }} ? 'bg-brand-100 text-brand-800 border-brand-100' : 'bg-white text-neutral-600 border-neutral-300')">{{ forloop.counter }}</span>
-            <span :class="step === {{ forloop.counter }} ? 'font-semibold text-brand-800' : 'text-neutral-700'">{{ label }}</span></button></li>
-        {% endfor %}
-    </ol>
+    {% include "ads/partials/_wizard_steps.html" %}
 
     {% if form.non_field_errors %}<div class="alert-error mb-4" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
 
@@ -116,25 +109,25 @@ the form as it changes.
                 <div>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Languages" %}</label>
                     {% translate "Every language" as ph_lang %}
-                    {% include "ads/pinterest/partials/_multi_pick.html" with field=form.locales placeholder=ph_lang names="language" %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.locales placeholder=ph_lang names="language" %}
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.countries.label }}</label>
                     {% translate "Search a country…" as ph_country %}
-                    {% include "ads/pinterest/partials/_multi_pick.html" with field=form.countries placeholder=ph_country names="region" %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.countries placeholder=ph_country names="region" %}
                     <div data-error-slot="countries" class="empty:hidden">{% for error in form.countries.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                 </div>
                 <div x-show="onlyBrazil" x-cloak>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "States" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
                     {% translate "Every state" as ph_states %}
-                    {% include "ads/pinterest/partials/_multi_pick.html" with field=form.regions placeholder=ph_states %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.regions placeholder=ph_states %}
                     <div data-error-slot="regions" class="empty:hidden">{% for error in form.regions.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Interests" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
                     {% if choices.interests %}
                     {% translate "Search interests…" as ph_interests %}
-                    {% include "ads/pinterest/partials/_multi_pick.html" with field=form.interests placeholder=ph_interests %}
+                    {% include "ads/partials/_multi_pick.html" with field=form.interests placeholder=ph_interests %}
                     <p class="text-xs mt-1.5 text-neutral-600">{% translate "People who engage with these subjects on Pinterest." %}</p>
                     {% else %}
                     <p class="text-sm text-neutral-600">{% if choices.errors.interests %}{% blocktranslate with reason=choices.errors.interests %}Pinterest did not send its interests: {{ reason }}{% endblocktranslate %}{% else %}{% translate "Pinterest offers no interests for this ad account." %}{% endif %}</p>
@@ -149,13 +142,13 @@ the form as it changes.
                         <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Include audiences" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
                         {% if choices.audiences %}
                         {% translate "Your audiences…" as ph_aud %}
-                        {% include "ads/pinterest/partials/_multi_pick.html" with field=form.audiences_include placeholder=ph_aud %}
+                        {% include "ads/partials/_multi_pick.html" with field=form.audiences_include placeholder=ph_aud %}
                         {% endif %}
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Exclude audiences" %} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
                         {% if choices.audiences %}
-                        {% include "ads/pinterest/partials/_multi_pick.html" with field=form.audiences_exclude placeholder=ph_aud %}
+                        {% include "ads/partials/_multi_pick.html" with field=form.audiences_exclude placeholder=ph_aud %}
                         {% endif %}
                         <div data-error-slot="audiences_exclude" class="empty:hidden">{% for error in form.audiences_exclude.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}</div>
                     </div>
@@ -256,82 +249,19 @@ the form as it changes.
     </div>
 </form>
 
+{% include "ads/partials/_wizard_js.html" %}
 <script nonce="{{ request.csp_nonce }}">
 document.addEventListener('alpine:init', () => {
-    // The browser names ISO country and language codes in the page's language.
-    const lang = document.documentElement.lang || undefined;
-    const namer = (type) => { try { return new Intl.DisplayNames(lang ? [lang] : undefined, { type }); } catch (e) { return null; } };
-    const names = { region: namer('region'), language: namer('language') };
-
-    Alpine.data('multiPick', (kind) => ({
-        open: false, q: '', chosen: [], anyMatch: true,
-        removeLabel: '',
-        init() {
-            this.removeLabel = this.$refs.panel.dataset.removeLabel;
-            const n = names[kind];
-            if (n) this.$refs.panel.querySelectorAll('[data-pick-label]').forEach((el) => {
-                try { const name = n.of(el.dataset.code); if (name) el.textContent = name.charAt(0).toLocaleUpperCase(lang) + name.slice(1); } catch (e) {}
-            });
-            this.refresh();
-        },
-        boxes() { return [...this.$refs.panel.querySelectorAll('input[type=checkbox]')]; },
-        refresh() {
-            this.chosen = this.boxes().filter((b) => b.checked).map((b) => ({ value: b.value, label: b.nextElementSibling.textContent.trim() }));
-            this.anyMatch = this.boxes().some((b) => this.matches(b.parentElement));
-        },
-        matches(el) { const q = this.q.trim().toLowerCase(); return !q || el.textContent.toLowerCase().includes(q); },
-        unpick(value) {
-            const box = this.boxes().find((b) => b.value === value);
-            if (box) { box.checked = false; box.dispatchEvent(new Event('change', { bubbles: true })); }
-        },
-    }));
+    const { lang, ...names } = adsWizardNames;
 
     Alpine.data('campaignWizard', (initialStep, lastStep) => ({
-        step: initialStep, lastStep, checking: false, bidFloor: '', objective: '', bid: 'AUTOMATIC_BID', onlyBrazil: false,
+        ...adsWizardBase(initialStep, lastStep),
+        bidFloor: '', objective: '', bid: 'AUTOMATIC_BID', onlyBrazil: false,
         pin: null, keyword: '', placement: 'ALL', tabs: ['feed', 'search', 'closeup'], tab: 0,
-        source: 'existing', pinQuery: '', pinLimit: 20, pinMatches: 0, dragging: false, uploadUrl: '', uploadName: '',
+        source: 'existing', pinQuery: '', pinLimit: 20, pinMatches: 0,
         summary: { objective: '', audience: '', placement: '', bid: '', budget: '', period: '' },
-        init() { this.refresh(); this.$watch('step', () => window.scrollTo({ top: 0, behavior: 'smooth' })); },
-        money(value) {
-            const currency = JSON.parse(document.getElementById('wizard-currency').textContent) || '';
-            try { return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(Number(value)); } catch (e) { return `${currency} ${value}`; }
-        },
-        // Going back is free; going forward asks the server whether every step before
-        // the target is filled in correctly, and stops on the first one that is not.
-        async go(target) {
-            if (target <= this.step) { this.step = target; return; }
-            if (this.checking) return;
-            const form = this.$refs.form, data = new FormData(form), upTo = target - 1;
-            data.set('up_to', upTo);
-            if (upTo > 1) data.delete('new_image');
-            this.checking = true;
-            let answer = null;
-            try {
-                const response = await fetch(form.dataset.checkUrl, { method: 'POST', body: data, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                if (response.ok) answer = await response.json();
-            } catch (e) {}
-            this.checking = false;
-            if (!answer) { this.toast(form.dataset.checkFailed); return; }
-            this.bidFloor = answer.bid_floor;
-            this.showErrors(answer.errors);
-            this.step = answer.step || target;
-        },
-        toast(message) { document.body.dispatchEvent(new CustomEvent('showToast', { detail: { title: message, tone: 'error' } })); },
-        // Each field's errors go in its slot; a field without one says it in a toast.
-        showErrors(errors) {
-            const form = this.$refs.form;
-            form.querySelectorAll('[data-error-slot]').forEach((slot) => slot.replaceChildren());
-            Object.entries(errors).forEach(([name, messages]) => {
-                const slot = form.querySelector(`[data-error-slot="${name}"]`);
-                if (!slot) { this.toast(messages.join(' ')); return; }
-                messages.forEach((message) => {
-                    const p = document.createElement('p');
-                    p.className = 'text-xs mt-1.5 text-[var(--error-700)]';
-                    p.textContent = message;
-                    slot.append(p);
-                });
-            });
-        },
+        init() { this.refresh(); this.watchStep(); },
+        checked(answer) { this.bidFloor = answer.bid_floor; },
         // Show the published pins that match the search, 20 at a time.
         filterPins() {
             const grid = this.$refs.pinGrid;
@@ -345,13 +275,6 @@ document.addEventListener('alpine:init', () => {
             });
             this.pinMatches = matches;
         },
-        pickUpload(file) {
-            if (this.uploadUrl) URL.revokeObjectURL(this.uploadUrl);
-            this.uploadUrl = file ? URL.createObjectURL(file) : '';
-            this.uploadName = file ? file.name : '';
-            this.refresh();
-        },
-        checkedLabel(name) { const el = this.$refs.form.querySelector(`input[name="${name}"]:checked`); return el ? el.dataset.summary : ''; },
         refresh() {
             const form = this.$refs.form, data = new FormData(form), t = form.dataset;
             this.objective = data.get('objective') || '';
