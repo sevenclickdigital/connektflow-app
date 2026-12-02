@@ -283,12 +283,10 @@ connected the Page.
 - **Texto para enviar:**
 
 ```
-Connekt Flow's main feature is composing, scheduling and publishing posts. With
-pages_manage_posts our users publish text, link, photo, multi-photo, video, Reel
-and Story posts to the Pages they manage, immediately or at a scheduled time,
-often after an internal approval step. From the post's card in the calendar they
-can also correct the text of a post they published and delete a published post
-from the Page.
+Connekt Flow's main feature is composing and publishing posts. With
+pages_manage_posts our users publish their content to the Pages they manage.
+From the post's card in the calendar they can also correct the text of a post
+they published and delete a published post from the Page.
 ```
 
 - **Gravação:**
@@ -318,6 +316,9 @@ are published as the Page, by the Page's own managers.
   2. Barra lateral → **Inbox** → **Comments**. Abra um comentário que um cliente deixou em um post da Página.
   3. Na aba **Public reply** (Resposta pública), digite a resposta e clique em **Reply to comment** (Responder ao comentário).
   4. Abra o post no facebook.com e mostre a resposta abaixo do comentário do cliente.
+  5. Automação (o texto enviado cita as regras por palavra-chave, então o vídeo precisa mostrá-las): barra lateral → **Automation** → **New rule** → a Página → **Public reply + DM** → o post. No canvas, escreva a palavra-chave no gatilho, o texto em **Reply to comment** e o texto em **Send a DM** → salve e ative.
+  6. Como a segunda pessoa, comente no post usando a palavra-chave. Mostre a resposta automática abaixo do comentário, no facebook.com.
+- **Uma regra, dois vídeos:** a mesma regra e o mesmo comentário servem a `pages_manage_engagement` (a resposta pública) e a `pages_messaging` (a mensagem privada). A regra responde uma vez por pessoa em cada post: um segundo comentário da mesma pessoa no mesmo post não dispara nada. Para repetir a tomada, use outro post ou outro perfil.
 
 #### `pages_manage_metadata`
 
@@ -380,6 +381,7 @@ start conversations.
   3. No Connekt Flow, barra lateral → **Inbox** → filtro de tipo **Inbox**. Abra a mensagem.
   4. Na aba **Reply** (Resposta), digite a resposta e clique em **Send message** (Enviar mensagem).
   5. Na mesma gravação, mostre o Messenger do lado da segunda pessoa recebendo a resposta.
+  6. Automação: mostre a regra criada em `pages_manage_engagement` (ou crie outra, com **Direct message only**), o comentário da segunda pessoa com a palavra-chave e o Messenger dela recebendo a mensagem privada automática.
 - **Antes de enviar:** no painel, este item pede também instruções para reproduzir o recurso; use o roteiro acima, em inglês.
 
 ### 5.3 Instagram — caso de uso *Gerenciar mensagens e conteúdo no Instagram*
@@ -392,11 +394,9 @@ Toda gravação de Instagram começa com a sequência de login no card do **Inst
 - **Texto para enviar:**
 
 ```
-Connekt Flow reads the username, name, profile picture, follower count and media
-count of the Instagram professional account the user connects, and shows them on
-the "Select Accounts" screen and on the account card in "Social Accounts". We
-also read the account's own media (caption, type, permalink, date, like and
-comment counts) to list its posts in the Reports screen.
+Connekt Flow reads the username, name, profile picture and follower count of the
+Instagram professional account the user connects, and shows them on the "Select
+Accounts" screen and on the account card in "Social Accounts".
 ```
 
 - **Gravação:**
@@ -410,11 +410,9 @@ comment counts) to list its posts in the Reports screen.
 - **Texto para enviar:**
 
 ```
-Connekt Flow's users compose, schedule and publish photos, carousels, Reels and
-Stories to the Instagram professional accounts they manage, with optional
-collaborators, tagged people, Reel cover and a first comment. Posts go out
-immediately or at the time the user scheduled, often after an internal approval
-step.
+Connekt Flow's users compose and publish their content to the Instagram
+professional accounts they manage, from the same composer they use for their
+other social profiles.
 ```
 
 - **Gravação:**
@@ -429,11 +427,10 @@ step.
 - **Texto para enviar:**
 
 ```
-Connekt Flow brings the comments on an Instagram professional account's posts,
-and the posts and comments that @mention or tag the account, into a shared
-inbox. The account's team reads them and replies from Connekt Flow. Businesses
-can also add a first comment when publishing and set up rules that reply to
-comments containing a keyword they chose.
+Connekt Flow brings the comments on an Instagram professional account's posts
+into a shared inbox. The account's team reads them and replies from Connekt
+Flow. Businesses can also set up rules that reply to comments containing a
+keyword they chose.
 ```
 
 - **Gravação:**
@@ -441,6 +438,8 @@ comments containing a keyword they chose.
   2. Como uma segunda pessoa, comente em um post da conta.
   3. Barra lateral → **Inbox** → **Comments**. Abra o comentário, digite em **Public reply** e clique em **Reply to comment**.
   4. Abra o post no instagram.com e mostre a resposta.
+  5. Automação: barra lateral → **Automation** → **New rule** → a conta do Instagram → **Public reply + DM** → o post. No canvas, escreva a palavra-chave no gatilho, o texto em **Reply to comment** e o texto em **Send a DM** → salve e ative.
+  6. Como a segunda pessoa, comente no post usando a palavra-chave. Mostre a resposta automática abaixo do comentário, no instagram.com. A mesma regra e o mesmo comentário servem ao vídeo de `instagram_manage_messages`; ela responde uma vez por pessoa em cada post.
 - **Observação:** o texto de exigência da própria Meta para esta permissão é uma cópia do de publicação. Gravar o fluxo de comentário acima junto com a etapa de publicação de `instagram_content_publish` atende às duas leituras.
 
 #### `instagram_manage_insights`
@@ -472,10 +471,10 @@ own account.
 ```
 Connekt Flow gives a business one inbox for its customer conversations. With
 instagram_manage_messages the account's team reads the Direct messages customers
-send, including attachments, and replies from Connekt Flow within the 24-hour
-window. Businesses can also send an automatic private reply to a person who
-commented on a post with a keyword the business chose. We never start
-conversations or send promotional messages.
+send and replies from Connekt Flow within the 24-hour window. Businesses can
+also send an automatic private reply to a person who commented on a post with a
+keyword the business chose. We never start conversations or send promotional
+messages.
 ```
 
 - **Gravação:**
@@ -484,6 +483,7 @@ conversations or send promotional messages.
   3. Barra lateral → **Inbox** → filtro de tipo **Inbox**. Abra a mensagem.
   4. Digite a resposta em **Reply** e clique em **Send message**.
   5. Na mesma gravação, mostre o Instagram do lado da segunda pessoa recebendo a resposta.
+  6. Automação: mostre a regra criada em `instagram_manage_comments`, o comentário da segunda pessoa com a palavra-chave e o Direct dela recebendo a mensagem privada automática.
 - **Antes de gravar:** no app do Instagram, ative Configurações → Mensagens e respostas ao story → Controles de mensagens → Ferramentas conectadas → Permitir acesso às mensagens.
 
 #### `instagram_manage_contents`
@@ -516,11 +516,10 @@ O Threads tem login próprio (`https://www.threads.com/oauth/authorize`) e host 
 
 ```
 Connekt Flow reads the id, username, name and profile picture of the Threads
-profile the user connects, to show it on the account card and in the composer's
-list of destinations. In the Reports screen the user can import the posts
-already on their own Threads profile; these, and the posts published through
-Connekt Flow, are listed with their text and media, visible only to the members
-of that user's workspace.
+profile the user connects, to show it on the account card. In the Reports screen
+the user can import the posts already on their own Threads profile; these, and
+the posts published through Connekt Flow, are listed with their text and media,
+visible only to the members of that user's workspace.
 ```
 
 - **Gravação:**
@@ -535,9 +534,8 @@ of that user's workspace.
 - **Texto para enviar:**
 
 ```
-Connekt Flow's users compose, schedule and publish text, image, video and
-carousel posts to their Threads profile, from the same composer they use for
-their other social profiles, immediately or at a scheduled time.
+Connekt Flow's users compose and publish posts to their Threads profile, from
+the same composer they use for their other social profiles.
 ```
 
 - **Gravação:**
@@ -553,10 +551,8 @@ their other social profiles, immediately or at a scheduled time.
 
 ```
 Connekt Flow's Reports screen shows how a connected Threads profile performs:
-the profile's views, likes, replies, reposts, quotes and follower count for the
-period the user picks, and the views, likes, replies, reposts and quotes of
-each post. Our users use it to compare their Threads results with their other
-social profiles.
+the profile's views, likes, replies, reposts and follower count, and the views,
+likes, replies and reposts of each post.
 ```
 
 - **Gravação:**
@@ -576,8 +572,8 @@ reply to their own new post, for example to add a link or extra context. And in
 the unified inbox, the user can answer a reply that someone left on one of
 their posts; the answer is published as a reply under it. The user can also
 set up an automation for a post: when a reply to it contains a keyword the
-user chose, Connekt Flow publishes the reply text the user wrote, once per
-person. We do not hide replies or change reply controls.
+user chose, Connekt Flow publishes the reply text the user wrote. We do not
+hide replies or change reply controls.
 ```
 
 - **Gravação:**
@@ -610,13 +606,6 @@ other people's posts.
   4. Responda pela caixa de resposta (isso também demonstra `threads_manage_replies`) e mostre a resposta publicada no threads.com.
 - **Estado em 01/12/2026:** `threads_read_replies` está no caso de uso e no rascunho, e o subcaso de webhooks do Threads está criado com o campo `replies` assinado. A Meta já entrega o webhook em produção, antes da aprovação, para o perfil de quem tem papel no app; o corpo traz `values` como lista de `{field, value}`, não como o objeto único do exemplo da documentação. Perfis conectados antes precisam reconectar.
 
-### 5.5 WhatsApp — caso de uso *Conectar-se com clientes pelo WhatsApp*
-
-O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp** → **Connect** → **Continue** abre a janela da Meta, onde a pessoa escolhe a conta do WhatsApp Business e o número.
-
-**Conexão testada em produção em 30/11/2026**, no workspace Seven Click, com o número de gravação **+1 (555) 836-0127** (indicado pelo dono do projeto): o card ficou **Connected**, com **Messages active**, conta "7Click Soluções Corporativas". O que a janela da Meta mostra, na ordem:
-
-1. Tela de abertura ("Conecte sua conta facilmente a 7Click Soluções Corporativas", que é o nome do portfólio) → **Continuar**.
 #### `threads_delete`
 
 - **Para que serve:** `DELETE /{post}` quando o usuário exclui um post publicado e mantém marcada a opção de excluir também do Threads. A Meta limita a 100 exclusões por dia por perfil.
@@ -636,6 +625,13 @@ published by mistake is removed in one step instead of leaving a copy online.
 - **Como funciona no código:** `providers/threads.py` pede a permissão em todo login do Threads (`required_scopes`), então o app da Meta precisa tê-la: o Threads recusa a conexão por um escopo que o app não tem. O Threads não informa quais permissões um perfil concedeu, então um perfil conectado antes mostra a opção de excluir, a Meta recusa a exclusão (o usuário vê o motivo e o registro fica) e o perfil precisa ser reconectado.
 - **Antes de gravar:** item 1 da seção 2 (versão publicada em produção e perfil reconectado).
 
+### 5.5 WhatsApp — caso de uso *Conectar-se com clientes pelo WhatsApp*
+
+O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp** → **Connect** → **Continue** abre a janela da Meta, onde a pessoa escolhe a conta do WhatsApp Business e o número.
+
+**Conexão testada em produção em 30/11/2026**, no workspace Seven Click, com o número de gravação **+1 (555) 836-0127** (indicado pelo dono do projeto): o card ficou **Connected**, com **Messages active**, conta "7Click Soluções Corporativas". O que a janela da Meta mostra, na ordem:
+
+1. Tela de abertura ("Conecte sua conta facilmente a 7Click Soluções Corporativas", que é o nome do portfólio) → **Continuar**.
 2. **Número de telefone:** a lista traz os números de todos os portfólios que o usuário do Facebook administra, inclusive os de outras empresas, já registrados em outras integrações; não escolha um desses. Para digitar um número, deixe "Insira um novo número de telefone", troque o país na lista ao lado (ela tem busca; digite o nome do país) e só então digite o número, senão o campo o formata como brasileiro. Com o número acima a Meta não pediu código de verificação.
 3. **Ativos de negócios:** portfólio e conta do WhatsApp "7Click Soluções Corporativas", já preenchidos e travados.
 4. **Revisão:** o acesso pedido (empresa, conta do WhatsApp, conta de mensagens) e três permissões → **Confirmar**.
@@ -676,13 +672,13 @@ templates from Connekt Flow.
 ```
 Connekt Flow gives a business one inbox for its customer conversations. With
 whatsapp_business_messaging the business's team receives the WhatsApp messages
-customers send to its number, including attachments, and replies to them from
-Connekt Flow within the 24-hour customer service window. When that window has
-closed, the team member picks one of the business's approved message templates
-and sends it to that one customer, in the same conversation. We register the
-number on the Cloud API when it is connected and show its display name and
-number on the account card. Connekt Flow does not send bulk messages: every
-message is sent by a person, to one customer, from that customer's conversation.
+customers send to its number and replies to them from Connekt Flow within the
+24-hour customer service window. In the same conversation, the team member can
+also pick one of the business's approved message templates and send it to that
+one customer. We register the number on the Cloud API when it is connected and
+show its display name and number on the account card. Connekt Flow does not send
+bulk messages: every message is sent by a person, to one customer, from that
+customer's conversation.
 ```
 
 - **Gravação:**
@@ -706,8 +702,7 @@ O Meta Ads conecta no seu próprio card: **Social Accounts** → **Meta Ads** �
 Connekt Flow shows a business the results of its Meta ad campaigns next to its
 organic social results. With ads_read we read the insights of the ad account the
 user selected (spend, impressions, reach, link clicks, CTR, cost per click,
-purchases, leads and ROAS), per campaign, per ad, and broken down by age and
-gender and by placement, for the period the user picks.
+purchases, leads and ROAS), for the account, per campaign and per ad.
 ```
 
 - **Gravação:**
@@ -717,21 +712,22 @@ gender and by placement, for the period the user picks.
 
 #### `ads_management`
 
-- **Para que serve:** `GET /me/adaccounts`, `GET /{ad-account}/campaigns`, `/{campaign}/adsets`, `/{campaign}/ads`; `POST /{ad-account}/campaigns`, `/adsets`, `/adimages`, `/adcreatives`, `/ads`; `POST /{objeto}` para renomear, pausar, ativar, arquivar e mudar o orçamento; `DELETE /{objeto}` apenas para desfazer uma criação que falhou no meio.
+- **Para que serve:** `GET /me/adaccounts`, `GET /{ad-account}/campaigns`, `/{campaign}/adsets`, `/{campaign}/ads`; para o formulário de nova campanha, `GET /{ad-account}/customaudiences`, `/{ad-account}/instagram_accounts`, `/{ad-account}?fields=min_daily_budget` e `GET /search` (`adinterest`, `adlocale`, `adgeolocation`); `POST /{ad-account}/campaigns`, `/adsets`, `/adimages`, `/adcreatives`, `/ads`; `POST /{objeto}` para renomear, pausar, ativar, arquivar e mudar o orçamento; `DELETE /{objeto}` apenas para desfazer uma criação que falhou no meio.
 - **Texto para enviar:**
 
 ```
 Connekt Flow lets a business create and manage simple Meta ad campaigns without
 leaving the tool it uses for its organic posts. The user picks an objective,
-daily budget, period, audience (countries, age, gender), image, text and
-destination link, and we create the campaign, ad set, creative and ad, always
-paused so the user reviews it before spending. The user can then rename, pause,
-activate or archive a campaign and change an ad set's daily budget.
+daily budget, period, audience (countries, age, gender, languages, interests),
+image, text and destination link, and we create the campaign, ad set, creative
+and ad, always paused so the user reviews it before spending. From the
+campaign's Edit screen the user can then rename it, activate or archive it, and
+change an ad set's daily budget and end date.
 ```
 
 - **Gravação:**
   1. Conecte o Meta Ads, mostrando a tela de permissões, e escolha a conta de anúncios e a Página.
-  2. Barra lateral → **Ads** → **New campaign** (Nova campanha). Preencha o formulário e clique em **Create paused campaign** (Criar campanha pausada).
+  2. Barra lateral → **Ads** → **New campaign** (Nova campanha). Percorra as cinco etapas (Campaign, Audience, Where it appears, Budget and launch, Review) com **Next**, mostrando a prévia do anúncio ao lado, e clique em **Create paused campaign** (Criar campanha pausada).
   3. Mostre a nova campanha na tabela e depois a tela de resultados dela.
   4. Abra **Edit campaign** (Editar campanha): renomeie, mude o orçamento diário e clique em **Save**.
   5. Abra o menu da campanha → **Open in Meta Ads Manager** (Abrir no Gerenciador de Anúncios da Meta) e mostre a mesma campanha lá.
