@@ -312,7 +312,18 @@ function inboxController() {
                 const words = this.unseen === 1 ? this.alertWords.one : this.alertWords.many;
                 document.title = '(' + this.unseen + ') ' + words + ' · ' + this.baseTitle;
             }
-            if (alerts.sound && this.sound === 'on') this.beep();
+            if (alerts.sound && this.sound === 'on' && this.claimBeep()) this.beep();
+        },
+        /* One beep per arrival however many inbox tabs are open: the tabs
+           share, through localStorage, which arrival was already sounded. */
+        claimBeep() {
+            try {
+                /* The token's part that names the newest entry (what follows "|" counts unnamed senders). */
+                const arrival = String(this.version).split('|')[0];
+                if (localStorage.getItem('inbox-sound-last') === arrival) return false;
+                localStorage.setItem('inbox-sound-last', arrival);
+            } catch (error) { /* private mode: every tab sounds */ }
+            return true;
         },
         setSound(on) {
             this.sound = on ? 'on' : 'off';

@@ -847,7 +847,7 @@ def message_thread(request, workspace_id, message_id):
     The panel polls this every few seconds and gets 204 while nothing moved.
     What the person wrote after the open entry is included, so the chat grows
     on screen without redrawing the panel around it, and the reply being typed
-    stays where it is.
+    stays where it is. The answer announces itself (``inboxThreadChanged``).
     """
     workspace = _get_workspace(request, workspace_id)
     message = get_object_or_404(
@@ -855,7 +855,11 @@ def message_thread(request, workspace_id, message_id):
     )
     if request.GET.get("v") == _bubble_context(message)["thread_version"]:
         return HttpResponse(status=204)
-    return _thread_response(request, workspace, message)
+    response = _thread_response(request, workspace, message)
+    # A reply box that could not send (its window was closed, or unverified)
+    # asks for the panel again: the customer may just have written.
+    response["HX-Trigger"] = "inboxThreadChanged"
+    return response
 
 
 @login_required

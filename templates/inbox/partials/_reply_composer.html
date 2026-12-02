@@ -3,7 +3,8 @@
 <div class="border-t border-neutral-100 px-4 sm:px-5 pt-2 pb-4 flex-shrink-0"
      x-data="inboxReply({ limit: {{ reply_limit|default:0 }}, canSend: {% if reply_eligibility.can_send %}true{% else %}false{% endif %}, firstName: '{{ sender_first_name|escapejs }}' })"
      @keydown.escape="showEmoji = false; savedOpen = false; templatesOpen = false"
-     @inbox-quote.window="setQuote($event.detail)">
+     @inbox-quote.window="setQuote($event.detail)"
+     @inbox-thread-changed.camel.window="unlockIfChanged()">
 
     <!-- Pending draft replies (agent-created or saved for later) -->
     {% if draft_replies %}

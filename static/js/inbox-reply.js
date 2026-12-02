@@ -37,7 +37,7 @@ window.inboxReply = function (options) {
     quote: null,
     sending: null,
 
-    /* Drawn again by redrawKeeping: what was being written comes back. */
+    /* Drawn again by redrawKeeping: what was being written, reply or note, comes back. */
     init() {
       const kept = window.inboxReplyKept;
       if (!kept) return;
@@ -47,13 +47,22 @@ window.inboxReply = function (options) {
       if (!panel || panel.dataset.panelUrl !== kept.url) return;
       this.replyText = kept.text;
       this.quote = kept.quote;
+      this.noteText = kept.note || '';
+      if (kept.mode) this.mode = kept.mode;
       this.$nextTick(() => { if (this.$refs.reply) this.grow(this.$refs.reply); });
     },
 
-    /* Draw the conversation panel again (its saved replies changed) without losing the reply in progress. */
+    /* Draw the conversation panel again (its saved replies changed, or its reply box may unlock) without losing the reply or the note in progress. */
     redrawKeeping(url) {
-      window.inboxReplyKept = { url, text: this.replyText, quote: this.quote };
+      window.inboxReplyKept = { url, text: this.replyText, quote: this.quote, note: this.noteText, mode: this.mode };
       htmx.ajax('GET', url, { target: '#inbox-detail-panel', swap: 'innerHTML' });
+    },
+
+    /* The conversation moved while this box could not send: the customer may
+       have written, which opens the reply window, so the panel is asked again. */
+    unlockIfChanged() {
+      const holder = this.$root.querySelector('[data-panel-url]');
+      if (!this.canSend && holder && holder.dataset.panelUrl) this.redrawKeeping(holder.dataset.panelUrl);
     },
 
     setQuote(detail) {

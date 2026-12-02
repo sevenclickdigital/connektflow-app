@@ -1041,3 +1041,19 @@ def test_the_list_token_moves_when_a_senders_name_is_filled_in(member_client, in
     InboxMessage.objects.filter(pk=message.pk).update(sender_name="Robison F. Borges")
 
     assert member_client.get(url).json()["v"] != unnamed
+
+
+@pytest.mark.django_db
+def test_a_conversation_that_grew_says_so_for_a_locked_reply_box(member_client, inbox_workspace, inbox_account):
+    opened = _message(inbox_workspace, inbox_account, "dm-1", hours_ago=1, message_type="dm", sender_handle="cust")
+    url = reverse("inbox:message_thread", kwargs={"workspace_id": inbox_workspace.id, "message_id": opened.id})
+    from apps.inbox import services
+
+    current = services.thread_version(opened)
+    assert member_client.get(url, {"v": current}).status_code == 204
+
+    _message(inbox_workspace, inbox_account, "dm-2", hours_ago=0, message_type="dm", sender_handle="cust")
+    grown = member_client.get(url, {"v": current})
+
+    assert grown.status_code == 200
+    assert grown["HX-Trigger"] == "inboxThreadChanged"
