@@ -27,11 +27,20 @@ while its allowance lasts (``can_resend``, ``can_change``).
         to the next box and backspace to the previous one; a paste, or the
         browser's one-time-code autofill, lands whole in whichever box has
         the focus and is spread from the first. The form sends itself when
-        the sixth digit is in.
+        the sixth digit is in, and only once: the first send signs the
+        account in under a new session, so a second one (Enter or a click
+        while the first is on its way) arrives with the session that just
+        ended and is answered with the sign-in page.
         {% endcomment %}
         <form method="post" action="{{ action_url }}" x-ref="form"
+              @submit="send($event)" @pageshow.window="sending = false"
               x-data="{
                   digits: Array(6).fill(''),
+                  sending: false,
+                  send(event) {
+                      if (this.sending) { event.preventDefault(); return; }
+                      this.sending = true;
+                  },
                   type(i, event) {
                       const typed = event.target.value.replace(/\D/g, '');
                       if (typed.length > 1) { this.spread(typed); return; }
@@ -52,7 +61,8 @@ while its allowance lasts (``can_resend``, ``can_change``).
                       });
                   },
                   sendWhenComplete() {
-                      if (this.digits.every(Boolean)) this.$nextTick(() => this.$refs.form.requestSubmit());
+                      if (this.sending || !this.digits.every(Boolean)) return;
+                      this.$nextTick(() => { if (!this.sending) this.$refs.form.requestSubmit(); });
                   }
               }">
             {% csrf_token %}
@@ -83,7 +93,7 @@ while its allowance lasts (``can_resend``, ``can_change``).
             <p class="mb-4 text-xs" style="color: var(--error-500);">{{ verify_form.non_field_errors.0 }}</p>
             {% endif %}
             <div class="mt-6">
-                <button type="submit" class="btn-brand">{% translate "Confirm" %}</button>
+                <button type="submit" class="btn-brand" :disabled="sending">{% translate "Confirm" %}</button>
             </div>
         </form>
 
