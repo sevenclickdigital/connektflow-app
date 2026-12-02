@@ -15,7 +15,7 @@ from django_ratelimit.decorators import ratelimit
 from apps.common.validators import safe_xml_fromstring
 from apps.credentials.models import resolve_app_secret, resolve_app_secrets
 from apps.social_accounts.models import SocialAccount
-from providers.meta_messaging import message_timestamp, normalize_attachments
+from providers.meta_messaging import canonical_instagram_mid, message_timestamp, normalize_attachments
 
 from .models import InboxMessage
 from .sentiment import analyze_sentiment
@@ -471,6 +471,8 @@ def _handle_facebook_messaging(account, messaging: dict):
     mid = message_data.get("mid")
     if not mid:
         return
+    # Stored under the id a poll brings for the same message, so it is not filed twice.
+    mid = canonical_instagram_mid(str(mid))
 
     sender = messaging.get("sender", {})
     if message_data.get("is_echo") or _is_own_activity(account, sender):

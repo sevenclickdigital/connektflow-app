@@ -44,6 +44,46 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+# Instagram names one message in two ways: the webhook's ``mid`` wraps
+# "new_ig_dm_item:<...>" and the Graph API's ``id`` (conversations, Send API
+# reactions and replies) wraps "ig_dm_item:<...>", the same numbers after the
+# prefix. Both are base64 in Meta's own alphabet, where a literal "Z" is written
+# "ZA" and the "=" padding "ZD".
+_WEBHOOK_DM_PREFIX = "new_ig_dm_item:"
+_API_DM_PREFIX = "ig_dm_item:"
+
+
+def canonical_instagram_mid(mid: str) -> str:
+    """The Graph API's id for the Instagram message a webhook calls ``mid``.
+
+    The inbox stores the API's form: it is the one a poll brings for the same
+    message, so the two deliveries meet in one row, and the only one the Send
+    API accepts to react to a message. Anything that is not a webhook Instagram
+    id (a Messenger ``mid``, an id already in the API's form, a shape Meta may
+    adopt later) comes back unchanged.
+    """
+    import base64
+    import binascii
+
+    plain, index = [], 0
+    while index < len(mid):
+        pair = mid[index : index + 2]
+        if pair in ("ZA", "ZD"):
+            plain.append("Z" if pair == "ZA" else "=")
+            index += 2
+        else:
+            plain.append(mid[index])
+            index += 1
+    try:
+        decoded = base64.b64decode("".join(plain), validate=True).decode("ascii")
+    except (binascii.Error, ValueError):
+        return mid
+    if not decoded.startswith(_WEBHOOK_DM_PREFIX):
+        return mid
+    api_form = _API_DM_PREFIX + decoded[len(_WEBHOOK_DM_PREFIX) :]
+    return base64.b64encode(api_form.encode("ascii")).decode("ascii").replace("Z", "ZA").replace("=", "ZD")
+
+
 def message_timestamp(value) -> datetime | None:
     """Parse Meta's millisecond webhook timestamp or timezone-aware API date."""
     try:
