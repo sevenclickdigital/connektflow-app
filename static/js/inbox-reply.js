@@ -178,8 +178,10 @@ window.inboxMessageMenu = function () {
         bottom: above ? (window.innerHeight - box.top + 4) + 'px' : 'auto',
       };
       window.addEventListener('scroll', () => { this.open = false; }, { once: true, capture: true });
-      /* The menu is built only while open (x-if), so the click outside it is
-         watched from here, starting after the click that opened it. */
+      /* A click outside closes it, watched from the click after the one that
+         opened it. The menu stays in the page while closed: its items ask for
+         confirmation in a dialog, and the request leaves only after that
+         dialog's click, which is outside the menu. */
       const root = button.closest('.chat-bubble-menu');
       setTimeout(() => {
         const outside = (event) => {
