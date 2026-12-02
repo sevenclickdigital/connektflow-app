@@ -275,6 +275,17 @@ class InboxReply(models.Model):
     def __str__(self):
         return f"{self.get_status_display()} reply by {self.author} ({self.created_at:%Y-%m-%d %H:%M})"
 
+    @property
+    def is_erased(self) -> bool:
+        """Whether the team deleted this reply from the inbox."""
+        return bool((self.extra or {}).get(InboxMessage.ERASED_BY_TEAM))
+
+    def erase_content(self) -> None:
+        """Drop the text and what the reply quoted, in memory; the caller saves ``body`` and ``extra``."""
+        kept = {key: value for key, value in (self.extra or {}).items() if key not in ("quote", "template")}
+        self.body = ""
+        self.extra = {**kept, InboxMessage.ERASED_BY_TEAM: True}
+
 
 class InternalNote(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

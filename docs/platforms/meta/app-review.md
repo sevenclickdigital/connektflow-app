@@ -501,8 +501,9 @@ Connekt Flow only messages people who wrote to the account first or who
 commented on one of its posts, and it is not used for promotional broadcasts.
 When a customer unsends a message on Instagram, Connekt Flow erases its text and
 attachments and shows "This message was deleted by its sender." in its place. A
-team member can also delete a received message from the inbox with the "Delete
-message" option on that message, which erases its content from Connekt Flow.
+team member can also delete a message from the inbox, a received one or a reply
+the team sent, with the "Delete message" option on that message, which erases
+its content from Connekt Flow.
 To test: send a Direct message to the connected account and open it in Inbox;
 unsend it on Instagram and the inbox shows the notice within seconds; send
 another one and use "Delete message" on it.
@@ -516,7 +517,7 @@ another one and use "Delete message" on it.
   5. Na mesma gravação, mostre o Instagram do lado da segunda pessoa recebendo a resposta.
   6. Automação: mostre a regra criada em `instagram_manage_comments`, o comentário da segunda pessoa com a palavra-chave e o Direct dela recebendo a mensagem privada automática.
   7. Mensagem cancelada: como a segunda pessoa, envie um Direct, mostre-o chegando na conversa aberta no Inbox, cancele o envio no Instagram (segurar a mensagem → **Cancelar envio**) e mostre o Inbox trocando o texto por **This message was deleted by its sender.**, sem recarregar.
-  8. Exclusão: a segunda pessoa envia outro Direct; no Inbox, passe o mouse na mensagem, abra o menu dela (a seta ao lado), clique em **Delete message**, confirme, e mostre **This message was deleted from the inbox by the team.** no lugar.
+  8. Exclusão: a segunda pessoa envia outro Direct; no Inbox, passe o mouse na mensagem, abra o menu dela (a seta ao lado), clique em **Delete message**, confirme, e mostre **This message was deleted from the inbox by the team.** no lugar. Depois faça o mesmo numa resposta enviada pela equipe (a seta fica à esquerda do balão).
 - **Antes de gravar:** no app do Instagram, ative Configurações → Mensagens e respostas ao story → Controles de mensagens → Ferramentas conectadas → Permitir acesso às mensagens.
 
 #### `instagram_manage_contents`

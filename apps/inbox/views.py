@@ -157,7 +157,7 @@ def _bubble_context(message):
         "message_actions": inbox_services.supports_message_actions(message),
         # Deleting a message from the inbox, on every direct conversation.
         "message_deletion": message.message_type == InboxMessage.MessageType.DM,
-        "reaction_emoji": inbox_services.REACTION_EMOJI,
+        "reaction_emoji": inbox_services.reaction_emoji(message),
         "thread_version": inbox_services.thread_version(message),
     }
 
@@ -849,28 +849,15 @@ def react_message(request, workspace_id, message_id):
     return render(request, "inbox/partials/_message_reaction.html", {"msg": message, "workspace": workspace})
 
 
-@login_required
-@no_takeover
-@require_permission("reply_from_inbox")
-@require_POST
-def delete_message(request, workspace_id, message_id):
-    """Erase one direct message of the open conversation and redraw the conversation.
+def _erased_response(request, workspace, message):
+    """The conversation of ``message`` redrawn after something in it was erased.
 
-    ``message_id`` is the message to erase; ``open`` names the entry the panel
-    is showing, which the redrawn conversation is built around.
+    The ``open`` POST field names the entry the panel is showing, which the
+    conversation is built around; it only counts when it belongs to the same
+    conversation, and ``message`` stands in otherwise.
     """
     from django.core.exceptions import ValidationError
 
-    from apps.common.htmx import toast_response
-
-    workspace = _get_workspace(request, workspace_id)
-    message = get_object_or_404(
-        InboxMessage.objects.select_related("social_account"), id=message_id, workspace=workspace
-    )
-    try:
-        inbox_services.delete_message(message)
-    except ValueError as exc:
-        return toast_response(tone="error", title=str(_("The message was not deleted")), body=str(exc))
     try:
         opened = (
             inbox_services.thread_messages(message)
@@ -885,6 +872,42 @@ def delete_message(request, workspace_id, message_id):
     response = _thread_response(request, workspace, opened)
     response["HX-Trigger"] = "inboxMessageErased"
     return response
+
+
+@login_required
+@no_takeover
+@require_permission("reply_from_inbox")
+@require_POST
+def delete_message(request, workspace_id, message_id):
+    """Erase one direct message of the open conversation and redraw the conversation."""
+    from apps.common.htmx import toast_response
+
+    workspace = _get_workspace(request, workspace_id)
+    message = get_object_or_404(
+        InboxMessage.objects.select_related("social_account"), id=message_id, workspace=workspace
+    )
+    try:
+        inbox_services.delete_message(message)
+    except ValueError as exc:
+        return toast_response(tone="error", title=str(_("The message was not deleted")), body=str(exc))
+    return _erased_response(request, workspace, message)
+
+
+@login_required
+@no_takeover
+@require_permission("reply_from_inbox")
+@require_POST
+def delete_reply(request, workspace_id, reply_id):
+    """Erase one reply the team sent in the open conversation and redraw the conversation."""
+    from apps.common.htmx import toast_response
+
+    workspace = _get_workspace(request, workspace_id)
+    reply = _get_workspace_reply(workspace, reply_id)
+    try:
+        inbox_services.delete_reply(reply)
+    except ValueError as exc:
+        return toast_response(tone="error", title=str(_("The message was not deleted")), body=str(exc))
+    return _erased_response(request, workspace, reply.inbox_message)
 
 
 @login_required

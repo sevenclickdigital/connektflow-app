@@ -736,6 +736,8 @@ class InstagramProvider(SocialProvider):
         that comment, which needs no IGSID — the commenter may never have
         messaged the account, so no scoped ID exists yet. The linked Page is
         still required: this login path always sends with the Page token.
+        ``extra["quote_message_id"]`` sends it as a reply to that message of
+        the chat, the customer's or one of ours.
         """
         page_id = self.credentials.get("page_id")
         private_reply_comment_id = resolve_private_reply_comment_id(extra)
@@ -749,21 +751,48 @@ class InstagramProvider(SocialProvider):
                 "The original message is missing its Instagram-scoped sender ID.", platform=self.platform_name
             )
         validate_instagram_text(text, platform=self.platform_name)
-        data = self._request(
+        # Buttons on ``extra`` — see the note in ``facebook.py``.
+        payload = build_send_payload(
+            recipient_id,
+            text,
+            human_agent=human_agent,
+            comment_id=private_reply_comment_id,
+            buttons=(extra or {}).get("buttons"),
+            image_url=(extra or {}).get("image_url", ""),
+        )
+        quoted = str((extra or {}).get("quote_message_id") or "")
+        if quoted and not private_reply_comment_id:
+            payload["reply_to"] = {"mid": quoted}
+        data = self._request("POST", f"{BASE_URL}/{page_id}/messages", access_token=access_token, json=payload).json()
+        return ReplyResult(platform_message_id=require_message_id(data, platform=self.platform_name), extra=data)
+
+    def react_to_message(self, access_token: str, message_id: str, emoji: str, recipient: str) -> None:
+        """Put a heart on a message of the chat, or take it off with ``""``.
+
+        Instagram's Send API has one reaction, ``love``, whatever ``emoji`` is.
+        """
+        page_id = self.credentials.get("page_id")
+        if not page_id:
+            raise MessagingError(
+                "Reconnect Instagram to obtain its linked Page and Page token.", platform=self.platform_name
+            )
+        if not recipient or not message_id:
+            raise MessagingError(
+                "The original message is missing its Instagram-scoped sender ID.", platform=self.platform_name
+            )
+        payload: dict = {"message_id": message_id}
+        if emoji:
+            payload["reaction"] = "love"
+        self._request(
             "POST",
             f"{BASE_URL}/{page_id}/messages",
             access_token=access_token,
-            # Buttons on ``extra`` — see the note in ``facebook.py``.
-            json=build_send_payload(
-                recipient_id,
-                text,
-                human_agent=human_agent,
-                comment_id=private_reply_comment_id,
-                buttons=(extra or {}).get("buttons"),
-                image_url=(extra or {}).get("image_url", ""),
-            ),
-        ).json()
-        return ReplyResult(platform_message_id=require_message_id(data, platform=self.platform_name), extra=data)
+            json={
+                "recipient": {"id": recipient},
+                "sender_action": "react" if emoji else "unreact",
+                "payload": payload,
+            },
+        )
 
     def _fetch_media_comments(self, access_token: str, since: datetime | None = None) -> list[InboxMessage]:
         """Poll comments on the account's recent media.

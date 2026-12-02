@@ -50,17 +50,29 @@ class ReplyStateError(ValueError):
     """Raised when an operation is not valid for a reply's current status."""
 
 
+# The reactions each platform's messaging API sends; a platform that is not
+# here has no menu to quote or react on its chat bubbles. Instagram's Send API
+# only knows ``love``.
+PLATFORM_REACTIONS = {"whatsapp": REACTION_EMOJI, "instagram": ("❤️",)}
+
+
 def supports_message_actions(message: InboxMessage) -> bool:
-    """Whether a chat message can be quoted and reacted to: WhatsApp chats only."""
-    return message.message_type == InboxMessage.MessageType.DM and message.social_account.platform == "whatsapp"
+    """Whether a chat message can be quoted and reacted to: WhatsApp and Instagram chats."""
+    return message.message_type == InboxMessage.MessageType.DM and message.social_account.platform in PLATFORM_REACTIONS
+
+
+def reaction_emoji(message: InboxMessage) -> tuple[str, ...]:
+    """The reactions on offer in ``message``'s conversation."""
+    return PLATFORM_REACTIONS.get(message.social_account.platform, ())
 
 
 def quote_for(message: InboxMessage, quoted_id) -> dict | None:
     """The snapshot a reply to ``message``'s conversation keeps of the message it quotes.
 
     ``quoted_id`` comes from the browser, so it only counts when it names a
-    message of this same conversation. Returns None when nothing is quoted;
-    raises ValueError when the id is not one this reply may quote.
+    message of this same conversation: one the customer wrote, or a reply the
+    team sent in it. Returns None when nothing is quoted; raises ValueError
+    when the id is not one this reply may quote.
     """
     from django.core.exceptions import ValidationError
 
@@ -69,9 +81,24 @@ def quote_for(message: InboxMessage, quoted_id) -> dict | None:
     if not supports_message_actions(message):
         raise ValueError(_("This conversation cannot quote a message."))
     try:
-        quoted = thread_messages(message).filter(pk=quoted_id).first()
+        thread = thread_messages(message)
+        quoted = thread.filter(pk=quoted_id).first()
+        own = (
+            None
+            if quoted
+            else InboxReply.objects.filter(
+                pk=quoted_id, inbox_message__in=thread.values("pk"), status=InboxReply.Status.SENT
+            ).first()
+        )
     except (ValueError, ValidationError):
-        quoted = None
+        quoted = own = None
+    if own is not None and own.platform_reply_id and not own.is_erased:
+        return {
+            "message_id": str(own.pk),
+            "platform_id": own.platform_reply_id,
+            "sender_name": message.social_account.account_name,
+            "text": (own.body or "")[:QUOTE_SNIPPET_LENGTH],
+        }
     if quoted is None or not quoted.platform_message_id:
         raise ValueError(_("The quoted message is not part of this conversation."))
     return {
@@ -368,7 +395,7 @@ def reply_templates(message: InboxMessage) -> list:
     """
     from apps.social_accounts.whatsapp_templates import TemplateError, sendable_templates
 
-    if not supports_message_actions(message):
+    if message.message_type != InboxMessage.MessageType.DM or message.social_account.platform != "whatsapp":
         raise MessagingError(_("This conversation cannot receive a template."), platform="whatsapp")
     try:
         return sendable_templates(message.social_account)
@@ -404,8 +431,8 @@ def react_to_message(*, message: InboxMessage, emoji: str, actor=None, origin=PR
     from apps.publisher.engine import _resolve_publish_credentials
 
     if not supports_message_actions(message):
-        raise MessagingError(_("Reactions are only available in WhatsApp conversations."))
-    if emoji and emoji not in REACTION_EMOJI:
+        raise MessagingError(_("This conversation cannot react to a message."))
+    if emoji and emoji not in reaction_emoji(message):
         raise ValueError(_("That reaction is not available."))
     account = message.social_account
     credentials = _resolve_publish_credentials(account)
@@ -440,6 +467,22 @@ def delete_message(message: InboxMessage) -> InboxMessage:
         if not locked.erased_reason:
             locked.erase_content(InboxMessage.ERASED_BY_TEAM)
             locked.save(update_fields=["body", "extra"])
+    return locked
+
+
+def delete_reply(reply: InboxReply) -> InboxReply:
+    """Erase a reply the team sent in a direct conversation from the inbox, for good.
+
+    As with :func:`delete_message`, only Connekt Flow's copy goes: no messaging
+    API lets a business take back what it sent, so the customer keeps it.
+    """
+    if reply.inbox_message.message_type != InboxMessage.MessageType.DM or reply.status != InboxReply.Status.SENT:
+        raise ValueError(_("Only direct messages can be deleted from the inbox."))
+    with transaction.atomic():
+        locked = InboxReply.objects.select_for_update().get(pk=reply.pk)
+        if not locked.is_erased:
+            locked.erase_content()
+            locked.save(update_fields=["body", "extra", "updated_at"])
     return locked
 
 
@@ -645,7 +688,7 @@ def thread_version(message: InboxMessage) -> str:
     The open conversation polls it (through ``inbox:message_thread``) to draw
     what arrived since: a new message from the customer, a reply a colleague
     sent, the emoji the customer put on a reply, a message the customer unsent
-    or a colleague deleted.
+    or a message or reply a colleague deleted.
     """
     from django.db.models import Count, Max, Q
 

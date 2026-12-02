@@ -563,3 +563,50 @@ def test_subscription_combines_both_channels_reconnect_requirements(comment_erro
         instance.subscribe_webhooks("page-token", "ig-1")
     assert failure.value.needs_reconnect is needs_reconnect
     assert instance._request.call_count >= 2
+
+
+def test_a_reply_that_quotes_a_message_names_it_in_reply_to():
+    instance = provider()
+    with patch.object(instance, "_request", return_value=response({"message_id": "mid.out"})) as request:
+        instance.reply_to_message(
+            "tok", "mid.in", "Dois dias", {"recipient_id": "igsid-1", "quote_message_id": "mid.q"}
+        )
+
+    payload = request.call_args.kwargs["json"]
+    assert payload["recipient"] == {"id": "igsid-1"}
+    assert payload["reply_to"] == {"mid": "mid.q"}
+
+
+def test_a_plain_reply_and_a_private_reply_carry_no_reply_to():
+    instance = provider()
+    with patch.object(instance, "_request", return_value=response({"message_id": "mid.out"})) as request:
+        instance.reply_to_message("tok", "mid.in", "Oi", {"recipient_id": "igsid-1"})
+        instance.reply_to_message(
+            "tok", "c-1", "Oi", {"private_reply_to_comment_id": "c-1", "quote_message_id": "mid.q"}
+        )
+
+    assert all("reply_to" not in sent.kwargs["json"] for sent in request.call_args_list)
+
+
+@pytest.mark.parametrize(
+    ("emoji", "expected"),
+    [
+        ("❤️", {"sender_action": "react", "payload": {"message_id": "mid.in", "reaction": "love"}}),
+        ("", {"sender_action": "unreact", "payload": {"message_id": "mid.in"}}),
+    ],
+)
+def test_a_reaction_is_a_heart_and_taking_it_off_is_unreact(emoji, expected):
+    instance = provider()
+    with patch.object(instance, "_request", return_value=response({"recipient_id": "igsid-1"})) as request:
+        instance.react_to_message("tok", "mid.in", emoji, "igsid-1")
+
+    assert request.call_args.args[:2] == ("POST", "https://graph.facebook.com/v25.0/page-1/messages")
+    assert request.call_args.kwargs["json"] == {"recipient": {"id": "igsid-1"}, **expected}
+
+
+def test_a_reaction_without_the_customer_id_is_refused_before_the_request():
+    instance = provider()
+    with patch.object(instance, "_request") as request, pytest.raises(MessagingError):
+        instance.react_to_message("tok", "mid.in", "❤️", "")
+
+    request.assert_not_called()

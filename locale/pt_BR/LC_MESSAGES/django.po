@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 14:55+0000\n"
+"POT-Creation-Date: 2026-12-02 17:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -6902,7 +6902,7 @@ msgstr "Reels"
 
 #: apps/inbox/models.py:236
 #: templates/calendar/partials/publish_list_shell.html:24
-#: templates/inbox/partials/_reply_item.html:22
+#: templates/inbox/partials/_reply_item.html:61
 msgid "Sent"
 msgstr "Enviado"
 
@@ -6998,15 +6998,15 @@ msgstr ""
 "Já se passaram mais de 24 horas desde a última mensagem do cliente. O "
 "WhatsApp só entrega modelos de mensagem aprovados até ele escrever de novo."
 
-#: apps/inbox/services.py:70
+#: apps/inbox/services.py:82
 msgid "This conversation cannot quote a message."
 msgstr "Esta conversa não permite citar uma mensagem."
 
-#: apps/inbox/services.py:76
+#: apps/inbox/services.py:103
 msgid "The quoted message is not part of this conversation."
 msgstr "A mensagem citada não faz parte desta conversa."
 
-#: apps/inbox/services.py:104 providers/whatsapp.py:331
+#: apps/inbox/services.py:131 providers/whatsapp.py:331
 #: providers/whatsapp.py:357
 msgid ""
 "Delivery could not be confirmed. Check the conversation before retrying."
@@ -7014,17 +7014,17 @@ msgstr ""
 "Não foi possível confirmar a entrega. Confira a conversa antes de tentar de "
 "novo."
 
-#: apps/inbox/services.py:106
+#: apps/inbox/services.py:133
 msgid "the account has hit its rate limit. Wait a few minutes and try again."
 msgstr ""
 "a conta atingiu o limite de envios. Aguarde alguns minutos e tente de novo."
 
-#: apps/inbox/services.py:108
+#: apps/inbox/services.py:135
 msgid ""
 "the connection has expired. Reconnect the account in Workspace Settings."
 msgstr "a conexão expirou. Reconecte a conta em Contas sociais."
 
-#: apps/inbox/services.py:109
+#: apps/inbox/services.py:136
 msgid ""
 "the platform rejected it. Try again, or reconnect the account if this keeps "
 "happening."
@@ -7032,23 +7032,23 @@ msgstr ""
 "a plataforma recusou o envio. Tente de novo ou reconecte a conta se isso "
 "continuar acontecendo."
 
-#: apps/inbox/services.py:180 apps/inbox/services.py:372
+#: apps/inbox/services.py:207 apps/inbox/services.py:399
 msgid "This conversation cannot receive a template."
 msgstr "Esta conversa não pode receber um modelo."
 
-#: apps/inbox/services.py:388
+#: apps/inbox/services.py:415
 msgid "This template is not approved for this WhatsApp number."
 msgstr "Este modelo não está aprovado para este número do WhatsApp."
 
-#: apps/inbox/services.py:407
-msgid "Reactions are only available in WhatsApp conversations."
-msgstr "As reações só estão disponíveis em conversas do WhatsApp."
+#: apps/inbox/services.py:434
+msgid "This conversation cannot react to a message."
+msgstr "Esta conversa não permite reagir a uma mensagem."
 
-#: apps/inbox/services.py:409
+#: apps/inbox/services.py:436
 msgid "That reaction is not available."
 msgstr "Essa reação não está disponível."
 
-#: apps/inbox/services.py:437
+#: apps/inbox/services.py:464 apps/inbox/services.py:480
 msgid "Only direct messages can be deleted from the inbox."
 msgstr "Só mensagens diretas podem ser excluídas da caixa de entrada."
 
@@ -7078,7 +7078,7 @@ msgstr "Sem resposta"
 msgid "The reaction was not sent"
 msgstr "A reação não foi enviada"
 
-#: apps/inbox/views.py:873
+#: apps/inbox/views.py:892 apps/inbox/views.py:909
 msgid "The message was not deleted"
 msgstr "A mensagem não foi excluída"
 
@@ -14925,7 +14925,7 @@ msgstr "Interna"
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
 #: templates/inbox/partials/_post_row.html:40
-#: templates/inbox/partials/_reply_item.html:16
+#: templates/inbox/partials/_reply_item.html:55
 msgid "Attachment"
 msgstr "Anexo"
 
@@ -24465,6 +24465,7 @@ msgid "This message was deleted by its sender."
 msgstr "Esta mensagem foi excluída por quem a enviou."
 
 #: templates/inbox/partials/_chat_incoming.html:21
+#: templates/inbox/partials/_reply_item.html:59
 msgid "This message was deleted from the inbox by the team."
 msgstr "Esta mensagem foi excluída da caixa de entrada pela equipe."
 
@@ -24500,6 +24501,7 @@ msgid "Open %(type)s attachment"
 msgstr "Abrir anexo de %(type)s"
 
 #: templates/inbox/partials/_chat_incoming.html:47
+#: templates/inbox/partials/_reply_item.html:19
 msgid "Message options"
 msgstr "Opções da mensagem"
 
@@ -24509,19 +24511,23 @@ msgid "React with %(emoji)s"
 msgstr "Reagir com %(emoji)s"
 
 #: templates/inbox/partials/_chat_incoming.html:67
+#: templates/inbox/partials/_reply_item.html:29
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
 
 #: templates/inbox/partials/_chat_incoming.html:71
+#: templates/inbox/partials/_reply_item.html:33
 msgid "Message copied"
 msgstr "Mensagem copiada"
 
 #: templates/inbox/partials/_chat_incoming.html:73
+#: templates/inbox/partials/_reply_item.html:35
 msgid "Copy text"
 msgstr "Copiar texto"
 
 #: templates/inbox/partials/_chat_incoming.html:82
+#: templates/inbox/partials/_reply_item.html:41
 msgid ""
 "Delete this message from the inbox? Its text and attachments are erased from "
 "Connekt Flow and cannot be recovered. It stays in the conversation on the "
@@ -24532,6 +24538,7 @@ msgstr ""
 "plataforma."
 
 #: templates/inbox/partials/_chat_incoming.html:85
+#: templates/inbox/partials/_reply_item.html:44
 msgid "Delete message"
 msgstr "Excluir mensagem"
 
@@ -24909,12 +24916,17 @@ msgstr "Resposta não enviada"
 msgid "Nothing was sent to %(platform)s — %(why)s"
 msgstr "Nada foi enviado para %(platform)s — %(why)s"
 
-#: templates/inbox/partials/_reply_item.html:19
+#: templates/inbox/partials/_reply_item.html:51
+#, python-format
+msgid "Sent by %(sender)s"
+msgstr "Enviado por %(sender)s"
+
+#: templates/inbox/partials/_reply_item.html:58
 #, python-format
 msgid "Template: %(name)s"
 msgstr "Modelo: %(name)s"
 
-#: templates/inbox/partials/_reply_item.html:25
+#: templates/inbox/partials/_reply_item.html:64
 msgid "Reaction from the customer"
 msgstr "Reação do cliente"
 
@@ -31520,6 +31532,9 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid "Reactions are only available in WhatsApp conversations."
+#~ msgstr "As reações só estão disponíveis em conversas do WhatsApp."
 
 #~ msgid "Image of the gallery"
 #~ msgstr "Imagem da galeria"

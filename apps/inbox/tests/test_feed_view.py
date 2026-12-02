@@ -568,3 +568,148 @@ class TestDeleteMessage:
         assert response.status_code == 404
         foreign.refresh_from_db()
         assert foreign.body == "body dm-x"
+
+
+@pytest.mark.django_db
+class TestDeleteReply:
+    def _reply(self, workspace, account, pid="dm-1", message_type="dm", **fields):
+        from apps.inbox.models import InboxReply
+
+        message = _message(workspace, account, pid, hours_ago=1, message_type=message_type)
+        values = {"body": "our answer", "status": InboxReply.Status.SENT, "sent_at": message.received_at, **fields}
+        return InboxReply.objects.create(inbox_message=message, **values)
+
+    def _url(self, reply, workspace=None):
+        return reverse(
+            "inbox:delete_reply",
+            kwargs={"workspace_id": (workspace or reply.inbox_message.workspace).id, "reply_id": reply.id},
+        )
+
+    def test_the_reply_is_erased_and_the_conversation_says_so(self, member_client, inbox_workspace, inbox_account):
+        from apps.inbox import services
+
+        reply = self._reply(
+            inbox_workspace, inbox_account, extra={"quote": {"text": "what they wrote"}, "customer_reaction": "👍"}
+        )
+        message = reply.inbox_message
+        before = services.thread_version(message)
+        detail = reverse("inbox:message_detail", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+        panel = member_client.get(detail).content.decode()
+        assert self._url(reply) in panel
+        assert inbox_account.account_name in panel
+
+        response = member_client.post(self._url(reply), {"open": str(message.id)})
+
+        assert response.status_code == 200
+        assert response["HX-Trigger"] == "inboxMessageErased"
+        page = response.content.decode()
+        assert self._url(reply) not in page
+        assert "our answer" not in page
+        assert "what they wrote" not in page
+        reply.refresh_from_db()
+        assert reply.body == ""
+        assert reply.extra == {"customer_reaction": "👍", "is_removed": True}
+        assert services.thread_version(message) != before
+
+    def test_a_reply_to_a_comment_is_left_alone(self, member_client, inbox_workspace, inbox_account):
+        reply = self._reply(inbox_workspace, inbox_account, "c-1", message_type="comment")
+
+        response = member_client.post(self._url(reply))
+
+        assert response.status_code == 204
+        assert "showToast" in response["HX-Trigger"]
+        reply.refresh_from_db()
+        assert reply.body == "our answer"
+
+    def test_a_viewer_cannot_delete(self, client, inbox_workspace, inbox_account, org_owner, user):
+        WorkspaceMembership.objects.create(
+            user=user, workspace=inbox_workspace, workspace_role=WorkspaceMembership.WorkspaceRole.VIEWER
+        )
+        client.force_login(user)
+        reply = self._reply(inbox_workspace, inbox_account)
+
+        response = client.post(self._url(reply))
+
+        assert response.status_code == 403
+        reply.refresh_from_db()
+        assert reply.body == "our answer"
+
+    def test_a_reply_of_another_workspace_is_not_found(self, member_client, inbox_workspace, organization):
+        other = Workspace.objects.create(organization=organization, name="Other")
+        account = SocialAccount.objects.create(
+            workspace=other, platform="instagram", account_platform_id="ig-x", account_name="X"
+        )
+        foreign = self._reply(other, account, "dm-x")
+
+        response = member_client.post(self._url(foreign, inbox_workspace))
+
+        assert response.status_code == 404
+        foreign.refresh_from_db()
+        assert foreign.body == "our answer"
+
+
+@pytest.mark.django_db
+class TestInstagramMessageActions:
+    @pytest.fixture
+    def instagram(self, inbox_workspace):
+        return SocialAccount.objects.create(
+            workspace=inbox_workspace, platform="instagram", account_platform_id="ig-1", account_name="Loja"
+        )
+
+    def test_the_chat_offers_the_heart_and_quoting_either_side(self, member_client, inbox_workspace, instagram):
+        from apps.inbox import services
+        from apps.inbox.models import InboxReply
+
+        message = _message(inbox_workspace, instagram, "mid.in", hours_ago=1, message_type="dm")
+        reply = InboxReply.objects.create(
+            inbox_message=message,
+            body="our answer",
+            status=InboxReply.Status.SENT,
+            platform_reply_id="mid.out",
+            sent_at=message.received_at,
+        )
+        detail = reverse("inbox:message_detail", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+
+        response = member_client.get(detail)
+
+        assert response.context["reaction_emoji"] == ("❤️",)
+        page = response.content.decode()
+        assert f'data-id="{message.id}"' in page and f'data-id="{reply.id}"' in page
+        assert services.quote_for(message, str(reply.id)) == {
+            "message_id": str(reply.id),
+            "platform_id": "mid.out",
+            "sender_name": "Loja",
+            "text": "our answer",
+        }
+        assert services.quote_for(message, str(message.id))["platform_id"] == "mid.in"
+
+    def test_a_reply_of_another_conversation_cannot_be_quoted(self, inbox_workspace, instagram):
+        from apps.inbox import services
+        from apps.inbox.models import InboxReply
+
+        message = _message(inbox_workspace, instagram, "mid.in", hours_ago=1, message_type="dm")
+        other = _message(inbox_workspace, instagram, "mid.other", hours_ago=1, message_type="dm")
+        foreign = InboxReply.objects.create(
+            inbox_message=other, body="x", status=InboxReply.Status.SENT, platform_reply_id="mid.x"
+        )
+        draft = InboxReply.objects.create(inbox_message=message, body="x", platform_reply_id="mid.d")
+
+        for quoted in (foreign, draft):
+            with pytest.raises(ValueError):
+                services.quote_for(message, str(quoted.id))
+
+    def test_a_reaction_instagram_does_not_have_is_refused(self, member_client, inbox_workspace, instagram):
+        from unittest.mock import patch
+
+        from providers.instagram import InstagramProvider
+
+        message = _message(inbox_workspace, instagram, "mid.in", hours_ago=1, message_type="dm")
+        url = reverse("inbox:react_message", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+
+        with patch.object(InstagramProvider, "_request") as request:
+            response = member_client.post(url, {"emoji": "👍"})
+
+        request.assert_not_called()
+        assert response.status_code == 204
+        message.refresh_from_db()
+        assert "team_reaction" not in message.extra
