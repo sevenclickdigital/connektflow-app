@@ -129,6 +129,9 @@ def dm_extra(message: dict, *, sender_id: str, conversation_id: str = "") -> dic
     stamp = message_timestamp(message.get("created_time"))
     return {
         "sender_id": sender_id,
+        # The @handle, which is all a conversation read gives of the person: the
+        # last resort when their profile cannot be read for a name.
+        "sender_username": str((message.get("from") or {}).get("username") or ""),
         "conversation_id": conversation_id,
         "platform_timestamp": stamp.isoformat() if stamp else None,
         "attachments": normalize_attachments(message.get("attachments", [])),
@@ -315,7 +318,10 @@ def fetch_instagram_page_messages(
                 InboxMessage(
                     platform_message_id=str(msg["id"]),
                     sender_id=sender_id,
-                    sender_name=sender.get("name") or sender.get("username") or sender_id,
+                    # Filed under the id when the read gives no name, as a webhook
+                    # message is: the inbox then names it from the person's
+                    # profile (inbox.services.fill_sender_name), not by the @handle.
+                    sender_name=sender.get("name") or sender_id,
                     text=msg.get("message") or "",
                     timestamp=stamp,
                     message_type="dm",

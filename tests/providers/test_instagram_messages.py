@@ -610,3 +610,26 @@ def test_a_reaction_without_the_customer_id_is_refused_before_the_request():
         instance.react_to_message("tok", "mid.in", "❤️", "")
 
     request.assert_not_called()
+
+
+def test_a_polled_message_is_filed_under_the_id_and_keeps_the_handle_aside():
+    instance = provider()
+    stamp = "2026-10-12T10:00:00+0000"
+    instance._request = MagicMock(
+        side_effect=[
+            response({"data": [{"id": "convo-1"}]}),
+            response(
+                {
+                    "data": [
+                        {"id": "m1", "from": {"id": "cust", "username": "robison.sevenclick"}, "created_time": stamp},
+                        {"id": "m2", "from": {"id": "other", "name": "Ana Lima"}, "created_time": stamp},
+                    ]
+                }
+            ),
+        ]
+    )
+
+    first, second = instance._fetch_direct_messages("page-token")
+
+    assert (first.sender_name, first.extra["sender_username"]) == ("cust", "robison.sevenclick")
+    assert (second.sender_name, second.extra["sender_username"]) == ("Ana Lima", "")

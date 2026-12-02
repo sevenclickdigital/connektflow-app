@@ -719,7 +719,7 @@ def fill_sender_name(message_id) -> bool:
     platform; it lands on every message of that person still showing the id,
     and on the contact created from it. Idempotent, and a refused read (Meta
     answers only for a person who wrote to the business, to an app allowed to
-    read profiles) leaves the id in place.
+    read profiles) leaves the @handle a poll recorded, or the id.
     """
     from apps.contacts.models import Contact
     from apps.contacts.services import contact_for_message
@@ -745,7 +745,8 @@ def fill_sender_name(message_id) -> bool:
         profile = provider.fetch_user_profile(
             account.oauth_access_token, sender_id, fields=SENDER_NAME_FIELDS[account.platform]
         )
-        name = str(profile.get("name") or profile.get("username") or "").strip()
+        handle = (message.extra or {}).get("sender_username")
+        name = str(profile.get("name") or profile.get("username") or handle or "").strip()
         avatar = str(profile.get("profile_pic") or "")
     if not name:
         return False

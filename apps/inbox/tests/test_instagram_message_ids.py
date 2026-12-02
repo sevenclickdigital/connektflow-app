@@ -102,3 +102,81 @@ def test_the_migration_merges_a_pair_and_renames_a_message_filed_once(instagram)
     assert alone.platform_message_id == canonical_instagram_mid(other_webhook) != other_webhook
     messenger.refresh_from_db()
     assert messenger.platform_message_id == "m_untouched"
+
+
+@pytest.mark.django_db
+def test_a_poll_does_not_take_back_the_name_and_picture_the_profile_gave(instagram):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from apps.inbox.tasks import InboxSyncEngine
+
+    named = _dm(instagram, API_ID, minutes_ago=5)
+    InboxMessage.objects.filter(pk=named.pk).update(
+        sender_name="Robison F. Borges", sender_avatar_url="https://cdn.example/r.jpg"
+    )
+    unnamed = _dm(instagram, "other-id", minutes_ago=4)
+    InboxMessage.objects.filter(pk=unnamed.pk).update(sender_name="cust")
+
+    def poll(pid):
+        return SimpleNamespace(
+            platform_message_id=pid,
+            sender_name="cust",
+            sender_id="cust",
+            text="ola",
+            message_type="dm",
+            timestamp=named.received_at,
+            extra={"sender_id": "cust", "sender_username": "robison.sevenclick"},
+        )
+
+    with patch.object(InboxSyncEngine, "_notify_new_message"):
+        engine = InboxSyncEngine()
+        engine._upsert_message(instagram, poll(API_ID))
+        engine._upsert_message(instagram, poll("other-id"))
+
+    named.refresh_from_db()
+    assert (named.sender_name, named.sender_avatar_url) == ("Robison F. Borges", "https://cdn.example/r.jpg")
+    assert named.extra["sender_username"] == "robison.sevenclick"
+    unnamed.refresh_from_db()
+    assert unnamed.sender_name == "cust"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("profile", "expected"),
+    [
+        ({"name": "Robison F. Borges", "username": "robison.sevenclick"}, "Robison F. Borges"),
+        ({}, "robison.sevenclick"),
+    ],
+)
+def test_a_polled_message_is_named_from_the_profile_and_by_its_handle_as_a_last_resort(instagram, profile, expected):
+    from unittest.mock import patch
+
+    from apps.inbox import services
+    from providers.instagram import InstagramProvider
+
+    message = _dm(instagram, API_ID, minutes_ago=5, sender_username="robison.sevenclick")
+    InboxMessage.objects.filter(pk=message.pk).update(sender_name="cust")
+
+    with patch.object(InstagramProvider, "fetch_user_profile", return_value=profile):
+        services.fill_sender_name(str(message.pk))
+
+    message.refresh_from_db()
+    assert message.sender_name == expected
+
+
+@pytest.mark.django_db
+def test_a_reply_never_calls_a_person_by_the_id_their_message_is_filed_under(instagram):
+    unnamed = _dm(instagram, "dm-1", minutes_ago=3)
+    InboxMessage.objects.filter(pk=unnamed.pk).update(sender_name="cust")
+    unnamed.refresh_from_db()
+    assert unnamed.spoken_sender_name == ""
+
+    unnamed.extra = {**unnamed.extra, "sender_username": "robison.sevenclick"}
+    assert unnamed.spoken_sender_name == "robison.sevenclick"
+
+    unnamed.sender_name = "Robison F. Borges"
+    assert unnamed.spoken_sender_name == "Robison F. Borges"
+
+    comment = InboxMessage(message_type="comment", sender_name="ana.lima", sender_handle="ana.lima")
+    assert comment.spoken_sender_name == "ana.lima"

@@ -133,7 +133,7 @@ def render_text(text: str, message: InboxMessage) -> str:
         return ""
     account = message.social_account
     context = {
-        "sender_name": message.sender_name or "",
+        "sender_name": message.spoken_sender_name,
         "account_name": getattr(account, "account_name", "") or "",
         "post_url": "",
     }

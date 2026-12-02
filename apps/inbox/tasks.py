@@ -702,6 +702,13 @@ class InboxSyncEngine:
         if not created:
             erased = obj.erased_reason
             defaults["extra"] = {**(obj.extra or {}), **defaults["extra"]}
+            if obj.message_type == InboxMessage.MessageType.DM and obj.sender_name not in ("", obj.sender_handle):
+                # A private message is named after it is filed, from the
+                # person's profile; a poll knows the sender by id or @handle
+                # and must not take that name, or the picture, back.
+                defaults.pop("sender_name")
+                if obj.sender_avatar_url:
+                    defaults.pop("sender_avatar_url")
             for key, value in defaults.items():
                 setattr(obj, key, value)
             if erased:

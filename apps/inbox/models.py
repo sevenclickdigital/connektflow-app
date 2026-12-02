@@ -148,6 +148,18 @@ class InboxMessage(models.Model):
     def __str__(self):
         return f"{self.get_message_type_display()} from {self.sender_name}"
 
+    @property
+    def spoken_sender_name(self) -> str:
+        """The sender's name as a reply may say it: never the platform id a private message is filed under.
+
+        Until the person's profile names the message (``services.fill_sender_name``)
+        this is the @handle a poll recorded, or nothing.
+        """
+        if self.message_type != self.MessageType.DM or (self.sender_name and self.sender_name != self.sender_handle):
+            # A comment's author is known by their @handle, which is name and handle at once.
+            return self.sender_name
+        return str((self.extra or {}).get("sender_username") or "")
+
     # Why a message has no content any more, as the key set in ``extra``: its
     # sender unsent it on the platform, or the team deleted it from the inbox.
     ERASED_BY_SENDER = "is_deleted"

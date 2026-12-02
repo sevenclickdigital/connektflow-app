@@ -668,7 +668,7 @@ def _context_for(message, run=None) -> dict:
         "message": message,
         "run": run,
         "comment_text": getattr(message, "body", "") or "",
-        "sender_name": getattr(message, "sender_name", "") or "",
+        "sender_name": getattr(message, "spoken_sender_name", "") or "",
     }
 
 
