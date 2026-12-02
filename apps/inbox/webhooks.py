@@ -487,8 +487,7 @@ def _handle_facebook_messaging(account, messaging: dict):
                 .first()
             )
             if existing:
-                existing.body = ""
-                existing.extra = {**existing.extra, "is_deleted": True, "attachments": []}
+                existing.erase_content(InboxMessage.ERASED_BY_SENDER)
                 existing.save(update_fields=["body", "extra"])
         return
     text = message_data.get("text") or ""

@@ -3,17 +3,22 @@
 A customer's message in the chat, WhatsApp-style: a white bubble on the left,
 the time inside it at the bottom right. Context: ``item`` from views._chat
 (obj, time, attachments, show_name), ``message`` (the open entry). With
-``message_actions`` the bubble gets a menu (react, quote, copy) and shows the
-team's reaction; ``reaction_emoji`` lists the reactions on offer.
+``message_actions`` the bubble's menu reacts, quotes and copies, and the bubble
+shows the team's reaction; ``reaction_emoji`` lists the reactions on offer.
+With ``message_deletion`` the menu deletes the message from the inbox. An
+erased message (unsent by its sender, or deleted by the team) says so in place
+of its content.
 {% endcomment %}
 {% with msg=item.obj %}
 <div class="group flex justify-start items-start gap-1">
     <div class="flex flex-col items-start min-w-0">
     <div class="chat-bubble chat-bubble-in {% if item.tail %}has-tail{% endif %}">
         {% if item.show_name %}<p class="text-[12px] font-semibold text-brand-700 mb-0.5">{{ msg.sender_name }}</p>{% endif %}
-        {% if msg.body %}<span class="whitespace-pre-wrap break-words">{{ msg.body }}</span>{% elif not item.attachments %}<span class="italic text-neutral-500">{% translate "Message without text" %}</span>{% endif %}
+        {% if msg.body %}<span class="whitespace-pre-wrap break-words">{{ msg.body }}</span>{% elif not item.attachments and not msg.erased_reason %}<span class="italic text-neutral-500">{% translate "Message without text" %}</span>{% endif %}
         {% if msg.extra.is_deleted %}
         <span class="block text-neutral-500 italic">{% translate "This message was deleted by its sender." %}</span>
+        {% elif msg.extra.is_removed %}
+        <span class="block text-neutral-500 italic">{% translate "This message was deleted from the inbox by the team." %}</span>
         {% elif msg.extra.is_unsupported %}
         <span class="block text-neutral-500 italic">{% if msg.social_account.platform == "whatsapp" %}{% translate "This WhatsApp message type cannot be shown here. Open it on the phone." %}{% else %}{% translate "This message contains media Instagram cannot provide." %}{% endif %}</span>
         {% endif %}
@@ -36,7 +41,7 @@ team's reaction; ``reaction_emoji`` lists the reactions on offer.
     </div>
     {% if message_actions %}{% include "inbox/partials/_message_reaction.html" %}{% endif %}
     </div>
-    {% if message_actions %}
+    {% if message_actions or message_deletion and not msg.erased_reason %}
     <div class="relative flex-shrink-0" x-data="inboxMessageMenu()" @keydown.escape="open = false">
         <button type="button" @click="toggle($el)" :aria-expanded="open" class="chat-menu-toggle"
                 title="{% translate 'Message options' %}" aria-label="{% translate 'Message options' %}">
@@ -44,6 +49,7 @@ team's reaction; ``reaction_emoji`` lists the reactions on offer.
         </button>
         <div x-show="open" x-cloak x-transition @click.outside="open = false" class="chat-menu" role="menu"
              :style="place">
+            {% if message_actions %}
             <div class="flex items-center gap-0.5 px-1.5 pb-1.5 mb-1 border-b border-neutral-100">
                 {% for emoji in reaction_emoji %}
                 <button type="button" class="chat-menu-emoji" role="menuitem"
@@ -65,6 +71,18 @@ team's reaction; ``reaction_emoji`` lists the reactions on offer.
                     data-text="{{ msg.body }}" data-done="{% translate 'Message copied' %}">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
                 {% translate "Copy text" %}
+            </button>
+            {% endif %}
+            {% endif %}
+            {% if message_deletion and not msg.erased_reason %}
+            <button type="button" class="chat-menu-item text-[var(--error-700)]" role="menuitem"
+                    hx-post="{% url 'inbox:delete_message' workspace_id=workspace.id message_id=msg.id %}"
+                    hx-vals='{"open": "{{ message.id }}"}'
+                    hx-target="#inbox-thread" hx-swap="outerHTML"
+                    hx-confirm="{% translate 'Delete this message from the inbox? Its text and attachments are erased from Connekt Flow and cannot be recovered. It stays in the conversation on the platform.' %}"
+                    @click="open = false">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                {% translate "Delete message" %}
             </button>
             {% endif %}
         </div>

@@ -48,7 +48,7 @@ all and thread_unread of them unread (inbox_feed).
             {% endif %}
             <span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0" title="{{ message.received_at|timezone:workspace.effective_timezone|date:'SHORT_DATETIME_FORMAT' }}">{% blocktranslate with time=message.received_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
         </div>
-        <p class="inbox-row-preview text-[13px] text-neutral-600 truncate leading-snug mt-0.5">{% if message.body %}{{ message.body|truncatewords:20 }}{% elif message.extra.attachments %}{% translate "Attachment" %}{% else %}{% translate "Message without text" %}{% endif %}</p>
+        <p class="inbox-row-preview text-[13px] text-neutral-600 truncate leading-snug mt-0.5">{% if message.body %}{{ message.body|truncatewords:20 }}{% elif message.extra.attachments %}{% translate "Attachment" %}{% elif message.erased_reason %}{% translate "Message deleted" %}{% else %}{% translate "Message without text" %}{% endif %}</p>
         {% comment %}
         Type and origin as a plain meta line, icon + word, so it reads the same on a
         selected (brand-tinted) row as on a white one.

@@ -155,6 +155,8 @@ def _bubble_context(message):
     return {
         # Quote, react and copy on each bubble, where the platform has them.
         "message_actions": inbox_services.supports_message_actions(message),
+        # Deleting a message from the inbox, on every direct conversation.
+        "message_deletion": message.message_type == InboxMessage.MessageType.DM,
         "reaction_emoji": inbox_services.REACTION_EMOJI,
         "thread_version": inbox_services.thread_version(message),
     }
@@ -845,6 +847,44 @@ def react_message(request, workspace_id, message_id):
         reason = str(exc) if isinstance(exc, ValueError) else inbox_services.reply_failure_reason(exc)
         return toast_response(tone="error", title=str(_("The reaction was not sent")), body=reason)
     return render(request, "inbox/partials/_message_reaction.html", {"msg": message, "workspace": workspace})
+
+
+@login_required
+@no_takeover
+@require_permission("reply_from_inbox")
+@require_POST
+def delete_message(request, workspace_id, message_id):
+    """Erase one direct message of the open conversation and redraw the conversation.
+
+    ``message_id`` is the message to erase; ``open`` names the entry the panel
+    is showing, which the redrawn conversation is built around.
+    """
+    from django.core.exceptions import ValidationError
+
+    from apps.common.htmx import toast_response
+
+    workspace = _get_workspace(request, workspace_id)
+    message = get_object_or_404(
+        InboxMessage.objects.select_related("social_account"), id=message_id, workspace=workspace
+    )
+    try:
+        inbox_services.delete_message(message)
+    except ValueError as exc:
+        return toast_response(tone="error", title=str(_("The message was not deleted")), body=str(exc))
+    try:
+        opened = (
+            inbox_services.thread_messages(message)
+            .select_related("social_account")
+            .filter(pk=request.POST.get("open") or message.pk)
+            .first()
+        )
+    except (ValueError, ValidationError):
+        opened = None
+    if opened is None:
+        opened = InboxMessage.objects.select_related("social_account").get(pk=message.pk)
+    response = _thread_response(request, workspace, opened)
+    response["HX-Trigger"] = "inboxMessageErased"
+    return response
 
 
 @login_required

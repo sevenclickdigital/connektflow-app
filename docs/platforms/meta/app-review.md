@@ -41,7 +41,7 @@ Lido no painel em 30/11/2026, em Análise do app → **Avançar** (tela *Enviar 
 
 O que cada item de *Uso permitido* pede: a descrição de uso (os blocos "Texto para enviar" da seção 5), o screencast, a confirmação das chamadas de teste e o aceite do uso permitido. Além disso:
 
-- `whatsapp_business_messaging` e `whatsapp_business_management` têm o campo **Descrição do negócio**, e o botão "Começar" deles fica desabilitado até esse campo ser preenchido.
+- `whatsapp_business_messaging` e `whatsapp_business_management` têm o campo **Descrição do negócio**, e o botão "Começar" deles fica desabilitado até esse campo ser preenchido. Texto usado nos dois: "We are a software company that offers a social media management platform where businesses schedule their posts and answer their customers' messages, including WhatsApp, from one shared inbox."
 - `pages_messaging` pede também instruções para reproduzir o recurso.
 
 Pendências, na ordem:
@@ -195,9 +195,9 @@ Fora das cinco linhas:
 - **Texto para enviar:**
 
 ```
-Connekt Flow reads the id and name of the person who signs in with Facebook to
-record who connected a Page or ad account to a workspace. The data is shown only
-to that workspace's members and is never used for marketing.
+Connekt Flow reads the id, name and profile picture of the person who signs in
+with Facebook to record who connected a Page or ad account to a workspace. The
+data is shown only to that workspace's members and is never used for marketing.
 ```
 
 #### `pages_show_list`
@@ -227,11 +227,12 @@ pages_read_user_content, pages_manage_metadata and pages_manage_ads.
 ```
 Most of our customers are businesses and agencies whose Pages and ad accounts
 belong to a Meta business portfolio. Connekt Flow needs business_management so
-those business-owned Pages appear in the account picker, and so the Meta Ads
-settings screen can list the portfolio's ad accounts and Pixels for the customer
-to choose from. We do not create, claim or change business assets. It is
-requested as a dependency of pages_show_list, pages_messaging, ads_management
-and ads_read.
+the Meta Ads settings screen can list the portfolio's ad accounts, with the
+business that owns each one, their Pixels and the Pages each ad account can
+advertise for, for the customer to choose from. After the choice is saved, the
+Ads screen shows that account's results. We do not create, claim or change
+business assets. It is requested as a dependency of pages_show_list,
+pages_messaging, instagram_manage_messages, ads_management and ads_read.
 ```
 
 - **Gravação:** a exigência da Meta para esta permissão é a de anúncios, então use o fluxo do Meta Ads.
@@ -245,11 +246,12 @@ and ads_read.
 - **Texto para enviar:**
 
 ```
-Connekt Flow reads the posts a Page has published, with their text, picture,
-permalink and reaction, comment and share counts, so the Page's managers can see
-their content and its engagement in the Reports screen, including posts that
-were published outside Connekt Flow and imported by the user. We also read the
-Page's follower count to show it on the account card.
+Connekt Flow reads the posts a Page has published, with their text, date, link
+to the post on Facebook and reaction, comment and share counts, so the Page's
+managers can see their content and its engagement in the Reports screen,
+including posts that were published outside Connekt Flow and imported by the
+user. We also read the Page's follower count to show it on the account card and
+in Reports.
 ```
 
 - **Gravação:**
@@ -265,10 +267,9 @@ Page's follower count to show it on the account card.
 
 ```
 Connekt Flow brings the comments that people write on a Page's posts into a
-shared inbox, so the business's team can read, assign and answer them without
-opening Facebook. We read the comment text, time, author name and the post it
-belongs to. Comments are shown only to the members of the workspace that
-connected the Page.
+shared inbox, so the business's team can read them without opening Facebook. We
+read the comment text, time, author name and the post it belongs to. Comments
+are shown only to the members of the workspace that connected the Page.
 ```
 
 - **Gravação:**
@@ -306,9 +307,9 @@ they published and delete a published post from the Page.
 
 ```
 Connekt Flow lets a Page's team answer the comments on their posts from a shared
-inbox, and add a first comment to a post at publishing time. Businesses also set
-up rules that reply to comments containing a keyword they choose. All comments
-are published as the Page, by the Page's own managers.
+inbox. Businesses also set up rules that reply to comments containing a keyword
+they choose, and can add a first comment to a post at publishing time. All
+comments are published as the Page, by the Page's own managers.
 ```
 
 - **Gravação:**
@@ -327,9 +328,10 @@ are published as the Page, by the Page's own managers.
 
 ```
 When a user connects a Page, Connekt Flow subscribes that Page to our webhooks
-(feed, mention and messages) so new comments, mentions and Messenger messages
-reach the user's inbox in real time. We remove the subscription when the user
-disconnects the Page. We do not change any other Page setting.
+(feed, mention and messages) so activity on the Page reaches the user's inbox:
+in the recording, a comment written on a Page post appears there. We remove the
+subscription when the user disconnects the Page, which the recording also shows.
+We do not change any other Page setting.
 ```
 
 - **Gravação:**
@@ -346,9 +348,10 @@ disconnects the Page. We do not change any other Page setting.
 ```
 Connekt Flow's Reports screen shows each connected Page's performance: views,
 reach, reactions, comments, shares, link clicks, new followers and engagement
-rate, for a period the user picks, plus the same numbers for each post. Our
-users use it to decide what to publish next and to report results to their own
-clients.
+rate, with a chart, for the period the user picks (7, 30 or 90 days in the
+recording). The posts of the period are listed below with each post's own
+numbers. Our users use it to decide what to publish next and to report results
+to their own clients.
 ```
 
 - **Gravação:**
@@ -371,8 +374,9 @@ Connekt Flow gives a business one inbox for its customer conversations. With
 pages_messaging the Page's team reads the Messenger messages customers send to
 the Page and replies to them from Connekt Flow, within the 24-hour window.
 Businesses can also send an automatic private reply to a person who commented on
-a post with a keyword the business chose. We never send promotional messages or
-start conversations.
+a post with a keyword the business chose; it is sent as a private reply to that
+comment. Connekt Flow only messages people who wrote to the Page first or who
+commented on one of its posts, and it is not used for promotional broadcasts.
 ```
 
 - **Gravação:**
@@ -382,7 +386,26 @@ start conversations.
   4. Na aba **Reply** (Resposta), digite a resposta e clique em **Send message** (Enviar mensagem).
   5. Na mesma gravação, mostre o Messenger do lado da segunda pessoa recebendo a resposta.
   6. Automação: mostre a regra criada em `pages_manage_engagement` (ou crie outra, com **Direct message only**), o comentário da segunda pessoa com a palavra-chave e o Messenger dela recebendo a mensagem privada automática.
-- **Antes de enviar:** no painel, este item pede também instruções para reproduzir o recurso; use o roteiro acima, em inglês.
+- **Instruções para reproduzir** (o painel pede neste item, além do texto):
+
+```
+1. Sign in at https://app.connektflow.com.br/accounts/login/ with the reviewer
+   login given in the review instructions.
+2. Sidebar > "Social Accounts" > "Connect" on the Facebook card > "Continue".
+   Complete the Facebook login, grant the permissions, tick the Page in
+   "Select Accounts" and click "Connect Selected".
+3. From another Facebook profile, open the Page on facebook.com and send it a
+   message in Messenger.
+4. In Connekt Flow, sidebar > "Inbox". Open the new entry labelled
+   "Direct Message".
+5. Type a reply in the "Reply" tab and click "Send message".
+6. Back in Messenger, the reply appears in the same conversation.
+7. Automatic private reply: sidebar > "Calendar" > open a published Facebook
+   post > "Open" > "Set up flow". Type a keyword in the trigger, write the
+   direct message, click "Save" and then "Turn on". From the other profile,
+   comment on that post with the keyword: the private reply arrives in that
+   profile's Messenger.
+```
 
 ### 5.3 Instagram — caso de uso *Gerenciar mensagens e conteúdo no Instagram*
 
@@ -411,8 +434,8 @@ Accounts" screen and on the account card in "Social Accounts".
 
 ```
 Connekt Flow's users compose and publish their content to the Instagram
-professional accounts they manage, from the same composer they use for their
-other social profiles.
+professional accounts they manage from Connekt Flow's composer. In the
+recording, a photo post is published to the feed and then opened on Instagram.
 ```
 
 - **Gravação:**
@@ -450,11 +473,11 @@ keyword they chose.
 ```
 Connekt Flow's Reports screen shows the performance of each connected Instagram
 professional account: reach, views, likes, comments, saves, shares, followers
-and engagement rate for a chosen period, and the same numbers per post. In the
-Radar screen the user can also follow other professional accounts, such as
-competitors, and see their public follower count, post count and recent posts
-with likes and comments, read through Business Discovery on behalf of the user's
-own account.
+and engagement rate for the selected period (the last 30 days in the recording),
+and the same numbers for each post. In the Radar screen the user can also follow
+other professional accounts, such as competitors, and see their public follower
+count, post count and recent posts with likes and comments, read through
+Business Discovery on behalf of the user's own account.
 ```
 
 - **Gravação:** a Meta pede as duas partes.
@@ -473,8 +496,16 @@ Connekt Flow gives a business one inbox for its customer conversations. With
 instagram_manage_messages the account's team reads the Direct messages customers
 send and replies from Connekt Flow within the 24-hour window. Businesses can
 also send an automatic private reply to a person who commented on a post with a
-keyword the business chose. We never start conversations or send promotional
-messages.
+keyword the business chose; it is sent as a private reply to that comment.
+Connekt Flow only messages people who wrote to the account first or who
+commented on one of its posts, and it is not used for promotional broadcasts.
+When a customer unsends a message on Instagram, Connekt Flow erases its text and
+attachments and shows "This message was deleted by its sender." in its place. A
+team member can also delete a received message from the inbox with the "Delete
+message" option on that message, which erases its content from Connekt Flow.
+To test: send a Direct message to the connected account and open it in Inbox;
+unsend it on Instagram and the inbox shows the notice within seconds; send
+another one and use "Delete message" on it.
 ```
 
 - **Gravação:**
@@ -484,6 +515,8 @@ messages.
   4. Digite a resposta em **Reply** e clique em **Send message**.
   5. Na mesma gravação, mostre o Instagram do lado da segunda pessoa recebendo a resposta.
   6. Automação: mostre a regra criada em `instagram_manage_comments`, o comentário da segunda pessoa com a palavra-chave e o Direct dela recebendo a mensagem privada automática.
+  7. Mensagem cancelada: como a segunda pessoa, envie um Direct, mostre-o chegando na conversa aberta no Inbox, cancele o envio no Instagram (segurar a mensagem → **Cancelar envio**) e mostre o Inbox trocando o texto por **This message was deleted by its sender.**, sem recarregar.
+  8. Exclusão: a segunda pessoa envia outro Direct; no Inbox, passe o mouse na mensagem, abra o menu dela (a seta ao lado), clique em **Delete message**, confirme, e mostre **This message was deleted from the inbox by the team.** no lugar.
 - **Antes de gravar:** no app do Instagram, ative Configurações → Mensagens e respostas ao story → Controles de mensagens → Ferramentas conectadas → Permitir acesso às mensagens.
 
 #### `instagram_manage_contents`
@@ -534,8 +567,9 @@ visible only to the members of that user's workspace.
 - **Texto para enviar:**
 
 ```
-Connekt Flow's users compose and publish posts to their Threads profile, from
-the same composer they use for their other social profiles.
+Connekt Flow's users compose and publish posts to their Threads profile from
+Connekt Flow's composer. In the recording, a post with an image is published and
+then opened on threads.com.
 ```
 
 - **Gravação:**
@@ -566,14 +600,14 @@ likes, replies and reposts of each post.
 - **Texto para enviar:**
 
 ```
-Connekt Flow publishes replies on the user's behalf in two places. When
-publishing to Threads, the user can write a first comment that is posted as a
-reply to their own new post, for example to add a link or extra context. And in
-the unified inbox, the user can answer a reply that someone left on one of
-their posts; the answer is published as a reply under it. The user can also
-set up an automation for a post: when a reply to it contains a keyword the
-user chose, Connekt Flow publishes the reply text the user wrote. We do not
-hide replies or change reply controls.
+Connekt Flow publishes replies on the user's behalf in three ways. First, in
+the inbox, the user can answer a reply that someone left on one of their posts;
+the answer is published as a reply under it. Second, the user can set up an
+automation for a post: when a reply to it contains a keyword the user chose,
+Connekt Flow publishes the reply text the user wrote. Third, when publishing to
+Threads, the user can write a first comment that is posted as a reply to their
+own new post, for example to add a link or extra context. We do not hide replies
+or change reply controls.
 ```
 
 - **Gravação:**
@@ -592,11 +626,10 @@ hide replies or change reply controls.
 
 ```
 Connekt Flow brings the replies that other people leave on a connected Threads
-profile's posts into its unified inbox, next to the comments and messages from
-the user's other channels, so the team can read and answer them in one place.
-We read the replies under the user's own recent posts only, and show the
-author's username, the reply text and its time. We do not read replies on
-other people's posts.
+profile's posts into its inbox, so the team can read and answer them in one
+place. We read the replies under the user's own recent posts only, and show the
+author's username, the reply text, its time and the post it belongs to. We do
+not read replies on other people's posts.
 ```
 
 - **Gravação:**
@@ -615,6 +648,8 @@ other people's posts.
 When a user deletes a post in Connekt Flow that was already published to
 Threads, they can choose to delete it from Threads as well, so a post
 published by mistake is removed in one step instead of leaving a copy online.
+In the recording, the post had been published through Connekt Flow shortly
+before; after the deletion the profile on threads.com no longer shows it.
 ```
 
 - **Gravação:**
@@ -648,13 +683,15 @@ O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp
 
 ```
 A business connects its WhatsApp Business Account to Connekt Flow through
-Embedded Signup. We use whatsapp_business_management to confirm that the phone
-number the business chose belongs to that WhatsApp Business Account and to
-subscribe the account to our webhooks, so the customer messages it receives
-reach the business's inbox in Connekt Flow. We remove the subscription when the
-business disconnects. The business also sees the message templates of its
-WhatsApp Business Account, with their review status, and creates new text
-templates from Connekt Flow.
+Embedded Signup. With whatsapp_business_management the business sees the message
+templates of its WhatsApp Business Account, with their review status, and
+creates new text templates from Connekt Flow; in the recording a template is
+created, listed as "In review" and then shown in WhatsApp Manager. During the
+connection, in steps that happen on our server and are not visible on screen, we
+also use this permission to confirm that the phone number the business chose
+belongs to that WhatsApp Business Account and to subscribe the account to our
+webhooks, so the customer messages it receives reach the business's inbox. We
+remove that subscription when the business disconnects.
 ```
 
 - **Gravação:**
@@ -675,8 +712,9 @@ whatsapp_business_messaging the business's team receives the WhatsApp messages
 customers send to its number and replies to them from Connekt Flow within the
 24-hour customer service window. In the same conversation, the team member can
 also pick one of the business's approved message templates and send it to that
-one customer. We register the number on the Cloud API when it is connected and
-show its display name and number on the account card. Connekt Flow does not send
+one customer. The account card shows the number's display name and number. When
+the number is connected we also register it on the Cloud API, a step that
+happens on our server and is not visible on screen. Connekt Flow does not send
 bulk messages: every message is sent by a person, to one customer, from that
 customer's conversation.
 ```
@@ -699,10 +737,10 @@ O Meta Ads conecta no seu próprio card: **Social Accounts** → **Meta Ads** �
 - **Texto para enviar:**
 
 ```
-Connekt Flow shows a business the results of its Meta ad campaigns next to its
-organic social results. With ads_read we read the insights of the ad account the
-user selected (spend, impressions, reach, link clicks, CTR, cost per click,
-purchases, leads and ROAS), for the account, per campaign and per ad.
+Connekt Flow shows a business the results of its Meta ad campaigns. With
+ads_read we read the insights of the ad account the user selected (spend,
+impressions, reach, link clicks, CTR, cost per click, purchases, leads and
+ROAS), for the account, per campaign and per ad.
 ```
 
 - **Gravação:**
@@ -720,9 +758,9 @@ Connekt Flow lets a business create and manage simple Meta ad campaigns without
 leaving the tool it uses for its organic posts. The user picks an objective,
 daily budget, period, audience (countries, age, gender, languages, interests),
 image, text and destination link, and we create the campaign, ad set, creative
-and ad, always paused so the user reviews it before spending. From the
-campaign's Edit screen the user can then rename it, activate or archive it, and
-change an ad set's daily budget and end date.
+and ad, always paused so the user reviews it before spending. The campaign's
+Edit screen then lets the user change it after it is created: in the recording
+we change the ad set's end date and save it.
 ```
 
 - **Gravação:**
@@ -740,7 +778,8 @@ change an ad set's daily budget and end date.
 ```
 An ad created in Connekt Flow is published as the business's Facebook Page. With
 pages_manage_ads we create the ad creative on behalf of the Page the user
-selected in the Meta Ads settings screen.
+selected in the Meta Ads settings screen; in the recording, Meta's own ad
+preview shows that Page as the advertiser.
 ```
 
 - **Gravação:** a gravação de `ads_management`, com a legenda "The ad is created as the Facebook Page selected in settings" no passo 2, e a **Preview** (Prévia) do anúncio mostrada no final, com o nome da Página.

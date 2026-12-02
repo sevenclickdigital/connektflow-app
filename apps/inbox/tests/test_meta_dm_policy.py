@@ -204,6 +204,7 @@ def test_delete_does_not_notify_create_or_get_resurrected_by_poll(inbox_account)
     message = InboxMessage.objects.get(platform_message_id="m1")
     assert message.body == ""
     assert message.extra["is_deleted"]
+    assert "text" not in message.extra["message"]
     assert notify.call_count == 1
     assert not InboxMessage.objects.filter(platform_message_id="unknown").exists()
 

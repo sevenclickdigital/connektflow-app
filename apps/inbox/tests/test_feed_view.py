@@ -468,3 +468,103 @@ class TestGroupByPost:
         response = member_client.get(url, {"post": "p1"})
 
         assert response.status_code == 404
+
+
+@pytest.mark.django_db
+class TestDeleteMessage:
+    def _dm(self, workspace, account, pid="dm-1", **fields):
+        extra = {"sender_id": "cust", "attachments": [{"type": "image", "url": "https://cdn.example/a.jpg"}]}
+        extra["message"] = {"mid": pid, "text": f"body {pid}", "attachments": [{"type": "image"}]}
+        return _message(workspace, account, pid, hours_ago=1, message_type="dm", extra=extra, **fields)
+
+    def _url(self, message, workspace=None):
+        return reverse(
+            "inbox:delete_message",
+            kwargs={"workspace_id": (workspace or message.workspace).id, "message_id": message.id},
+        )
+
+    def test_the_content_is_erased_and_the_conversation_says_so(self, member_client, inbox_workspace, inbox_account):
+        from apps.inbox import services
+
+        message = self._dm(inbox_workspace, inbox_account)
+        before = services.thread_version(message)
+        detail = reverse("inbox:message_detail", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+        assert self._url(message) in member_client.get(detail).content.decode()
+
+        response = member_client.post(self._url(message), {"open": str(message.id)})
+
+        assert response.status_code == 200
+        assert response["HX-Trigger"] == "inboxMessageErased"
+        page = response.content.decode()
+        assert [item["obj"].erased_reason for item in response.context["chat"]] == ["is_removed"]
+        assert self._url(message) not in page
+        assert "body dm-1" not in page
+        message.refresh_from_db()
+        assert message.body == ""
+        assert message.extra["is_removed"] is True
+        assert message.extra["attachments"] == []
+        assert message.extra["message"] == {"mid": "dm-1"}
+        assert services.thread_version(message) != before
+
+    def test_a_poll_does_not_bring_the_content_back(self, inbox_workspace, inbox_account):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from apps.inbox import services
+        from apps.inbox.tasks import InboxSyncEngine
+
+        message = self._dm(inbox_workspace, inbox_account)
+        services.delete_message(message)
+        poll = SimpleNamespace(
+            platform_message_id="dm-1",
+            sender_name="dm-1",
+            sender_id="cust",
+            text="body dm-1",
+            message_type="dm",
+            timestamp=message.received_at,
+            extra={"sender_id": "cust", "attachments": [{"type": "image", "url": "https://cdn.example/a.jpg"}]},
+        )
+
+        with patch.object(InboxSyncEngine, "_notify_new_message"):
+            InboxSyncEngine()._upsert_message(inbox_account, poll)
+
+        message.refresh_from_db()
+        assert message.body == ""
+        assert message.extra["attachments"] == []
+        assert message.extra["is_removed"] is True
+
+    def test_a_comment_is_left_alone(self, member_client, inbox_workspace, inbox_account):
+        comment = _message(inbox_workspace, inbox_account, "c-1", hours_ago=1, message_type="comment")
+
+        response = member_client.post(self._url(comment))
+
+        assert response.status_code == 204
+        assert "showToast" in response["HX-Trigger"]
+        comment.refresh_from_db()
+        assert comment.body == "body c-1"
+
+    def test_a_viewer_cannot_delete(self, client, inbox_workspace, inbox_account, org_owner, user):
+        WorkspaceMembership.objects.create(
+            user=user, workspace=inbox_workspace, workspace_role=WorkspaceMembership.WorkspaceRole.VIEWER
+        )
+        client.force_login(user)
+        message = self._dm(inbox_workspace, inbox_account)
+
+        response = client.post(self._url(message))
+
+        assert response.status_code == 403
+        message.refresh_from_db()
+        assert message.body == "body dm-1"
+
+    def test_a_message_of_another_workspace_is_not_found(self, member_client, inbox_workspace, organization):
+        other = Workspace.objects.create(organization=organization, name="Other")
+        account = SocialAccount.objects.create(
+            workspace=other, platform="instagram", account_platform_id="ig-x", account_name="X"
+        )
+        foreign = self._dm(other, account, "dm-x")
+
+        response = member_client.post(self._url(foreign, inbox_workspace))
+
+        assert response.status_code == 404
+        foreign.refresh_from_db()
+        assert foreign.body == "body dm-x"

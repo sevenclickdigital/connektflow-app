@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 22:32+0000\n"
+"POT-Creation-Date: 2026-12-02 14:55+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -837,7 +837,7 @@ msgstr "Arquivada"
 
 #: apps/ads/pinterest.py:128 apps/approvals/templatetags/approval_extras.py:13
 #: apps/calendar/status_board.py:42 apps/composer/models.py:475
-#: apps/inbox/models.py:208 templates/automations/flow_builder.html:100
+#: apps/inbox/models.py:235 templates/automations/flow_builder.html:100
 #: templates/automations/staff_template_list.html:103
 #: templates/calendar/calendar.html:547
 #: templates/calendar/partials/publish_calendar_shell.html:98
@@ -1241,13 +1241,13 @@ msgid "Feed"
 msgstr "Feed"
 
 #: apps/ads/services.py:764 apps/ads/services.py:765 apps/ads/services.py:766
-#: apps/analytics/services.py:815 apps/composer/models.py:1152
+#: apps/analytics/services.py:816 apps/composer/models.py:1152
 #: templates/composer/partials/_crop_editor.html:67
 msgid "Stories"
 msgstr "Stories"
 
 #: apps/ads/services.py:767 apps/ads/services.py:768 apps/ads/services.py:769
-#: apps/analytics/services.py:813 apps/composer/models.py:557
+#: apps/analytics/services.py:814 apps/composer/models.py:557
 #: apps/composer/models.py:1151 apps/composer/services.py:1285
 #: apps/social_accounts/models.py:720 apps/tasks/creative_formats.py:96
 #: apps/tasks/creative_formats.py:106
@@ -1325,7 +1325,7 @@ msgid "Finish connecting Meta Ads before creating campaigns."
 msgstr "Termine de conectar o Meta Ads antes de criar campanhas."
 
 #: apps/ads/services.py:1116 apps/ads/services.py:1169
-#: templates/ads/ad_new.html:36 templates/ads/campaign_new.html:48
+#: templates/ads/ad_new.html:38 templates/ads/campaign_new.html:48
 msgid ""
 "Choose the Facebook Page your ads are published as in the connection "
 "settings."
@@ -1710,7 +1710,7 @@ msgstr "Curtidas"
 msgid "Reactions"
 msgstr "Reações"
 
-#: apps/analytics/metrics.py:22 apps/inbox/views.py:264
+#: apps/analytics/metrics.py:22 apps/inbox/views.py:266
 #: templates/composer/compose.html:2046
 msgid "Comments"
 msgstr "Comentários"
@@ -1763,15 +1763,15 @@ msgstr "% médio assistido"
 msgid "Engagement rate"
 msgstr "Taxa de engajamento"
 
-#: apps/analytics/services.py:99
+#: apps/analytics/services.py:100
 msgid "This account is on a platform this version no longer supports."
 msgstr "Esta conta é de uma plataforma que esta versão não suporta mais."
 
-#: apps/analytics/services.py:108
+#: apps/analytics/services.py:109
 msgid "Analytics is not currently enabled for this platform."
 msgstr "As métricas não estão ativadas para esta plataforma no momento."
 
-#: apps/analytics/services.py:484
+#: apps/analytics/services.py:485
 msgid ""
 "Metrics reported by YouTube. Data may be delayed. Percentage comparisons, "
 "when available, are calculated from reported totals."
@@ -1780,31 +1780,31 @@ msgstr ""
 "comparações em porcentagem, quando disponíveis, são calculadas a partir dos "
 "totais informados."
 
-#: apps/analytics/services.py:495
+#: apps/analytics/services.py:496
 msgid "engagement rate"
 msgstr "taxa de engajamento"
 
-#: apps/analytics/services.py:497
+#: apps/analytics/services.py:498
 msgid "daily averages"
 msgstr "médias diárias"
 
-#: apps/analytics/services.py:500
+#: apps/analytics/services.py:501
 msgid "estimates built from per-video counts"
 msgstr "estimativas feitas a partir dos números de cada vídeo"
 
-#: apps/analytics/services.py:502
+#: apps/analytics/services.py:503
 msgid "estimates built from per-post counts"
 msgstr "estimativas feitas a partir dos números de cada publicação"
 
-#: apps/analytics/services.py:505
+#: apps/analytics/services.py:506
 msgid "follower growth"
 msgstr "crescimento de seguidores"
 
-#: apps/analytics/services.py:506
+#: apps/analytics/services.py:507
 msgid "changes in percent vs. the previous period"
 msgstr "variações em porcentagem em relação ao período anterior"
 
-#: apps/analytics/services.py:508
+#: apps/analytics/services.py:509
 #, python-format
 msgid ""
 "Underlying data comes from %(platform)s. The %(listed)s are calculated by "
@@ -1813,18 +1813,18 @@ msgstr ""
 "Os dados de origem vêm de %(platform)s. São calculados pelo Connekt Flow, e "
 "não informados por %(platform)s: %(listed)s."
 
-#: apps/analytics/services.py:510 apps/composer/views.py:905
+#: apps/analytics/services.py:511 apps/composer/views.py:905
 #: apps/composer/views.py:914 apps/composer/views.py:5464
 #: templates/composer/compose.html:1661
 msgid "and"
 msgstr "e"
 
-#: apps/analytics/services.py:818 apps/composer/models.py:1150
+#: apps/analytics/services.py:819 apps/composer/models.py:1150
 #: apps/tasks/creative_formats.py:120
 msgid "Carousel"
 msgstr "Carrossel"
 
-#: apps/analytics/services.py:820 apps/composer/idea_icons.py:55
+#: apps/analytics/services.py:821 apps/composer/idea_icons.py:55
 #: apps/composer/models.py:1153 apps/media_library/models.py:94
 #: apps/social_accounts/models.py:29 apps/tasks/creative_formats.py:113
 #: apps/tasks/creative_formats.py:119 apps/tasks/creative_formats.py:127
@@ -1837,11 +1837,11 @@ msgstr "Carrossel"
 msgid "Video"
 msgstr "Vídeo"
 
-#: apps/analytics/services.py:822
+#: apps/analytics/services.py:823
 msgid "Single image"
 msgstr "Imagem única"
 
-#: apps/analytics/services.py:823 apps/composer/forms.py:286
+#: apps/analytics/services.py:824 apps/composer/forms.py:286
 #: apps/composer/idea_icons.py:61
 #: templates/composer/partials/template_gallery.html:186
 msgid "Text"
@@ -1921,7 +1921,7 @@ msgstr "Publicado parcialmente"
 
 #: apps/approvals/templatetags/approval_extras.py:35 apps/billing/models.py:432
 #: apps/composer/models.py:484 apps/composer/models.py:565
-#: apps/composer/models.py:1042 apps/inbox/models.py:210
+#: apps/composer/models.py:1042 apps/inbox/models.py:237
 #: apps/notifications/models.py:44
 #: templates/calendar/partials/publish_calendar_shell.html:104
 #: templates/composer/partials/media_picker.html:254
@@ -4394,7 +4394,7 @@ msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 msgid "Open the post and choose when it goes out before scheduling it."
 msgstr "Abra a publicação e escolha quando ela sai antes de agendá-la."
 
-#: apps/calendar/views.py:1077 apps/inbox/views.py:237
+#: apps/calendar/views.py:1077 apps/inbox/views.py:239
 #: templates/billing/checkout.html:300
 #: templates/organizations/cross_calendar.html:140
 #: templates/workspaces/dashboard.html:178
@@ -4504,7 +4504,7 @@ msgid "In progress"
 msgstr "Em produção"
 
 #: apps/composer/builtin_templates.py:12 apps/composer/idea_icons.py:114
-#: apps/inbox/views.py:677 apps/radar/reports.py:190
+#: apps/inbox/views.py:679 apps/radar/reports.py:190
 #: templates/affiliates/panel.html:76 templates/analytics/_post_table.html:16
 #: templates/billing/staff_subscriptions.html:152
 #: templates/calendar/partials/_platform_pills.html:11
@@ -6885,22 +6885,22 @@ msgstr "Negativo"
 msgid "Auto"
 msgstr "Automático"
 
-#: apps/inbox/models.py:169 templates/funnels/board.html:99
+#: apps/inbox/models.py:196 templates/funnels/board.html:99
 msgctxt "inbox message origin"
 msgid "Feed"
 msgstr "Feed"
 
-#: apps/inbox/models.py:170 templates/funnels/board.html:101
+#: apps/inbox/models.py:197 templates/funnels/board.html:101
 msgctxt "inbox message origin"
 msgid "Story"
 msgstr "Story"
 
-#: apps/inbox/models.py:171 templates/funnels/board.html:100
+#: apps/inbox/models.py:198 templates/funnels/board.html:100
 msgctxt "inbox message origin"
 msgid "Reels"
 msgstr "Reels"
 
-#: apps/inbox/models.py:209
+#: apps/inbox/models.py:236
 #: templates/calendar/partials/publish_list_shell.html:24
 #: templates/inbox/partials/_reply_item.html:22
 msgid "Sent"
@@ -7048,31 +7048,39 @@ msgstr "As reações só estão disponíveis em conversas do WhatsApp."
 msgid "That reaction is not available."
 msgstr "Essa reação não está disponível."
 
-#: apps/inbox/views.py:239
+#: apps/inbox/services.py:437
+msgid "Only direct messages can be deleted from the inbox."
+msgstr "Só mensagens diretas podem ser excluídas da caixa de entrada."
+
+#: apps/inbox/views.py:241
 msgid "Yesterday"
 msgstr "Ontem"
 
-#: apps/inbox/views.py:263
+#: apps/inbox/views.py:265
 msgctxt "inbox type button"
 msgid "Inbox"
 msgstr "Inbox"
 
-#: apps/inbox/views.py:265
+#: apps/inbox/views.py:267
 msgid "Mentions"
 msgstr "Menções"
 
-#: apps/inbox/views.py:678
+#: apps/inbox/views.py:680
 msgctxt "post comments filter"
 msgid "Unread"
 msgstr "Não lidos"
 
-#: apps/inbox/views.py:679
+#: apps/inbox/views.py:681
 msgid "Unanswered"
 msgstr "Sem resposta"
 
-#: apps/inbox/views.py:846
+#: apps/inbox/views.py:848
 msgid "The reaction was not sent"
 msgstr "A reação não foi enviada"
+
+#: apps/inbox/views.py:873
+msgid "The message was not deleted"
+msgstr "A mensagem não foi excluída"
 
 #: apps/intelligence/views.py:505 apps/intelligence/views.py:512
 msgid "No checkout to discard."
@@ -10948,7 +10956,7 @@ msgstr "Sair"
 msgid "Are you sure you want to sign out?"
 msgstr "Tem certeza de que deseja sair?"
 
-#: templates/account/logout.html:28 templates/ads/ad_new.html:95
+#: templates/account/logout.html:28 templates/ads/ad_new.html:97
 #: templates/ads/partials/_settings_body.html:178
 #: templates/ads/partials/_wizard_bar.html:16
 #: templates/ads/pinterest/partials/_settings_body.html:38
@@ -11507,7 +11515,7 @@ msgstr ""
 msgid "Choose an image: an ad does not take a video."
 msgstr "Escolha uma imagem: o anúncio não aceita vídeo."
 
-#: templates/ads/ad_new.html:36 templates/ads/campaign_new.html:48
+#: templates/ads/ad_new.html:38 templates/ads/campaign_new.html:48
 #: templates/automations/flow_builder.html:201
 #: templates/composer/create_landing.html:462
 #: templates/composer/create_landing.html:648
@@ -11520,11 +11528,11 @@ msgstr "Escolha uma imagem: o anúncio não aceita vídeo."
 msgid "Settings"
 msgstr "Configurações"
 
-#: templates/ads/ad_new.html:43
+#: templates/ads/ad_new.html:45
 msgid "Where the ad goes"
 msgstr "Onde o anúncio entra"
 
-#: templates/ads/ad_new.html:44
+#: templates/ads/ad_new.html:46
 msgid ""
 "The ad joins the others of the ad set and shares its audience, placements, "
 "budget and bid."
@@ -11532,7 +11540,7 @@ msgstr ""
 "O anúncio se junta aos outros do conjunto e divide com eles o público, os "
 "posicionamentos, o orçamento e o lance."
 
-#: templates/ads/ad_new.html:57
+#: templates/ads/ad_new.html:59
 #: templates/ads/partials/_campaign_ad_sets.html:17
 #: templates/ads/partials/_campaigns_table.html:35
 #: templates/ads/partials/_overview_body.html:90
@@ -11541,16 +11549,16 @@ msgstr ""
 msgid "%(amount)s/day"
 msgstr "%(amount)s/dia"
 
-#: templates/ads/ad_new.html:58 templates/ads/partials/_overview_body.html:91
+#: templates/ads/ad_new.html:60 templates/ads/partials/_overview_body.html:91
 #, python-format
 msgid "%(amount)s in total"
 msgstr "%(amount)s no total"
 
-#: templates/ads/ad_new.html:59
+#: templates/ads/ad_new.html:61
 msgid "Budget set on the campaign"
 msgstr "Orçamento definido na campanha"
 
-#: templates/ads/ad_new.html:70
+#: templates/ads/ad_new.html:72
 msgid ""
 "This campaign has no ad set yet. Create one in Meta Ads Manager and come "
 "back to add the ad."
@@ -11558,7 +11566,7 @@ msgstr ""
 "Esta campanha ainda não tem conjunto de anúncios. Crie um no Gerenciador de "
 "Anúncios da Meta e volte para adicionar o anúncio."
 
-#: templates/ads/ad_new.html:82
+#: templates/ads/ad_new.html:84
 msgid ""
 "Unticked, the ad is created paused and spends nothing until it is activated "
 "in Meta Ads Manager. Ticked, it starts running with the ad set: in an active "
@@ -11568,7 +11576,7 @@ msgstr ""
 "Gerenciador de Anúncios da Meta. Marcado, ele começa a rodar com o conjunto "
 "de anúncios: numa campanha ativa, isso significa gastar na hora."
 
-#: templates/ads/ad_new.html:96
+#: templates/ads/ad_new.html:98
 msgid "Create ad"
 msgstr "Criar anúncio"
 
@@ -14912,7 +14920,7 @@ msgid "Internal"
 msgstr "Interna"
 
 #: templates/approvals/partials/comment_list.html:28
-#: templates/inbox/partials/_chat_incoming.html:59
+#: templates/inbox/partials/_chat_incoming.html:65
 #: templates/inbox/partials/_draft_reply_item.html:16
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
@@ -24223,7 +24231,7 @@ msgstr "Buscar oportunidade…"
 
 #: templates/funnels/board.html:139
 #: templates/funnels/partials/_pick_conversation.html:16
-#: templates/inbox/partials/_chat_incoming.html:14
+#: templates/inbox/partials/_chat_incoming.html:17
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
 #: templates/inbox/partials/_post_row.html:40
@@ -24452,62 +24460,80 @@ msgstr "Voltar para a caixa de entrada"
 msgid "Unassign"
 msgstr "Remover atribuição"
 
-#: templates/inbox/partials/_chat_incoming.html:16
+#: templates/inbox/partials/_chat_incoming.html:19
 msgid "This message was deleted by its sender."
 msgstr "Esta mensagem foi excluída por quem a enviou."
 
-#: templates/inbox/partials/_chat_incoming.html:18
+#: templates/inbox/partials/_chat_incoming.html:21
+msgid "This message was deleted from the inbox by the team."
+msgstr "Esta mensagem foi excluída da caixa de entrada pela equipe."
+
+#: templates/inbox/partials/_chat_incoming.html:23
 msgid "This WhatsApp message type cannot be shown here. Open it on the phone."
 msgstr ""
 "Este tipo de mensagem do WhatsApp não pode ser exibido aqui. Abra no celular."
 
-#: templates/inbox/partials/_chat_incoming.html:18
+#: templates/inbox/partials/_chat_incoming.html:23
 msgid "This message contains media Instagram cannot provide."
 msgstr "Esta mensagem contém mídia que o Instagram não consegue fornecer."
 
-#: templates/inbox/partials/_chat_incoming.html:23
+#: templates/inbox/partials/_chat_incoming.html:28
 #, python-format
 msgid "%(type)s attachment unavailable."
 msgstr "Anexo de %(type)s indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:25
+#: templates/inbox/partials/_chat_incoming.html:30
 msgid "Incoming image attachment"
 msgstr "Imagem recebida em anexo"
 
-#: templates/inbox/partials/_chat_incoming.html:27
+#: templates/inbox/partials/_chat_incoming.html:32
 msgid "Video attachment unavailable."
 msgstr "Anexo de vídeo indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:29
+#: templates/inbox/partials/_chat_incoming.html:34
 msgid "Audio attachment unavailable."
 msgstr "Anexo de áudio indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:31
+#: templates/inbox/partials/_chat_incoming.html:36
 #, python-format
 msgid "Open %(type)s attachment"
 msgstr "Abrir anexo de %(type)s"
 
-#: templates/inbox/partials/_chat_incoming.html:42
+#: templates/inbox/partials/_chat_incoming.html:47
 msgid "Message options"
 msgstr "Opções da mensagem"
 
-#: templates/inbox/partials/_chat_incoming.html:54
+#: templates/inbox/partials/_chat_incoming.html:60
 #, python-format
 msgid "React with %(emoji)s"
 msgstr "Reagir com %(emoji)s"
 
-#: templates/inbox/partials/_chat_incoming.html:61
+#: templates/inbox/partials/_chat_incoming.html:67
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
 
-#: templates/inbox/partials/_chat_incoming.html:65
+#: templates/inbox/partials/_chat_incoming.html:71
 msgid "Message copied"
 msgstr "Mensagem copiada"
 
-#: templates/inbox/partials/_chat_incoming.html:67
+#: templates/inbox/partials/_chat_incoming.html:73
 msgid "Copy text"
 msgstr "Copiar texto"
+
+#: templates/inbox/partials/_chat_incoming.html:82
+msgid ""
+"Delete this message from the inbox? Its text and attachments are erased from "
+"Connekt Flow and cannot be recovered. It stays in the conversation on the "
+"platform."
+msgstr ""
+"Excluir esta mensagem da caixa de entrada? O texto e os anexos são apagados "
+"do Connekt Flow e não podem ser recuperados. Ela continua na conversa na "
+"plataforma."
+
+#: templates/inbox/partials/_chat_incoming.html:85
+msgid "Delete message"
+msgstr "Excluir mensagem"
 
 #: templates/inbox/partials/_draft_reply_item.html:21
 #, python-format
@@ -24680,6 +24706,10 @@ msgstr[1] "%(counter)s mensagens nesta conversa"
 #: templates/inbox/partials/_message_row.html:45
 msgid "Also talks through other channels"
 msgstr "Também conversa por outros canais"
+
+#: templates/inbox/partials/_message_row.html:51
+msgid "Message deleted"
+msgstr "Mensagem excluída"
 
 #: templates/inbox/partials/_person_channels.html:34
 msgid "Merge contact"

@@ -426,6 +426,23 @@ def react_to_message(*, message: InboxMessage, emoji: str, actor=None, origin=PR
     return message
 
 
+def delete_message(message: InboxMessage) -> InboxMessage:
+    """Erase a customer's direct message from the inbox, for good.
+
+    Its text and attachments leave Connekt Flow; the platform keeps its own
+    copy, which no messaging API lets a business delete. The emptied row stays
+    in the conversation, marked as deleted by the team.
+    """
+    if message.message_type != InboxMessage.MessageType.DM:
+        raise ValueError(_("Only direct messages can be deleted from the inbox."))
+    with transaction.atomic():
+        locked = InboxMessage.objects.select_for_update().get(pk=message.pk)
+        if not locked.erased_reason:
+            locked.erase_content(InboxMessage.ERASED_BY_TEAM)
+            locked.save(update_fields=["body", "extra"])
+    return locked
+
+
 def fill_instagram_mention(message_id) -> bool:
     """Fetch the text, author and link of an Instagram mention filed as a placeholder.
 
@@ -627,17 +644,21 @@ def thread_version(message: InboxMessage) -> str:
 
     The open conversation polls it (through ``inbox:message_thread``) to draw
     what arrived since: a new message from the customer, a reply a colleague
-    sent, the emoji the customer put on a reply.
+    sent, the emoji the customer put on a reply, a message the customer unsent
+    or a colleague deleted.
     """
-    from django.db.models import Count, Max
+    from django.db.models import Count, Max, Q
 
     messages = thread_messages(message)
-    received = messages.aggregate(n=Count("pk"), at=Max("created_at"))
+    erased = Q()
+    for reason in InboxMessage.ERASED_REASONS:
+        erased |= Q(**{f"extra__{reason}": True})
+    received = messages.aggregate(n=Count("pk"), at=Max("created_at"), erased=Count("pk", filter=erased))
     replied = InboxReply.objects.filter(inbox_message__in=messages.values("pk")).aggregate(
         n=Count("pk"), at=Max("updated_at")
     )
     stamps = (int(side["at"].timestamp() * 1000) if side["at"] else 0 for side in (received, replied))
-    return "-".join(str(part) for part in (received["n"], replied["n"], *stamps))
+    return "-".join(str(part) for part in (received["n"], replied["n"], received["erased"], *stamps))
 
 
 def thread_messages(message: InboxMessage):

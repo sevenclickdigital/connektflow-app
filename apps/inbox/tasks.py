@@ -683,12 +683,13 @@ class InboxSyncEngine:
             defaults=defaults,
         )
         if not created:
+            erased = obj.erased_reason
             defaults["extra"] = {**(obj.extra or {}), **defaults["extra"]}
-            if (obj.extra or {}).get("is_deleted"):
-                defaults["body"] = ""
-                defaults["extra"].update(is_deleted=True, attachments=[])
             for key, value in defaults.items():
                 setattr(obj, key, value)
+            if erased:
+                # A poll still lists a message the inbox no longer keeps.
+                obj.erase_content(erased)
             obj.save(update_fields=list(defaults))
         if created:
             obj.sentiment = analyze_sentiment(obj.body)

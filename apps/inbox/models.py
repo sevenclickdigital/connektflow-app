@@ -148,6 +148,33 @@ class InboxMessage(models.Model):
     def __str__(self):
         return f"{self.get_message_type_display()} from {self.sender_name}"
 
+    # Why a message has no content any more, as the key set in ``extra``: its
+    # sender unsent it on the platform, or the team deleted it from the inbox.
+    ERASED_BY_SENDER = "is_deleted"
+    ERASED_BY_TEAM = "is_removed"
+    ERASED_REASONS = (ERASED_BY_SENDER, ERASED_BY_TEAM)
+
+    @property
+    def erased_reason(self) -> str:
+        """Which of ``ERASED_REASONS`` emptied this message, or ""."""
+        extra = self.extra or {}
+        return next((reason for reason in self.ERASED_REASONS if extra.get(reason)), "")
+
+    def erase_content(self, reason: str) -> None:
+        """Drop the text and the attachments, in memory; the caller saves ``body`` and ``extra``.
+
+        The row stays: it is the conversation's history, its reply window and
+        what stops the next poll from bringing the message back. The webhook's
+        own copy of the text and attachments, kept under ``extra["message"]``,
+        goes too.
+        """
+        extra = {**(self.extra or {}), reason: True, "attachments": []}
+        raw = extra.get("message")
+        if isinstance(raw, dict):
+            extra["message"] = {key: value for key, value in raw.items() if key not in ("text", "attachments")}
+        self.body = ""
+        self.extra = extra
+
     @property
     def platform(self):
         return self.social_account.platform

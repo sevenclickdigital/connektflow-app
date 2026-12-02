@@ -224,6 +224,8 @@ function inboxController() {
             document.getElementById('inbox-detail-panel').addEventListener('htmx:afterRequest', (event) => {
                 if (event.detail.successful && event.detail.requestConfig.verb === 'post' && event.detail.target.id === 'inbox-detail-panel') this.refreshList();
             });
+            /* A message deleted in the open conversation changes its row's preview. */
+            document.body.addEventListener('inboxMessageErased', () => this.refreshList());
             this.readTypeCounts();
             list.addEventListener('htmx:afterSettle', () => {
                 this.readTypeCounts();
