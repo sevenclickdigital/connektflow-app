@@ -558,6 +558,12 @@ def _create_if_new(
         if related_id:
             defaults["related_post_id"] = related_id
 
+    from .services import is_cleared
+
+    if is_cleared(InboxMessage(social_account=account, **defaults)):
+        # A late delivery of a conversation the team deleted from the inbox.
+        return None
+
     obj, created = InboxMessage.objects.get_or_create(
         social_account=account,
         platform_message_id=platform_message_id,

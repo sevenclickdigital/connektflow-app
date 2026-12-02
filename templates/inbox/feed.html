@@ -144,6 +144,8 @@
                 <button type="button" @click="bulkAction('mark_read')">{% translate "Mark Read" %}</button>
                 <button type="button" @click="bulkAction('resolve')">{% translate "Resolve" %}</button>
                 <button type="button" @click="bulkAction('archive')">{% translate "Archive" %}</button>
+                <button type="button" @click="confirm($el.dataset.confirm) && bulkAction('delete')"
+                        data-confirm="{% translate 'Delete the selected conversations from the inbox? Their messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}">{% translate "Delete" %}</button>
                 <button type="button" @click="closeBulk()" class="ml-auto" style="border: none;" aria-label="{% translate 'Close' %}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -226,6 +228,7 @@ function inboxController() {
             });
             /* A message deleted in the open conversation changes its row's preview. */
             document.body.addEventListener('inboxMessageErased', () => this.refreshList());
+            this.emptyPanel = document.getElementById('inbox-detail-panel').innerHTML;
             this.readTypeCounts();
             list.addEventListener('htmx:afterSettle', () => {
                 this.readTypeCounts();
@@ -269,12 +272,21 @@ function inboxController() {
 
         /* Apply the action, then reload the list under the filters on screen. */
         bulkAction(action) {
-            const body = new URLSearchParams({ message_ids: Array.from(this.selected).join(','), action });
+            const ids = Array.from(this.selected);
+            const body = new URLSearchParams({ message_ids: ids.join(','), action });
             fetch('{% url "inbox:bulk_action" workspace_id=workspace.id %}', {
                 method: 'POST',
                 headers: { 'X-CSRFToken': '{{ csrf_token }}', 'HX-Request': 'true' },
                 body,
-            }).then(() => this.refreshList());
+            }).then((response) => {
+                /* A deleted conversation that was the open one leaves the panel too. */
+                if (response.ok && action === 'delete' && ids.includes(this.activeId)) {
+                    document.getElementById('inbox-detail-panel').innerHTML = this.emptyPanel;
+                    this.activeId = null;
+                    this.activePanel = 'list';
+                }
+                this.refreshList();
+            });
             this.selected = new Set();
         },
 

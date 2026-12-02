@@ -713,3 +713,167 @@ class TestInstagramMessageActions:
         assert response.status_code == 204
         message.refresh_from_db()
         assert "team_reaction" not in message.extra
+
+
+@pytest.mark.django_db
+class TestSignedReplies:
+    def _send(self, client, message, **fields):
+        from unittest.mock import patch
+
+        url = reverse("inbox:send_reply", kwargs={"workspace_id": message.workspace_id, "message_id": message.id})
+        with patch("apps.inbox.services._dispatch_to_platform", return_value="mid.out") as dispatch:
+            response = client.post(url, {"body": "Dois dias", **fields})
+        assert response.status_code == 200
+        return dispatch.call_args.args[1]
+
+    def test_a_signed_reply_reaches_the_customer_under_the_writers_name(
+        self, member_client, inbox_workspace, inbox_account, user
+    ):
+        from apps.inbox.models import InboxReply
+
+        message = _message(inbox_workspace, inbox_account, "dm-1", hours_ago=1, message_type="dm")
+        detail = reverse("inbox:message_detail", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+        assert member_client.get(detail).context["reply_signature"] == "Test"
+
+        assert self._send(member_client, message, sign="1") == "Test:\nDois dias"
+
+        reply = InboxReply.objects.get(inbox_message=message)
+        assert (reply.body, reply.extra["signature"]) == ("Dois dias", "Test")
+        user.refresh_from_db()
+        assert user.sign_inbox_replies is True
+
+        assert self._send(member_client, message) == "Dois dias"
+        user.refresh_from_db()
+        assert user.sign_inbox_replies is False
+
+    def test_whatsapp_gets_the_name_in_bold(self, inbox_workspace, user):
+        from apps.inbox import services
+
+        whatsapp = SocialAccount.objects.create(
+            workspace=inbox_workspace, platform="whatsapp", account_platform_id="wa-1", account_name="WA"
+        )
+        message = _message(inbox_workspace, whatsapp, "wamid.in", hours_ago=1, message_type="dm")
+        reply = services.create_reply_draft(
+            message=message, body="Oi", author=user, signature=services.reply_signature(message, user)
+        )
+
+        assert services.signed_body(reply) == "*Test:*\nOi"
+
+    def test_a_comment_and_a_nameless_account_are_not_signed(self, member_client, inbox_workspace, inbox_account, user):
+        from apps.inbox import services
+
+        comment = _message(inbox_workspace, inbox_account, "c-1", hours_ago=1, message_type="comment")
+        assert self._send(member_client, comment, sign="1") == "Dois dias"
+
+        user.name = "someone@example.com"
+        user.save(update_fields=["name"])
+        dm = _message(inbox_workspace, inbox_account, "dm-1", hours_ago=1, message_type="dm")
+        assert services.reply_signature(dm, user) == ""
+        assert self._send(member_client, dm, sign="1") == "Dois dias"
+
+
+@pytest.mark.django_db
+class TestDeleteConversations:
+    def _delete(self, client, workspace, *messages):
+        url = reverse("inbox:bulk_action", kwargs={"workspace_id": workspace.id})
+        return client.post(url, {"message_ids": ",".join(str(m.id) for m in messages), "action": "delete"})
+
+    def _conversation(self, workspace, account, sender="cust"):
+        from apps.inbox.models import InboxReply, InternalNote
+
+        first = _message(workspace, account, f"{sender}-1", hours_ago=3, message_type="dm", sender_handle=sender)
+        last = _message(workspace, account, f"{sender}-2", hours_ago=1, message_type="dm", sender_handle=sender)
+        InboxReply.objects.create(inbox_message=first, body="answer", status=InboxReply.Status.SENT)
+        InternalNote.objects.create(inbox_message=last, body="note")
+        return first, last
+
+    def test_the_whole_conversation_goes_and_the_others_stay(self, member_client, inbox_workspace, inbox_account):
+        from apps.inbox.models import ClearedConversation, InboxReply, InternalNote
+
+        first, last = self._conversation(inbox_workspace, inbox_account)
+        other, _other_last = self._conversation(inbox_workspace, inbox_account, sender="someone-else")
+
+        response = self._delete(member_client, inbox_workspace, last)
+
+        assert response.status_code == 204
+        assert not InboxMessage.objects.filter(pk__in=[first.pk, last.pk]).exists()
+        assert InboxReply.objects.count() == 1 and InternalNote.objects.count() == 1
+        assert InboxMessage.objects.filter(pk=other.pk).exists()
+        cleared = ClearedConversation.objects.get()
+        assert (cleared.social_account, cleared.message_type, cleared.sender, cleared.post) == (
+            inbox_account,
+            "dm",
+            "cust",
+            "",
+        )
+        assert cleared.cleared_at == last.received_at
+
+    def test_old_messages_do_not_come_back_and_new_ones_do(self, member_client, inbox_workspace, inbox_account):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from apps.inbox.tasks import InboxSyncEngine
+        from apps.inbox.webhooks import _create_if_new
+
+        first, last = self._conversation(inbox_workspace, inbox_account)
+        self._delete(member_client, inbox_workspace, last)
+
+        def poll(pid, at):
+            return SimpleNamespace(
+                platform_message_id=pid,
+                sender_name="Cust",
+                sender_id="cust",
+                text="again",
+                message_type="dm",
+                timestamp=at,
+                extra={"sender_id": "cust", "sender_handle": "cust"},
+            )
+
+        with patch.object(InboxSyncEngine, "_notify_new_message"):
+            engine = InboxSyncEngine()
+            engine._upsert_message(inbox_account, poll("cust-1", first.received_at))
+            engine._upsert_message(inbox_account, poll("cust-3", timezone.now()))
+            late = _create_if_new(inbox_account, "cust-2", "dm", "Cust", "cust", "old", {}, last.received_at)
+
+        assert late is None
+        assert list(InboxMessage.objects.values_list("platform_message_id", flat=True)) == ["cust-3"]
+
+    def test_a_conversation_of_another_workspace_is_left_alone(self, member_client, inbox_workspace, organization):
+        other = Workspace.objects.create(organization=organization, name="Other")
+        account = SocialAccount.objects.create(
+            workspace=other, platform="instagram", account_platform_id="ig-x", account_name="X"
+        )
+        foreign, _last = self._conversation(other, account)
+
+        assert self._delete(member_client, inbox_workspace, foreign).status_code == 204
+        assert InboxMessage.objects.filter(pk=foreign.pk).exists()
+
+    def test_a_viewer_cannot_delete(self, client, inbox_workspace, inbox_account, org_owner, user):
+        WorkspaceMembership.objects.create(
+            user=user, workspace=inbox_workspace, workspace_role=WorkspaceMembership.WorkspaceRole.VIEWER
+        )
+        client.force_login(user)
+        mine, _last = self._conversation(inbox_workspace, inbox_account)
+
+        assert self._delete(client, inbox_workspace, mine).status_code == 403
+        assert InboxMessage.objects.filter(pk=mine.pk).exists()
+
+    def test_deleting_from_the_open_conversation_goes_back_to_the_list(
+        self, member_client, inbox_workspace, inbox_account
+    ):
+        feed = _feed(inbox_workspace)
+        url = reverse("inbox:bulk_action", kwargs={"workspace_id": inbox_workspace.id})
+        _first, last = self._conversation(inbox_workspace, inbox_account)
+        _other_first, other = self._conversation(inbox_workspace, inbox_account, sender="someone-else")
+        data = {"action": "delete", "then": "list"}
+
+        kept = member_client.post(
+            url, {**data, "message_ids": str(last.id)}, headers={"HX-Current-URL": f"https://app.test{feed}?type=dm"}
+        )
+        plain = member_client.post(
+            url, {**data, "message_ids": str(other.id)}, headers={"HX-Current-URL": "https://evil.test/x?next=1"}
+        )
+
+        assert kept["HX-Redirect"] == f"{feed}?type=dm"
+        assert plain["HX-Redirect"] == feed
+        assert not InboxMessage.objects.exists()

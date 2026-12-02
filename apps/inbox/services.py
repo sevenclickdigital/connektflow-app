@@ -14,6 +14,7 @@ to live in ``apps/inbox/views.py``; it moved here verbatim.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 from django.db import transaction
 from django.utils import timezone
@@ -23,7 +24,7 @@ from providers import get_provider
 from providers.exceptions import MessagingError
 from providers.meta_messaging import META_DM_PLATFORMS
 
-from .models import InboxMessage, InboxReply, InboxSLAConfig
+from .models import ClearedConversation, InboxMessage, InboxReply, InboxSLAConfig
 from .reply_policy import PROGRAMMATIC, recipient_id, reply_eligibility
 
 logger = logging.getLogger(__name__)
@@ -241,24 +242,64 @@ def _apply_post_send_side_effects(message: InboxMessage) -> None:
 # ---------------------------------------------------------------------------
 
 
+def reply_signature(message: InboxMessage, user) -> str:
+    """The name ``user``'s reply to ``message`` is signed with, or ``""`` when it cannot be signed.
+
+    Only a direct conversation is signed: there the customer talks to an
+    account and the name says who is answering. An account without a name of
+    its own (only the e-mail) has nothing to sign with.
+    """
+    if message.message_type != InboxMessage.MessageType.DM or user is None:
+        return ""
+    name = user.first_name.strip() or (user.name.split() or [""])[0]
+    return "" if "@" in name else name
+
+
+def signature_from_form(message: InboxMessage, user, wanted: bool) -> str:
+    """The signature of a reply written in the reply box, remembering the box's choice for next time."""
+    name = reply_signature(message, user)
+    if not name:
+        return ""
+    if user.sign_inbox_replies != wanted:
+        user.sign_inbox_replies = wanted
+        user.save(update_fields=["sign_inbox_replies"])
+    return name if wanted else ""
+
+
+def signed_body(reply: InboxReply) -> str:
+    """The text of ``reply`` as the customer receives it: under the writer's name when it is signed.
+
+    WhatsApp shows text between asterisks in bold.
+    """
+    signature = (reply.extra or {}).get("signature")
+    if not signature or (reply.extra or {}).get("template"):
+        return reply.body
+    bold = "*" if reply.inbox_message.social_account.platform == "whatsapp" else ""
+    return f"{bold}{signature}:{bold}\n{reply.body}"
+
+
 def create_reply_draft(
-    *, message: InboxMessage, body: str, author=None, quote: dict | None = None, template: dict | None = None
+    *,
+    message: InboxMessage,
+    body: str,
+    author=None,
+    quote: dict | None = None,
+    template: dict | None = None,
+    signature: str = "",
 ) -> InboxReply:
     """Create a ``draft`` reply against ``message``. Not sent anywhere.
 
     ``quote`` is the snapshot from ``quote_for`` when the reply quotes one of
     the customer's messages. ``template`` (``{"name", "language"}``) marks the
-    reply as a WhatsApp template, whose text is ``body``.
+    reply as a WhatsApp template, whose text is ``body``. ``signature`` (from
+    ``reply_signature``) is the name the reply goes out under.
     """
     body = (body or "").strip()
     if not body:
         raise ValueError("Reply body cannot be empty.")
+    extra = {key: value for key, value in (("quote", quote), ("template", template), ("signature", signature)) if value}
     return InboxReply.objects.create(
-        inbox_message=message,
-        author=author,
-        body=body,
-        status=InboxReply.Status.DRAFT,
-        extra={key: value for key, value in (("quote", quote), ("template", template)) if value},
+        inbox_message=message, author=author, body=body, status=InboxReply.Status.DRAFT, extra=extra
     )
 
 
@@ -317,7 +358,7 @@ def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> Inb
         try:
             platform_reply_id = _dispatch_to_platform(
                 message,
-                reply.body,
+                signed_body(reply),
                 origin=origin,
                 actor=actor,
                 quote_platform_id=((reply.extra or {}).get("quote") or {}).get("platform_id", ""),
@@ -484,6 +525,65 @@ def delete_reply(reply: InboxReply) -> InboxReply:
             locked.erase_content()
             locked.save(update_fields=["body", "extra", "updated_at"])
     return locked
+
+
+def cleared_conversations(account) -> dict[tuple, datetime]:
+    """The conversations of ``account`` deleted from the inbox: ``(kind, person, post)`` -> ``cleared_at``."""
+    return {
+        (row.message_type, row.sender, row.post): row.cleared_at
+        for row in ClearedConversation.objects.filter(social_account=account)
+    }
+
+
+def is_cleared(message: InboxMessage, cleared: dict[tuple, datetime] | None = None) -> bool:
+    """Whether ``message`` (not stored yet) belongs to what the team deleted from the inbox.
+
+    ``cleared`` is ``cleared_conversations`` of its account, for a caller filing
+    many messages; without it the conversation is looked up.
+    """
+    _account, message_type, sender, post = thread_key(message)
+    if cleared is None:
+        cleared_at = (
+            ClearedConversation.objects.filter(
+                social_account_id=message.social_account_id, message_type=message_type, sender=sender, post=post
+            )
+            .values_list("cleared_at", flat=True)
+            .first()
+        )
+    else:
+        cleared_at = cleared.get((message_type, sender, post))
+    return cleared_at is not None and message.received_at is not None and message.received_at <= cleared_at
+
+
+def delete_conversations(messages) -> int:
+    """Delete from the inbox the whole conversation of each of ``messages``; returns how many went.
+
+    Messages, replies, drafts and notes leave Connekt Flow for good. The
+    platform keeps its copy, so each conversation is recorded as cleared up to
+    its last message (``ClearedConversation``), which keeps a later poll or a
+    late webhook from filing the same messages again.
+    """
+    from django.db.models import Max
+
+    deleted = 0
+    for message in messages:
+        with transaction.atomic():
+            thread = thread_messages(message)
+            last = thread.aggregate(at=Max("received_at"))["at"]
+            if last is None:
+                # Already gone with an earlier entry of the same conversation.
+                continue
+            _account, message_type, sender, post = thread_key(message)
+            ClearedConversation.objects.update_or_create(
+                social_account_id=message.social_account_id,
+                message_type=message_type,
+                sender=sender[:255],
+                post=post[:255],
+                defaults={"cleared_at": last},
+            )
+            InboxMessage.objects.filter(pk__in=list(thread.values_list("pk", flat=True))).delete()
+            deleted += 1
+    return deleted
 
 
 def fill_instagram_mention(message_id) -> bool:

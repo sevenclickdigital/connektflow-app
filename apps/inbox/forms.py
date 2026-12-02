@@ -50,6 +50,7 @@ class BulkActionForm(forms.Form):
             ("resolve", _("Resolve")),
             ("archive", _("Archive")),
             ("assign", _("Assign")),
+            ("delete", _("Delete")),
         ]
     )
     value = forms.CharField(required=False)

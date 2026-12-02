@@ -156,6 +156,15 @@
                 {# branch is required attribution, not a display name. #}
                 {% if message.social_account.platform == "youtube" %}{% firstof "YouTube" as platform_name %}{% else %}{% firstof message.social_account.get_platform_display message.social_account.platform|title as platform_name %}{% endif %}
                 <p class="text-[10px] text-neutral-500">{% blocktranslate %}Reply will be posted on {{ platform_name }}{% endblocktranslate %}</p>
+                {% if reply_signature %}
+                {% comment %}Sends the reply under the writer's name ("Name:" on its first line); the choice is kept on the user.{% endcomment %}
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-neutral-700 cursor-pointer"
+                       title="{% blocktranslate with name=reply_signature %}The customer receives the message with “{{ name }}:” on its first line.{% endblocktranslate %}">
+                    <input type="checkbox" name="sign" value="1" {% if request.user.sign_inbox_replies %}checked{% endif %}
+                           class="rounded border-neutral-400 text-brand-700 focus:ring-brand-100">
+                    {% blocktranslate with name=reply_signature %}Sign as {{ name }}{% endblocktranslate %}
+                </label>
+                {% endif %}
                 <div class="flex items-center gap-2 ml-auto">
                     <button type="button"
                             hx-post="{% url 'inbox:save_reply_draft' workspace_id=workspace.id message_id=message.id %}"

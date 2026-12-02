@@ -46,6 +46,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     # settings.LANGUAGES): the one of the page they signed up on, changed in
     # the profile.
     language = models.CharField(max_length=10, default="pt-br", db_default="pt-br")
+    # Whether the person's direct replies from the inbox go out signed with
+    # their name; the reply box's checkbox writes it and starts from it.
+    sign_inbox_replies = models.BooleanField(default=False, db_default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 

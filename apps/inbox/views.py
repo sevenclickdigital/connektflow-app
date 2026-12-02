@@ -60,6 +60,8 @@ MESSAGES_PER_PAGE = 50
 def _panel_context(request, workspace, message):
     """The open entry's context; on the funnel screen (``mode=funnel``) with its opportunity."""
     context = _detail_context(workspace, message, actor=request.user)
+    # The name the person's replies here can be signed with ("" hides the choice).
+    context["reply_signature"] = inbox_services.reply_signature(message, request.user)
     if (request.GET.get("mode") or request.POST.get("mode")) == "funnel":
         from apps.funnels.views import opportunity_context
 
@@ -734,6 +736,7 @@ def send_reply(request, workspace_id, message_id):
                 body=form.cleaned_data["body"],
                 author=request.user,
                 quote=inbox_services.quote_for(message, request.POST.get("quote", "").strip()),
+                signature=inbox_services.signature_from_form(message, request.user, bool(request.POST.get("sign"))),
             )
     except MessagingError as exc:
         # Nothing was recorded: the template could not be read or is not one to send.
@@ -928,6 +931,7 @@ def save_reply_draft(request, workspace_id, message_id):
             body=form.cleaned_data["body"],
             author=request.user,
             quote=inbox_services.quote_for(message, request.POST.get("quote", "").strip()),
+            signature=inbox_services.signature_from_form(message, request.user, bool(request.POST.get("sign"))),
         )
     except ValueError as exc:
         return HttpResponse(str(exc), status=400)
@@ -1142,9 +1146,26 @@ def bulk_action(request, workspace_id):
         membership = WorkspaceMembership.objects.filter(workspace=workspace, user_id=value).first()
         if membership:
             qs.update(assigned_to=membership.user)
+    elif action == "delete":
+        from apps.accounts.impersonation import refuse_during_takeover
+
+        refuse_during_takeover(request)
+        inbox_services.delete_conversations(
+            InboxMessage.objects.filter(id__in=message_ids, workspace=workspace).select_related("social_account")
+        )
 
     # The page reloads the list under the filters it has on screen.
-    return HttpResponse(status=204)
+    response = HttpResponse(status=204)
+    if action == "delete" and request.POST.get("then") == "list":
+        # Deleted from the open conversation's header: back to the list, under
+        # the filters the inbox page had (its address), or to the plain inbox
+        # from any other page.
+        from urllib.parse import urlsplit
+
+        feed = reverse("inbox:feed", kwargs={"workspace_id": workspace.id})
+        current = urlsplit(request.headers.get("HX-Current-URL", ""))
+        response["HX-Redirect"] = f"{feed}?{current.query}" if current.path == feed and current.query else feed
+    return response
 
 
 # --- Saved Replies ---

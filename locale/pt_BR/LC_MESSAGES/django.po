@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 17:12+0000\n"
+"POT-Creation-Date: 2026-12-02 17:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -1710,7 +1710,7 @@ msgstr "Curtidas"
 msgid "Reactions"
 msgstr "Reações"
 
-#: apps/analytics/metrics.py:22 apps/inbox/views.py:266
+#: apps/analytics/metrics.py:22 apps/inbox/views.py:268
 #: templates/composer/compose.html:2046
 msgid "Comments"
 msgstr "Comentários"
@@ -4394,7 +4394,7 @@ msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 msgid "Open the post and choose when it goes out before scheduling it."
 msgstr "Abra a publicação e escolha quando ela sai antes de agendá-la."
 
-#: apps/calendar/views.py:1077 apps/inbox/views.py:239
+#: apps/calendar/views.py:1077 apps/inbox/views.py:241
 #: templates/billing/checkout.html:300
 #: templates/organizations/cross_calendar.html:140
 #: templates/workspaces/dashboard.html:178
@@ -4504,7 +4504,7 @@ msgid "In progress"
 msgstr "Em produção"
 
 #: apps/composer/builtin_templates.py:12 apps/composer/idea_icons.py:114
-#: apps/inbox/views.py:679 apps/radar/reports.py:190
+#: apps/inbox/views.py:681 apps/radar/reports.py:190
 #: templates/affiliates/panel.html:76 templates/analytics/_post_table.html:16
 #: templates/billing/staff_subscriptions.html:152
 #: templates/calendar/partials/_platform_pills.html:11
@@ -6816,11 +6816,50 @@ msgstr "Arquivar"
 msgid "Assign"
 msgstr "Atribuir"
 
-#: apps/inbox/forms.py:70
+#: apps/inbox/forms.py:53 templates/affiliates/staff_affiliates.html:112
+#: templates/automations/flow_builder.html:401
+#: templates/automations/staff_template_list.html:138
+#: templates/calendar/calendar.html:549 templates/calendar/calendar.html:580
+#: templates/calendar/partials/_delete_post_modal.html:81
+#: templates/calendar/partials/_post_actions_menu.html:33
+#: templates/calendar/partials/_post_card.html:194
+#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1800
+#: templates/composer/compose.html:2539
+#: templates/composer/create_landing.html:473
+#: templates/composer/create_landing.html:659
+#: templates/composer/create_landing.html:718
+#: templates/composer/create_landing.html:816
+#: templates/composer/partials/_media_thumb_actions.html:24
+#: templates/composer/partials/_tag_manager.html:97
+#: templates/composer/partials/_tag_manager.html:104
+#: templates/composer/partials/idea_card.html:59
+#: templates/composer/staff_idea_template_form.html:154
+#: templates/contacts/form.html:199
+#: templates/contacts/partials/_results.html:32
+#: templates/contacts/partials/_row.html:66
+#: templates/email_center/staff_automated_edit.html:94
+#: templates/email_center/staff_automated_edit.html:103
+#: templates/email_center/staff_index.html:75
+#: templates/email_center/staff_index.html:77
+#: templates/funnels/partials/_settings_list.html:26
+#: templates/funnels/partials/_settings_list.html:52
+#: templates/inbox/feed.html:149 templates/inbox/saved_replies.html:51
+#: templates/media_library/_asset_detail_panel.html:79
+#: templates/media_library/_asset_detail_panel.html:114
+#: templates/media_library/_folder_tree.html:92
+#: templates/media_library/_folder_tree.html:104
+#: templates/media_library/_shared_asset_card.html:85
+#: templates/media_library/library_index.html:350
+#: templates/organizations/partials/workspace_card.html:131
+#: templates/tasks/partials/_task_modal.html:247
+msgid "Delete"
+msgstr "Excluir"
+
+#: apps/inbox/forms.py:71
 msgid "Reply title"
 msgstr "Título da resposta"
 
-#: apps/inbox/forms.py:77
+#: apps/inbox/forms.py:78
 #, python-brace-format
 msgid ""
 "Reply body. Use {sender_name}, {account_name}, {post_url} for variables."
@@ -6902,7 +6941,7 @@ msgstr "Reels"
 
 #: apps/inbox/models.py:236
 #: templates/calendar/partials/publish_list_shell.html:24
-#: templates/inbox/partials/_reply_item.html:61
+#: templates/inbox/partials/_reply_item.html:63
 msgid "Sent"
 msgstr "Enviado"
 
@@ -6998,15 +7037,15 @@ msgstr ""
 "Já se passaram mais de 24 horas desde a última mensagem do cliente. O "
 "WhatsApp só entrega modelos de mensagem aprovados até ele escrever de novo."
 
-#: apps/inbox/services.py:82
+#: apps/inbox/services.py:83
 msgid "This conversation cannot quote a message."
 msgstr "Esta conversa não permite citar uma mensagem."
 
-#: apps/inbox/services.py:103
+#: apps/inbox/services.py:104
 msgid "The quoted message is not part of this conversation."
 msgstr "A mensagem citada não faz parte desta conversa."
 
-#: apps/inbox/services.py:131 providers/whatsapp.py:331
+#: apps/inbox/services.py:132 providers/whatsapp.py:331
 #: providers/whatsapp.py:357
 msgid ""
 "Delivery could not be confirmed. Check the conversation before retrying."
@@ -7014,17 +7053,17 @@ msgstr ""
 "Não foi possível confirmar a entrega. Confira a conversa antes de tentar de "
 "novo."
 
-#: apps/inbox/services.py:133
+#: apps/inbox/services.py:134
 msgid "the account has hit its rate limit. Wait a few minutes and try again."
 msgstr ""
 "a conta atingiu o limite de envios. Aguarde alguns minutos e tente de novo."
 
-#: apps/inbox/services.py:135
+#: apps/inbox/services.py:136
 msgid ""
 "the connection has expired. Reconnect the account in Workspace Settings."
 msgstr "a conexão expirou. Reconecte a conta em Contas sociais."
 
-#: apps/inbox/services.py:136
+#: apps/inbox/services.py:137
 msgid ""
 "the platform rejected it. Try again, or reconnect the account if this keeps "
 "happening."
@@ -7032,53 +7071,53 @@ msgstr ""
 "a plataforma recusou o envio. Tente de novo ou reconecte a conta se isso "
 "continuar acontecendo."
 
-#: apps/inbox/services.py:207 apps/inbox/services.py:399
+#: apps/inbox/services.py:208 apps/inbox/services.py:440
 msgid "This conversation cannot receive a template."
 msgstr "Esta conversa não pode receber um modelo."
 
-#: apps/inbox/services.py:415
+#: apps/inbox/services.py:456
 msgid "This template is not approved for this WhatsApp number."
 msgstr "Este modelo não está aprovado para este número do WhatsApp."
 
-#: apps/inbox/services.py:434
+#: apps/inbox/services.py:475
 msgid "This conversation cannot react to a message."
 msgstr "Esta conversa não permite reagir a uma mensagem."
 
-#: apps/inbox/services.py:436
+#: apps/inbox/services.py:477
 msgid "That reaction is not available."
 msgstr "Essa reação não está disponível."
 
-#: apps/inbox/services.py:464 apps/inbox/services.py:480
+#: apps/inbox/services.py:505 apps/inbox/services.py:521
 msgid "Only direct messages can be deleted from the inbox."
 msgstr "Só mensagens diretas podem ser excluídas da caixa de entrada."
 
-#: apps/inbox/views.py:241
+#: apps/inbox/views.py:243
 msgid "Yesterday"
 msgstr "Ontem"
 
-#: apps/inbox/views.py:265
+#: apps/inbox/views.py:267
 msgctxt "inbox type button"
 msgid "Inbox"
 msgstr "Inbox"
 
-#: apps/inbox/views.py:267
+#: apps/inbox/views.py:269
 msgid "Mentions"
 msgstr "Menções"
 
-#: apps/inbox/views.py:680
+#: apps/inbox/views.py:682
 msgctxt "post comments filter"
 msgid "Unread"
 msgstr "Não lidos"
 
-#: apps/inbox/views.py:681
+#: apps/inbox/views.py:683
 msgid "Unanswered"
 msgstr "Sem resposta"
 
-#: apps/inbox/views.py:848
+#: apps/inbox/views.py:851
 msgid "The reaction was not sent"
 msgstr "A reação não foi enviada"
 
-#: apps/inbox/views.py:892 apps/inbox/views.py:909
+#: apps/inbox/views.py:895 apps/inbox/views.py:912
 msgid "The message was not deleted"
 msgstr "A mensagem não foi excluída"
 
@@ -12128,7 +12167,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/partials/template_gallery.html:96
 #: templates/contacts/partials/_import_modal.html:10
 #: templates/email_center/partials/_editor.html:109
-#: templates/funnels/board.html:212 templates/inbox/feed.html:148
+#: templates/funnels/board.html:212 templates/inbox/feed.html:150
 #: templates/media_library/_asset_detail_panel.html:34
 #: templates/media_library/_video_trimmer.html:54
 #: templates/media_library/_video_trimmer.html:154
@@ -14027,45 +14066,6 @@ msgstr ""
 msgid "Delete affiliate"
 msgstr "Excluir afiliado"
 
-#: templates/affiliates/staff_affiliates.html:112
-#: templates/automations/flow_builder.html:401
-#: templates/automations/staff_template_list.html:138
-#: templates/calendar/calendar.html:549 templates/calendar/calendar.html:580
-#: templates/calendar/partials/_delete_post_modal.html:81
-#: templates/calendar/partials/_post_actions_menu.html:33
-#: templates/calendar/partials/_post_card.html:194
-#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1800
-#: templates/composer/compose.html:2539
-#: templates/composer/create_landing.html:473
-#: templates/composer/create_landing.html:659
-#: templates/composer/create_landing.html:718
-#: templates/composer/create_landing.html:816
-#: templates/composer/partials/_media_thumb_actions.html:24
-#: templates/composer/partials/_tag_manager.html:97
-#: templates/composer/partials/_tag_manager.html:104
-#: templates/composer/partials/idea_card.html:59
-#: templates/composer/staff_idea_template_form.html:154
-#: templates/contacts/form.html:199
-#: templates/contacts/partials/_results.html:32
-#: templates/contacts/partials/_row.html:66
-#: templates/email_center/staff_automated_edit.html:94
-#: templates/email_center/staff_automated_edit.html:103
-#: templates/email_center/staff_index.html:75
-#: templates/email_center/staff_index.html:77
-#: templates/funnels/partials/_settings_list.html:26
-#: templates/funnels/partials/_settings_list.html:52
-#: templates/inbox/saved_replies.html:51
-#: templates/media_library/_asset_detail_panel.html:79
-#: templates/media_library/_asset_detail_panel.html:114
-#: templates/media_library/_folder_tree.html:92
-#: templates/media_library/_folder_tree.html:104
-#: templates/media_library/_shared_asset_card.html:85
-#: templates/media_library/library_index.html:350
-#: templates/organizations/partials/workspace_card.html:131
-#: templates/tasks/partials/_task_modal.html:247
-msgid "Delete"
-msgstr "Excluir"
-
 #: templates/affiliates/staff_affiliates.html:124
 msgid "No affiliate yet. Create the first one with New affiliate."
 msgstr "Nenhum afiliado ainda. Crie o primeiro em Novo afiliado."
@@ -14925,7 +14925,7 @@ msgstr "Interna"
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
 #: templates/inbox/partials/_post_row.html:40
-#: templates/inbox/partials/_reply_item.html:55
+#: templates/inbox/partials/_reply_item.html:56
 msgid "Attachment"
 msgstr "Anexo"
 
@@ -15457,7 +15457,7 @@ msgid "Add step"
 msgstr "Adicionar etapa"
 
 #: templates/automations/flow_builder.html:1231
-#: templates/inbox/partials/_reply_composer.html:177
+#: templates/inbox/partials/_reply_composer.html:187
 msgid "Reply to comment"
 msgstr "Responder ao comentário"
 
@@ -24448,7 +24448,17 @@ msgstr "selecionadas"
 msgid "Mark Read"
 msgstr "Marcar como lida"
 
-#: templates/inbox/feed.html:159
+#: templates/inbox/feed.html:149
+msgid ""
+"Delete the selected conversations from the inbox? Their messages, replies "
+"and notes are erased from Connekt Flow and cannot be recovered. They stay on "
+"the platform."
+msgstr ""
+"Excluir as conversas selecionadas do Inbox? As mensagens, respostas e notas "
+"são apagadas do Connekt Flow e não podem ser recuperadas. Elas continuam na "
+"plataforma."
+
+#: templates/inbox/feed.html:161
 msgid "Select a message to view details"
 msgstr "Selecione uma mensagem para ver os detalhes"
 
@@ -24465,7 +24475,7 @@ msgid "This message was deleted by its sender."
 msgstr "Esta mensagem foi excluída por quem a enviou."
 
 #: templates/inbox/partials/_chat_incoming.html:21
-#: templates/inbox/partials/_reply_item.html:59
+#: templates/inbox/partials/_reply_item.html:61
 msgid "This message was deleted from the inbox by the team."
 msgstr "Esta mensagem foi excluída da caixa de entrada pela equipe."
 
@@ -24501,7 +24511,7 @@ msgid "Open %(type)s attachment"
 msgstr "Abrir anexo de %(type)s"
 
 #: templates/inbox/partials/_chat_incoming.html:47
-#: templates/inbox/partials/_reply_item.html:19
+#: templates/inbox/partials/_reply_item.html:20
 msgid "Message options"
 msgstr "Opções da mensagem"
 
@@ -24511,23 +24521,23 @@ msgid "React with %(emoji)s"
 msgstr "Reagir com %(emoji)s"
 
 #: templates/inbox/partials/_chat_incoming.html:67
-#: templates/inbox/partials/_reply_item.html:29
+#: templates/inbox/partials/_reply_item.html:30
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
 
 #: templates/inbox/partials/_chat_incoming.html:71
-#: templates/inbox/partials/_reply_item.html:33
+#: templates/inbox/partials/_reply_item.html:34
 msgid "Message copied"
 msgstr "Mensagem copiada"
 
 #: templates/inbox/partials/_chat_incoming.html:73
-#: templates/inbox/partials/_reply_item.html:35
+#: templates/inbox/partials/_reply_item.html:36
 msgid "Copy text"
 msgstr "Copiar texto"
 
 #: templates/inbox/partials/_chat_incoming.html:82
-#: templates/inbox/partials/_reply_item.html:41
+#: templates/inbox/partials/_reply_item.html:42
 msgid ""
 "Delete this message from the inbox? Its text and attachments are erased from "
 "Connekt Flow and cannot be recovered. It stays in the conversation on the "
@@ -24538,7 +24548,7 @@ msgstr ""
 "plataforma."
 
 #: templates/inbox/partials/_chat_incoming.html:85
-#: templates/inbox/partials/_reply_item.html:44
+#: templates/inbox/partials/_reply_item.html:45
 msgid "Delete message"
 msgstr "Excluir mensagem"
 
@@ -24593,8 +24603,8 @@ msgstr "Limpar todos os filtros"
 #: templates/inbox/partials/_entry_facts.html:33
 #: templates/inbox/partials/_entry_facts.html:35
 #: templates/inbox/partials/_message_panel.html:43
-#: templates/inbox/partials/_message_panel.html:98
-#: templates/inbox/partials/_message_panel.html:106
+#: templates/inbox/partials/_message_panel.html:110
+#: templates/inbox/partials/_message_panel.html:118
 #: templates/inbox/partials/_post_panel.html:31
 #: templates/inbox/partials/_post_row.html:33
 msgid "Post without caption"
@@ -24602,7 +24612,7 @@ msgstr "Publicação sem legenda"
 
 #: templates/inbox/partials/_entry_facts.html:38
 #: templates/inbox/partials/_message_panel.html:65
-#: templates/inbox/partials/_message_panel.html:83
+#: templates/inbox/partials/_message_panel.html:95
 #: templates/inbox/partials/_post_panel.html:40
 msgid "Open post"
 msgstr "Abrir publicação"
@@ -24684,16 +24694,28 @@ msgstr "Post: %(caption)s"
 msgid "All comments on the post"
 msgstr "Todos os comentários do post"
 
-#: templates/inbox/partials/_message_panel.html:82
+#: templates/inbox/partials/_message_panel.html:75
+msgid ""
+"Delete this conversation from the inbox? Its messages, replies and notes are "
+"erased from Connekt Flow and cannot be recovered. They stay on the platform."
+msgstr ""
+"Excluir esta conversa do Inbox? As mensagens, respostas e notas são apagadas "
+"do Connekt Flow e não podem ser recuperadas. Elas continuam na plataforma."
+
+#: templates/inbox/partials/_message_panel.html:76
+msgid "Delete conversation"
+msgstr "Excluir conversa"
+
+#: templates/inbox/partials/_message_panel.html:94
 #: templates/inbox/partials/_post_panel.html:31
 msgid "The post this comment is on could not be loaded from the platform."
 msgstr "Não foi possível carregar da plataforma a publicação deste comentário."
 
-#: templates/inbox/partials/_message_panel.html:116
+#: templates/inbox/partials/_message_panel.html:128
 msgid "This person wrote again. Open the latest message"
 msgstr "Esta pessoa escreveu de novo. Abrir a mensagem mais recente"
 
-#: templates/inbox/partials/_message_panel.html:133
+#: templates/inbox/partials/_message_panel.html:145
 #: templates/media_library/_video_trimmer.html:29
 msgid "Sending…"
 msgstr "Enviando…"
@@ -24856,27 +24878,37 @@ msgstr "Enter para enviar · Shift+Enter para nova linha"
 msgid "Reply will be posted on %(platform_name)s"
 msgstr "A resposta será publicada em %(platform_name)s"
 
+#: templates/inbox/partials/_reply_composer.html:166
+#, python-format
+msgid "The customer receives the message with “%(name)s:” on its first line."
+msgstr "O cliente recebe a mensagem com “%(name)s:” na primeira linha."
+
 #: templates/inbox/partials/_reply_composer.html:169
+#, python-format
+msgid "Sign as %(name)s"
+msgstr "Assinar como %(name)s"
+
+#: templates/inbox/partials/_reply_composer.html:179
 msgid "Save as draft"
 msgstr "Salvar como rascunho"
 
-#: templates/inbox/partials/_reply_composer.html:177
+#: templates/inbox/partials/_reply_composer.html:187
 msgid "Send message"
 msgstr "Enviar mensagem"
 
-#: templates/inbox/partials/_reply_composer.html:177
+#: templates/inbox/partials/_reply_composer.html:187
 msgid "Send Reply"
 msgstr "Enviar resposta"
 
-#: templates/inbox/partials/_reply_composer.html:199
+#: templates/inbox/partials/_reply_composer.html:209
 msgid "Send this flow to this person now?"
 msgstr "Enviar este fluxo para esta pessoa agora?"
 
-#: templates/inbox/partials/_reply_composer.html:200
+#: templates/inbox/partials/_reply_composer.html:210
 msgid "Start flow"
 msgstr "Iniciar fluxo"
 
-#: templates/inbox/partials/_reply_composer.html:205
+#: templates/inbox/partials/_reply_composer.html:215
 msgid ""
 "The flow answers this comment with a private message, within Meta's 7-day "
 "window. It runs once per comment."
@@ -24884,14 +24916,14 @@ msgstr ""
 "O fluxo responde este comentário com uma mensagem privada, dentro da janela "
 "de 7 dias da Meta. Ele roda uma vez por comentário."
 
-#: templates/inbox/partials/_reply_composer.html:209
+#: templates/inbox/partials/_reply_composer.html:219
 msgid ""
 "This post has no flow yet. Create one in Automation to answer its comments."
 msgstr ""
 "Este post ainda não tem fluxo. Crie um em Automação para responder os "
 "comentários dele."
 
-#: templates/inbox/partials/_reply_composer.html:209
+#: templates/inbox/partials/_reply_composer.html:219
 msgid ""
 "Flows start from a comment on a Facebook or Instagram post; this "
 "conversation has none to run."
@@ -24899,11 +24931,11 @@ msgstr ""
 "Fluxos começam a partir de um comentário em um post do Facebook ou do "
 "Instagram; esta conversa não tem nenhum para rodar."
 
-#: templates/inbox/partials/_reply_composer.html:227
+#: templates/inbox/partials/_reply_composer.html:237
 msgid "Add an internal note (only visible to your team)..."
 msgstr "Adicione uma nota interna (visível apenas para sua equipe)..."
 
-#: templates/inbox/partials/_reply_composer.html:235
+#: templates/inbox/partials/_reply_composer.html:245
 msgid "Add Note"
 msgstr "Adicionar nota"
 
@@ -24916,17 +24948,17 @@ msgstr "Resposta não enviada"
 msgid "Nothing was sent to %(platform)s — %(why)s"
 msgstr "Nada foi enviado para %(platform)s — %(why)s"
 
-#: templates/inbox/partials/_reply_item.html:51
+#: templates/inbox/partials/_reply_item.html:52
 #, python-format
 msgid "Sent by %(sender)s"
 msgstr "Enviado por %(sender)s"
 
-#: templates/inbox/partials/_reply_item.html:58
+#: templates/inbox/partials/_reply_item.html:59
 #, python-format
 msgid "Template: %(name)s"
 msgstr "Modelo: %(name)s"
 
-#: templates/inbox/partials/_reply_item.html:64
+#: templates/inbox/partials/_reply_item.html:66
 msgid "Reaction from the customer"
 msgstr "Reação do cliente"
 

@@ -287,6 +287,39 @@ class InboxReply(models.Model):
         self.extra = {**kept, InboxMessage.ERASED_BY_TEAM: True}
 
 
+class ClearedConversation(models.Model):
+    """A conversation the team deleted from the inbox, and up to when.
+
+    The messages are gone from Connekt Flow but not from the platform, whose
+    polls and late webhooks would file them again. A message of this
+    conversation (``inbox.services.thread_key``: account, kind, person and, for
+    comments, post) received at or before ``cleared_at`` is not stored; what the
+    person writes afterwards starts the conversation anew.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    social_account = models.ForeignKey(
+        "social_accounts.SocialAccount",
+        on_delete=models.CASCADE,
+        related_name="cleared_conversations",
+    )
+    message_type = models.CharField(max_length=20)
+    sender = models.CharField(max_length=255)
+    post = models.CharField(max_length=255, blank=True, default="")
+    cleared_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "inbox_cleared_conversation"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["social_account", "message_type", "sender", "post"], name="uniq_inbox_cleared_conversation"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.message_type} with {self.sender}, cleared up to {self.cleared_at:%Y-%m-%d %H:%M}"
+
+
 class InternalNote(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     inbox_message = models.ForeignKey(

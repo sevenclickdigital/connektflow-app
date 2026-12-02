@@ -650,6 +650,21 @@ class InboxSyncEngine:
         return messages
 
     @transaction.atomic
+    def _is_cleared(self, account, fields: dict) -> bool:
+        """Whether a polled message belongs to a conversation the team deleted from the inbox.
+
+        The account's deleted conversations are read once per engine, which
+        lives for one cycle: most accounts have none, and a poll files many
+        messages.
+        """
+        from .services import cleared_conversations, is_cleared
+
+        cache = self.__dict__.setdefault("_cleared", {})
+        if account.pk not in cache:
+            cache[account.pk] = cleared_conversations(account)
+        cleared = cache[account.pk]
+        return bool(cleared) and is_cleared(InboxMessage(social_account=account, **fields), cleared)
+
     def _upsert_message(self, account, msg, notify=True, related_post_id=None):
         """Create or update an inbox message, deduplicating by platform_message_id."""
         defaults = InboxMessage.fit_platform_fields(
@@ -676,6 +691,8 @@ class InboxSyncEngine:
             defaults["api_refreshed_at"] = timezone.now()
         if related_post_id:
             defaults["related_post_id"] = related_post_id
+        if self._is_cleared(account, defaults):
+            return
 
         obj, created = InboxMessage.objects.select_for_update().get_or_create(
             social_account=account,

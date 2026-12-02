@@ -64,6 +64,17 @@ status, sentiment and assignment actions; also the body of message_detail.html.
                 <span class="hidden sm:inline">{% translate "Open post" %}</span>
             </a>
             {% endif %}
+            {% if panel_mode != "funnel" %}
+            {% comment %}Deletes the whole conversation from the inbox; the answer sends the page back to the list.{% endcomment %}
+            <button type="button" class="btn-outline !px-2.5 !py-1.5 text-xs text-[var(--error-700)]"
+                    hx-post="{% url 'inbox:bulk_action' workspace_id=workspace.id %}"
+                    hx-vals='{"message_ids": "{{ message.id }}", "action": "delete", "then": "list"}'
+                    hx-swap="none"
+                    hx-confirm="{% translate 'Delete this conversation from the inbox? Its messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}"
+                    title="{% translate 'Delete conversation' %}" aria-label="{% translate 'Delete conversation' %}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            </button>
+            {% endif %}
             <div class="2xl:hidden flex items-center gap-1">
                 {% include "inbox/partials/_status_dropdown.html" %}
                 {% include "inbox/partials/_assignment_dropdown.html" %}

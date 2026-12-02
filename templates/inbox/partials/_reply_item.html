@@ -10,7 +10,8 @@ entry). A reply that quotes a customer's message shows it on top
 the bubble (``reply.extra.customer_reaction``). With ``message_deletion`` the
 bubble's menu copies the reply, deletes it from the inbox and, with
 ``message_actions``, quotes it in a new reply; a deleted one says so in place of
-its text.
+its text. A signed reply (``reply.extra.signature``) shows the name on its first
+line, as the customer received it.
 {% endcomment %}
 <div class="group flex justify-end items-start gap-1">
     {% if message_deletion and not reply.is_erased %}
@@ -56,6 +57,7 @@ its text.
         </div>
         {% endif %}
         {% if reply.extra.template %}<p class="text-[11px] font-semibold text-neutral-600 mb-0.5">{% blocktranslate with name=reply.extra.template.name %}Template: {{ name }}{% endblocktranslate %}</p>{% endif %}
+        {% if reply.extra.signature and not reply.is_erased and not reply.extra.template %}<span class="block font-semibold">{{ reply.extra.signature }}:</span>{% endif %}
         {% if reply.is_erased %}<span class="block text-neutral-500 italic">{% translate "This message was deleted from the inbox by the team." %}</span>{% else %}<span class="whitespace-pre-wrap break-words">{{ reply.body }}</span>{% endif %}
         <span class="chat-meta">{{ time }}
             <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="{% translate 'Sent' %}"><path d="M1.5 13l4 4L15 7.5"/><path d="M9 16l1 1L20.5 7.5"/></svg>
