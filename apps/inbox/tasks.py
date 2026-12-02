@@ -649,7 +649,6 @@ class InboxSyncEngine:
         logger.info("YouTube inbox poll recovered for account %s", account.id)
         return messages
 
-    @transaction.atomic
     def _is_cleared(self, account, fields: dict) -> bool:
         """Whether a polled message belongs to a conversation the team deleted from the inbox.
 
@@ -665,6 +664,7 @@ class InboxSyncEngine:
         cleared = cache[account.pk]
         return bool(cleared) and is_cleared(InboxMessage(social_account=account, **fields), cleared)
 
+    @transaction.atomic
     def _upsert_message(self, account, msg, notify=True, related_post_id=None):
         """Create or update an inbox message, deduplicating by platform_message_id."""
         defaults = InboxMessage.fit_platform_fields(

@@ -933,3 +933,27 @@ class TestSavedRepliesManager:
             assert response.status_code == 404
         foreign.refresh_from_db()
         assert foreign.title == "Theirs"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_poll_files_a_message_outside_any_transaction(inbox_workspace, inbox_account):
+    """The worker calls the engine with no transaction open; the upsert opens its own for the row lock."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from apps.inbox.tasks import InboxSyncEngine
+
+    poll = SimpleNamespace(
+        platform_message_id="dm-1",
+        sender_name="Cust",
+        sender_id="cust",
+        text="hello",
+        message_type="dm",
+        timestamp=timezone.now(),
+        extra={"sender_id": "cust"},
+    )
+
+    with patch.object(InboxSyncEngine, "_notify_new_message"):
+        InboxSyncEngine()._upsert_message(inbox_account, poll)
+
+    assert InboxMessage.objects.get().body == "hello"

@@ -165,6 +165,12 @@
 {% endblock %}
 
 {% block extra_js %}
+<template id="inbox-panel-loading">
+    <div class="inbox-empty-detail" data-panel-loading role="status">
+        <svg class="w-8 h-8 animate-spin text-brand-700" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+        <p class="text-sm font-medium" style="color: var(--text-tertiary);">{% translate "Loading…" %}</p>
+    </div>
+</template>
 {{ emoji_categories|json_script:"inbox-emoji" }}
 {{ active_filters|json_script:"inbox-filters" }}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
@@ -290,9 +296,21 @@ function inboxController() {
             this.selected = new Set();
         },
 
+        /* Opening a conversation can wait on the platform (the post of a comment
+           is read from it the first time), so a slow answer shows as loading
+           instead of a click that did nothing; a fast one never flashes it. */
         selectMessage(id, url) {
             this.activeId = id;
-            htmx.ajax('GET', url, { target: '#inbox-detail-panel', swap: 'innerHTML' });
+            const panel = document.getElementById('inbox-detail-panel');
+            const ticket = this.loadTicket = (this.loadTicket || 0) + 1;
+            const timer = setTimeout(() => {
+                if (ticket === this.loadTicket) panel.innerHTML = document.getElementById('inbox-panel-loading').innerHTML;
+            }, 200);
+            htmx.ajax('GET', url, { target: '#inbox-detail-panel', swap: 'innerHTML' }).finally(() => {
+                clearTimeout(timer);
+                /* Refused or failed (the page's own notice says why): back to the empty panel. */
+                if (ticket === this.loadTicket && panel.querySelector('[data-panel-loading]')) panel.innerHTML = this.emptyPanel;
+            });
             document.querySelectorAll('.inbox-row').forEach(el => el.classList.remove('is-active'));
             const row = document.getElementById('msg-' + id);
             if (row) {

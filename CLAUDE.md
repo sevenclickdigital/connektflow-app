@@ -71,6 +71,7 @@ When the code and a doc disagree, the code is right — fix the doc in the same 
 
 - Tests run against **PostgreSQL** (`config.settings.test`, database `brightbean_test`), never SQLite. Local Postgres: `docker compose up postgres -d`.
 - Write tests for what protects the app: tenant isolation, permissions, money/billing, publishing, provider payloads, webhooks, migrations over existing rows, and every fixed bug. Pure copy/layout changes don't need tests.
+- A test runs inside a transaction, so code that needs one of its own (`select_for_update`, `transaction.on_commit`) passes there and fails in the worker. Cover it with `@pytest.mark.django_db(transaction=True)`. And when adding a function above a decorated one, put it above the decorator: a new `def` slipped between `@transaction.atomic` and its method takes the decorator away, which stopped the whole inbox sync in production.
 - Mock only external boundaries (provider `_request`, Asaas, email). Use the fixtures in the root `conftest.py` (`user`, `organization`, `org_owner`).
 - Run tests only for the specific area you developed, and only when it is actually needed: `.venv/bin/pytest apps/<app>/tests/test_<area>.py -x -q`. Never the full suite — CI runs it.
 - When an elaborate test isn't needed, verify with a quick script (`manage.py shell -c`, a throwaway file in `/tmp`) or in the browser through the Chrome DevTools MCP against `runserver 8003`.
