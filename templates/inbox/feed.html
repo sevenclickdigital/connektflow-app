@@ -15,6 +15,11 @@
     .inbox-split { display: flex; flex: 1; min-height: 0; }
     .inbox-list-pane { width: 100%; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
     .inbox-detail-pane { display: none; flex-direction: column; min-width: 0; min-height: 0; }
+    /* A conversation that is slow to open: what was there dims under a spinner (selectMessage). */
+    .inbox-detail-pane.is-loading { position: relative; }
+    .inbox-detail-pane.is-loading > * { opacity: 0.45; pointer-events: none; transition: opacity 0.15s ease; }
+    .inbox-detail-pane.is-loading::after { content: ''; position: absolute; top: calc(50% - 16px); left: calc(50% - 16px); width: 32px; height: 32px; border-radius: 9999px; border: 3px solid var(--brand-100); border-top-color: var(--brand-700); animation: inbox-spin 0.8s linear infinite; }
+    @keyframes inbox-spin { to { transform: rotate(360deg); } }
 
     @media (min-width: 768px) {
         .inbox-list-pane { width: 34%; min-width: 300px; max-width: 400px; flex-shrink: 0; border-right: 1px solid var(--border); }
@@ -165,12 +170,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<template id="inbox-panel-loading">
-    <div class="inbox-empty-detail" data-panel-loading role="status">
-        <svg class="w-8 h-8 animate-spin text-brand-700" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-        <p class="text-sm font-medium" style="color: var(--text-tertiary);">{% translate "Loading…" %}</p>
-    </div>
-</template>
 {{ emoji_categories|json_script:"inbox-emoji" }}
 {{ active_filters|json_script:"inbox-filters" }}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
@@ -297,19 +296,18 @@ function inboxController() {
         },
 
         /* Opening a conversation can wait on the platform (the post of a comment
-           is read from it the first time), so a slow answer shows as loading
-           instead of a click that did nothing; a fast one never flashes it. */
+           is read from it the first time). What is on screen stays until the
+           answer comes; past a moment it dims under a spinner, so a slow
+           answer does not look like a click that did nothing and a fast one
+           changes nothing. */
         selectMessage(id, url) {
             this.activeId = id;
             const panel = document.getElementById('inbox-detail-panel');
             const ticket = this.loadTicket = (this.loadTicket || 0) + 1;
-            const timer = setTimeout(() => {
-                if (ticket === this.loadTicket) panel.innerHTML = document.getElementById('inbox-panel-loading').innerHTML;
-            }, 200);
+            const timer = setTimeout(() => { if (ticket === this.loadTicket) panel.classList.add('is-loading'); }, 250);
             htmx.ajax('GET', url, { target: '#inbox-detail-panel', swap: 'innerHTML' }).finally(() => {
                 clearTimeout(timer);
-                /* Refused or failed (the page's own notice says why): back to the empty panel. */
-                if (ticket === this.loadTicket && panel.querySelector('[data-panel-loading]')) panel.innerHTML = this.emptyPanel;
+                if (ticket === this.loadTicket) panel.classList.remove('is-loading');
             });
             document.querySelectorAll('.inbox-row').forEach(el => el.classList.remove('is-active'));
             const row = document.getElementById('msg-' + id);

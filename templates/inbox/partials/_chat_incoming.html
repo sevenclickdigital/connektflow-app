@@ -19,7 +19,9 @@ of its content.
                     title="{% translate 'Message options' %}" aria-label="{% translate 'Message options' %}">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div x-show="open" x-cloak x-transition @click.outside="open = false" class="chat-menu" role="menu"
+            {% comment %}Built only while open: a long conversation has hundreds of bubbles, and their menus would all be set up on arrival.{% endcomment %}
+            <template x-if="open">
+            <div x-init="htmx.process($el)" class="chat-menu" role="menu"
                  :style="place">
                 {% if message_actions %}
                 <div class="flex items-center gap-0.5 px-1.5 pb-1.5 mb-1 border-b border-neutral-100">
@@ -28,7 +30,7 @@ of its content.
                             hx-post="{% url 'inbox:react_message' workspace_id=workspace.id message_id=msg.id %}"
                             hx-vals='{"emoji": "{{ emoji }}"}'
                             hx-target="#reaction-{{ msg.id }}" hx-swap="outerHTML"
-                            @click="open = false"
+                            @htmx:after-request="open = false"
                             aria-label="{% blocktranslate %}React with {{ emoji }}{% endblocktranslate %}">{{ emoji }}</button>
                     {% endfor %}
                 </div>
@@ -52,12 +54,13 @@ of its content.
                         hx-vals='{"open": "{{ message.id }}"}'
                         hx-target="#inbox-thread" hx-swap="outerHTML"
                         hx-confirm="{% translate 'Delete this message from the inbox? Its text and attachments are erased from Connekt Flow and cannot be recovered. It stays in the conversation on the platform.' %}"
-                        @click="open = false">
+                        @htmx:after-request="open = false">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
                     {% translate "Delete message" %}
                 </button>
                 {% endif %}
             </div>
+            </template>
         </div>
         {% endif %}
         {% if item.show_name %}<p class="text-[12px] font-semibold text-brand-700 mb-0.5">{{ msg.sender_name }}</p>{% endif %}

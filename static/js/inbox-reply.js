@@ -169,6 +169,17 @@ window.inboxMessageMenu = function () {
         bottom: above ? (window.innerHeight - box.top + 4) + 'px' : 'auto',
       };
       window.addEventListener('scroll', () => { this.open = false; }, { once: true, capture: true });
+      /* The menu is built only while open (x-if), so the click outside it is
+         watched from here, starting after the click that opened it. */
+      const root = button.closest('.chat-bubble-menu');
+      setTimeout(() => {
+        const outside = (event) => {
+          if (root.contains(event.target)) return;
+          this.open = false;
+          document.removeEventListener('click', outside, true);
+        };
+        document.addEventListener('click', outside, true);
+      }, 0);
     },
 
     quote(el) {

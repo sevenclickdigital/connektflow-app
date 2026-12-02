@@ -209,6 +209,9 @@ def _chat(workspace, message, history, sent_replies, notes, child_messages, late
     tz = _workspace_tz(workspace)
     items = []
     for incoming in [*history, message, *child_messages, *later]:
+        if incoming.social_account_id == message.social_account_id:
+            # One conversation, one account: no lookup per bubble.
+            incoming.social_account = message.social_account
         items.append(
             {
                 "kind": "in",
