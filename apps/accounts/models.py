@@ -92,6 +92,10 @@ class User(AbstractBaseUser, PermissionsMixin):
             return self.name.split()[0]
         return self.email.split("@")[0] if self.email else ""
 
+    def get_short_name(self):
+        """Django's name for ``greeting_name``, which is what templates naming a team member call."""
+        return self.greeting_name
+
     @property
     def display_name(self):
         if self.name:

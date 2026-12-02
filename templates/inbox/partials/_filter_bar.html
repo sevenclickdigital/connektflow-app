@@ -1,7 +1,7 @@
 {% load i18n %}
 {% comment %}
 The inbox filter row: the calendar's channel pills (calendar/partials/_platform_pills.html),
-one button per entry type (direct messages, comments, mentions) with its unread count, and a search box.
+the entry types ("All", then direct messages, comments and mentions with their unread count), and a search box.
 State lives in inboxController (feed.html): set(key, value) reloads the list.
 Context: social_accounts, active_filters, type_buttons; the unread count per
 type comes from _message_list.html (inbox-type-counts).
@@ -14,8 +14,10 @@ type comes from _message_list.html (inbox-type-counts).
 
         <span class="hidden lg:block w-px h-6 bg-neutral-300" aria-hidden="true"></span>
 
-        <!-- Direct messages, comments, mentions: a second click shows every type again -->
+        <!-- Every type ("All", the starting state), direct messages, comments, mentions; a second click on a type also shows every type again -->
         <div class="a-pill-group" role="group" aria-label="{% translate 'Type' %}">
+            <button type="button" class="inline-flex items-center" :class="!filters.type && 'active'" :aria-pressed="!filters.type"
+                    @click="set('type', '')">{% translate "All" %}</button>
             {% for value, label in type_buttons %}
             <button type="button" class="inline-flex items-center" :class="filters.type === '{{ value }}' && 'active'" :aria-pressed="filters.type === '{{ value }}'"
                     @click="set('type', filters.type === '{{ value }}' ? '' : '{{ value }}')">

@@ -1171,15 +1171,30 @@ def bulk_action(request, workspace_id):
 # --- Saved Replies ---
 
 
+def _saved_replies_response(request, workspace, *, form=None, saved_reply=None, changed=False):
+    """The saved replies manager: in place for the inbox's window (HTMX), or as the page of its own.
+
+    ``changed`` tells the page, through ``savedRepliesChanged``, that the reply
+    box's shortcuts are out of date.
+    """
+    context = {
+        "workspace": workspace,
+        "saved_replies": SavedReply.objects.for_workspace(workspace.id),
+        "form": form,
+        "saved_reply": saved_reply,
+    }
+    template = "inbox/partials/_saved_replies_manager.html" if request.htmx else "inbox/saved_replies.html"
+    response = render(request, template, context)
+    if changed and request.htmx:
+        response["HX-Trigger"] = "savedRepliesChanged"
+    return response
+
+
 @login_required
 @require_permission("manage_workspace_settings")
 def saved_replies_list(request, workspace_id):
     """List saved replies for a workspace."""
-    workspace = _get_workspace(request, workspace_id)
-    replies = SavedReply.objects.for_workspace(workspace.id)
-
-    context = {"workspace": workspace, "saved_replies": replies}
-    return render(request, "inbox/saved_replies.html", context)
+    return _saved_replies_response(request, _get_workspace(request, workspace_id))
 
 
 @login_required
@@ -1195,15 +1210,12 @@ def saved_reply_create(request, workspace_id):
             reply.workspace = workspace
             reply.created_by = request.user
             reply.save()
+            if request.htmx:
+                return _saved_replies_response(request, workspace, changed=True)
             return redirect("inbox:saved_replies", workspace_id=workspace.id)
     else:
         form = SavedReplyForm()
-
-    context = {"workspace": workspace, "form": form}
-
-    if request.htmx:
-        return render(request, "inbox/partials/_saved_reply_form.html", context)
-    return render(request, "inbox/saved_replies.html", context)
+    return _saved_replies_response(request, workspace, form=form)
 
 
 @login_required
@@ -1217,15 +1229,12 @@ def saved_reply_edit(request, workspace_id, reply_id):
         form = SavedReplyForm(request.POST, instance=reply)
         if form.is_valid():
             form.save()
+            if request.htmx:
+                return _saved_replies_response(request, workspace, changed=True)
             return redirect("inbox:saved_replies", workspace_id=workspace.id)
     else:
         form = SavedReplyForm(instance=reply)
-
-    context = {"workspace": workspace, "form": form, "saved_reply": reply}
-
-    if request.htmx:
-        return render(request, "inbox/partials/_saved_reply_form.html", context)
-    return render(request, "inbox/saved_replies.html", context)
+    return _saved_replies_response(request, workspace, form=form, saved_reply=reply)
 
 
 @login_required
@@ -1236,6 +1245,8 @@ def saved_reply_delete(request, workspace_id, reply_id):
     workspace = _get_workspace(request, workspace_id)
     reply = get_object_or_404(SavedReply, id=reply_id, workspace=workspace)
     reply.delete()
+    if request.htmx:
+        return _saved_replies_response(request, workspace, changed=True)
     return redirect("inbox:saved_replies", workspace_id=workspace.id)
 
 

@@ -8,47 +8,47 @@ workspace's clock), ``tail`` (first bubble of a run), ``message`` (the open
 entry). A reply that quotes a customer's message shows it on top
 (``reply.extra.quote``), and the emoji the customer put on the reply sits under
 the bubble (``reply.extra.customer_reaction``). With ``message_deletion`` the
-bubble's menu copies the reply, deletes it from the inbox and, with
+bubble's menu (the arrow in its top right corner, shown on hover) copies the reply, deletes it from the inbox and, with
 ``message_actions``, quotes it in a new reply; a deleted one says so in place of
 its text. A signed reply (``reply.extra.signature``) shows the name on its first
 line, as the customer received it.
 {% endcomment %}
-<div class="group flex justify-end items-start gap-1">
-    {% if message_deletion and not reply.is_erased %}
-    <div class="relative flex-shrink-0" x-data="inboxMessageMenu()" @keydown.escape="open = false">
-        <button type="button" @click="toggle($el)" :aria-expanded="open" class="chat-menu-toggle"
-                title="{% translate 'Message options' %}" aria-label="{% translate 'Message options' %}">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div x-show="open" x-cloak x-transition @click.outside="open = false" class="chat-menu" role="menu"
-             :style="place">
-            {% if message_actions and reply.platform_reply_id %}
-            <button type="button" class="chat-menu-item" role="menuitem" @click="quote($el)"
-                    data-id="{{ reply.id }}" data-name="{{ message.social_account.account_name }}"
-                    data-text="{{ reply.body|truncatechars:280 }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>
-                {% translate "Reply" context "message action" %}
-            </button>
-            {% endif %}
-            <button type="button" class="chat-menu-item" role="menuitem" @click="copy($el)"
-                    data-text="{{ reply.body }}" data-done="{% translate 'Message copied' %}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-                {% translate "Copy text" %}
-            </button>
-            <button type="button" class="chat-menu-item text-[var(--error-700)]" role="menuitem"
-                    hx-post="{% url 'inbox:delete_reply' workspace_id=workspace.id reply_id=reply.id %}"
-                    hx-vals='{"open": "{{ message.id }}"}'
-                    hx-target="#inbox-thread" hx-swap="outerHTML"
-                    hx-confirm="{% translate 'Delete this message from the inbox? Its text and attachments are erased from Connekt Flow and cannot be recovered. It stays in the conversation on the platform.' %}"
-                    @click="open = false">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-                {% translate "Delete message" %}
-            </button>
-        </div>
-    </div>
-    {% endif %}
+<div class="flex justify-end">
     <div class="flex flex-col items-end min-w-0">
     <div class="chat-bubble chat-bubble-out {% if tail %}has-tail{% endif %}">
+        {% if message_deletion and not reply.is_erased %}
+        <div class="chat-bubble-menu" :class="open && 'is-open'" x-data="inboxMessageMenu()" @keydown.escape="open = false">
+            <button type="button" @click="toggle($el)" :aria-expanded="open" class="chat-menu-toggle"
+                    title="{% translate 'Message options' %}" aria-label="{% translate 'Message options' %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div x-show="open" x-cloak x-transition @click.outside="open = false" class="chat-menu" role="menu"
+                 :style="place">
+                {% if message_actions and reply.platform_reply_id %}
+                <button type="button" class="chat-menu-item" role="menuitem" @click="quote($el)"
+                        data-id="{{ reply.id }}" data-name="{{ message.social_account.account_name }}"
+                        data-text="{{ reply.body|truncatechars:280 }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>
+                    {% translate "Reply" context "message action" %}
+                </button>
+                {% endif %}
+                <button type="button" class="chat-menu-item" role="menuitem" @click="copy($el)"
+                        data-text="{{ reply.body }}" data-done="{% translate 'Message copied' %}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    {% translate "Copy text" %}
+                </button>
+                <button type="button" class="chat-menu-item text-[var(--error-700)]" role="menuitem"
+                        hx-post="{% url 'inbox:delete_reply' workspace_id=workspace.id reply_id=reply.id %}"
+                        hx-vals='{"open": "{{ message.id }}"}'
+                        hx-target="#inbox-thread" hx-swap="outerHTML"
+                        hx-confirm="{% translate 'Delete this message from the inbox? Its text and attachments are erased from Connekt Flow and cannot be recovered. It stays in the conversation on the platform.' %}"
+                        @click="open = false">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                    {% translate "Delete message" %}
+                </button>
+            </div>
+        </div>
+        {% endif %}
         <p class="text-[12px] font-semibold text-brand-800 mb-0.5"{% if reply.author %} title="{% firstof reply.author.get_short_name reply.author.email as sender %}{% blocktranslate %}Sent by {{ sender }}{% endblocktranslate %}"{% endif %}>{{ message.social_account.account_name }}</p>
         {% if reply.extra.quote %}
         <div class="chat-quote">

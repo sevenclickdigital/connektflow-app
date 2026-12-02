@@ -67,13 +67,13 @@ class SavedReplyForm(forms.ModelForm):
         widgets = {
             "title": forms.TextInput(
                 attrs={
-                    "class": "form-input w-full",
+                    "class": "form-input-styled w-full",
                     "placeholder": _("Reply title"),
                 }
             ),
             "body": forms.Textarea(
                 attrs={
-                    "class": "form-input w-full",
+                    "class": "form-input-styled w-full",
                     "rows": 4,
                     "placeholder": _("Reply body. Use {sender_name}, {account_name}, {post_url} for variables."),
                 }

@@ -67,10 +67,10 @@
                 {{ sr.title|truncatechars:28 }}
             </button>
             {% endfor %}
-            <a href="{% url 'inbox:saved_replies' workspace_id=workspace.id %}" class="chip" title="{% translate 'Manage saved replies' %}" aria-label="{% translate 'Manage saved replies' %}">
+<button type="button" class="chip" @click="$dispatch('inbox-saved-manage')" title="{% translate 'Manage saved replies' %}" aria-label="{% translate 'Manage saved replies' %}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 {% if not saved_replies %}{% translate "Create a saved reply" %}{% endif %}
-            </a>
+            </button>
             {% if reply_eligibility.can_send_template %}{% include "inbox/partials/_reply_template_picker.html" %}{% endif %}
         </div>
         <form hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
@@ -242,5 +242,28 @@
                 </button>
             </div>
         </form>
+    </div>
+
+    {% comment %}
+    The saved replies manager (_saved_replies_manager.html), in a window over
+    the conversation, read when it opens. Closed after a change, it redraws the
+    conversation panel so the shortcuts above follow; the reply being written
+    is kept (inboxReply.redrawKeeping).
+    {% endcomment %}
+    <div x-data="{ open: false, changed: false }" x-show="open" x-cloak class="modal-overlay"
+         data-list-url="{% url 'inbox:saved_replies' workspace_id=workspace.id %}"
+         data-panel-url="{% if panel_mode != 'funnel' %}{% url 'inbox:message_detail' workspace_id=workspace.id message_id=message.id %}{% endif %}"
+         @inbox-saved-manage.window="open = true; changed = false; htmx.ajax('GET', $el.dataset.listUrl, { target: '#saved-replies-body', swap: 'innerHTML' })"
+         @saved-replies-changed.camel.window="changed = true"
+         @keydown.escape.window="open && $refs.close.click()"
+         @click.self="$refs.close.click()">
+        <div class="modal-panel is-lg" role="dialog" aria-modal="true" aria-label="{% translate 'Saved Replies' %}">
+            <button type="button" class="modal-close" x-ref="close" aria-label="{% translate 'Close' %}"
+                    @click="open = false; if (changed && $el.closest('[data-panel-url]').dataset.panelUrl) redrawKeeping($el.closest('[data-panel-url]').dataset.panelUrl)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <div class="modal-header"><h2 class="modal-title">{% translate "Saved Replies" %}</h2></div>
+            <div id="saved-replies-body"></div>
+        </div>
     </div>
 </div>

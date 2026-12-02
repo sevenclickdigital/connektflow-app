@@ -37,6 +37,25 @@ window.inboxReply = function (options) {
     quote: null,
     sending: null,
 
+    /* Drawn again by redrawKeeping: what was being written comes back. */
+    init() {
+      const kept = window.inboxReplyKept;
+      if (!kept) return;
+      window.inboxReplyKept = null;
+      /* Only for the conversation it was written in: a redraw that failed must not hand the text to the next one opened. */
+      const panel = this.$el.querySelector('[data-panel-url]');
+      if (!panel || panel.dataset.panelUrl !== kept.url) return;
+      this.replyText = kept.text;
+      this.quote = kept.quote;
+      this.$nextTick(() => { if (this.$refs.reply) this.grow(this.$refs.reply); });
+    },
+
+    /* Draw the conversation panel again (its saved replies changed) without losing the reply in progress. */
+    redrawKeeping(url) {
+      window.inboxReplyKept = { url, text: this.replyText, quote: this.quote };
+      htmx.ajax('GET', url, { target: '#inbox-detail-panel', swap: 'innerHTML' });
+    },
+
     setQuote(detail) {
       this.mode = 'reply';
       this.quote = detail;

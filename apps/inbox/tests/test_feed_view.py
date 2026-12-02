@@ -877,3 +877,59 @@ class TestDeleteConversations:
         assert kept["HX-Redirect"] == f"{feed}?type=dm"
         assert plain["HX-Redirect"] == feed
         assert not InboxMessage.objects.exists()
+
+
+@pytest.mark.django_db
+class TestSavedRepliesManager:
+    HTMX = {"HX-Request": "true"}
+
+    def _url(self, name, workspace, **kwargs):
+        return reverse(f"inbox:{name}", kwargs={"workspace_id": workspace.id, **kwargs})
+
+    def test_the_window_creates_edits_and_deletes_in_place(self, member_client, inbox_workspace):
+        from apps.inbox.models import SavedReply
+
+        form = member_client.get(self._url("saved_reply_create", inbox_workspace), headers=self.HTMX)
+        assert b"<html" not in form.content and b'name="title"' in form.content
+
+        refused = member_client.post(self._url("saved_reply_create", inbox_workspace), {"title": ""}, headers=self.HTMX)
+        assert b'name="title"' in refused.content and "HX-Trigger" not in refused
+
+        created = member_client.post(
+            self._url("saved_reply_create", inbox_workspace), {"title": "Prazo", "body": "Dois dias"}, headers=self.HTMX
+        )
+        saved = SavedReply.objects.get()
+        assert created["HX-Trigger"] == "savedRepliesChanged"
+        assert b"<html" not in created.content and b"Prazo" in created.content
+
+        edit = self._url("saved_reply_edit", inbox_workspace, reply_id=saved.id)
+        member_client.post(edit, {"title": "Prazo de entrega", "body": "Dois dias"}, headers=self.HTMX)
+        saved.refresh_from_db()
+        assert saved.title == "Prazo de entrega"
+
+        deleted = member_client.post(
+            self._url("saved_reply_delete", inbox_workspace, reply_id=saved.id), headers=self.HTMX
+        )
+        assert deleted["HX-Trigger"] == "savedRepliesChanged"
+        assert not SavedReply.objects.exists()
+
+    def test_the_page_of_its_own_shows_the_list_and_the_form(self, member_client, inbox_workspace):
+        listing = member_client.get(self._url("saved_replies", inbox_workspace))
+        form = member_client.get(self._url("saved_reply_create", inbox_workspace))
+
+        assert b"<html" in listing.content and b'id="saved-replies-body"' in listing.content
+        assert b"<html" in form.content and b'name="title"' in form.content
+
+    def test_a_saved_reply_of_another_workspace_is_not_found(self, member_client, inbox_workspace, organization):
+        from apps.inbox.models import SavedReply
+
+        other = Workspace.objects.create(organization=organization, name="Other")
+        foreign = SavedReply.objects.create(workspace=other, title="Theirs", body="x")
+
+        for name in ("saved_reply_edit", "saved_reply_delete"):
+            response = member_client.post(
+                self._url(name, inbox_workspace, reply_id=foreign.id), {"title": "Mine", "body": "y"}, headers=self.HTMX
+            )
+            assert response.status_code == 404
+        foreign.refresh_from_db()
+        assert foreign.title == "Theirs"

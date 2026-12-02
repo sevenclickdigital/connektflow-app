@@ -1,10 +1,10 @@
 {% load i18n %}
 {% comment %}
-"All" and one filter pill per connected platform. The enclosing Alpine component provides
+"All" and one filter pill per connected platform; with no account connected "All" stays,
+alone, so the row keeps its first item. The enclosing Alpine component provides
 filterPlatform(code) and keeps the selection in platform_model.
 Context: social_accounts (ordered by platform), active_filters.platforms.
 {% endcomment %}
-{% if social_accounts %}
 <div class="cal-filters-scroll flex-shrink-0 flex items-center gap-2 overflow-x-auto flex-nowrap" style="scrollbar-width: none;">
     <button type="button" class="chip rounded-full px-4{% if not active_filters.platforms %} active{% endif %}" :class="{ active: !{{ platform_model }} }"
             @click="filterPlatform('')">
@@ -19,4 +19,3 @@ Context: social_accounts (ordered by platform), active_filters.platforms.
     </button>
     {% endfor %}
 </div>
-{% endif %}
