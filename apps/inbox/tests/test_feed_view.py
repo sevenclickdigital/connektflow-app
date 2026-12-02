@@ -957,3 +957,87 @@ def test_the_poll_files_a_message_outside_any_transaction(inbox_workspace, inbox
         InboxSyncEngine()._upsert_message(inbox_account, poll)
 
     assert InboxMessage.objects.get().body == "hello"
+
+
+@pytest.mark.django_db
+class TestNewEntryAlerts:
+    def _version(self, client, workspace, since=None):
+        url = reverse("inbox:version", kwargs={"workspace_id": workspace.id})
+        return client.get(url, {"since": since} if since else {}).json()
+
+    def test_what_arrived_since_the_last_answer_alerts_by_each_accounts_settings(
+        self, member_client, inbox_workspace, inbox_account
+    ):
+        quiet = SocialAccount.objects.create(
+            workspace=inbox_workspace,
+            platform="instagram",
+            account_platform_id="ig-1",
+            account_name="IG",
+            inbox_alerts={"dm": {"notify": False, "sound": True}, "comment": {"notify": True, "sound": True}},
+        )
+        _message(inbox_workspace, inbox_account, "old", hours_ago=1, message_type="dm")
+        first = self._version(member_client, inbox_workspace)
+        assert first["alerts"] == {"count": 0, "sound": False}
+
+        assert self._version(member_client, inbox_workspace, first["now"])["alerts"] == {"count": 0, "sound": False}
+
+        _message(inbox_workspace, inbox_account, "c-1", hours_ago=0, message_type="comment")
+        _message(inbox_workspace, quiet, "dm-quiet", hours_ago=0, message_type="dm")
+        _message(inbox_workspace, inbox_account, "dm-imported", hours_ago=30, message_type="dm")
+        assert self._version(member_client, inbox_workspace, first["now"])["alerts"] == {"count": 1, "sound": False}
+
+        _message(inbox_workspace, inbox_account, "dm-1", hours_ago=0, message_type="dm")
+        _message(inbox_workspace, quiet, "c-quiet", hours_ago=0, message_type="comment")
+        answer = self._version(member_client, inbox_workspace, first["now"])
+        assert answer["alerts"] == {"count": 3, "sound": True}
+        assert self._version(member_client, inbox_workspace, answer["now"])["alerts"]["count"] == 0
+
+    def test_a_bad_or_future_since_and_another_workspace_alert_nothing(
+        self, member_client, inbox_workspace, inbox_account, organization
+    ):
+        other = Workspace.objects.create(organization=organization, name="Other")
+        account = SocialAccount.objects.create(
+            workspace=other, platform="instagram", account_platform_id="ig-x", account_name="X"
+        )
+        start = self._version(member_client, inbox_workspace)["now"]
+        _message(other, account, "dm-x", hours_ago=0, message_type="dm")
+        _message(inbox_workspace, inbox_account, "dm-1", hours_ago=0, message_type="dm")
+
+        assert self._version(member_client, inbox_workspace, start)["alerts"]["count"] == 1
+        for since in ("not a date", "2999-01-01T00:00:00+00:00", "2026-01-01T00:00:00"):
+            assert self._version(member_client, inbox_workspace, since)["alerts"]["count"] == 0
+
+    def test_the_account_menu_saves_the_choices(self, member_client, inbox_workspace, inbox_account):
+        url = reverse(
+            "social_accounts:inbox_alerts", kwargs={"workspace_id": inbox_workspace.id, "account_id": inbox_account.id}
+        )
+        assert inbox_account.inbox_alert_settings["dm"] == {"notify": True, "sound": True}
+
+        response = member_client.post(url, {"notify_comment": "1", "sound_comment": "1", "sound_dm": "1"})
+
+        assert response.status_code == 204
+        inbox_account.refresh_from_db()
+        assert inbox_account.inbox_alert_settings == {
+            "dm": {"notify": False, "sound": True},
+            "comment": {"notify": True, "sound": True},
+            "mention": {"notify": False, "sound": False},
+        }
+        other = Workspace.objects.create(organization=inbox_workspace.organization, name="Other")
+        foreign = reverse(
+            "social_accounts:inbox_alerts", kwargs={"workspace_id": other.id, "account_id": inbox_account.id}
+        )
+        assert member_client.post(foreign, {"notify_dm": "1"}).status_code in (403, 404)
+
+
+@pytest.mark.django_db
+def test_the_list_token_moves_when_a_senders_name_is_filled_in(member_client, inbox_workspace, inbox_account):
+    url = reverse("inbox:version", kwargs={"workspace_id": inbox_workspace.id})
+    message = _message(
+        inbox_workspace, inbox_account, "dm-1", hours_ago=0, message_type="dm", sender_handle="5407786209307741"
+    )
+    InboxMessage.objects.filter(pk=message.pk).update(sender_name="5407786209307741")
+    unnamed = member_client.get(url).json()["v"]
+
+    InboxMessage.objects.filter(pk=message.pk).update(sender_name="Robison F. Borges")
+
+    assert member_client.get(url).json()["v"] != unnamed

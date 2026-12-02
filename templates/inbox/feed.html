@@ -123,6 +123,23 @@
             <p class="text-xs text-neutral-600">{% translate "Every conversation, comment and mention from your channels, in one place." %}</p>
             {% endif %}
         </div>
+        {% if not funnel %}
+        {% comment %}The sound for new messages, kept per browser (inboxController.setSound); the first visit asks.{% endcomment %}
+        <div x-show="sound === 'ask'" x-cloak class="flex items-center gap-2 rounded-full border border-neutral-300 bg-neutral-50 pl-3 pr-1 py-1 text-xs text-neutral-700">
+            <span>{% translate "Play a sound when a message arrives?" %}</span>
+            <button type="button" class="px-2.5 py-1 rounded-full bg-brand-700 text-white font-semibold cursor-pointer" @click="setSound(true)">{% translate "Turn on" %}</button>
+            <button type="button" class="px-2 py-1 rounded-full text-neutral-600 hover:bg-neutral-100 cursor-pointer" @click="setSound(false)">{% translate "Not now" %}</button>
+        </div>
+        <button type="button" x-show="sound !== 'ask'" x-cloak
+                class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center border transition-colors cursor-pointer"
+                :class="sound === 'on' ? 'bg-brand-50 border-brand-200 text-brand-700 hover:bg-brand-100' : 'bg-white border-neutral-300 text-neutral-500 hover:bg-neutral-50'"
+                @click="setSound(sound !== 'on')" :aria-pressed="sound === 'on'"
+                data-on="{% translate 'Sound for new messages: on' %}" data-off="{% translate 'Sound for new messages: off' %}"
+                :title="sound === 'on' ? $el.dataset.on : $el.dataset.off" :aria-label="sound === 'on' ? $el.dataset.on : $el.dataset.off">
+            <svg x-show="sound === 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+            <svg x-show="sound !== 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.7 21a2 2 0 01-3.4 0"/><path d="M18.6 13A17.9 17.9 0 0118 8"/><path d="M6.3 6.3A5.9 5.9 0 006 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 00-9.3-5"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button>
+        {% endif %}
         {% include "composer/partials/_ideas_hero_toggle.html" with tab="inbox" no_wide=True %}
         {% if funnel %}{% include "inbox/partials/_inbox_tabs.html" with active="funnel" %}{% else %}{% include "inbox/partials/_inbox_tabs.html" with active="conversations" %}{% endif %}
         {% if sla_config %}
@@ -172,6 +189,7 @@
 {% block extra_js %}
 {{ emoji_categories|json_script:"inbox-emoji" }}
 {{ active_filters|json_script:"inbox-filters" }}
+{{ alert_words|json_script:"inbox-alert-words" }}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/inbox-reply.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
@@ -240,20 +258,91 @@ function inboxController() {
                 const row = this.activeId && document.getElementById('msg-' + this.activeId);
                 if (row) row.classList.add('is-active');
             });
+            /* A tab in the background keeps asking, less often, so its title and
+               the sound can say a message arrived; the list waits to be seen. */
+            let hiddenTicks = 0;
             const poll = () => {
-                if (document.hidden) return;
-                fetch('{% url "inbox:version" workspace_id=workspace.id %}', { headers: { 'Accept': 'application/json' } })
+                if (document.hidden && hiddenTicks++ % 3) return;
+                const since = this.alertSince ? '?since=' + encodeURIComponent(this.alertSince) : '';
+                fetch('{% url "inbox:version" workspace_id=workspace.id %}' + since, { headers: { 'Accept': 'application/json' } })
                     .then((r) => r.ok ? r.json() : null)
                     .then((data) => {
                         if (!data) return;
-                        if (this.version !== null && data.v !== this.version) this.refreshList();
+                        if (this.version !== null && data.v !== this.version) {
+                            if (document.hidden) this.listStale = true; else this.refreshList();
+                        }
                         this.version = data.v;
+                        this.alertSince = data.now;
+                        this.alert(data.alerts);
                     })
                     .catch(() => {});
             };
             poll();
             setInterval(poll, 4000);
-            document.addEventListener('visibilitychange', poll);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) return;
+                hiddenTicks = 0;
+                if (this.listStale) { this.listStale = false; this.refreshList(); }
+                poll();
+            });
+            this.initAlerts();
+        },
+
+        /* New entries the accounts ask to be alerted of (inbox:version's
+           "alerts"): a count in the tab's title until the person is back on
+           the page, and a short beep for whoever turned the sound on with the
+           bell. The choice is kept in this browser (localStorage), since a
+           browser only lets a page play sound after a click on it. */
+        sound: 'ask',
+        unseen: 0,
+        initAlerts() {
+            this.baseTitle = document.title;
+            this.alertWords = JSON.parse(document.getElementById('inbox-alert-words').textContent);
+            try { this.sound = localStorage.getItem('inbox-sound') || 'ask'; } catch (error) { this.sound = 'ask'; }
+            const seen = () => { if (!document.hidden && document.hasFocus()) { this.unseen = 0; document.title = this.baseTitle; } };
+            window.addEventListener('focus', seen);
+            document.addEventListener('visibilitychange', seen);
+            /* The sound was on in an earlier visit: the first click of this one lets the browser play it. */
+            window.addEventListener('pointerdown', () => { if (this.sound === 'on') this.audio(); }, { once: true });
+        },
+        alert(alerts) {
+            if (!alerts || !alerts.count) return;
+            if (document.hidden || !document.hasFocus()) {
+                this.unseen += alerts.count;
+                const words = this.unseen === 1 ? this.alertWords.one : this.alertWords.many;
+                document.title = '(' + this.unseen + ') ' + words + ' · ' + this.baseTitle;
+            }
+            if (alerts.sound && this.sound === 'on') this.beep();
+        },
+        setSound(on) {
+            this.sound = on ? 'on' : 'off';
+            try { localStorage.setItem('inbox-sound', this.sound); } catch (error) { /* private mode: for this visit only */ }
+            if (on) this.beep();
+        },
+        audio() {
+            const Context = window.AudioContext || window.webkitAudioContext;
+            if (!Context) return null;
+            if (!this.audioContext) this.audioContext = new Context();
+            if (this.audioContext.state === 'suspended') this.audioContext.resume().catch(() => {});
+            return this.audioContext;
+        },
+        /* Two short digital tones. */
+        beep() {
+            const context = this.audio();
+            if (!context) return;
+            [[880, 0], [1320, 0.14]].forEach(([frequency, delay]) => {
+                const tone = context.createOscillator();
+                const volume = context.createGain();
+                const start = context.currentTime + delay;
+                tone.type = 'sine';
+                tone.frequency.value = frequency;
+                volume.gain.setValueAtTime(0.0001, start);
+                volume.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+                volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+                tone.connect(volume).connect(context.destination);
+                tone.start(start);
+                tone.stop(start + 0.13);
+            });
         },
         get selectedCount() { return this.selected.size; },
 

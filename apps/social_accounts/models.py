@@ -208,6 +208,10 @@ class SocialAccount(models.Model):
     # {"action": "import"|"clear", "state": "running"|"done"|"failed",
     #  "started_at": iso, "count": int, "error": str}. Null when never asked.
     inbox_history_job = models.JSONField(blank=True, null=True)
+    # Which of this account's new inbox entries alert whoever has the inbox
+    # open, per entry type: {"dm": {"notify": bool, "sound": bool}, ...}. What
+    # is missing follows INBOX_ALERT_DEFAULTS (``inbox_alert_settings``).
+    inbox_alerts = models.JSONField(blank=True, default=dict, db_default=models.Value({}, models.JSONField()))
     inbox_last_polled_at = models.DateTimeField(blank=True, null=True)
     inbox_last_deep_sweep_at = models.DateTimeField(blank=True, null=True)
     inbox_initial_backfill_cursor = models.TextField(blank=True, default="")
@@ -346,6 +350,24 @@ class SocialAccount(models.Model):
     # A job still "running" after this long lost its worker; the card stops
     # waiting for it and offers the action again.
     INBOX_HISTORY_JOB_TIMEOUT = timedelta(minutes=30)
+
+    # The entry types an account's inbox alerts are set for, and what applies
+    # until someone changes it: everything shows in the browser tab's title,
+    # only a direct message makes a sound.
+    INBOX_ALERT_DEFAULTS = {
+        "dm": {"notify": True, "sound": True},
+        "comment": {"notify": True, "sound": False},
+        "mention": {"notify": True, "sound": False},
+    }
+
+    @property
+    def inbox_alert_settings(self) -> dict[str, dict[str, bool]]:
+        """The alert settings of each entry type, the stored choices over the defaults."""
+        stored = self.inbox_alerts if isinstance(self.inbox_alerts, dict) else {}
+        return {
+            kind: {key: bool((stored.get(kind) or {}).get(key, default)) for key, default in defaults.items()}
+            for kind, defaults in self.INBOX_ALERT_DEFAULTS.items()
+        }
 
     @property
     def inbox_history_job_state(self) -> str:

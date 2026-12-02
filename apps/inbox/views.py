@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -491,6 +491,8 @@ def feed_context(request, workspace, *, scope_threads=None):
         "total": total,
         "type_counts": type_counts,
         "type_buttons": TYPE_BUTTONS,
+        # The browser tab's title while entries arrived unseen: "(1) New message · …".
+        "alert_words": {"one": str(_("New message")), "many": str(_("new messages"))},
         "sort": sort,
         "group": group,
         "can_group": scope_threads is None,
@@ -513,6 +515,10 @@ def feed_context(request, workspace, *, scope_threads=None):
     return context
 
 
+# How long after arriving a message is watched for its sender's name.
+UNNAMED_WINDOW = timedelta(minutes=10)
+
+
 @login_required
 @require_permission("use_inbox")
 @require_GET
@@ -521,8 +527,13 @@ def inbox_version(request, workspace_id):
 
     The feed polls it every few seconds and refetches the list only when it
     moves, so a message that arrives by webhook shows up without a reload and
-    an idle inbox costs one indexed lookup per poll.
+    an idle inbox costs one indexed lookup per poll. With ``since`` (the
+    ``now`` of the previous answer) it also says what arrived meanwhile that
+    the accounts ask to be alerted of (``alerts``: the tab's title and the
+    sound).
     """
+    from django.utils.dateparse import parse_datetime
+
     workspace = _get_workspace(request, workspace_id)
     latest = (
         InboxMessage.objects.for_workspace(workspace.id)
@@ -530,7 +541,32 @@ def inbox_version(request, workspace_id):
         .values_list("created_at", flat=True)
         .first()
     )
-    return JsonResponse({"v": latest.isoformat() if latest else ""})
+    now = timezone.now()
+    try:
+        since = parse_datetime(request.GET.get("since", ""))
+    except ValueError:
+        since = None
+    if since is not None and (timezone.is_naive(since) or since > now):
+        since = None
+    alerts = inbox_services.new_entry_alerts(workspace.id, since) if latest and since and latest > since else None
+    version = latest.isoformat() if latest else ""
+    if latest and latest > now - UNNAMED_WINDOW:
+        # A private message is filed under the sender's id and named a moment
+        # later (services.fill_sender_name), which adds no message: counting
+        # the recent ones still unnamed moves the token when the name lands.
+        unnamed = (
+            InboxMessage.objects.for_workspace(workspace.id)
+            .filter(created_at__gt=now - UNNAMED_WINDOW, sender_name=F("sender_handle"))
+            .count()
+        )
+        version += f"|{unnamed}" if unnamed else ""
+    return JsonResponse(
+        {
+            "v": version,
+            "now": now.isoformat(),
+            "alerts": alerts or {"count": 0, "sound": False},
+        }
+    )
 
 
 # Media types the browser may render inline from our origin. Anything else is

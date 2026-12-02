@@ -80,6 +80,11 @@ urlpatterns = [
         name="clear_inbox_history",
     ),
     path(
+        "<uuid:workspace_id>/<uuid:account_id>/inbox-alerts/",
+        views.inbox_alerts,
+        name="inbox_alerts",
+    ),
+    path(
         "<uuid:workspace_id>/<uuid:account_id>/card/",
         views.account_card,
         name="account_card",

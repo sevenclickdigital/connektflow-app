@@ -1,0 +1,55 @@
+{% load i18n %}
+{% comment %}
+The account menu's "Inbox notifications…": for each kind of entry this account
+brings to the inbox (direct messages, comments, mentions), whether a new one
+shows in the browser tab's title for whoever has the inbox open ("Notice in the
+tab", the ``notify`` setting), and whether it also makes the sound (``SocialAccount.inbox_alert_settings``, saved by
+social_accounts:inbox_alerts). Included inside the account card's Alpine scope,
+which owns ``alerts``. Each row's sound box follows its notify box.
+{% endcomment %}
+<div x-show="alerts" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="account-alerts-title-{{ account.id }}"
+     x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+     x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+     @click.self="alerts = false">
+    <form hx-post="{% url 'social_accounts:inbox_alerts' workspace_id=workspace_id account_id=account.id %}" hx-swap="none"
+          @htmx:after-request="if ($event.detail.successful) alerts = false"
+          class="modal-panel" style="max-width: 30rem;">
+        <button type="button" class="modal-close" @click="alerts = false" aria-label="{% translate 'Close' %}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-header">
+            {% include "social_accounts/partials/_platform_tile.html" with platform=account.platform %}
+            <div class="min-w-0">
+                <div id="account-alerts-title-{{ account.id }}" class="modal-title">{% translate "Inbox notifications" %}</div>
+                <div class="modal-meta">{{ account.get_platform_display }} · {{ account.display_label }}</div>
+            </div>
+        </div>
+        <div class="modal-body space-y-3">
+            <p class="text-sm text-neutral-600">{% translate "When something new arrives on this account, whoever has the inbox open can be warned in two ways. Choose them for each kind of entry." %}</p>
+            <ul class="text-sm text-neutral-600 list-disc pl-5 space-y-1">
+                <li>{% blocktranslate %}<strong>Notice in the tab</strong>: the browser tab's title shows how many arrived, like “(1) New message”, until the person comes back to the inbox.{% endblocktranslate %}</li>
+                <li>{% blocktranslate %}<strong>Sound</strong>: a short beep, together with the notice.{% endblocktranslate %}</li>
+            </ul>
+            <div class="border border-neutral-300 rounded-lg divide-y divide-neutral-100">
+                {% for kind, chosen in account.inbox_alert_settings.items %}
+                <div class="flex items-center gap-4 px-3 py-2.5" x-data="{ notify: {% if chosen.notify %}true{% else %}false{% endif %} }">
+                    <span class="flex-1 text-sm font-medium text-neutral-900">{% if kind == "dm" %}{% translate "Direct messages" %}{% elif kind == "comment" %}{% translate "Comments" %}{% else %}{% translate "Mentions" %}{% endif %}</span>
+                    <label class="inline-flex items-center gap-1.5 text-sm text-neutral-700 cursor-pointer">
+                        <input type="checkbox" name="notify_{{ kind }}" value="1" x-model="notify" class="rounded border-neutral-400 text-brand-700 focus:ring-brand-100">
+                        {% translate "Notice in the tab" %}
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 text-sm text-neutral-700 cursor-pointer" :class="!notify && 'opacity-50'">
+                        <input type="checkbox" name="sound_{{ kind }}" value="1" {% if chosen.sound %}checked{% endif %} :disabled="!notify" class="rounded border-neutral-400 text-brand-700 focus:ring-brand-100">
+                        {% translate "Sound" %}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-xs text-neutral-600">{% translate "The sound plays in the browser of each person who turned it on with the bell at the top of the inbox." %}</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 mt-5">
+            <button type="button" class="btn-outline" @click="alerts = false">{% translate "Cancel" %}</button>
+            <button type="submit" class="btn-brand">{% translate "Save" %}</button>
+        </div>
+    </form>
+</div>

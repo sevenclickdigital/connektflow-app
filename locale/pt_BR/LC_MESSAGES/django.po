@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 17:45+0000\n"
+"POT-Creation-Date: 2026-12-02 18:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -359,7 +359,7 @@ msgid "Headline"
 msgstr "Título"
 
 #: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/composer/forms.py:253
-#: apps/social_accounts/models.py:637 apps/social_accounts/models.py:645
+#: apps/social_accounts/models.py:659 apps/social_accounts/models.py:667
 #: templates/automations/flow_builder.html:1164
 #: templates/composer/create_landing.html:430
 #: templates/composer/create_landing.html:615
@@ -1249,7 +1249,7 @@ msgstr "Stories"
 #: apps/ads/services.py:767 apps/ads/services.py:768 apps/ads/services.py:769
 #: apps/analytics/services.py:814 apps/composer/models.py:557
 #: apps/composer/models.py:1151 apps/composer/services.py:1285
-#: apps/social_accounts/models.py:720 apps/tasks/creative_formats.py:96
+#: apps/social_accounts/models.py:742 apps/tasks/creative_formats.py:96
 #: apps/tasks/creative_formats.py:106
 msgid "Reels"
 msgstr "Reels"
@@ -1287,7 +1287,7 @@ msgid "Right column"
 msgstr "Coluna da direita"
 
 #: apps/ads/services.py:781 templates/inbox/feed.html:7
-#: templates/inbox/feed.html:118 templates/inbox/message_detail.html:7
+#: templates/inbox/feed.html:123 templates/inbox/message_detail.html:7
 msgid "Inbox"
 msgstr "Caixa de entrada"
 
@@ -1710,8 +1710,9 @@ msgstr "Curtidas"
 msgid "Reactions"
 msgstr "Reações"
 
-#: apps/analytics/metrics.py:22 apps/inbox/views.py:268
+#: apps/analytics/metrics.py:22 apps/inbox/views.py:271
 #: templates/composer/compose.html:2046
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:36
 msgid "Comments"
 msgstr "Comentários"
 
@@ -4394,7 +4395,7 @@ msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 msgid "Open the post and choose when it goes out before scheduling it."
 msgstr "Abra a publicação e escolha quando ela sai antes de agendá-la."
 
-#: apps/calendar/views.py:1077 apps/inbox/views.py:241
+#: apps/calendar/views.py:1077 apps/inbox/views.py:244
 #: templates/billing/checkout.html:300
 #: templates/organizations/cross_calendar.html:140
 #: templates/workspaces/dashboard.html:178
@@ -4504,7 +4505,7 @@ msgid "In progress"
 msgstr "Em produção"
 
 #: apps/composer/builtin_templates.py:12 apps/composer/idea_icons.py:114
-#: apps/inbox/views.py:681 apps/radar/reports.py:190
+#: apps/inbox/views.py:720 apps/radar/reports.py:190
 #: templates/affiliates/panel.html:76 templates/analytics/_post_table.html:16
 #: templates/billing/staff_subscriptions.html:152
 #: templates/calendar/partials/_platform_pills.html:11
@@ -4742,7 +4743,7 @@ msgstr "Redes"
 msgid "Icon"
 msgstr "Ícone"
 
-#: apps/composer/forms.py:252 apps/social_accounts/models.py:683
+#: apps/composer/forms.py:252 apps/social_accounts/models.py:705
 #: templates/composer/compose.html:597 templates/composer/compose.html:2505
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
@@ -4892,7 +4893,7 @@ msgid "Deadline"
 msgstr "Prazo"
 
 #: apps/composer/idea_icons.py:51 apps/composer/models.py:559
-#: apps/composer/services.py:1287 apps/social_accounts/models.py:722
+#: apps/composer/services.py:1287 apps/social_accounts/models.py:744
 #: apps/tasks/creative_formats.py:152 templates/accounts/settings.html:47
 msgid "Photo"
 msgstr "Foto"
@@ -5000,14 +5001,14 @@ msgid "Post"
 msgstr "Publicação"
 
 #: apps/composer/models.py:556 apps/composer/services.py:1284
-#: apps/social_accounts/models.py:719 apps/tasks/creative_formats.py:95
+#: apps/social_accounts/models.py:741 apps/tasks/creative_formats.py:95
 #: apps/tasks/creative_formats.py:105 apps/tasks/creative_formats.py:131
 msgctxt "publishing format"
 msgid "Story"
 msgstr "Story"
 
 #: apps/composer/models.py:558 apps/composer/services.py:1286
-#: apps/social_accounts/models.py:721
+#: apps/social_accounts/models.py:743
 msgid "Shorts"
 msgstr "Shorts"
 
@@ -5562,7 +5563,7 @@ msgstr "Status"
 #: templates/contacts/partials/_row.html:33 templates/funnels/board.html:4
 #: templates/funnels/board.html:82
 #: templates/funnels/partials/_opportunity_details.html:29
-#: templates/inbox/feed.html:115 templates/inbox/partials/_inbox_tabs.html:14
+#: templates/inbox/feed.html:120 templates/inbox/partials/_inbox_tabs.html:14
 #: templates/inbox/partials/_message_details.html:87
 msgid "Funnel"
 msgstr "Funil"
@@ -6800,7 +6801,7 @@ msgstr "Adicione uma nota interna..."
 msgid "Mark as Read"
 msgstr "Marcar como lida"
 
-#: apps/inbox/forms.py:50 templates/inbox/feed.html:146
+#: apps/inbox/forms.py:50 templates/inbox/feed.html:166
 msgid "Resolve"
 msgstr "Resolver"
 
@@ -6808,7 +6809,7 @@ msgstr "Resolver"
 #: templates/ads/partials/_campaign_edit_modal.html:62
 #: templates/ads/pinterest/partials/_campaign_edit_modal.html:57
 #: templates/ads/pinterest/partials/_campaign_edit_modal.html:60
-#: templates/inbox/feed.html:147
+#: templates/inbox/feed.html:167
 #: templates/organizations/partials/workspace_card.html:124
 msgid "Archive"
 msgstr "Arquivar"
@@ -6844,7 +6845,7 @@ msgstr "Atribuir"
 #: templates/email_center/staff_index.html:77
 #: templates/funnels/partials/_settings_list.html:26
 #: templates/funnels/partials/_settings_list.html:52
-#: templates/inbox/feed.html:149
+#: templates/inbox/feed.html:169
 #: templates/inbox/partials/_saved_replies_manager.html:59
 #: templates/media_library/_asset_detail_panel.html:79
 #: templates/media_library/_asset_detail_panel.html:114
@@ -6943,7 +6944,7 @@ msgstr "Reels"
 
 #: apps/inbox/models.py:236
 #: templates/calendar/partials/publish_list_shell.html:24
-#: templates/inbox/partials/_reply_item.html:63
+#: templates/inbox/partials/_reply_item.html:67
 msgid "Sent"
 msgstr "Enviado"
 
@@ -6958,7 +6959,7 @@ msgid "Reconnect this account before sending DMs."
 msgstr "Reconecte esta conta antes de enviar mensagens diretas."
 
 #: apps/inbox/reply_policy.py:65
-#: templates/social_accounts/partials/_account_card.html:151
+#: templates/social_accounts/partials/_account_card.html:152
 msgid ""
 "Instagram DM access is unavailable for this connection. Contact your "
 "administrator to enable it."
@@ -7093,33 +7094,42 @@ msgstr "Essa reação não está disponível."
 msgid "Only direct messages can be deleted from the inbox."
 msgstr "Só mensagens diretas podem ser excluídas da caixa de entrada."
 
-#: apps/inbox/views.py:243
+#: apps/inbox/views.py:246
 msgid "Yesterday"
 msgstr "Ontem"
 
-#: apps/inbox/views.py:267
+#: apps/inbox/views.py:270
 msgctxt "inbox type button"
 msgid "Inbox"
 msgstr "Inbox"
 
-#: apps/inbox/views.py:269
+#: apps/inbox/views.py:272
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:36
 msgid "Mentions"
 msgstr "Menções"
 
-#: apps/inbox/views.py:682
+#: apps/inbox/views.py:495
+msgid "New message"
+msgstr "Nova mensagem"
+
+#: apps/inbox/views.py:495
+msgid "new messages"
+msgstr "novas mensagens"
+
+#: apps/inbox/views.py:721
 msgctxt "post comments filter"
 msgid "Unread"
 msgstr "Não lidos"
 
-#: apps/inbox/views.py:683
+#: apps/inbox/views.py:722
 msgid "Unanswered"
 msgstr "Sem resposta"
 
-#: apps/inbox/views.py:851
+#: apps/inbox/views.py:890
 msgid "The reaction was not sent"
 msgstr "A reação não foi enviada"
 
-#: apps/inbox/views.py:895 apps/inbox/views.py:912
+#: apps/inbox/views.py:934 apps/inbox/views.py:951
 msgid "The message was not deleted"
 msgstr "A mensagem não foi excluída"
 
@@ -9175,44 +9185,44 @@ msgstr "Token expirando"
 msgid "Disconnected"
 msgstr "Desconectada"
 
-#: apps/social_accounts/models.py:636
+#: apps/social_accounts/models.py:658
 msgid "Video Title"
 msgstr "Título do vídeo"
 
-#: apps/social_accounts/models.py:644
+#: apps/social_accounts/models.py:666
 msgid "Pin Title"
 msgstr "Título do Pin"
 
-#: apps/social_accounts/models.py:674
+#: apps/social_accounts/models.py:696
 msgid "Article Title"
 msgstr "Título do artigo"
 
-#: apps/social_accounts/models.py:675
+#: apps/social_accounts/models.py:697
 msgid "Body (Markdown)"
 msgstr "Corpo (Markdown)"
 
-#: apps/social_accounts/models.py:684
+#: apps/social_accounts/models.py:706
 #: templates/calendar/partials/list_view.html:14
 #: templates/composer/manual_publish.html:43
 msgid "Caption"
 msgstr "Legenda"
 
-#: apps/social_accounts/models.py:712
+#: apps/social_accounts/models.py:734
 #, python-format
 msgid "%(platform)s Stories"
 msgstr "%(platform)s Stories"
 
-#: apps/social_accounts/models.py:713
+#: apps/social_accounts/models.py:735
 #, python-format
 msgid "%(platform)s Reels"
 msgstr "%(platform)s Reels"
 
-#: apps/social_accounts/models.py:714
+#: apps/social_accounts/models.py:736
 #, python-format
 msgid "%(platform)s Shorts"
 msgstr "%(platform)s Shorts"
 
-#: apps/social_accounts/models.py:715
+#: apps/social_accounts/models.py:737
 #, python-format
 msgid "%(platform)s photo"
 msgstr "%(platform)s · Foto"
@@ -9459,34 +9469,38 @@ msgstr "Não foi possível registrar em %(url)s. Confira a URL."
 msgid "Order saved"
 msgstr "Ordem salva"
 
-#: apps/social_accounts/views.py:1242 apps/social_accounts/views.py:1277
-#: apps/social_accounts/views.py:1336
+#: apps/social_accounts/views.py:1229
+msgid "Notifications saved"
+msgstr "Notificações salvas"
+
+#: apps/social_accounts/views.py:1260 apps/social_accounts/views.py:1295
+#: apps/social_accounts/views.py:1354
 #, python-format
 msgid "Reconnect %(label)s first — its connection isn't healthy."
 msgstr "Reconecte %(label)s primeiro — a conexão não está saudável."
 
-#: apps/social_accounts/views.py:1258
+#: apps/social_accounts/views.py:1276
 #, python-format
 msgid "Real-time updates are back on for %(label)s."
 msgstr "As atualizações em tempo real voltaram a funcionar para %(label)s."
 
-#: apps/social_accounts/views.py:1260
+#: apps/social_accounts/views.py:1278
 msgid "Couldn't set up real-time updates. Please try again."
 msgstr ""
 "Não foi possível ativar as atualizações em tempo real. Tente novamente."
 
-#: apps/social_accounts/views.py:1301 apps/social_accounts/views.py:1368
+#: apps/social_accounts/views.py:1319 apps/social_accounts/views.py:1386
 #, python-format
 msgid "Importing the history of %(label)s. This card shows when it is done."
 msgstr ""
 "Importando o histórico de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1333
+#: apps/social_accounts/views.py:1351
 #, python-format
 msgid "Choose what to import from %(label)s."
 msgstr "Escolha o que importar de %(label)s."
 
-#: apps/social_accounts/views.py:1348
+#: apps/social_accounts/views.py:1366
 #, python-format
 msgid ""
 "%(count)s old post of %(label)s imported. Its numbers arrive with the next "
@@ -9501,71 +9515,71 @@ msgstr[1] ""
 "%(count)s publicações antigas de %(label)s importadas. Os números chegam na "
 "próxima sincronização."
 
-#: apps/social_accounts/views.py:1355
+#: apps/social_accounts/views.py:1373
 #, python-format
 msgid "%(label)s has no old posts left to import."
 msgstr "%(label)s não tem publicações antigas para importar."
 
-#: apps/social_accounts/views.py:1360
+#: apps/social_accounts/views.py:1378
 #, python-format
 msgid "The numbers of %(label)s before the connection are in the reports."
 msgstr "Os números de %(label)s de antes da conexão estão nos relatórios."
 
-#: apps/social_accounts/views.py:1363
+#: apps/social_accounts/views.py:1381
 #, python-format
 msgid "%(label)s has no earlier numbers to add."
 msgstr "%(label)s não tem números anteriores para acrescentar."
 
-#: apps/social_accounts/views.py:1388
+#: apps/social_accounts/views.py:1406
 #, python-format
 msgid "Removing the old history of %(label)s. This card shows when it is done."
 msgstr ""
 "Removendo o histórico antigo de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1412
+#: apps/social_accounts/views.py:1430
 msgid "The old history could not be removed. Try again."
 msgstr "Não foi possível remover o histórico antigo. Tente de novo."
 
-#: apps/social_accounts/views.py:1414
+#: apps/social_accounts/views.py:1432
 msgid "The history could not be imported. Try again."
 msgstr "Não foi possível importar o histórico. Tente de novo."
 
-#: apps/social_accounts/views.py:1420
+#: apps/social_accounts/views.py:1438
 #, python-format
 msgid "Old history removed: %(count)s message."
 msgid_plural "Old history removed: %(count)s messages."
 msgstr[0] "Histórico antigo removido: %(count)s mensagem."
 msgstr[1] "Histórico antigo removido: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1422
+#: apps/social_accounts/views.py:1440
 #, python-format
 msgid "History imported: %(count)s message."
 msgid_plural "History imported: %(count)s messages."
 msgstr[0] "Histórico importado: %(count)s mensagem."
 msgstr[1] "Histórico importado: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1454
+#: apps/social_accounts/views.py:1472
 #, python-format
 msgid "Disconnected %(name)s. YouTube data was deleted immediately."
 msgstr ""
 "%(name)s desconectada. Os dados do YouTube foram excluídos imediatamente."
 
-#: apps/social_accounts/views.py:1481
+#: apps/social_accounts/views.py:1499
 #, python-format
 msgid "Disconnected %(name)s."
 msgstr "%(name)s desconectada."
 
-#: apps/social_accounts/views.py:1520
+#: apps/social_accounts/views.py:1538
 msgid "Template sent for review"
 msgstr "Modelo enviado para revisão"
 
-#: apps/social_accounts/views.py:1521
+#: apps/social_accounts/views.py:1539
 msgid "WhatsApp reviews it before it can be used, usually within a day."
 msgstr ""
 "O WhatsApp analisa o modelo antes de ele poder ser usado, em geral em até um "
 "dia."
 
-#: apps/social_accounts/views.py:1724
+#: apps/social_accounts/views.py:1742
 #, python-format
 msgid ""
 "This workspace already has a %(platform)s account. Disconnect it before "
@@ -11070,6 +11084,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/social_accounts/partials/_connect_guide.html:57
 #: templates/social_accounts/partials/_disconnect_confirm.html:47
 #: templates/social_accounts/partials/_import_data_modal.html:78
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:51
 #: templates/social_accounts/partials/_posting_slots_grid.html:87
 #: templates/social_accounts/partials/_posting_slots_grid.html:121
 #: templates/support/staff_chat_console.html:323
@@ -11129,7 +11144,7 @@ msgstr "Não recebeu o e-mail?"
 #: templates/analytics/_meta_ads_body.html:16
 #: templates/analytics/_shopee_body.html:13
 #: templates/calendar/partials/_board_columns.html:88
-#: templates/social_accounts/partials/_account_card.html:190
+#: templates/social_accounts/partials/_account_card.html:191
 msgid "Try again"
 msgstr "Tentar novamente"
 
@@ -12169,7 +12184,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/partials/template_gallery.html:96
 #: templates/contacts/partials/_import_modal.html:10
 #: templates/email_center/partials/_editor.html:109
-#: templates/funnels/board.html:212 templates/inbox/feed.html:150
+#: templates/funnels/board.html:212 templates/inbox/feed.html:170
 #: templates/inbox/partials/_reply_composer.html:266
 #: templates/media_library/_asset_detail_panel.html:34
 #: templates/media_library/_video_trimmer.html:54
@@ -12178,12 +12193,13 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/organizations/workspaces.html:283
 #: templates/radar/partials/_share_dialog.html:18
 #: templates/radar/partials/_source_card.html:121
-#: templates/social_accounts/partials/_account_card.html:121
-#: templates/social_accounts/partials/_account_card.html:198
-#: templates/social_accounts/partials/_account_card.html:218
-#: templates/social_accounts/partials/_account_card.html:232
+#: templates/social_accounts/partials/_account_card.html:122
+#: templates/social_accounts/partials/_account_card.html:199
+#: templates/social_accounts/partials/_account_card.html:220
+#: templates/social_accounts/partials/_account_card.html:234
 #: templates/social_accounts/partials/_connect_guide.html:19
 #: templates/social_accounts/partials/_import_data_modal.html:16
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:17
 #: templates/support/staff_chat_console.html:147 templates/tasks/board.html:121
 #: templates/tasks/partials/_art_thumb.html:29
 #: templates/tasks/partials/_new_item_modal.html:29
@@ -12633,6 +12649,7 @@ msgstr "Escolha a Página do Facebook primeiro."
 #: templates/onboarding/staff_help_videos.html:42
 #: templates/onboarding/staff_tutorial_edit.html:38
 #: templates/radar/staff_market_hashtags.html:44
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:52
 #: templates/social_accounts/partials/_posting_slots_grid.html:82
 #: templates/support/staff_faq_edit.html:51
 #: templates/support/staff_ticket_detail.html:73
@@ -13047,9 +13064,9 @@ msgstr ""
 
 #: templates/ads/pinterest/settings.html:37 templates/ads/settings.html:46
 #: templates/radar/partials/_source_card.html:61
-#: templates/social_accounts/partials/_account_card.html:101
-#: templates/social_accounts/partials/_account_card.html:199
-#: templates/social_accounts/partials/_account_card.html:233
+#: templates/social_accounts/partials/_account_card.html:102
+#: templates/social_accounts/partials/_account_card.html:200
+#: templates/social_accounts/partials/_account_card.html:235
 #: templates/social_accounts/partials/_ads_card.html:40
 #: templates/social_accounts/partials/_disconnect_confirm.html:56
 msgid "Disconnect"
@@ -14274,9 +14291,9 @@ msgstr ""
 #: templates/analytics/_page.html:16
 #: templates/radar/partials/_source_card.html:53
 #: templates/radar/partials/_source_card.html:57
-#: templates/social_accounts/partials/_account_card.html:170
-#: templates/social_accounts/partials/_account_card.html:203
-#: templates/social_accounts/partials/_account_card.html:237
+#: templates/social_accounts/partials/_account_card.html:171
+#: templates/social_accounts/partials/_account_card.html:204
+#: templates/social_accounts/partials/_account_card.html:239
 #: templates/social_accounts/partials/_ads_card.html:26
 #: templates/social_accounts/partials/_ads_card.html:39
 msgid "Reconnect"
@@ -14924,12 +14941,12 @@ msgid "Internal"
 msgstr "Interna"
 
 #: templates/approvals/partials/comment_list.html:28
-#: templates/inbox/partials/_chat_incoming.html:37
+#: templates/inbox/partials/_chat_incoming.html:40
 #: templates/inbox/partials/_draft_reply_item.html:16
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
 #: templates/inbox/partials/_post_row.html:40
-#: templates/inbox/partials/_reply_item.html:56
+#: templates/inbox/partials/_reply_item.html:60
 msgid "Attachment"
 msgstr "Anexo"
 
@@ -15064,7 +15081,7 @@ msgstr "Começar com um fluxo pronto"
 msgid "Saving…"
 msgstr "Salvando…"
 
-#: templates/automations/flow_builder.html:277
+#: templates/automations/flow_builder.html:277 templates/inbox/feed.html:132
 msgid "Turn on"
 msgstr "Ativar"
 
@@ -24234,7 +24251,7 @@ msgstr "Buscar oportunidade…"
 
 #: templates/funnels/board.html:139
 #: templates/funnels/partials/_pick_conversation.html:16
-#: templates/inbox/partials/_chat_incoming.html:64
+#: templates/inbox/partials/_chat_incoming.html:68
 #: templates/inbox/partials/_message_row.html:51
 #: templates/inbox/partials/_post_comment_rows.html:29
 #: templates/inbox/partials/_post_row.html:40
@@ -24418,7 +24435,7 @@ msgstr "ex.: Suporte, Parcerias"
 msgid "Create funnel"
 msgstr "Criar funil"
 
-#: templates/inbox/feed.html:116
+#: templates/inbox/feed.html:121
 msgid ""
 "Each conversation's stage in your sales funnel, and what the team knows of "
 "the deal."
@@ -24426,32 +24443,48 @@ msgstr ""
 "A etapa de cada conversa no funil de vendas e o que a equipe sabe da "
 "negociação."
 
-#: templates/inbox/feed.html:119
+#: templates/inbox/feed.html:124
 msgid ""
 "Every conversation, comment and mention from your channels, in one place."
 msgstr ""
 "Todas as conversas, comentários e menções dos seus canais em um só lugar."
 
-#: templates/inbox/feed.html:125 templates/inbox/sla_config.html:4
+#: templates/inbox/feed.html:131
+msgid "Play a sound when a message arrives?"
+msgstr "Tocar um som quando chegar uma mensagem?"
+
+#: templates/inbox/feed.html:133
+msgid "Not now"
+msgstr "Agora não"
+
+#: templates/inbox/feed.html:136
+msgid "Sound for new messages: on"
+msgstr "Som para novas mensagens: ligado"
+
+#: templates/inbox/feed.html:136
+msgid "Sound for new messages: off"
+msgstr "Som para novas mensagens: desligado"
+
+#: templates/inbox/feed.html:145 templates/inbox/sla_config.html:4
 #: templates/inbox/sla_config.html:15
 msgid "SLA Settings"
 msgstr "Configurações de SLA"
 
-#: templates/inbox/feed.html:127
+#: templates/inbox/feed.html:147
 #: templates/inbox/partials/_message_details.html:52
 msgid "SLA"
 msgstr "SLA"
 
-#: templates/inbox/feed.html:144
+#: templates/inbox/feed.html:164
 msgctxt "inbox entries"
 msgid "selected"
 msgstr "selecionadas"
 
-#: templates/inbox/feed.html:145
+#: templates/inbox/feed.html:165
 msgid "Mark Read"
 msgstr "Marcar como lida"
 
-#: templates/inbox/feed.html:149
+#: templates/inbox/feed.html:169
 msgid ""
 "Delete the selected conversations from the inbox? Their messages, replies "
 "and notes are erased from Connekt Flow and cannot be recovered. They stay on "
@@ -24461,7 +24494,7 @@ msgstr ""
 "são apagadas do Connekt Flow e não podem ser recuperadas. Elas continuam na "
 "plataforma."
 
-#: templates/inbox/feed.html:161
+#: templates/inbox/feed.html:181
 msgid "Select a message to view details"
 msgstr "Selecione uma mensagem para ver os detalhes"
 
@@ -24478,29 +24511,29 @@ msgstr "Remover atribuição"
 msgid "Message options"
 msgstr "Opções da mensagem"
 
-#: templates/inbox/partials/_chat_incoming.html:32
+#: templates/inbox/partials/_chat_incoming.html:35
 #, python-format
 msgid "React with %(emoji)s"
 msgstr "Reagir com %(emoji)s"
 
-#: templates/inbox/partials/_chat_incoming.html:39
-#: templates/inbox/partials/_reply_item.html:32
+#: templates/inbox/partials/_chat_incoming.html:42
+#: templates/inbox/partials/_reply_item.html:35
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
 
-#: templates/inbox/partials/_chat_incoming.html:43
-#: templates/inbox/partials/_reply_item.html:36
+#: templates/inbox/partials/_chat_incoming.html:46
+#: templates/inbox/partials/_reply_item.html:39
 msgid "Message copied"
 msgstr "Mensagem copiada"
 
-#: templates/inbox/partials/_chat_incoming.html:45
-#: templates/inbox/partials/_reply_item.html:38
+#: templates/inbox/partials/_chat_incoming.html:48
+#: templates/inbox/partials/_reply_item.html:41
 msgid "Copy text"
 msgstr "Copiar texto"
 
-#: templates/inbox/partials/_chat_incoming.html:54
-#: templates/inbox/partials/_reply_item.html:44
+#: templates/inbox/partials/_chat_incoming.html:57
+#: templates/inbox/partials/_reply_item.html:47
 msgid ""
 "Delete this message from the inbox? Its text and attachments are erased from "
 "Connekt Flow and cannot be recovered. It stays in the conversation on the "
@@ -24510,47 +24543,47 @@ msgstr ""
 "do Connekt Flow e não podem ser recuperados. Ela continua na conversa na "
 "plataforma."
 
-#: templates/inbox/partials/_chat_incoming.html:57
-#: templates/inbox/partials/_reply_item.html:47
+#: templates/inbox/partials/_chat_incoming.html:60
+#: templates/inbox/partials/_reply_item.html:50
 msgid "Delete message"
 msgstr "Excluir mensagem"
 
-#: templates/inbox/partials/_chat_incoming.html:66
+#: templates/inbox/partials/_chat_incoming.html:70
 msgid "This message was deleted by its sender."
 msgstr "Esta mensagem foi excluída por quem a enviou."
 
-#: templates/inbox/partials/_chat_incoming.html:68
-#: templates/inbox/partials/_reply_item.html:61
+#: templates/inbox/partials/_chat_incoming.html:72
+#: templates/inbox/partials/_reply_item.html:65
 msgid "This message was deleted from the inbox by the team."
 msgstr "Esta mensagem foi excluída da caixa de entrada pela equipe."
 
-#: templates/inbox/partials/_chat_incoming.html:70
+#: templates/inbox/partials/_chat_incoming.html:74
 msgid "This WhatsApp message type cannot be shown here. Open it on the phone."
 msgstr ""
 "Este tipo de mensagem do WhatsApp não pode ser exibido aqui. Abra no celular."
 
-#: templates/inbox/partials/_chat_incoming.html:70
+#: templates/inbox/partials/_chat_incoming.html:74
 msgid "This message contains media Instagram cannot provide."
 msgstr "Esta mensagem contém mídia que o Instagram não consegue fornecer."
 
-#: templates/inbox/partials/_chat_incoming.html:75
+#: templates/inbox/partials/_chat_incoming.html:79
 #, python-format
 msgid "%(type)s attachment unavailable."
 msgstr "Anexo de %(type)s indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:77
+#: templates/inbox/partials/_chat_incoming.html:81
 msgid "Incoming image attachment"
 msgstr "Imagem recebida em anexo"
 
-#: templates/inbox/partials/_chat_incoming.html:79
+#: templates/inbox/partials/_chat_incoming.html:83
 msgid "Video attachment unavailable."
 msgstr "Anexo de vídeo indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:81
+#: templates/inbox/partials/_chat_incoming.html:85
 msgid "Audio attachment unavailable."
 msgstr "Anexo de áudio indisponível."
 
-#: templates/inbox/partials/_chat_incoming.html:83
+#: templates/inbox/partials/_chat_incoming.html:87
 #, python-format
 msgid "Open %(type)s attachment"
 msgstr "Abrir anexo de %(type)s"
@@ -24952,17 +24985,17 @@ msgstr "Resposta não enviada"
 msgid "Nothing was sent to %(platform)s — %(why)s"
 msgstr "Nada foi enviado para %(platform)s — %(why)s"
 
-#: templates/inbox/partials/_reply_item.html:52
+#: templates/inbox/partials/_reply_item.html:56
 #, python-format
 msgid "Sent by %(sender)s"
 msgstr "Enviado por %(sender)s"
 
-#: templates/inbox/partials/_reply_item.html:59
+#: templates/inbox/partials/_reply_item.html:63
 #, python-format
 msgid "Template: %(name)s"
 msgstr "Modelo: %(name)s"
 
-#: templates/inbox/partials/_reply_item.html:66
+#: templates/inbox/partials/_reply_item.html:70
 msgid "Reaction from the customer"
 msgstr "Reação do cliente"
 
@@ -29340,7 +29373,7 @@ msgid "Attention"
 msgstr "Atenção"
 
 #: templates/social_accounts/partials/_account_card.html:84
-#: templates/social_accounts/partials/_account_card.html:224
+#: templates/social_accounts/partials/_account_card.html:226
 msgid "Manage connection"
 msgstr "Gerenciar conexão"
 
@@ -29348,11 +29381,15 @@ msgstr "Gerenciar conexão"
 msgid "Import data…"
 msgstr "Importar dados…"
 
-#: templates/social_accounts/partials/_account_card.html:94
+#: templates/social_accounts/partials/_account_card.html:92
+msgid "Inbox notifications…"
+msgstr "Notificações do Inbox…"
+
+#: templates/social_accounts/partials/_account_card.html:95
 msgid "Remove the old history?"
 msgstr "Remover o histórico antigo?"
 
-#: templates/social_accounts/partials/_account_card.html:95
+#: templates/social_accounts/partials/_account_card.html:96
 #, python-format
 msgid ""
 "The comments and conversations from before %(date)s, the day this account "
@@ -29363,28 +29400,28 @@ msgstr ""
 "foi conectada, saem da caixa de entrada, junto com as respostas e anotações "
 "feitas neles. Nada é apagado na rede social."
 
-#: templates/social_accounts/partials/_account_card.html:96
-#: templates/social_accounts/partials/_account_card.html:98
+#: templates/social_accounts/partials/_account_card.html:97
+#: templates/social_accounts/partials/_account_card.html:99
 msgid "Remove old history"
 msgstr "Remover histórico antigo"
 
-#: templates/social_accounts/partials/_account_card.html:110
+#: templates/social_accounts/partials/_account_card.html:111
 msgid "Removing old history…"
 msgstr "Removendo histórico antigo…"
 
-#: templates/social_accounts/partials/_account_card.html:110
+#: templates/social_accounts/partials/_account_card.html:111
 msgid "Importing history…"
 msgstr "Importando histórico…"
 
-#: templates/social_accounts/partials/_account_card.html:129
+#: templates/social_accounts/partials/_account_card.html:130
 msgid "The connection was lost"
 msgstr "A conexão foi perdida"
 
-#: templates/social_accounts/partials/_account_card.html:129
+#: templates/social_accounts/partials/_account_card.html:130
 msgid "Some features are unavailable."
 msgstr "Alguns recursos estão indisponíveis."
 
-#: templates/social_accounts/partials/_account_card.html:135
+#: templates/social_accounts/partials/_account_card.html:136
 msgid ""
 "Connekt Flow can no longer reach this account. Scheduled posts for it will "
 "fail and new comments stop arriving until you reconnect."
@@ -29393,7 +29430,7 @@ msgstr ""
 "agendadas para ela vão falhar e novos comentários deixam de chegar até você "
 "reconectar."
 
-#: templates/social_accounts/partials/_account_card.html:137
+#: templates/social_accounts/partials/_account_card.html:138
 msgid ""
 "The access to this account expires soon. Reconnect to renew it before "
 "scheduled posts start failing."
@@ -29401,7 +29438,7 @@ msgstr ""
 "O acesso a esta conta expira em breve. Reconecte para renová-lo antes que as "
 "publicações agendadas comecem a falhar."
 
-#: templates/social_accounts/partials/_account_card.html:148
+#: templates/social_accounts/partials/_account_card.html:149
 #, python-format
 msgid ""
 "This account was connected without %(scopes)s. Anything relying on them will "
@@ -29410,7 +29447,7 @@ msgstr ""
 "Esta conta foi conectada sem %(scopes)s. Tudo o que depende disso vai falhar "
 "até a permissão ser concedida — reconecte para tentar de novo."
 
-#: templates/social_accounts/partials/_account_card.html:153
+#: templates/social_accounts/partials/_account_card.html:154
 msgid ""
 "DMs unavailable: grant messaging access on the linked Facebook Page, then "
 "reconnect this account."
@@ -29418,24 +29455,24 @@ msgstr ""
 "DMs indisponíveis: conceda acesso a mensagens na página do Facebook "
 "vinculada e reconecte esta conta."
 
-#: templates/social_accounts/partials/_account_card.html:164
+#: templates/social_accounts/partials/_account_card.html:165
 msgid "Some real-time inbox updates are unavailable."
 msgstr ""
 "Algumas atualizações em tempo real da caixa de entrada não estão disponíveis."
 
-#: templates/social_accounts/partials/_account_card.html:165
+#: templates/social_accounts/partials/_account_card.html:166
 msgid "We couldn't set up real-time updates for this account."
 msgstr ""
 "Não conseguimos configurar as atualizações em tempo real para esta conta."
 
-#: templates/social_accounts/partials/_account_card.html:166
+#: templates/social_accounts/partials/_account_card.html:167
 msgid ""
 "Activity with the required permissions can still arrive through polling."
 msgstr ""
 "A atividade com as permissões necessárias ainda pode chegar por "
 "sincronização periódica."
 
-#: templates/social_accounts/partials/_account_card.html:190
+#: templates/social_accounts/partials/_account_card.html:191
 msgid "Trying…"
 msgstr "Tentando…"
 
@@ -29691,6 +29728,46 @@ msgid ""
 msgstr ""
 "Campanhas de anúncio e seus números não precisam de importação: são lidos da "
 "conta de anúncios a cada vez."
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:23
+msgid "Inbox notifications"
+msgstr "Notificações do Inbox"
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:28
+msgid ""
+"When something new arrives on this account, whoever has the inbox open can "
+"be warned in two ways. Choose them for each kind of entry."
+msgstr "Quando chega algo novo nesta conta, quem está com o Inbox aberto pode ser avisado de duas formas. Escolha para cada tipo de entrada."
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:30
+msgid ""
+"<strong>Notice in the tab</strong>: the browser tab's title shows how many "
+"arrived, like “(1) New message”, until the person comes back to the inbox."
+msgstr "<strong>Aviso na aba</strong>: o título da aba do navegador mostra quantas chegaram, como “(1) Nova mensagem”, até a pessoa voltar ao Inbox."
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:31
+msgid "<strong>Sound</strong>: a short beep, together with the notice."
+msgstr "<strong>Som</strong>: um bipe curto, junto com o aviso."
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:36
+msgid "Direct messages"
+msgstr "Mensagens diretas"
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:39
+msgid "Notice in the tab"
+msgstr "Aviso na aba"
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:43
+msgid "Sound"
+msgstr "Som"
+
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:48
+msgid ""
+"The sound plays in the browser of each person who turned it on with the bell "
+"at the top of the inbox."
+msgstr ""
+"O som toca no navegador de cada pessoa que o ligou pelo sino no topo do "
+"Inbox."
 
 #: templates/social_accounts/partials/_mastodon_fields.html:10
 msgid "Server"
@@ -31572,6 +31649,16 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid ""
+#~ "Choose what alerts whoever has the inbox open when it arrives on this "
+#~ "account: a notice in the browser tab's title, and a sound if you want one."
+#~ msgstr ""
+#~ "Escolha o que avisa quem está com o Inbox aberto quando chega nesta "
+#~ "conta: um aviso no título da aba do navegador e, se quiser, um som."
+
+#~ msgid "Notify"
+#~ msgstr "Notificar"
 
 #~ msgid "Update"
 #~ msgstr "Atualizar"

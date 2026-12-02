@@ -14,7 +14,7 @@ to live in ``apps/inbox/views.py``; it moved here verbatim.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -525,6 +525,51 @@ def delete_reply(reply: InboxReply) -> InboxReply:
             locked.erase_content()
             locked.save(update_fields=["body", "extra", "updated_at"])
     return locked
+
+
+# How far back a browser's "what arrived since" question may reach: a tab left
+# asleep for hours wakes up to one alert, not to a count of the whole afternoon.
+ALERT_LOOKBACK = timedelta(minutes=10)
+# An entry stored now but written long ago is history arriving (an import, a
+# poll catching up), not news.
+ALERT_MAX_AGE = timedelta(hours=1)
+
+
+def new_entry_alerts(workspace_id, since: datetime | None) -> dict:
+    """What landed in the workspace's inbox after ``since`` that its accounts ask to be alerted of.
+
+    ``{"count": entries to show in the browser tab's title, "sound": whether any
+    of them asks for the sound}``, by each account's settings for the entry's
+    type (``SocialAccount.inbox_alert_settings``); a tag follows the mention's
+    settings and a review the comment's. A sound is only made for an entry
+    that also notifies, and history filed late does not count.
+    """
+    alerts = {"count": 0, "sound": False}
+    if since is None:
+        return alerts
+    since = max(since, timezone.now() - ALERT_LOOKBACK)
+    arrived = list(
+        InboxMessage.objects.for_workspace(workspace_id)
+        .filter(created_at__gt=since, received_at__gt=timezone.now() - ALERT_MAX_AGE)
+        .values_list("social_account_id", "message_type")[:200]
+    )
+    if not arrived:
+        return alerts
+    from apps.social_accounts.models import SocialAccount
+
+    settings_by_account = {
+        account.pk: account.inbox_alert_settings
+        for account in SocialAccount.objects.for_workspace(workspace_id)
+        .filter(pk__in={account_id for account_id, _kind in arrived})
+        .only("id", "inbox_alerts")
+    }
+    kinds = {InboxMessage.MessageType.TAG: "mention", InboxMessage.MessageType.REVIEW: "comment"}
+    for account_id, message_type in arrived:
+        chosen = settings_by_account.get(account_id, {}).get(kinds.get(message_type, message_type))
+        if chosen and chosen["notify"]:
+            alerts["count"] += 1
+            alerts["sound"] = alerts["sound"] or chosen["sound"]
+    return alerts
 
 
 def cleared_conversations(account) -> dict[tuple, datetime]:

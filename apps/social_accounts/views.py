@@ -1214,6 +1214,24 @@ def reorder(request, workspace_id):
 @login_required
 @require_permission("manage_social_accounts")
 @require_POST
+def inbox_alerts(request, workspace_id, account_id):
+    """Save the account menu's "Inbox notifications": per entry type, whether a new one alerts and whether it sounds.
+
+    The form posts one box per choice (``notify_<type>``, ``sound_<type>``); an
+    unticked box is simply absent.
+    """
+    account = get_object_or_404(SocialAccount.objects.for_workspace(workspace_id), id=account_id)
+    account.inbox_alerts = {
+        kind: {key: bool(request.POST.get(f"{key}_{kind}")) for key in defaults}
+        for kind, defaults in SocialAccount.INBOX_ALERT_DEFAULTS.items()
+    }
+    account.save(update_fields=["inbox_alerts", "updated_at"])
+    return toast_response(tone="success", title=_("Notifications saved"))
+
+
+@login_required
+@require_permission("manage_social_accounts")
+@require_POST
 @ratelimit(key="user", rate="10/m", method="POST", block=True)
 def retry_webhooks(request, workspace_id, account_id):
     """Re-run a failed webhook subscription without a new OAuth grant.
