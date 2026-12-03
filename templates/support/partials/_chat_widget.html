@@ -10,6 +10,11 @@ every few seconds (only while the tab is visible) and reports the page it
 is on to the team (``chat/visit/``; never shown back to the visitor). The
 panel's open or closed state is kept for the tab in sessionStorage.
 
+The button can be dragged anywhere on the screen. Its place is kept in this
+browser (localStorage) as a distance from the two nearest edges, so it stays
+by them when the window changes size, and the panel opens towards the side
+with room for it.
+
 With nobody on the team's console, the first message becomes a ticket
 (services.visitor_writes) and the panel says so. The "support-chat-open"
 window event opens the panel from elsewhere (the help centre). "End" asks
@@ -39,12 +44,14 @@ become tags (support/partials/_message_format.html).
      data-typing-url="{% url 'support:chat_typing' %}"
      data-has-chat="{% if chat.status %}1{% endif %}"
      @support-chat-open.window="openPanel()" @keydown.escape.window="open && (open = false)"
-     class="fixed z-[150] bottom-4 right-4 sm:bottom-5 sm:right-5 flex flex-col items-end gap-3 print:hidden">
+     @resize.window="measure()" x-cloak :style="rootStyle"
+     class="fixed z-[150] bottom-4 right-4 sm:bottom-5 sm:right-5 print:hidden">
 
   <section x-show="open" x-cloak
            x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2 scale-95" x-transition:enter-end="opacity-100 translate-y-0 scale-100"
            x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0 translate-y-2"
-           class="w-[calc(100vw-2rem)] sm:w-[22rem] h-[min(34rem,calc(100vh-7rem))] flex flex-col rounded-2xl border border-neutral-300 bg-white shadow-2xl overflow-hidden origin-bottom-right"
+           :style="panelStyle"
+           class="fixed h-[min(34rem,calc(100vh-7rem))] flex flex-col rounded-2xl border border-neutral-300 bg-white shadow-2xl overflow-hidden"
            role="dialog" aria-label="{% translate 'Chat with support' %}">
     <header class="px-4 py-3 bg-brand-700 text-white flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -119,9 +126,10 @@ become tags (support/partials/_message_format.html).
     <p x-show="error" x-cloak x-text="error" class="px-3 pb-2 text-xs" style="color: var(--error-700);"></p>
   </section>
 
-  <button type="button" @click="open ? (open = false) : openPanel()"
-          class="relative w-12 h-12 rounded-full bg-brand-700 text-white shadow-lg hover:shadow-xl hover:scale-105 transition flex items-center justify-center"
-          :aria-expanded="open" title="{% translate 'Chat with support' %}" aria-label="{% translate 'Chat with support' %}">
+  <button type="button" x-ref="bubble" @pointerdown="dragStart($event)" @click="dragged || (open ? (open = false) : openPanel())"
+          class="relative w-12 h-12 rounded-full bg-brand-700 text-white shadow-lg hover:shadow-xl hover:scale-105 transition flex items-center justify-center touch-none"
+          :class="dragged && 'cursor-grabbing'"
+          :aria-expanded="open" title="{% translate 'Chat with support. Drag to move it.' %}" aria-label="{% translate 'Chat with support' %}">
     <svg x-show="!open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
     <svg x-show="open" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
     <span x-show="unread && !open" x-cloak x-text="unread"
@@ -136,6 +144,11 @@ document.addEventListener('alpine:init', function () {
     var POLL_MS = 3000;
     var OPEN_KEY = 'cf:support-chat-open';
     var TYPING_EVERY_MS = 2500;
+    var SPOT_KEY = 'cf:support-chat-spot';
+    var BUBBLE = 48;
+    var EDGE = 8;
+    var GAP = 12;
+    var DRAG_START_PX = 5;
     return {
       strings: JSON.parse(document.getElementById('support-chat-strings').textContent),
       open: false,
@@ -151,8 +164,16 @@ document.addEventListener('alpine:init', function () {
       ticket: null,
       timer: null,
       typedAt: 0,
+      // Where the button was dragged to: { h: 'left'|'right', x, v: 'top'|'bottom', y }, the distances
+      // from those two edges. Null while it is in its standard corner.
+      spot: null,
+      dragged: false,
+      vw: 0,
+      vh: 0,
 
       init: function () {
+        this.measure();
+        this.spot = this.savedSpot();
         this.open = sessionStorage.getItem(OPEN_KEY) === '1';
         this.$watch('open', (value) => {
           sessionStorage.setItem(OPEN_KEY, value ? '1' : '0');
@@ -166,6 +187,86 @@ document.addEventListener('alpine:init', function () {
           this.refresh();
         }
         document.addEventListener('visibilitychange', () => { if (!document.hidden && this.chat) this.refresh(); });
+      },
+
+      measure: function () {
+        this.vw = document.documentElement.clientWidth;
+        this.vh = document.documentElement.clientHeight;
+      },
+
+      savedSpot: function () {
+        try {
+          var spot = JSON.parse(localStorage.getItem(SPOT_KEY));
+          var valid = spot && (spot.h === 'left' || spot.h === 'right') && (spot.v === 'top' || spot.v === 'bottom')
+            && Number.isFinite(spot.x) && Number.isFinite(spot.y);
+          return valid ? { h: spot.h, x: spot.x, v: spot.v, y: spot.y } : null;
+        } catch (error) { return null; /* private mode or a damaged value: the standard corner */ }
+      },
+
+      // The button's top-left corner on the screen, kept inside it.
+      get corner() {
+        var margin = this.vw >= 640 ? 20 : 16;
+        var spot = this.spot || { h: 'right', x: margin, v: 'bottom', y: margin };
+        var fit = (value, room) => Math.max(EDGE, Math.min(value, room - BUBBLE - EDGE));
+        var x = fit(spot.x, this.vw);
+        var y = fit(spot.y, this.vh);
+        return { left: spot.h === 'left' ? x : this.vw - BUBBLE - x, top: spot.v === 'top' ? y : this.vh - BUBBLE - y };
+      },
+
+      get rootStyle() {
+        if (!this.spot) return {};
+        return { left: this.corner.left + 'px', top: this.corner.top + 'px', right: 'auto', bottom: 'auto' };
+      },
+
+      // The panel sits above or below the button, whichever half the button is not in, and never leaves the screen.
+      get panelStyle() {
+        var corner = this.corner;
+        var margin = 16;
+        var width = this.vw >= 640 ? 352 : this.vw - 2 * margin;
+        var onRight = corner.left + BUBBLE / 2 >= this.vw / 2;
+        var onBottom = corner.top + BUBBLE / 2 >= this.vh / 2;
+        var left = Math.max(margin, Math.min(onRight ? corner.left + BUBBLE - width : corner.left, this.vw - width - margin));
+        var room = onBottom ? corner.top - GAP : this.vh - corner.top - BUBBLE - GAP;
+        return {
+          left: left + 'px',
+          width: width + 'px',
+          top: onBottom ? 'auto' : corner.top + BUBBLE + GAP + 'px',
+          bottom: onBottom ? this.vh - corner.top + GAP + 'px' : 'auto',
+          maxHeight: room - margin + 'px',
+          transformOrigin: (onBottom ? 'bottom' : 'top') + ' ' + (onRight ? 'right' : 'left'),
+        };
+      },
+
+      dragStart: function (event) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        var from = { x: event.clientX, y: event.clientY, left: this.corner.left, top: this.corner.top };
+        var move = (e) => {
+          var dx = e.clientX - from.x;
+          var dy = e.clientY - from.y;
+          if (!this.dragged && Math.hypot(dx, dy) < DRAG_START_PX) return;
+          this.dragged = true;
+          var left = from.left + dx;
+          var top = from.top + dy;
+          var onRight = left + BUBBLE / 2 >= this.vw / 2;
+          var onBottom = top + BUBBLE / 2 >= this.vh / 2;
+          this.spot = {
+            h: onRight ? 'right' : 'left', x: Math.round(onRight ? this.vw - BUBBLE - left : left),
+            v: onBottom ? 'bottom' : 'top', y: Math.round(onBottom ? this.vh - BUBBLE - top : top),
+          };
+        };
+        var stop = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', stop);
+          window.removeEventListener('pointercancel', stop);
+          if (!this.dragged) return;
+          try { localStorage.setItem(SPOT_KEY, JSON.stringify(this.spot)); } catch (error) { /* private mode: for this visit only */ }
+          // The click that ends the drag comes right after this and must not open the panel.
+          setTimeout(() => { this.dragged = false; });
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop);
+        window.addEventListener('pointercancel', stop);
       },
 
       openPanel: function () {
