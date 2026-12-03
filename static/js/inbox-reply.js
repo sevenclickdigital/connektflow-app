@@ -6,6 +6,9 @@
  * initialises the swapped markup. Needs static/js/emoji-picker.js and the
  * `inbox-emoji` json_script on the page.
  *
+ * At rest the box is one line: `expanded` (in use: focused, holding text or a
+ * quote, or with one of its pickers open) shows the tools and the buttons.
+ *
  * options: { limit, canSend, firstName }. `limit` is the platform's maximum
  * reply length in characters (0 when unknown).
  *
@@ -36,6 +39,22 @@ window.inboxReply = function (options) {
     templatesOpen: false,
     quote: null,
     sending: null,
+    focused: false,
+
+    get expanded() {
+      if (this.mode === 'note') return this.focused || this.noteText.length > 0;
+      return this.focused || this.replyText.length > 0 || Boolean(this.quote) || this.savedOpen || this.showEmoji || this.templatesOpen;
+    },
+
+    /* Focus left the composer: an empty box goes back to one line. */
+    rest() {
+      this.focused = false;
+      this.$nextTick(() => {
+        if (this.expanded) return;
+        const el = this.field();
+        if (el) this.reset(el);
+      });
+    },
 
     /* Drawn again by redrawKeeping: what was being written, reply or note, comes back. */
     init() {
