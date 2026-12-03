@@ -750,7 +750,9 @@ class InstagramProvider(SocialProvider):
             raise MessagingError(
                 "The original message is missing its Instagram-scoped sender ID.", platform=self.platform_name
             )
-        validate_instagram_text(text, platform=self.platform_name)
+        # An audio goes alone, without text.
+        if not (extra or {}).get("audio_url"):
+            validate_instagram_text(text, platform=self.platform_name)
         # Buttons on ``extra`` — see the note in ``facebook.py``.
         payload = build_send_payload(
             recipient_id,
@@ -759,6 +761,7 @@ class InstagramProvider(SocialProvider):
             comment_id=private_reply_comment_id,
             buttons=(extra or {}).get("buttons"),
             image_url=(extra or {}).get("image_url", ""),
+            audio_url=(extra or {}).get("audio_url", ""),
         )
         quoted = str((extra or {}).get("quote_message_id") or "")
         if quoted and not private_reply_comment_id:

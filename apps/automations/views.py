@@ -247,6 +247,11 @@ def rule_edit(request, workspace_id, rule_id):
     # that model's docstring), so sending an account-wide or form-made rule to
     # the builder would open a default canvas and save it over what the rule
     # actually does. Those keep the form until the builder can hold them.
+    if rule.trigger_type == AutomationRule.TriggerType.REVIEW:
+        return redirect("automations:review_flow", workspace_id=workspace.id, rule_id=rule.id)
+    if rule.trigger_type == AutomationRule.TriggerType.MESSAGE:
+        return redirect("automations:message_flow", workspace_id=workspace.id, rule_id=rule.id)
+
     flow = PostAutomation.objects.filter(rule=rule).select_related("platform_post").first()
     if flow is not None and flow.platform_post_id:
         return redirect(

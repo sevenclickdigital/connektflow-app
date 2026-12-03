@@ -27,15 +27,17 @@ Os blocos "Texto para enviar" estão em inglês porque os revisores da Meta leem
 
 ## 2. O que falta para enviar
 
+**A análise foi enviada em 02/12/2026 e aguarda a resposta da Meta.** O que segue é o registro de como o envio foi montado.
+
 Lido no painel em 30/11/2026, em Análise do app → **Avançar** (tela *Enviar para a análise do app*). O envio não está bloqueado: o botão **Enviar para análise** fica desabilitado só até as cinco etapas da tela estarem concluídas. A ferramenta de desenvolvedor da Meta diz o contrário ("um envio anterior está em análise") e devolve 0 de 1 nas chamadas de teste; nos dois casos vale o painel.
 
 | Etapa da tela | Estado |
 |---|---|
 | Verificação | Concluída |
 | Configurações do app | Concluída |
-| Uso permitido | **Pendente**: os 27 itens estão em "Começar" |
-| Tratamento de dados | **Pendente**: questionário não respondido |
-| Instruções da análise | **Pendente** ("Precisa da sua análise"): o texto da seção 4 e o login do revisor |
+| Uso permitido | Concluída em 02/12/2026: texto, vídeo e concordância em cada item |
+| Tratamento de dados | Concluída em 02/12/2026 (respostas no passo 6, abaixo) |
+| Instruções da análise | Concluída em 02/12/2026: plataforma **Site** (`https://app.connektflow.com.br/`), o texto da seção 4, "Facebook Login integrado: Sim" e o login do revisor (`meta@connektflow.com.br`, workspace "Minha marca", plano cortesia; a senha não pode ser trocada enquanto a análise durar) |
 
 **Chamadas de teste** (Analisar → Teste): concluídas em todos os casos de uso (Threads, Páginas, Instagram, Messenger, WhatsApp) e em todas as permissões do Meta Ads. Faltam a de `threads_delete` (0 de 1, adicionada em 01/12/2026) e o **Marketing API Access Tier: 349 de 500 chamadas**, com pelo menos 85% de sucesso. Cada teste vale 30 dias e leva até 24 horas para aparecer.
 
@@ -51,7 +53,12 @@ Pendências, na ordem:
 3. **Gravar os screencasts**, um por permissão (seções 3 e 5). O Marketing API Access Tier e `public_profile` não pedem gravação.
 4. **Chegar a 500 chamadas à API de Marketing** em 15 dias, com menos de 15% de erro: usar as telas de Anúncios com uma conta de anúncios real (seção 5.6).
 5. **Preencher cada item de *Uso permitido***: colar o texto, enviar o vídeo, aceitar. Nos dois do WhatsApp, preencher antes a Descrição do negócio.
-6. **Responder o Tratamento de dados.**
+6. **Responder o Tratamento de dados.** Respostas preparadas em 02/12/2026:
+   - *Operadores de dados*: **Sim** — Hetzner Online GmbH (Alemanha; servidor do app e do banco, e o backup), Cloudflare, Inc. (Estados Unidos; proxy do domínio) e Zoho Corporation (envio de e-mails, Zoho Mail). Os arquivos ficam no próprio servidor e o monitor de erros (GlitchTip) roda nele, então não são operadores à parte.
+   - *Responsável pelos dados*: 36.582.545 Robison Felipe Borges da Veiga, CNPJ 36.582.545/0001-09 (nome fantasia Seven Click), Rua Santo Antônio, 1460, Sala 405, Barreiros, São José/SC, CEP 88117-351.
+   - *País*: Brasil.
+   - *Dados fornecidos a autoridades nos últimos 12 meses*: Não.
+   - *Processos para solicitações de autoridades*: análise de legitimidade, contestação de pedidos ilegais, minimização de dados e registro das solicitações.
 7. **Preencher as Instruções da análise** (seção 4), com um workspace e um login criados para o revisor.
 8. **Decidir os recursos extras.** Business Asset User Profile Access, Instagram Public Content Access, Human Agent e Page Public Metadata Access são usados pelo código e não estão no rascunho. Os três primeiros têm o botão **Adicionar à análise do app** no painel (seção 8); o quarto não aparece em nenhum caso de uso do app. Human Agent e Instagram Public Content Access pedem gravação própria, e recurso no rascunho sem gravação é rejeitado. Veja a seção 6.
 
@@ -367,6 +374,7 @@ O Messenger usa a mesma conexão da Página: não há card próprio. A gravaçã
 #### `pages_messaging`
 
 - **Para que serve:** conversas do Messenger: `GET /{page}/conversations`, `GET /{conversation}/messages`, `POST /{page}/messages`, `GET /{psid}` para o nome do cliente, e o campo de webhook `messages`.
+- **Uso novo no código, ainda fora do texto de envio (03/12/2026):** os fluxos de mensagem respondem automaticamente, em privado, a quem escreveu para a conta (mensagem no direct), sempre dentro da janela de 24 horas e pelo mesmo `POST /{page}/messages`. Não pede permissão nem campo de webhook novo: tudo chega pelo campo `messages` já assinado. Um fluxo também pode enviar um áudio (etapa "Enviar áudio": anexo `audio` em M4A, pela mesma chamada e na mesma janela), o que também não pede permissão nova. O texto abaixo só cita a resposta automática a comentários; falta decidir com o dono do projeto se a frase sobre mensagens entra no texto e no vídeo.
 - **Texto para enviar:**
 
 ```
@@ -489,6 +497,7 @@ Business Discovery on behalf of the user's own account.
 #### `instagram_manage_messages`
 
 - **Para que serve:** `GET /{page}/conversations?platform=instagram`, `GET /{conversation}/messages`, `POST /{page}/messages`, `GET /{igsid}` para o nome e o usuário do cliente, e o campo de webhook `messages`.
+- **Uso novo no código, ainda fora do texto de envio (03/12/2026):** os fluxos de mensagem respondem automaticamente, em privado, a quem escreveu para a conta (mensagem no direct; no Instagram também resposta a story, menção em story, publicação compartilhada e clique em anúncio que abre a conversa), sempre dentro da janela de 24 horas e pelo mesmo `POST /{page}/messages`. Não pede permissão nem campo de webhook novo: tudo chega pelo campo `messages` já assinado. Um fluxo também pode enviar um áudio (etapa "Enviar áudio": anexo `audio` em M4A, pela mesma chamada e na mesma janela), o que também não pede permissão nova. O texto abaixo só cita a resposta automática a comentários; falta decidir com o dono do projeto se a frase sobre mensagens entra no texto e no vídeo.
 - **Texto para enviar:**
 
 ```
@@ -517,7 +526,7 @@ another one and use "Delete message" on it.
   5. Na mesma gravação, mostre o Instagram do lado da segunda pessoa recebendo a resposta.
   6. Automação: mostre a regra criada em `instagram_manage_comments`, o comentário da segunda pessoa com a palavra-chave e o Direct dela recebendo a mensagem privada automática.
   7. Mensagem cancelada: como a segunda pessoa, envie um Direct, mostre-o chegando na conversa aberta no Inbox, cancele o envio no Instagram (segurar a mensagem → **Cancelar envio**) e mostre o Inbox trocando o texto por **This message was deleted by its sender.**, sem recarregar.
-  8. Exclusão: a segunda pessoa envia outro Direct; no Inbox, passe o mouse na mensagem, abra o menu dela (a seta ao lado), clique em **Delete message**, confirme, e mostre **This message was deleted from the inbox by the team.** no lugar. Depois faça o mesmo numa resposta enviada pela equipe (a seta fica à esquerda do balão).
+  8. Exclusão: a segunda pessoa envia outro Direct; no Inbox, passe o mouse na mensagem, abra o menu dela (a seta no canto do balão), clique em **Delete message**, confirme, e mostre **This message was deleted from the inbox by the team.** no lugar. Depois faça o mesmo numa resposta enviada pela equipe. Os passos 7 e 8 foram gravados em 02/12/2026 e estão no fim do vídeo (de 02:43 em diante).
 - **Antes de gravar:** no app do Instagram, ative Configurações → Mensagens e respostas ao story → Controles de mensagens → Ferramentas conectadas → Permitir acesso às mensagens.
 
 #### `instagram_manage_contents`

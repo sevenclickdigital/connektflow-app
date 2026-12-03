@@ -4,7 +4,8 @@ Alpine scope and filled by HTMX the first time it is shown.
 
 Context: picker_open_url (the picker view for this page: the composer's or
 the idea board's), picker_layer (optional z-index class, when the window has
-to sit above another one).
+to sit above another one), picker_reload (optional: the window is loaded again
+each time it is shown, for a page that adds files to the gallery outside it).
 {% endcomment %}
 {% load i18n %}
 <div x-show="showMediaPicker" x-cloak
@@ -63,7 +64,7 @@ to sit above another one).
         </div>
         <div class="flex-1 min-h-0 flex flex-col"
              hx-get="{{ picker_open_url }}"
-             hx-trigger="intersect once"
+             hx-trigger="intersect{% if not picker_reload %} once{% endif %}"
              hx-swap="innerHTML">
             <div class="flex items-center justify-center py-12 text-neutral-500">
                 <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>

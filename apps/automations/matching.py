@@ -51,14 +51,20 @@ from apps.automations import keywords as keyword_matching
 from apps.automations.models import AutomationRule
 
 __all__ = [
+    "AUTOMATED_MESSAGE_TYPES",
     "COMMENT_PLATFORMS",
+    "MESSAGE_PLATFORMS",
+    "MESSAGE_SOURCE_PLATFORMS",
     "PRIVATE_REPLY_PLATFORMS",
+    "REVIEW_PLATFORMS",
     "MatchContext",
     "Matcher",
+    "account_wide_rule",
     "candidates",
     "eligible_rules",
     "match",
     "matches_history",
+    "message_source",
     "register_matcher",
     "registered_matchers",
 ]
@@ -95,6 +101,77 @@ COMMENT_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login", "thre
 #: A comment platform outside this set (Threads) is answered in public only.
 PRIVATE_REPLY_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login"})
 
+#: Platforms whose reviews the inbox polls (``MessageType.REVIEW``) and whose
+#: provider can answer one. A review is answered in public only, once: the
+#: platform keeps a single reply per review.
+REVIEW_PLATFORMS = frozenset({"google_business"})
+
+#: Platforms whose private messages a rule can answer: the message arrives
+#: with the id of who wrote it, and the Send API answers that id for 24 hours.
+MESSAGE_PLATFORMS = frozenset({"facebook", "instagram", "instagram_login"})
+
+#: Where each kind of private message exists (``AutomationRule.MessageSource``).
+#: Only Instagram says, in the message itself, that it answers a story, mentions
+#: the account in one, shares a post or follows an ad.
+_INSTAGRAM = frozenset({"instagram", "instagram_login"})
+MESSAGE_SOURCE_PLATFORMS = {
+    "": MESSAGE_PLATFORMS,
+    AutomationRule.MessageSource.STORY_REPLY: _INSTAGRAM,
+    AutomationRule.MessageSource.STORY_MENTION: _INSTAGRAM,
+    AutomationRule.MessageSource.SHARE: _INSTAGRAM,
+    AutomationRule.MessageSource.AD: _INSTAGRAM,
+}
+
+#: The trigger type each kind of inbox message fires, by
+#: ``InboxMessage.message_type``.
+_TRIGGER_FOR_MESSAGE_TYPE = {
+    "comment": AutomationRule.TriggerType.COMMENT,
+    "review": AutomationRule.TriggerType.REVIEW,
+    "dm": AutomationRule.TriggerType.MESSAGE,
+}
+
+#: The kinds of inbox message a rule can answer, as ``InboxMessage.message_type``
+#: stores them: one per trigger type.
+AUTOMATED_MESSAGE_TYPES = frozenset(_TRIGGER_FOR_MESSAGE_TYPE)
+
+#: Which platforms a rule of each trigger type can run on. An account-less rule
+#: covers every account of these and no other.
+_PLATFORMS_FOR_TRIGGER = {
+    AutomationRule.TriggerType.COMMENT: COMMENT_PLATFORMS,
+    AutomationRule.TriggerType.REVIEW: REVIEW_PLATFORMS,
+    AutomationRule.TriggerType.MESSAGE: MESSAGE_PLATFORMS,
+}
+
+#: The attachment types a post shared in a message arrives with.
+_SHARE_ATTACHMENT_TYPES = frozenset({"share", "ig_post", "ig_reel", "reel"})
+
+
+def message_source(extra: dict | None) -> str:
+    """Which kind of private message this is (``AutomationRule.MessageSource``), or ``""`` for a plain one.
+
+    Read from what the webhook stored: the attachments' types, and the raw
+    ``message`` for the story it answers or the ad it came from. A message
+    brought by a poll carries neither of the last two and reads as plain.
+    """
+    extra = extra if isinstance(extra, dict) else {}
+    raw = extra.get("message")
+    raw = raw if isinstance(raw, dict) else {}
+    attachments = extra.get("attachments")
+    types = {
+        item.get("type") for item in (attachments if isinstance(attachments, list) else []) if isinstance(item, dict)
+    }
+    referral = raw.get("referral")
+    if isinstance(referral, dict) and referral.get("source") == "ADS":
+        return AutomationRule.MessageSource.AD
+    if "story_mention" in types:
+        return AutomationRule.MessageSource.STORY_MENTION
+    reply_to = raw.get("reply_to")
+    if isinstance(reply_to, dict) and reply_to.get("story"):
+        return AutomationRule.MessageSource.STORY_REPLY
+    if types & _SHARE_ATTACHMENT_TYPES:
+        return AutomationRule.MessageSource.SHARE
+    return ""
+
 
 @dataclass(frozen=True)
 class MatchContext:
@@ -118,6 +195,15 @@ class MatchContext:
     parent_id: str
     sender_id: str
     now: datetime
+    #: The rule type this message can fire: a review fires review rules only.
+    trigger_type: str = AutomationRule.TriggerType.COMMENT
+    #: Stars of a review, 1 to 5; 0 for anything else.
+    rating: int = 0
+    #: A review the profile has already answered, here or on the platform.
+    answered: bool = False
+    #: Which kind of private message this is (:func:`message_source`); blank
+    #: for a plain one and for anything that is not a private message.
+    source: str = ""
 
     @classmethod
     def from_inbox_message(cls, message: Any, *, now: datetime | None = None) -> "MatchContext":
@@ -144,6 +230,10 @@ class MatchContext:
             # because the guards key per-sender dedupe off this identity.
             sender_id=(message.sender_handle or "").strip(),
             now=now or timezone.now(),
+            trigger_type=_TRIGGER_FOR_MESSAGE_TYPE.get(message.message_type, AutomationRule.TriggerType.COMMENT),
+            rating=_rating(extra),
+            answered=bool(_extra_value(extra, "review_reply")),
+            source=message_source(extra) if message.message_type == "dm" else "",
         )
 
     @property
@@ -225,7 +315,7 @@ def candidates(context: MatchContext) -> Any:
     has_private = Q(private_reply_enabled=True) & ~Q(private_reply_texts=[])
     return (
         AutomationRule.objects.for_workspace(context.social_account.workspace_id)
-        .filter(trigger_type=AutomationRule.TriggerType.COMMENT, is_active=True)
+        .filter(trigger_type=context.trigger_type, is_active=True)
         # NULL means "every account of a compatible platform", not "unassigned"
         # — see ``AutomationRule``. The platform half of that cannot be
         # expressed here; ``eligible_rules`` adds it.
@@ -267,7 +357,7 @@ def eligible_rules(context: MatchContext) -> Iterator[AutomationRule]:
             # Already constrained to this account by the query.
             yield rule
             continue
-        if platform in COMMENT_PLATFORMS:
+        if platform in _PLATFORMS_FOR_TRIGGER.get(rule.trigger_type, ()):
             yield rule
 
 
@@ -279,7 +369,13 @@ def match(context: MatchContext) -> AutomationRule | None:
     match would make the tiebreak implicit in whatever the caller then did with
     the list.
     """
-    for rule in eligible_rules(context):
+    rules: Iterable[AutomationRule] = eligible_rules(context)
+    if context.trigger_type == AutomationRule.TriggerType.MESSAGE:
+        # At the same priority, a rule for one kind of message goes before a
+        # rule for every message: a flow for story replies is otherwise never
+        # reached once the account has a welcome for whoever writes.
+        rules = sorted(rules, key=lambda rule: (rule.priority, not rule.message_source))
+    for rule in rules:
         matcher = _MATCHERS.get(rule.trigger_type)
         if matcher is None:
             continue
@@ -297,6 +393,26 @@ def match(context: MatchContext) -> AutomationRule | None:
         if fired:
             return rule
     return None
+
+
+def account_wide_rule(workspace, account, *, exclude_id=None) -> AutomationRule | None:
+    """The comment rule that already answers every post on ``account``, or ``None``.
+
+    One account takes a single "every post" rule: two of them would answer the
+    same comments, and only the rule's priority would say which one speaks. A
+    rule with no account covers every account, so it counts for all of them;
+    ``account=None`` asks about that workspace-wide shape itself.
+    """
+    rules = AutomationRule.objects.filter(
+        workspace=workspace,
+        trigger_type=AutomationRule.TriggerType.COMMENT,
+        post_scope="all",
+    )
+    if account is not None:
+        rules = rules.filter(Q(social_account=account) | Q(social_account__isnull=True))
+    if exclude_id is not None:
+        rules = rules.exclude(id=exclude_id)
+    return rules.order_by("created_at").first()
 
 
 def matches_history(rule: AutomationRule, messages: Iterable[Any]) -> list:
@@ -364,7 +480,26 @@ def _match_comment(rule: AutomationRule, context: MatchContext) -> bool:
             return False
     if rule.top_level_only and not context.is_top_level_comment:
         return False
+    return _keywords_match(rule, context)
 
+
+def _match_review(rule: AutomationRule, context: MatchContext) -> bool:
+    """An unanswered review with one of the rule's star ratings, then the keyword lists.
+
+    A review holds a single reply and answering again replaces it, so a review
+    that already has one never fires: the rule would overwrite what a person
+    wrote. No ratings listed means every rating.
+    """
+    if context.answered:
+        return False
+    ratings = rule.review_ratings or ()
+    if ratings and context.rating not in ratings:
+        return False
+    return _keywords_match(rule, context)
+
+
+def _keywords_match(rule: AutomationRule, context: MatchContext) -> bool:
+    """The exclude list, then the include list, over the message's text."""
     exclude = _keyword_entries(rule.exclude_keywords)
     if exclude and keyword_matching.matches_any(context.text, exclude):
         return False
@@ -377,7 +512,41 @@ def _match_comment(rule: AutomationRule, context: MatchContext) -> bool:
     return True
 
 
+def _match_message(rule: AutomationRule, context: MatchContext) -> bool:
+    """The kind of message the rule answers, whether it must be the person's first, then the keyword lists.
+
+    A rule with no kind answers every message, a story reply or a shared post
+    included. Keywords are matched on the text the person wrote, so a message
+    with none (a story mention, a photo) only passes a rule with no include
+    list.
+    """
+    if rule.message_source and rule.message_source != context.source:
+        return False
+    if rule.first_message_only and _wrote_before(context):
+        return False
+    return _keywords_match(rule, context)
+
+
+def _wrote_before(context: MatchContext) -> bool:
+    """Whether the inbox holds an earlier private message from this person to this account."""
+    from apps.inbox.models import InboxMessage
+
+    message = context.message
+    return (
+        InboxMessage.objects.filter(
+            social_account=context.social_account,
+            message_type=InboxMessage.MessageType.DM,
+            sender_handle=context.sender_id,
+            received_at__lt=message.received_at,
+        )
+        .exclude(pk=message.pk)
+        .exists()
+    )
+
+
 register_matcher(AutomationRule.TriggerType.COMMENT, _match_comment)
+register_matcher(AutomationRule.TriggerType.REVIEW, _match_review)
+register_matcher(AutomationRule.TriggerType.MESSAGE, _match_message)
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +620,14 @@ def _extra_value(extra: dict | None, key: str) -> str:
     if value is None:
         return ""
     return str(value).strip()
+
+
+def _rating(extra: dict | None) -> int:
+    """A review's stars as an int, 0 when absent or unreadable."""
+    try:
+        return int((extra or {}).get("star_rating") or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _related_post_id(extra: dict | None) -> str:

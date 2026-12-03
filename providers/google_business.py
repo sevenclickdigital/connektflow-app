@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from .base import SocialProvider
-from .exceptions import OAuthError, PublishError
+from .exceptions import MessagingError, OAuthError, PublishError
 from .types import (
     AccountProfile,
     AuthType,
+    InboxMessage,
     MediaType,
     OAuthTokens,
     PostMetrics,
     PostType,
     PublishContent,
     PublishResult,
+    ReplyResult,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,6 +35,23 @@ POSTS_API = "https://mybusiness.googleapis.com/v4"
 # get_profile() reads, since every extra field is one the caller must also be
 # authorized for.
 LOCATION_READ_MASK = "name,title,storefrontAddress,phoneNumbers"
+
+# What the profile screen reads and may change. ``title`` and the address are
+# read to say which business it is; Google reviews a change to either, so they
+# are not edited from here.
+PROFILE_READ_MASK = "name,title,storefrontAddress,phoneNumbers,websiteUri,profile,regularHours"
+PROFILE_WRITE_FIELDS = ("phoneNumbers.primaryPhone", "websiteUri", "profile.description", "regularHours")
+PROFILE_DESCRIPTION_MAX = 750
+WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+
+# ``reviews.list`` returns at most 50 a page. A routine poll stops at the first
+# review older than what the inbox already holds, so the cap only bounds the
+# first read of a location with a long history.
+REVIEWS_PAGE_SIZE = 50
+REVIEWS_MAX_PAGES = 10
+STAR_RATINGS = {"ONE": 1, "TWO": 2, "THREE": 3, "FOUR": 4, "FIVE": 5}
+# Google counts the reply in bytes, not characters.
+REVIEW_REPLY_MAX_BYTES = 4096
 
 # Gallery categories a profile photo can be filed under (v4 ``LocationAssociation``).
 # COVER, PROFILE and LOGO are left out: they replace the profile's identity
@@ -449,6 +469,125 @@ class GoogleBusinessProvider(SocialProvider):
         )
 
     # ------------------------------------------------------------------
+    # Reviews
+    # ------------------------------------------------------------------
+
+    def get_messages(self, access_token: str, since: datetime | None = None) -> list[InboxMessage]:
+        """The location's reviews, newest change first, as inbox messages of type ``review``.
+
+        Ordered by ``updateTime`` so an edited review comes back too, and read
+        until the first one last changed before ``since``.
+        """
+        location = self._v4_location_name(access_token)
+        messages: list[InboxMessage] = []
+        page_token = None
+        for _page in range(REVIEWS_MAX_PAGES):
+            params = {"pageSize": REVIEWS_PAGE_SIZE, "orderBy": "updateTime desc"}
+            if page_token:
+                params["pageToken"] = page_token
+            data = self._request(
+                "GET", f"{POSTS_API}/{location}/reviews", access_token=access_token, params=params
+            ).json()
+            for review in data.get("reviews", []):
+                changed_at = _parse_time(review.get("updateTime")) or _parse_time(review.get("createTime"))
+                if since and changed_at and changed_at < since:
+                    return messages
+                message = self._review_message(review)
+                if message:
+                    messages.append(message)
+            page_token = data.get("nextPageToken")
+            if not page_token:
+                break
+        return messages
+
+    @staticmethod
+    def _review_message(review: dict) -> InboxMessage | None:
+        """One review as an inbox message, or None when Google sent it without a name or a date.
+
+        Google names no reviewer id, only a display name and a picture, so the
+        message has no sender id. ``extra["review_reply"]`` is the answer the profile
+        already gave, wherever it was written.
+        """
+        name = review.get("name", "")
+        written_at = _parse_time(review.get("createTime"))
+        if not name or written_at is None:
+            return None
+        reviewer = review.get("reviewer") or {}
+        extra: dict = {
+            "star_rating": STAR_RATINGS.get(review.get("starRating", ""), 0),
+            "sender_handle": "",
+            "sender_avatar_url": reviewer.get("profilePhotoUrl") or "",
+            "updated_at": review.get("updateTime", ""),
+        }
+        reply = (review.get("reviewReply") or {}).get("comment")
+        if reply:
+            extra["review_reply"] = reply
+        return InboxMessage(
+            platform_message_id=name,
+            sender_id="",
+            sender_name=reviewer.get("displayName") or "",
+            text=review.get("comment") or "",
+            timestamp=written_at,
+            message_type="review",
+            extra=extra,
+        )
+
+    def reply_to_comment(self, access_token: str, comment_id: str, text: str, extra: dict | None = None) -> ReplyResult:
+        """Answer a review. A review holds one reply: answering again replaces it."""
+        if not comment_id.startswith("accounts/") or "/reviews/" not in comment_id:
+            raise MessagingError("This review can no longer be answered from here", platform=self.platform_name)
+        if len(text.encode("utf-8")) > REVIEW_REPLY_MAX_BYTES:
+            raise MessagingError(
+                f"A review reply is limited to {REVIEW_REPLY_MAX_BYTES} bytes", platform=self.platform_name
+            )
+        resp = self._request(
+            "PUT",
+            f"{POSTS_API}/{comment_id}/reply",
+            access_token=access_token,
+            json={"comment": text},
+        )
+        return ReplyResult(platform_message_id=f"{comment_id}/reply", extra=resp.json())
+
+    # ------------------------------------------------------------------
+    # Business profile
+    # ------------------------------------------------------------------
+
+    def get_business_profile(self, access_token: str) -> dict:
+        """The connected location as Google holds it (``PROFILE_READ_MASK``)."""
+        resp = self._request(
+            "GET",
+            f"{BUSINESS_INFO_API}/{self._get_location_id(access_token)}",
+            access_token=access_token,
+            params={"readMask": PROFILE_READ_MASK},
+        )
+        return resp.json()
+
+    def update_business_profile(self, access_token: str, changes: dict) -> dict:
+        """Write ``changes`` (keyed by ``PROFILE_WRITE_FIELDS`` paths) to the connected location.
+
+        Only the paths in ``changes`` go in the update mask, so a field left
+        out keeps what Google has.
+        """
+        unknown = sorted(set(changes) - set(PROFILE_WRITE_FIELDS))
+        if unknown:
+            raise ValueError(f"Not an editable profile field: {', '.join(unknown)}")
+        body: dict = {}
+        for path, value in changes.items():
+            target = body
+            *parents, leaf = path.split(".")
+            for parent in parents:
+                target = target.setdefault(parent, {})
+            target[leaf] = value
+        resp = self._request(
+            "PATCH",
+            f"{BUSINESS_INFO_API}/{self._get_location_id(access_token)}",
+            access_token=access_token,
+            params={"updateMask": ",".join(changes)},
+            json=body,
+        )
+        return resp.json()
+
+    # ------------------------------------------------------------------
     # Analytics
     # ------------------------------------------------------------------
 
@@ -477,3 +616,14 @@ class GoogleBusinessProvider(SocialProvider):
                 "raw": data,
             },
         )
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    """A Google RFC 3339 timestamp as an aware datetime, or None when absent or unreadable."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)

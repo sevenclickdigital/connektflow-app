@@ -22,14 +22,20 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import uuid
+from dataclasses import dataclass
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_POST
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_GET, require_POST
 
+from apps.analytics import history_import
 from apps.automations import channels, matching, services
 from apps.automations import flow as flow_compiler
 from apps.automations.models import AutomationRule, PostAutomation
@@ -120,7 +126,11 @@ def _flow_settings(automation) -> dict:
     on a flow that has never been saved too, and empty boxes there would read
     as "no limit" when the limit is in fact 30 an hour.
     """
-    rule = getattr(automation, "rule", None)
+    return _rule_settings(getattr(automation, "rule", None))
+
+
+def _rule_settings(rule) -> dict:
+    """The guardrails of ``rule``, or the model defaults when it is ``None``."""
     if rule is None:
         return {
             "name": "",
@@ -163,6 +173,10 @@ def _post_preview(platform_post) -> dict:
             thumb = asset.thumbnail.url
         elif getattr(asset, "file", None) and getattr(asset, "media_type", "") in {"image", "gif"}:
             thumb = asset.file.url
+    else:
+        # A post brought in from the profile has no file here, only the
+        # picture's address on the network.
+        thumb = history_import.imported_preview_url(platform_post)
 
     return {
         "caption": caption,
@@ -195,11 +209,11 @@ def _default_rule_name(platform_post) -> str:
 # Choosing what a new flow answers for
 # ---------------------------------------------------------------------------
 
-#: What the chooser's second step offers, and the seeded canvas each produces.
-#: The author can still change it afterwards — this decides what the canvas
-#: *opens* with, not what it is allowed to become.
-FLOW_KINDS = ("dm", "comment", "both")
-DEFAULT_FLOW_KIND = "both"
+#: The canvases a new flow can open with (``flow.default_graph``). The chooser
+#: asks for ``blank``: what the rule does is drawn in the builder, which then
+#: opens on the ready-made templates. The others are for links that name one.
+FLOW_KINDS = ("dm", "comment", "both", "blank")
+DEFAULT_FLOW_KIND = "blank"
 
 #: Which posts the chooser offers to attach a flow to. Anything heading for
 #: publication qualifies, not only what is already out: a flow on an unpublished
@@ -217,6 +231,49 @@ CHOOSABLE_POST_STATUSES = (
 )
 
 
+#: How many posts the chooser lists at once; the search reaches the older ones.
+CHOOSER_POST_LIMIT = 50
+
+#: The query parameters a pasted post link carries the post's id in.
+_LINK_ID_PARAMETERS = ("story_fbid", "fbid", "v")
+
+
+def _link_tokens(query: str) -> list[str]:
+    """What identifies the post in a pasted link, or ``[]`` when it is not a link.
+
+    The last part of the link's path, plus the id some networks put in the
+    query string. Short pieces ("p", "reel", "posts") name a kind of link, not
+    a post, and are left out.
+    """
+    if "/" not in query:
+        return []
+    link = urlsplit(query if "://" in query else f"https://{query}")
+    tokens = [link.path.rstrip("/").rsplit("/", 1)[-1]]
+    tokens += [value for key in _LINK_ID_PARAMETERS for value in parse_qs(link.query).get(key, [])]
+    return [token for token in tokens if len(token) >= 5]
+
+
+def _search_posts(posts, query: str):
+    """Narrow ``posts`` to those whose text or link matches what was typed.
+
+    Text is looked for in the caption. A pasted link is matched by what
+    identifies the post in it (``_link_tokens``) against the post's id on the
+    network and the link it was imported with, so the same post is found
+    whatever tracking parameters or host the pasted link has.
+    """
+    if not query:
+        return posts
+
+    found = models.Q(platform_specific_caption__icontains=query) | models.Q(post__caption__icontains=query)
+    for token in _link_tokens(query) or [query]:
+        found |= (
+            models.Q(platform_post_id=token)
+            | models.Q(platform_post_id__endswith=f"_{token}")
+            | models.Q(platform_extra__permalink__icontains=token)
+        )
+    return posts.filter(found)
+
+
 @login_required
 @require_permission("reply_from_inbox")
 def flow_new(request, workspace_id):
@@ -224,17 +281,24 @@ def flow_new(request, workspace_id):
 
     "New rule" lands here instead of on a form. The canvas cannot be drawn
     until it knows what it answers for, so the page opens the chooser —
-    channel, then kind, then which posts — and only then redirects to the real
-    builder. Writes nothing: every step is a GET, and the flow is still
-    created by the first save.
+    channel, then what starts the flow, then which posts when that is a
+    comment — and only then redirects to the real builder. No rule is written: every step is a GET, and the flow is still
+    created by the first save. The one thing a step may store is a post the
+    account already had, brought in when its link is pasted in the search.
     """
     workspace = _get_workspace(request, workspace_id)
+    accounts = channels.choosable_accounts(workspace)
     return render(
         request,
         "automations/flow_new.html",
         {
             "workspace": workspace,
-            "channels": channels.choosable_accounts(workspace),
+            "channels": accounts,
+            # A business profile only answers reviews and opens its canvas
+            # from the channel list, so it has no trigger to choose.
+            "trigger_sets": channels.triggers_by_platform(
+                entry["account"].platform for entry in accounts if entry["can_automate"] and not entry["reviews"]
+            ),
         },
     )
 
@@ -242,7 +306,7 @@ def flow_new(request, workspace_id):
 @login_required
 @require_permission("reply_from_inbox")
 def flow_choose_posts(request, workspace_id, account_id):
-    """The chooser's third step: which posts on this account a rule answers for.
+    """The chooser's second step: which posts on this account a rule answers for.
 
     Returns the modal's panel, not a page — the chooser swaps it in place so
     the earlier steps stay on screen and Back costs nothing.
@@ -258,6 +322,12 @@ def flow_choose_posts(request, workspace_id, account_id):
 
     Failed and on-hold posts are left out: neither is going to publish without
     the author returning to it first.
+
+    ``q`` narrows the list by caption or by a pasted link. A link that matches
+    no post known here is looked for on the account's own timeline
+    (``history_import.find_post_on_platform``) and the post found is imported,
+    so a post made on the network itself can be chosen without importing the
+    whole history first.
     """
     workspace = _get_workspace(request, workspace_id)
     account = get_object_or_404(
@@ -273,13 +343,29 @@ def flow_choose_posts(request, workspace_id, account_id):
         # can start a rule from.
         return JsonResponse({"error": reason}, status=400)
 
+    query = request.GET.get("q", "").strip()[:500]
+    choosable = PlatformPost.objects.filter(
+        post__workspace=workspace,
+        social_account=account,
+        status__in=CHOOSABLE_POST_STATUSES,
+    )
+    posts = _search_posts(choosable, query)
+
+    # A link to a post this product never saw: the account's own timeline is
+    # asked for it, and the post found there is brought in.
+    lookup_failed = False
+    tokens = _link_tokens(query)
+    if tokens and not posts.exists():
+        try:
+            found = history_import.find_post_on_platform(account, tokens)
+        except Exception:
+            logger.warning("flow chooser: %s could not be asked for a pasted link", account.platform, exc_info=True)
+            found, lookup_failed = None, True
+        if found is not None:
+            posts = choosable.filter(id=found.id)
+
     posts = (
-        PlatformPost.objects.filter(
-            post__workspace=workspace,
-            social_account=account,
-            status__in=CHOOSABLE_POST_STATUSES,
-        )
-        .select_related("post", "social_account")
+        posts.select_related("post", "social_account")
         .prefetch_related("post__media_attachments__media_asset")
         # Live posts first, then everything still on its way — the order the
         # author thinks about them in. ``F(...).desc(nulls_last=True)`` rather
@@ -290,8 +376,18 @@ def flow_choose_posts(request, workspace_id, account_id):
             models.F("published_at").desc(nulls_last=True),
             models.F("scheduled_at").desc(nulls_last=True),
             "-created_at",
-        )[:50]
+        )[:CHOOSER_POST_LIMIT]
     )
+    kind = request.GET.get("kind", DEFAULT_FLOW_KIND)
+    entries = [
+        {
+            "platform_post": p,
+            "preview": _post_preview(p),
+            "is_live": p.status == PlatformPost.Status.PUBLISHED,
+            "status_label": p.get_status_display(),
+        }
+        for p in posts
+    ]
 
     return render(
         request,
@@ -299,16 +395,15 @@ def flow_choose_posts(request, workspace_id, account_id):
         {
             "workspace": workspace,
             "account": account,
-            "posts": [
-                {
-                    "platform_post": p,
-                    "preview": _post_preview(p),
-                    "is_live": p.status == PlatformPost.Status.PUBLISHED,
-                    "status_label": p.get_status_display(),
-                }
-                for p in posts
-            ],
-            "kind": request.GET.get("kind", DEFAULT_FLOW_KIND),
+            "posts": entries,
+            "kind": kind if kind in FLOW_KINDS else DEFAULT_FLOW_KIND,
+            "query": query,
+            "lookup_failed": lookup_failed,
+            # The search box asks for the list alone, so typing keeps its focus.
+            "list_only": "q" in request.GET,
+            "at_limit": len(entries) == CHOOSER_POST_LIMIT,
+            "post_limit": CHOOSER_POST_LIMIT,
+            "account_wide_rule": matching.account_wide_rule(workspace, account),
         },
     )
 
@@ -339,7 +434,7 @@ def flow_builder(request, workspace_id, platform_post_id):
         # nodes are already on the canvas. Ignored once a flow exists: a saved
         # graph is the author's, and a stray query param must not redraw it.
         kind = request.GET.get("kind", "")
-        if not can_message:
+        if not can_message and kind != "blank":
             kind = "comment"
         graph = flow_compiler.default_graph(kind if kind in FLOW_KINDS else "dm")
     compiled = flow_compiler.compile_graph(graph, private_replies=can_message)
@@ -348,6 +443,8 @@ def flow_builder(request, workspace_id, platform_post_id):
     context = {
         "workspace": workspace,
         "platform_post": platform_post,
+        # Where the back arrow leads: the page whose link said so, or the automations list.
+        "opened_from": request.GET.get("from") if request.GET.get("from") in {"composer", "calendar"} else "",
         "automation": automation,
         # The dict itself, not a JSON string: the template renders it through
         # ``json_script``, which does the serialising. Passing pre-dumped text
@@ -372,6 +469,8 @@ def flow_builder(request, workspace_id, platform_post_id):
         "max_priority": MAX_PRIORITY,
         "keyword_mode_choices": _keyword_mode_choices(),
         "can_manage": membership.effective_permissions.get("reply_from_inbox", False),
+        # A flow started blank from the chooser opens on the templates.
+        "offer_templates": automation is None and request.GET.get("kind") == "blank",
     }
     return render(request, "automations/flow_builder.html", context)
 
@@ -515,10 +614,11 @@ def _parse_graph(request):
     if edges is not None and not isinstance(edges, list):
         return None, "The flow could not be read."
 
-    # Stored as exactly these two keys. The canvas may carry viewport state and
+    # Stored as exactly these keys. The canvas may carry viewport state and
     # other editor scratch; persisting it would let an arbitrary client write
     # unbounded JSON into a column nothing validates.
-    return {"nodes": flow_compiler.numeric_positions(nodes or []), "edges": edges or []}, None
+    stored = {"nodes": flow_compiler.numeric_positions(nodes or []), "edges": edges or []}
+    return flow_compiler.with_layout(stored, graph), None
 
 
 def _create_flow(request, workspace, platform_post):
@@ -716,6 +816,339 @@ def flow_delete(request, workspace_id, platform_post_id):
 
 
 # ---------------------------------------------------------------------------
+# Flows that hang on an account
+# ---------------------------------------------------------------------------
+#
+# A flow that answers the reviews of a business profile, or the private
+# messages an account receives, is drawn on the same canvas but hangs on the
+# account instead of a post: there is no post to arm it on. Its drawing is
+# kept on the rule itself (``AutomationRule.graph``) and an account may have
+# several, each answering its own star ratings or its own kind of message.
+
+
+@dataclass(frozen=True)
+class AccountFlowKind:
+    """One family of account flows: what starts them and how they may answer."""
+
+    trigger_type: str
+    #: The platforms an account must be on to have one.
+    platforms: frozenset[str]
+    #: The prefix of its URL names: ``<prefix>_create``, ``<prefix>_flow``,
+    #: ``<prefix>_flow_save`` and ``<prefix>_flow_toggle``.
+    url_prefix: str
+    public_replies: bool
+    private_replies: bool
+
+
+REVIEW_FLOW = AccountFlowKind(
+    trigger_type=AutomationRule.TriggerType.REVIEW,
+    platforms=matching.REVIEW_PLATFORMS,
+    url_prefix="review",
+    public_replies=True,
+    private_replies=False,
+)
+MESSAGE_FLOW = AccountFlowKind(
+    trigger_type=AutomationRule.TriggerType.MESSAGE,
+    platforms=matching.MESSAGE_PLATFORMS,
+    url_prefix="message",
+    public_replies=False,
+    private_replies=True,
+)
+
+
+def _flow_account(workspace, account_id, kind: AccountFlowKind):
+    """One connected account of ``workspace`` that can have a flow of this kind, or 404."""
+    return get_object_or_404(
+        SocialAccount.objects.for_workspace(workspace.id),
+        id=account_id,
+        platform__in=sorted(kind.platforms),
+    )
+
+
+def _account_rules(workspace, kind: AccountFlowKind):
+    """The rules of this kind in ``workspace`` that name their account."""
+    return AutomationRule.objects.filter(
+        workspace=workspace,
+        trigger_type=kind.trigger_type,
+        social_account__isnull=False,
+    ).select_related("social_account")
+
+
+def _rule_status(rule) -> tuple[str, str]:
+    """``(status, label)`` for the builder's pill: empty until the flow is saved."""
+    if rule is None:
+        return "", ""
+    status = PostAutomation.Status.ACTIVE if rule.is_active else PostAutomation.Status.PAUSED
+    return status.value, str(status.label)
+
+
+def message_sources(platform: str | None = None) -> list[tuple[str, str]]:
+    """The kinds of private message a flow can answer, as ``(value, label)``; every message first.
+
+    Limited to the ones ``platform`` tells apart, or all of them without one.
+    """
+    choices = [("", _("Every message"))]
+    choices += [
+        (value, str(label))
+        for value, label in AutomationRule.MessageSource.choices
+        if platform is None or platform in matching.MESSAGE_SOURCE_PLATFORMS[value]
+    ]
+    return choices
+
+
+def _default_account_flow_name(account, kind: AccountFlowKind, source: str = "") -> str:
+    """The name a new account flow gets until its author writes one."""
+    if kind is REVIEW_FLOW:
+        return _("Reply to reviews of %(name)s") % {"name": account.account_name}
+    if source:
+        return f"{AutomationRule.MessageSource(source).label}: {account.account_name}"
+    return _("Direct messages of %(name)s") % {"name": account.account_name}
+
+
+def _compile_account_flow(graph, kind: AccountFlowKind):
+    return flow_compiler.compile_graph(graph, private_replies=kind.private_replies, public_replies=kind.public_replies)
+
+
+def _account_builder(request, workspace, account, rule, kind: AccountFlowKind):
+    """The canvas of an account flow: a new one for ``account``, or ``rule``'s."""
+    sources = message_sources(account.platform) if kind is MESSAGE_FLOW else []
+    graph = rule.graph if rule is not None else None
+    source = ""
+    if not graph:
+        if kind is REVIEW_FLOW:
+            graph = flow_compiler.default_review_graph()
+        else:
+            # The chooser names the kind of message; one this account cannot
+            # receive opens the flow for every message instead.
+            asked = request.GET.get("source", "")
+            source = asked if asked in dict(sources) else ""
+            graph = flow_compiler.default_message_graph(source)
+    settings = _rule_settings(rule)
+    if rule is None:
+        settings["name"] = _default_account_flow_name(account, kind, source)
+        if kind is MESSAGE_FLOW:
+            # Which messages start the flow is the trigger's to say; answering
+            # a person a single time is an extra the author turns on.
+            settings["once_per_sender_per_post"] = False
+    status, status_label = _rule_status(rule)
+    zero = "00000000-0000-0000-0000-000000000000"
+    return render(
+        request,
+        "automations/flow_builder.html",
+        {
+            "workspace": workspace,
+            "account_mode": True,
+            "review_mode": kind is REVIEW_FLOW,
+            "message_mode": kind is MESSAGE_FLOW,
+            "account": account,
+            "rule": rule,
+            "graph": graph,
+            "compiled": _compile_account_flow(graph, kind),
+            "private_replies": kind.private_replies,
+            "public_replies": kind.public_replies,
+            "message_sources": sources,
+            "settings": settings,
+            "flow_status": status,
+            "flow_status_label": status_label,
+            "save_url": reverse(
+                f"automations:{kind.url_prefix}_flow_save",
+                kwargs={"workspace_id": workspace.id, "account_id": account.id},
+            ),
+            # The rule's id is only known after the first save: the canvas
+            # puts it in place of the zeros.
+            "toggle_url": reverse(
+                f"automations:{kind.url_prefix}_flow_toggle", kwargs={"workspace_id": workspace.id, "rule_id": zero}
+            ),
+            "max_per_hour_ceiling": MAX_PER_HOUR_CEILING,
+            "max_priority": MAX_PRIORITY,
+            "keyword_mode_choices": _keyword_mode_choices(),
+            "can_manage": request.workspace_membership.effective_permissions.get("reply_from_inbox", False),
+            # A new message flow opens on the templates drawn for its trigger.
+            "offer_templates": kind is MESSAGE_FLOW and rule is None,
+        },
+    )
+
+
+def _account_flow_save(request, workspace_id, account_id, kind: AccountFlowKind):
+    """Persist an account flow's canvas and compile it into its rule. Returns JSON.
+
+    The first save creates the rule and answers with its id, which the canvas
+    sends back as ``rule_id`` from then on. Like ``flow_save``, ``activate``
+    travels with the save and a flow with nothing written is saved but refused
+    activation.
+    """
+    workspace = _get_workspace(request, workspace_id)
+    account = _flow_account(workspace, account_id, kind)
+
+    graph, error = _parse_graph(request)
+    if error:
+        return JsonResponse({"ok": False, "error": error}, status=400)
+
+    rule_id = request.POST.get("rule_id", "")
+    if rule_id:
+        try:
+            uuid.UUID(rule_id)
+        except ValueError:
+            return JsonResponse({"ok": False, "error": _("This flow no longer exists.")}, status=404)
+
+    compiled = _compile_account_flow(graph, kind)
+    if kind is MESSAGE_FLOW and account.platform not in matching.MESSAGE_SOURCE_PLATFORMS[compiled.message_source]:
+        return JsonResponse(
+            {"ok": False, "error": _("This channel does not receive that kind of message. Choose another one.")},
+            status=400,
+        )
+    wants_active = str(request.POST.get("activate", "")).lower() in {"1", "true", "on", "yes"}
+    if wants_active and not compiled.can_act:
+        nothing = (
+            _("This flow has nothing to send. Write the reply to the review before turning it on.")
+            if kind is REVIEW_FLOW
+            else _("This flow has nothing to send. Write the message before turning it on.")
+        )
+        return JsonResponse({"ok": False, "error": nothing, "warnings": compiled.warnings}, status=400)
+
+    with transaction.atomic():
+        if rule_id:
+            rule = (
+                _account_rules(workspace, kind)
+                .select_for_update(of=("self",))
+                .filter(id=rule_id, social_account=account)
+                .first()
+            )
+            if rule is None:
+                return JsonResponse({"ok": False, "error": _("This flow no longer exists.")}, status=404)
+        else:
+            rule = AutomationRule.objects.create(
+                workspace=workspace,
+                social_account=account,
+                name=_default_account_flow_name(account, kind, compiled.message_source)[:200],
+                trigger_type=kind.trigger_type,
+                is_active=False,
+                public_reply_enabled=False,
+                private_reply_enabled=False,
+                once_per_sender_per_post=False,
+                created_by=request.user,
+            )
+        _apply_compiled(rule, compiled, active=wants_active)
+        _apply_settings(rule, request.POST)
+        rule.review_ratings = compiled.review_ratings
+        rule.message_source = compiled.message_source
+        rule.first_message_only = compiled.first_message_only
+        rule.graph = graph
+        if kind is REVIEW_FLOW:
+            # A review has no post, so there is nothing to answer a person once per.
+            rule.once_per_sender_per_post = False
+        rule.save(
+            update_fields=[
+                "review_ratings",
+                "message_source",
+                "first_message_only",
+                "graph",
+                "once_per_sender_per_post",
+                "updated_at",
+            ]
+        )
+
+    status, status_label = _rule_status(rule)
+    return JsonResponse(
+        {
+            "ok": True,
+            "rule_id": str(rule.pk),
+            "edit_url": reverse(
+                f"automations:{kind.url_prefix}_flow", kwargs={"workspace_id": workspace.id, "rule_id": rule.pk}
+            ),
+            "status": status,
+            "status_label": status_label,
+            "can_act": compiled.can_act,
+            "warnings": compiled.warnings,
+        }
+    )
+
+
+def _account_flow_toggle(request, workspace_id, rule_id, kind: AccountFlowKind):
+    """Pause or resume one account flow. Turning it off is never refused."""
+    workspace = _get_workspace(request, workspace_id)
+    rule = get_object_or_404(_account_rules(workspace, kind), id=rule_id)
+    if rule.is_active:
+        rule.is_active = False
+    elif flow_compiler.rule_can_act(rule):
+        rule.is_active = True
+    else:
+        return JsonResponse(
+            {"ok": False, "error": _("This flow has nothing to send, so it was left off.")},
+            status=400,
+        )
+    rule.save(update_fields=["is_active", "updated_at"])
+    status, status_label = _rule_status(rule)
+    return JsonResponse({"ok": True, "status": status, "status_label": status_label})
+
+
+@login_required
+@require_permission("use_inbox")
+def review_flow_new(request, workspace_id, account_id):
+    """The canvas for a new review flow of one profile. Writes nothing: the first save creates it."""
+    workspace = _get_workspace(request, workspace_id)
+    return _account_builder(request, workspace, _flow_account(workspace, account_id, REVIEW_FLOW), None, REVIEW_FLOW)
+
+
+@login_required
+@require_permission("use_inbox")
+def review_flow(request, workspace_id, rule_id):
+    """The canvas of one saved review flow."""
+    workspace = _get_workspace(request, workspace_id)
+    rule = get_object_or_404(_account_rules(workspace, REVIEW_FLOW), id=rule_id)
+    return _account_builder(request, workspace, rule.social_account, rule, REVIEW_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def review_flow_save(request, workspace_id, account_id):
+    """Persist a review flow's canvas. See :func:`_account_flow_save`."""
+    return _account_flow_save(request, workspace_id, account_id, REVIEW_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def review_flow_toggle(request, workspace_id, rule_id):
+    """Pause or resume one review flow."""
+    return _account_flow_toggle(request, workspace_id, rule_id, REVIEW_FLOW)
+
+
+@login_required
+@require_permission("use_inbox")
+def message_flow_new(request, workspace_id, account_id):
+    """The canvas for a new flow answering an account's private messages; ``source`` names which. Writes nothing."""
+    workspace = _get_workspace(request, workspace_id)
+    return _account_builder(request, workspace, _flow_account(workspace, account_id, MESSAGE_FLOW), None, MESSAGE_FLOW)
+
+
+@login_required
+@require_permission("use_inbox")
+def message_flow(request, workspace_id, rule_id):
+    """The canvas of one saved message flow."""
+    workspace = _get_workspace(request, workspace_id)
+    rule = get_object_or_404(_account_rules(workspace, MESSAGE_FLOW), id=rule_id)
+    return _account_builder(request, workspace, rule.social_account, rule, MESSAGE_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def message_flow_save(request, workspace_id, account_id):
+    """Persist a message flow's canvas. See :func:`_account_flow_save`."""
+    return _account_flow_save(request, workspace_id, account_id, MESSAGE_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def message_flow_toggle(request, workspace_id, rule_id):
+    """Pause or resume one message flow."""
+    return _account_flow_toggle(request, workspace_id, rule_id, MESSAGE_FLOW)
+
+
+# ---------------------------------------------------------------------------
 # Media picker
 # ---------------------------------------------------------------------------
 
@@ -745,6 +1178,121 @@ def _sibling_workspace(user, workspace, requested_id):
         # A malformed UUID raises rather than missing, and a bad query string
         # is not an error worth a 500.
         return None
+
+
+def automation_audio_folder(workspace):
+    """The media library folder the audios of the flows are filed in, in the site's language."""
+    from django.conf import settings
+    from django.utils.translation import override
+
+    from apps.media_library.services import top_level_folder
+
+    with override(settings.LANGUAGE_CODE):
+        name = str(_("Automation audios"))
+    return top_level_folder(workspace, name)
+
+
+def _audio_upload_folder(request, workspace):
+    """Where an audio sent now is filed: the folder open in the gallery window, or the flows' own."""
+    from apps.media_library.models import MediaFolder
+
+    try:
+        chosen = uuid.UUID(request.POST.get("folder_id") or "")
+    except ValueError:
+        return automation_audio_folder(workspace)
+    return MediaFolder.objects.filter(workspace=workspace, id=chosen).first() or automation_audio_folder(workspace)
+
+
+def _audio_item(request, asset) -> dict:
+    return {
+        "id": str(asset.id),
+        "title": asset.title or asset.filename,
+        # Absolute: the platform fetches the audio from this address.
+        "url": request.build_absolute_uri(asset.file.url),
+        "duration": round(asset.duration or 0),
+    }
+
+
+@login_required
+@require_permission("use_inbox")
+@require_GET
+def flow_audio(request, workspace_id):
+    """The workspace's audios, as JSON, for the audio step's picker. Newest first."""
+    workspace = _get_workspace(request, workspace_id)
+
+    from apps.media_library.models import MediaAsset
+
+    assets = (
+        MediaAsset.objects.filter(workspace=workspace, media_type=MediaAsset.MediaType.AUDIO)
+        .exclude(file="")
+        .order_by("-created_at")
+    )
+    # One audio, by id: what the gallery window handed to the audio step.
+    wanted = (request.GET.get("id") or "").strip()
+    if wanted:
+        try:
+            assets = assets.filter(id=uuid.UUID(wanted))
+        except ValueError:
+            assets = assets.none()
+    return JsonResponse({"ok": True, "items": [_audio_item(request, asset) for asset in assets[:MEDIA_PAGE_SIZE]]})
+
+
+@login_required
+@require_permission("use_inbox")
+@require_GET
+def flow_audio_picker(request, workspace_id):
+    """The gallery's window, on the audios, for the audio step to choose one or send a file.
+
+    It is the composer's media picker (``composer.views.media_picker``, target
+    "audio"), opened inside the folder the flows' audios are filed in. The
+    folder is created here when it does not exist yet, so the window opens
+    in it the first time too; the other folders stay one click away.
+    """
+    from apps.composer.views import media_picker
+
+    workspace = _get_workspace(request, workspace_id)
+    if request.headers.get("HX-Target") != "picker-asset-grid" and "folder" not in request.GET:
+        opened = request.GET.copy()
+        opened["folder"] = str(automation_audio_folder(workspace).id)
+        request.GET = opened
+    return media_picker(request, workspace_id, target="audio")
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def flow_audio_upload(request, workspace_id):
+    """Keep an audio recorded or chosen in the audio step. Returns it as JSON.
+
+    The file goes to the media library, converted to M4A, in the folder of
+    the flows' audios (``automation_audio_folder``). What was sent is never
+    stored as it came: see ``media_library.services.create_audio_asset``.
+    """
+    workspace = _get_workspace(request, workspace_id)
+
+    from apps.billing.storage_usage import WorkspaceStorageExceededError
+    from apps.media_library.quotas import StorageQuotaExceededError
+    from apps.media_library.services import create_audio_asset
+
+    uploaded = request.FILES.get("file")
+    if uploaded is None:
+        return JsonResponse({"ok": False, "error": _("No audio was sent.")}, status=400)
+    try:
+        asset = create_audio_asset(
+            workspace.organization,
+            workspace,
+            uploaded,
+            request.user,
+            folder=_audio_upload_folder(request, workspace),
+            title=(request.POST.get("title") or "").strip(),
+        )
+    except ValidationError as exc:
+        return JsonResponse({"ok": False, "error": " ".join(exc.messages)}, status=400)
+    except (StorageQuotaExceededError, WorkspaceStorageExceededError):
+        return JsonResponse({"ok": False, "error": _("There is no storage space left for this audio.")}, status=413)
+    item = _audio_item(request, asset)
+    # ``asset_id`` and ``media_type`` are what the gallery window hands to the page for a file sent in it.
+    return JsonResponse({"ok": True, "item": item, "asset_id": item["id"], "media_type": asset.media_type})
 
 
 @login_required

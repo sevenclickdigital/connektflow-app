@@ -27,6 +27,17 @@ because the thing that needs fixing is this row.
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-[14px] font-semibold text-neutral-900">{{ rule.name }}</h3>
+                {% comment %}
+                The one rule a channel can have for all its posts: while it
+                exists, the chooser refuses a second (``matching.account_wide_rule``).
+                {% endcomment %}
+                {% if rule.trigger_type == 'comment' and rule.post_scope != 'specific' %}
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-brand-50 text-brand-800"
+                      title="{% translate 'This rule answers every post on the channel. A channel takes only one rule like this.' %}">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
+                    {% translate "Every post on the channel" %}
+                </span>
+                {% endif %}
                 {% if not rule_can_act %}
                 <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">{% translate "Nothing to send" %}</span>
                 {% endif %}
@@ -40,8 +51,16 @@ because the thing that needs fixing is this row.
                 &middot;
                 {% if rule.social_account %}{{ rule.social_account.account_name }}{% else %}{% translate "All Instagram and Facebook accounts" %}{% endif %}
                 &middot;
+                {% if rule.trigger_type == 'review' %}
+                {% if rule.review_ratings %}{% blocktranslate with stars=rule.review_ratings|join:", " %}Reviews with {{ stars }} stars{% endblocktranslate %}{% else %}{% translate "Every review" %}{% endif %}
+                {% elif rule.trigger_type == 'message' %}
+                {% if rule.message_source %}{{ rule.get_message_source_display }}{% else %}{% translate "Every private message" %}{% endif %}
+                {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% endif %}
+                {% if rule.first_message_only %}&middot; {% translate "Only the person's first message" %}{% endif %}
+                {% else %}
                 {% if rule.post_scope == 'specific' %}{% blocktranslate count counter=rule.post_ids|length %}{{ counter }} post{% plural %}{{ counter }} posts{% endblocktranslate %}{% else %}{% translate "Every post" %}{% endif %}
                 {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% else %}&middot; {% translate "Every comment" %}{% endif %}
+                {% endif %}
             </p>
 
             <p class="text-[12px] text-neutral-600 mt-0.5">

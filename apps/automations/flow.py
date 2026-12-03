@@ -16,8 +16,19 @@ behaviour that makes an author stop trusting a builder.
 **What v1 actually executes.** Three node types compile to something:
 
 * ``trigger_comment`` — the keyword list and the post scope.
+* ``trigger_review`` — which star ratings a review flow answers; its
+  ``reply_comment`` steps are the public reply to the review.
+* ``trigger_message`` — which private messages a message flow answers, by kind
+  and by keyword; its ``send_dm`` and ``send_card`` steps answer in private.
 * ``reply_comment`` — the public reply under the comment.
 * ``send_dm`` — the private reply to the comment.
+* ``random`` — sends each comment down one of its outputs (see
+  :func:`public_reply_texts` and ``engine.random_branch``).
+* ``delay`` — holds its branch for a set time (``engine.resume_from_timer``).
+* ``end`` — closes its branch: nothing drawn after it runs.
+* ``send_audio`` — a private message that is one audio of the media library.
+* ``webhook`` — calls an address outside this system and lets the flow go on
+  (:mod:`apps.automations.webhooks`).
 
 That is exactly the set ``AutomationRule`` can express, and the limit is the
 *engine's*, not the canvas's: the rule has two reply channels and fires them as
@@ -50,10 +61,15 @@ __all__ = [
     "CompiledFlow",
     "compile_graph",
     "default_graph",
+    "default_message_graph",
+    "default_review_graph",
     "instantiate_graph",
     "numeric_positions",
+    "with_layout",
     "opening_private_messages",
+    "public_reply_texts",
     "rule_can_act",
+    "rule_graph",
     "unsupported_nodes",
 ]
 
@@ -64,12 +80,30 @@ __all__ = [
 #: channels and no way to sequence or branch. They are executed by the graph
 #: executor rather than by the two-channel path — see ``actions._runs_as_graph``
 #: for which flows take which route.
-EXECUTABLE_NODE_TYPES = frozenset({"trigger_comment", "reply_comment", "send_dm", "send_card", "condition"})
+EXECUTABLE_NODE_TYPES = frozenset(
+    {
+        "trigger_comment",
+        "trigger_review",
+        "trigger_message",
+        "reply_comment",
+        "send_dm",
+        "send_card",
+        "send_audio",
+        "condition",
+        "random",
+        "delay",
+        "end",
+        "webhook",
+    }
+)
+
+#: The entry points. A flow has one, and which one says what it answers.
+TRIGGER_NODE_TYPES = frozenset({"trigger_comment", "trigger_review", "trigger_message"})
 
 #: Node types the editor can draw but the engine cannot run yet. Listed rather
 #: than inferred so the editor can label each one with why it is inert, and so a
 #: typo in a node type is distinguishable from a known-future node.
-KNOWN_INERT_NODE_TYPES = frozenset({"add_tag", "delay"})
+KNOWN_INERT_NODE_TYPES = frozenset({"add_tag"})
 
 #: Caps mirroring ``apps.automations.forms``. The compiled output goes through
 #: that form's cleaners, which enforce these for real; applying them here too
@@ -99,6 +133,12 @@ class CompiledFlow:
     private_reply_mode: str = "static"
     private_reply_texts: list[str] = field(default_factory=list)
     top_level_only: bool = False
+    #: Star ratings a review flow answers; empty means every rating.
+    review_ratings: list[int] = field(default_factory=list)
+    #: Which private messages a message flow answers; blank means every one.
+    message_source: str = ""
+    #: A message flow that only answers a person's first message to the account.
+    first_message_only: bool = False
     warnings: list[str] = field(default_factory=list)
     #: Why this flow may be saved but not switched on. Empty when it may run.
     activation_error: str = ""
@@ -157,6 +197,8 @@ def default_graph(kind: str = "dm") -> dict[str, Any]:
       is a choice with an audience-visible cost.
     * ``"comment"`` — trigger → public reply.
     * ``"both"`` — trigger → public reply, and trigger → DM.
+    * ``"blank"`` — the trigger alone, for a flow started from a template or
+      from nothing.
 
     Positions are in canvas coordinates and are the editor's to change.
     """
@@ -175,6 +217,9 @@ def default_graph(kind: str = "dm") -> dict[str, Any]:
     dm = {"id": "dm", "type": "send_dm", "x": 440, "y": 160, "data": {"text": ""}}
     reply = {"id": "reply", "type": "reply_comment", "x": 440, "y": 20, "data": {"text": ""}}
 
+    if kind == "blank":
+        return {"nodes": [trigger], "edges": []}
+
     if kind == "comment":
         return {"nodes": [trigger, reply], "edges": [{"from": "trigger", "to": "reply"}]}
 
@@ -188,6 +233,90 @@ def default_graph(kind: str = "dm") -> dict[str, Any]:
         }
 
     return {"nodes": [trigger, dm], "edges": [{"from": "trigger", "to": "dm"}]}
+
+
+def default_review_graph() -> dict[str, Any]:
+    """The canvas a new review flow opens with: the review trigger and one reply."""
+    return {
+        "nodes": [
+            {"id": "trigger", "type": "trigger_review", "x": 80, "y": 160, "data": {"ratings": []}},
+            {"id": "reply", "type": "reply_comment", "x": 440, "y": 160, "data": {"text": ""}},
+        ],
+        "edges": [{"from": "trigger", "to": "reply"}],
+    }
+
+
+def default_message_graph(source: str = "") -> dict[str, Any]:
+    """The canvas a new message flow opens with: the trigger for ``source`` and one private message."""
+    return {
+        "nodes": [
+            {
+                "id": "trigger",
+                "type": "trigger_message",
+                "x": 80,
+                "y": 160,
+                "data": {
+                    "source": source,
+                    "keywords": [],
+                    "exclude_keywords": [],
+                    "match_mode": "contains",
+                    "first_message_only": False,
+                },
+            },
+            {"id": "dm", "type": "send_dm", "x": 440, "y": 160, "data": {"text": ""}},
+        ],
+        "edges": [{"from": "trigger", "to": "dm"}],
+    }
+
+
+def trigger_kind(graph: Any) -> tuple[str, str]:
+    """What starts a drawing, as ``(kind, source)``.
+
+    ``kind`` is ``"comment"``, ``"review"`` or ``"message"``, read off the
+    first trigger; a drawing without one counts as a comment flow. ``source``
+    is the kind of private message a message trigger is limited to, ``""``
+    for every message and for the other kinds.
+    """
+    for node in _nodes(graph):
+        if node["type"] == "trigger_message":
+            return "message", _message_source(node.get("data"))
+        if node["type"] == "trigger_review":
+            return "review", ""
+        if node["type"] == "trigger_comment":
+            break
+    return "comment", ""
+
+
+def with_message_source(graph: dict[str, Any], source: str) -> dict[str, Any]:
+    """``graph`` with its message triggers set to answer ``source``. Changes ``graph`` itself."""
+    for node in _nodes(graph):
+        if node["type"] == "trigger_message":
+            node["data"] = {**(node.get("data") or {}), "source": source}
+    return graph
+
+
+def rule_graph(rule: Any) -> dict[str, Any]:
+    """The canvas a rule was compiled from: its post's flow, or its own when it hangs on the account. Empty without one."""
+    flow = getattr(rule, "post_automation", None)
+    graph = getattr(flow, "graph", None) or getattr(rule, "graph", None)
+    return graph if isinstance(graph, dict) else {}
+
+
+def _message_source(data: Any) -> str:
+    """The kind of message the message trigger answers, or ``""`` for every message."""
+    from apps.automations.models import AutomationRule
+
+    source = data.get("source") if isinstance(data, dict) else ""
+    return source if source in AutomationRule.MessageSource.values else ""
+
+
+def _ratings(data: Any) -> list[int]:
+    """The review trigger's ticked stars, as sorted whole numbers from 1 to 5."""
+    raw = data.get("ratings") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return []
+    stars = {int(value) for value in raw if isinstance(value, int | str) and str(value).isdigit()}
+    return sorted(stars & {1, 2, 3, 4, 5})
 
 
 def instantiate_graph(graph: Any, *, prefix: str = "t") -> dict[str, Any]:
@@ -258,7 +387,7 @@ def instantiate_graph(graph: Any, *, prefix: str = "t") -> dict[str, Any]:
                 new_edge["branch"] = branch
             out_edges.append(new_edge)
 
-    return {"nodes": out_nodes, "edges": out_edges}
+    return with_layout({"nodes": out_nodes, "edges": out_edges}, graph)
 
 
 def _nodes(graph: Any) -> list[dict[str, Any]]:
@@ -275,6 +404,17 @@ def _nodes(graph: Any) -> list[dict[str, Any]]:
     if not isinstance(nodes, list):
         return []
     return [node for node in nodes if isinstance(node, dict) and isinstance(node.get("type"), str)]
+
+
+def with_layout(graph: dict[str, Any], source: Any) -> dict[str, Any]:
+    """``graph`` carrying ``source``'s ``layout`` when its steps were placed by hand.
+
+    ``"manual"`` tells the editor to keep the stored positions; anything else,
+    or nothing, lets it line the steps up itself, so only that value is kept.
+    """
+    if isinstance(source, dict) and source.get("layout") == "manual":
+        graph["layout"] = "manual"
+    return graph
 
 
 def numeric_positions(nodes: list[Any]) -> list[Any]:
@@ -377,6 +517,20 @@ def _has_image(node: dict[str, Any]) -> bool:
     return isinstance(data, dict) and bool(data.get("image_url"))
 
 
+#: What stands in the rule's private texts for a step that sends no words (an
+#: audio, a card with no caption). The matcher only lets a rule run when its
+#: texts hold something that is not blank, so a flow made of such steps needs
+#: one. It is never sent: these steps always run on the step-by-step engine,
+#: which reads each step from the canvas.
+WORDLESS_STEP = "[no text]"
+
+
+def _has_audio(node: dict[str, Any]) -> bool:
+    """Whether an audio step has its audio chosen."""
+    data = node.get("data")
+    return isinstance(data, dict) and bool(data.get("audio_url"))
+
+
 def _node_text(node: dict[str, Any]) -> str:
     """One message node's body, trimmed. Empty means the author left it blank."""
     data = node.get("data")
@@ -388,12 +542,16 @@ def _node_text(node: dict[str, Any]) -> str:
     return text.strip()
 
 
-def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
+def compile_graph(graph: Any, *, private_replies: bool = True, public_replies: bool = True) -> CompiledFlow:
     """Compile a drawn canvas into the rule fields the engine executes.
 
     ``private_replies`` is whether the post's platform can answer a comment in
     private (``matching.PRIVATE_REPLY_PLATFORMS``). Without it only the trigger
     and the comment replies compile: the message, card and condition steps stay
+    in the drawing and are reported as not running.
+
+    ``public_replies`` is whether there is something to answer in public. A
+    flow started by a private message has none: its comment reply steps stay
     in the drawing and are reported as not running.
 
     Never raises. The input is a ``JSONField`` filled in by a browser, and the
@@ -413,12 +571,18 @@ def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
     nodes = _nodes(graph)
 
     for node in nodes:
-        if node["type"] != "trigger_comment":
+        if node["type"] not in TRIGGER_NODE_TYPES:
             continue
         data = node.get("data")
+        if node["type"] == "trigger_review":
+            compiled.review_ratings = _ratings(data)
+            break
         compiled.include_keywords = _keyword_entries(data)
         compiled.exclude_keywords = _keyword_entries(data, "exclude_keywords")
-        if isinstance(data, dict):
+        if node["type"] == "trigger_message":
+            compiled.message_source = _message_source(data)
+            compiled.first_message_only = isinstance(data, dict) and bool(data.get("first_message_only"))
+        elif isinstance(data, dict):
             compiled.top_level_only = bool(data.get("top_level_only"))
         # First trigger wins. A second one is a drawing the engine cannot
         # express (one rule, one keyword set), and it is reported below.
@@ -428,7 +592,7 @@ def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
     private_texts: list[str] = []
     blank_nodes = 0
     for node in nodes:
-        if node["type"] == "reply_comment":
+        if node["type"] == "reply_comment" and public_replies:
             text = _node_text(node)
             if text:
                 public_texts.append(text)
@@ -442,7 +606,12 @@ def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
                 # A card with an image and buttons but no caption is a complete
                 # message, not a blank step — counting it as empty would warn
                 # the author about a node that works.
-                private_texts.append(" ")
+                private_texts.append(WORDLESS_STEP if node["type"] == "send_card" else " ")
+            else:
+                blank_nodes += 1
+        elif node["type"] == "send_audio" and private_replies:
+            if _has_audio(node):
+                private_texts.append(WORDLESS_STEP)
             else:
                 blank_nodes += 1
 
@@ -471,14 +640,22 @@ def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
         blank_nodes=blank_nodes,
     )
     if not private_replies:
-        if any(node["type"] in {"send_dm", "send_card", "condition"} for node in nodes):
+        if any(
+            node["type"] in {"send_dm", "send_card", "send_audio", "condition", "delay", "webhook"} for node in nodes
+        ):
             compiled.warnings.insert(
                 0,
                 _(
                     "This channel has no private messages: only the comment replies are sent. "
-                    "The message, card and condition steps do not run."
+                    "The message, card, condition, wait and webhook steps do not run."
                 ),
             )
+        return compiled
+    if not public_replies:
+        # The person wrote first, so every message of the flow can be
+        # delivered: the single private reply a comment allows is not at stake.
+        if any(node["type"] == "reply_comment" for node in nodes):
+            compiled.warnings.insert(0, _("This flow answers private messages: the comment reply steps do not run."))
         return compiled
     compiled.activation_error = activation_error(graph)
     if compiled.activation_error:
@@ -486,9 +663,92 @@ def compile_graph(graph: Any, *, private_replies: bool = True) -> CompiledFlow:
     return compiled
 
 
-def _waits_for_a_tap(node: dict[str, Any]) -> bool:
-    """Whether this message carries a reply button, which parks the run on it."""
+def has_random_step(graph: Any) -> bool:
+    """Whether this drawing sends comments down one of several paths at random."""
+    return any(node["type"] == "random" for node in _nodes(graph))
+
+
+def has_wait_step(graph: Any) -> bool:
+    """Whether this drawing pauses a branch: a wait, a reply button, a message that waits for an answer."""
+    return any(node["type"] == "delay" or _holds_the_run(node) for node in _nodes(graph))
+
+
+def public_reply_texts(graph: Any, seed: str, row: Any = None, *, waits: bool = False) -> list[str]:
+    """The comment replies one comment can get, given the output its random steps take.
+
+    ``seed`` is the comment's id and ``row`` its claim: ``engine.random_branch``
+    works the output out from them, so this agrees with the private walk of the
+    same comment.
+
+    The public reply is otherwise picked among every reply step of the drawing,
+    whatever they are connected to. Only the steps that sit behind an output
+    this comment did not take are left out; a reply reachable some other way,
+    or not connected at all, counts as before.
+
+    A random step is only asked for its output when the comment gets to it: one
+    that goes through its outputs in order moves on with every comment it is
+    asked about.
+
+    With ``waits``, what sits behind a pause is left out as well — a ``delay``
+    step, a message's button, its answer or the lack of one: the graph executor
+    posts that reply when the pause ends, and this is the reply posted the
+    moment the comment arrives.
+    """
+    from apps.automations.engine import _nodes_by_id, random_branch
+
+    nodes = _nodes_by_id(graph)
+    raw_edges = graph.get("edges") if isinstance(graph, dict) else None
+    edges = [
+        edge
+        for edge in (raw_edges if isinstance(raw_edges, list) else [])
+        if isinstance(edge, dict) and edge.get("from") in nodes and edge.get("to") in nodes
+    ]
+    taken: dict[str, str] = {}
+
+    def follows(edge: dict[str, Any]) -> bool:
+        """Whether the comment goes down this edge when it reaches the edge's source."""
+        source = edge["from"]
+        if nodes[source]["type"] in {"delay", "end"}:
+            return not (waits or nodes[source]["type"] == "end")
+        if nodes[source]["type"] in {"send_dm", "send_card"} and edge.get("branch"):
+            return not waits
+        if nodes[source]["type"] != "random":
+            return True
+        if source not in taken:
+            taken[source] = random_branch(graph, nodes[source], seed, row)
+        return str(edge.get("branch") or "") == taken[source]
+
+    def reach(starts: list[str], *, only_taken: bool) -> set[str]:
+        seen: set[str] = set()
+        stack = list(starts)
+        while stack:
+            node_id = stack.pop()
+            if node_id in seen:
+                continue
+            seen.add(node_id)
+            stack.extend(edge["to"] for edge in edges if edge["from"] == node_id and (not only_taken or follows(edge)))
+        return seen
+
+    targets = {edge["to"] for edge in edges}
+    on_the_path = reach([node_id for node_id in nodes if node_id not in targets], only_taken=True)
+    not_taken = [edge["to"] for edge in edges if edge["from"] in on_the_path and not follows(edge)]
+    off_the_path = reach(not_taken, only_taken=False) - on_the_path
+
+    texts = [
+        _node_text(node)
+        for node in _nodes(graph)
+        if node["type"] == "reply_comment" and node.get("id") not in off_the_path and _node_text(node)
+    ]
+    return list(dict.fromkeys(texts))[:MAX_REPLY_NODES]
+
+
+def _holds_the_run(node: dict[str, Any]) -> bool:
+    """Whether the run parks on this message: it waits for an answer, or carries a reply button."""
+    if node.get("type") not in {"send_dm", "send_card"}:
+        return False
     data = node.get("data")
+    if isinstance(data, dict) and data.get("wait_reply"):
+        return True
     buttons = data.get("buttons") if isinstance(data, dict) else None
     if not isinstance(buttons, list):
         return False
@@ -506,12 +766,13 @@ def opening_private_messages(graph: Any) -> int:
 
     Meta accepts a single private reply per comment; anything further is only
     deliverable once the person writes back or taps a button. The walk mirrors
-    the graph executor's first wake: every unlabelled edge is followed, a
-    message with a reply button ends its branch, and a condition contributes
-    its heavier side because only one of them runs.
+    the graph executor's first wake: every unlabelled edge is followed — a
+    message's buttons and its answer are labelled, so what hangs on them is
+    left out — and a condition contributes its heavier side because only one
+    of them runs.
     """
     from apps.automations.actions import _first_step_id
-    from apps.automations.engine import _DM_NODE_TYPES, _next_node_ids, _nodes_by_id
+    from apps.automations.engine import _DM_NODE_TYPES, _next_node_ids, _nodes_by_id, random_branches
 
     nodes = _nodes_by_id(graph)
 
@@ -528,11 +789,17 @@ def opening_private_messages(graph: Any) -> int:
                     walk(_next_node_ids(graph, node_id, branch=branch), set(seen)) for branch in ("true", "false")
                 )
                 continue
-            if node_type in _DM_NODE_TYPES:
-                if _node_text(node) or _has_buttons(node) or _has_image(node):
-                    total += 1
-                if _waits_for_a_tap(node):
-                    continue
+            if node_type == "random":
+                # One output runs per comment, so the heaviest one is the bound.
+                total += max(
+                    (
+                        walk(_next_node_ids(graph, node_id, branch=branch), set(seen))
+                        for branch in random_branches(graph, node) or [""]
+                    ),
+                )
+                continue
+            if node_type in _DM_NODE_TYPES and (_node_text(node) or _has_buttons(node) or _has_image(node)):
+                total += 1
             total += walk(_next_node_ids(graph, node_id), seen)
         return total
 
@@ -570,11 +837,12 @@ def _is_sequential(nodes: list[dict[str, Any]], graph: Any = None) -> bool:
     message_nodes = 0
     for node in nodes:
         node_type = node.get("type")
-        if node_type in {"condition", "send_card"}:
+        if node_type in {"condition", "random", "send_card", "send_audio", "delay", "webhook"}:
             return True
         if node_type in {"send_dm", "reply_comment"}:
             message_nodes += 1
-            if _has_buttons(node):
+            data = node.get("data")
+            if _has_buttons(node) or (isinstance(data, dict) and data.get("wait_reply")):
                 return True
     if message_nodes > 2:
         return True
@@ -621,7 +889,7 @@ def _warnings(
         if unknown:
             warnings.append("These steps were not recognised and will not run: " + ", ".join(unknown) + ".")
 
-    triggers = sum(1 for node in nodes if node["type"] == "trigger_comment")
+    triggers = sum(1 for node in nodes if node["type"] in TRIGGER_NODE_TYPES)
     if triggers == 0:
         warnings.append("This flow has no trigger, so nothing will start it.")
     elif triggers > 1:
@@ -640,5 +908,14 @@ def _warnings(
         warnings.append(f"The {private_count} direct messages are sent one at a time, picked at random.")
     if blank_nodes:
         warnings.append(f"{blank_nodes} message step(s) are empty and were skipped.")
+    from apps.automations import webhooks
+
+    wrong = {problem for node in nodes if node["type"] == "webhook" for problem in webhooks.problems(node.get("data"))}
+    if "address" in wrong:
+        warnings.append(_("A webhook step has no valid https address and will not be called."))
+    if "headers" in wrong:
+        warnings.append(_("A webhook step has a header that cannot be sent; it is left out of the call."))
+    if "body" in wrong:
+        warnings.append(_("A webhook step's body is not valid JSON; the standard content is sent instead."))
 
     return warnings

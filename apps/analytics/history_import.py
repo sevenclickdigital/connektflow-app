@@ -35,6 +35,14 @@ IMPORT_MARKER = "imported_from_platform"
 #: click into thousands of API calls.
 DEFAULT_IMPORT_LIMIT = 200
 
+#: How far back a pasted link is looked for on the account's own timeline: the
+#: most the providers page through (``meta_history.MAX_HISTORY_PAGES``).
+LINK_SEARCH_LIMIT = 1000
+
+#: How long that timeline read is kept, so looking for a second link, or the
+#: same one typed again, does not walk the account's history a second time.
+LINK_SEARCH_CACHE_SECONDS = 120
+
 #: How often an account's imported pictures are read again. The platforms sign
 #: a picture's address and let it expire within days, so the one kept at import
 #: stops loading unless it is renewed.
@@ -83,21 +91,26 @@ def importable_count(account, *, provider=None, access_token: str | None = None)
     return len(_not_yet_known(account, posts))
 
 
-def _read_history(account, *, provider=None, access_token: str | None = None, limit=DEFAULT_IMPORT_LIMIT):
+def _read_history(
+    account, *, provider=None, access_token: str | None = None, limit=DEFAULT_IMPORT_LIMIT, raise_errors=False
+):
+    """The account's own timeline, newest first.
+
+    A read the platform refuses comes back as ``[]``: behind the import button
+    it means the same as an empty history. ``raise_errors`` is for a caller
+    that tells its user the difference.
+    """
     from apps.analytics.tasks import _analytics_provider_and_token
 
-    if provider is None or access_token is None:
-        try:
-            provider, access_token = _analytics_provider_and_token(account)
-        except Exception as exc:
-            logger.warning("history import: no provider for %s: %s", account, exc)
-            return []
     try:
+        if provider is None or access_token is None:
+            provider, access_token = _analytics_provider_and_token(account)
         return provider.list_existing_posts(access_token, limit=limit)
     except Exception as exc:
-        # Deliberately broad: this runs behind a user-facing button, and every
-        # provider failure here means the same thing to the caller — there is
-        # no history to offer. The specific error is logged, not raised.
+        if raise_errors:
+            raise
+        # Deliberately broad: every failure here means the same thing to the
+        # caller. The specific error is logged, not raised.
         logger.warning("history import: %s refused the history read: %s", account.platform, exc)
         return []
 
@@ -126,6 +139,80 @@ def _known_platform_post_ids(account, candidate_ids: list[str]) -> set[str]:
     )
 
 
+def _create_imported(account, entry, now):
+    """The ``PlatformPost`` of one post read from the account's timeline."""
+    from apps.composer.models import PlatformPost, Post
+
+    # Each imported post gets its own Post: the parent is what carries the
+    # caption and the workspace, and sharing one across unrelated posts
+    # would make the composer show them as variants of each other.
+    # No status passed: ``Post.status`` is a property derived from its
+    # ``PlatformPost`` children, so creating the child below as PUBLISHED
+    # is what makes the parent read as published.
+    post = Post.objects.create(
+        workspace=account.workspace,
+        caption=entry.caption,
+        published_at=entry.published_at or now,
+    )
+    return PlatformPost.objects.create(
+        post=post,
+        social_account=account,
+        status=PlatformPost.Status.PUBLISHED,
+        platform_post_id=entry.platform_post_id,
+        platform_specific_caption=entry.caption,
+        # Platforms with a title of their own (a pin's) hand it over in ``extra``.
+        platform_specific_title=(entry.extra or {}).get("title") or None,
+        published_at=entry.published_at or now,
+        platform_extra={
+            IMPORT_MARKER: True,
+            "imported_at": now.isoformat(),
+            "permalink": entry.permalink,
+            "media_url": entry.media_url,
+            "thumbnail_url": entry.thumbnail_url,
+            "media_kind": entry.media_kind,
+        },
+    )
+
+
+def find_post_on_platform(account, tokens: list[str]):
+    """The account's post a pasted link points at, imported if it was not known.
+
+    ``tokens`` are the parts of the link that identify a post (its id, or the
+    code in its address). They are looked for on the account's own timeline,
+    so a link to somebody else's post finds nothing. Returns the
+    ``PlatformPost`` — the one already stored when this product published the
+    post — or ``None``. Raises what the platform raised when the timeline
+    could not be read.
+    """
+    from django.core.cache import cache
+
+    from apps.composer.models import PlatformPost
+
+    tokens = [token for token in tokens if token]
+    if not tokens:
+        return None
+
+    cache_key = f"analytics:link-search-history:{account.pk}"
+    history = cache.get(cache_key)
+    if history is None:
+        history = _read_history(account, limit=LINK_SEARCH_LIMIT, raise_errors=True)
+        cache.set(cache_key, history, LINK_SEARCH_CACHE_SECONDS)
+
+    for entry in history:
+        ids = (entry.platform_post_id, *entry.also_known_as)
+        if not any(
+            token in ids or token in entry.permalink or any(i.endswith(f"_{token}") for i in ids) for token in tokens
+        ):
+            continue
+        # The account's row is held while the post is looked up and created,
+        # so the same link asked for twice at once imports it once.
+        with transaction.atomic():
+            type(account).objects.select_for_update().only("pk").get(pk=account.pk)
+            known = PlatformPost.objects.filter(social_account=account, platform_post_id__in=ids).first()
+            return known or _create_imported(account, entry, timezone.now())
+    return None
+
+
 @transaction.atomic
 def import_history(account, *, provider=None, access_token: str | None = None, limit=DEFAULT_IMPORT_LIMIT, since=None):
     """Create ``PlatformPost`` rows for this account's existing posts.
@@ -137,8 +224,6 @@ def import_history(account, *, provider=None, access_token: str | None = None, l
     product published it or a previous import created it — is skipped, so
     running this twice imports nothing the second time.
     """
-    from apps.composer.models import PlatformPost, Post
-
     existing = _read_history(account, provider=provider, access_token=access_token, limit=limit)
     if since is not None:
         existing = [p for p in existing if p.published_at is None or p.published_at >= since]
@@ -147,40 +232,11 @@ def import_history(account, *, provider=None, access_token: str | None = None, l
 
     to_create = _not_yet_known(account, existing)
 
-    workspace = account.workspace
     now = timezone.now()
     created = 0
 
     for entry in to_create:
-        # Each imported post gets its own Post: the parent is what carries the
-        # caption and the workspace, and sharing one across unrelated posts
-        # would make the composer show them as variants of each other.
-        # No status passed: ``Post.status`` is a property derived from its
-        # ``PlatformPost`` children, so creating the child below as PUBLISHED
-        # is what makes the parent read as published.
-        post = Post.objects.create(
-            workspace=workspace,
-            caption=entry.caption,
-            published_at=entry.published_at or now,
-        )
-        PlatformPost.objects.create(
-            post=post,
-            social_account=account,
-            status=PlatformPost.Status.PUBLISHED,
-            platform_post_id=entry.platform_post_id,
-            platform_specific_caption=entry.caption,
-            # Platforms with a title of their own (a pin's) hand it over in ``extra``.
-            platform_specific_title=(entry.extra or {}).get("title") or None,
-            published_at=entry.published_at or now,
-            platform_extra={
-                IMPORT_MARKER: True,
-                "imported_at": now.isoformat(),
-                "permalink": entry.permalink,
-                "media_url": entry.media_url,
-                "thumbnail_url": entry.thumbnail_url,
-                "media_kind": entry.media_kind,
-            },
-        )
+        _create_imported(account, entry, now)
         created += 1
 
     logger.info(

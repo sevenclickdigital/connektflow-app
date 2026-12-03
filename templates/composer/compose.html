@@ -2849,7 +2849,7 @@ function composerApp() {
             const target = this.automationTarget(accId);
             if (!target) return '';
             return '{% url "automations:flow_builder" workspace_id=workspace.id platform_post_id="00000000-0000-0000-0000-000000000000" %}'
-                .replace('00000000-0000-0000-0000-000000000000', target.platform_post_id);
+                .replace('00000000-0000-0000-0000-000000000000', target.platform_post_id) + '?from=composer';
         },
         get autoSuggestedTitle() {
             if (!this.caption) return '';

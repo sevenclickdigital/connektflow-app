@@ -2,17 +2,22 @@
 {% comment %}
 The inbox filter row: the calendar's channel pills (calendar/partials/_platform_pills.html),
 the entry types ("All", then direct messages, comments and mentions with their unread count), and a search box.
+The row always stays on one line (styles.css): the channels scroll sideways inside what
+is left, and in a narrow row the search box is only its icon until it is clicked or holds a term.
 State lives in inboxController (feed.html): set(key, value) reloads the list.
 Context: social_accounts, active_filters, type_buttons; the unread count per
 type comes from _message_list.html (inbox-type-counts).
 {% endcomment %}
-<div class="flex-shrink-0 border-b border-neutral-300">
-    <div class="px-5 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3">
+<div class="inbox-filter-bar flex-shrink-0 border-b border-neutral-300">
+    <div class="inbox-filter-row px-5 py-2.5 flex items-center gap-2 sm:gap-3">
 
         <!-- Channels: the calendar's pills (filterPlatform / filters.platform in inboxController) -->
-        {% include "calendar/partials/_platform_pills.html" with platform_model="filters.platform" %}
+        <div class="inbox-channels"
+             @wheel="if ($el.scrollWidth > $el.clientWidth && Math.abs($event.deltaY) > Math.abs($event.deltaX)) { $el.scrollLeft += $event.deltaY; $event.preventDefault(); }">
+            {% include "calendar/partials/_platform_pills.html" with platform_model="filters.platform" %}
+        </div>
 
-        <span class="hidden lg:block w-px h-6 bg-neutral-300" aria-hidden="true"></span>
+        <span class="hidden lg:block flex-shrink-0 w-px h-6 bg-neutral-300" aria-hidden="true"></span>
 
         <!-- Every type ("All", the starting state), direct messages, comments, mentions; a second click on a type also shows every type again -->
         <div class="a-pill-group" role="group" aria-label="{% translate 'Type' %}">
@@ -27,10 +32,10 @@ type comes from _message_list.html (inbox-type-counts).
             {% endfor %}
         </div>
 
-        <span class="hidden xl:block flex-1" aria-hidden="true"></span>
+        <span class="inbox-filter-spacer" aria-hidden="true"></span>
 
         <!-- Search -->
-        <div class="relative w-full sm:w-56">
+        <div class="inbox-search relative">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" class="form-input-styled pl-9" :value="filters.q"
                    @input.debounce.400ms="set('q', $event.target.value.trim())"

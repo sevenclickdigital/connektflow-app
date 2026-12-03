@@ -692,7 +692,9 @@ class InstagramLoginProvider(SocialProvider):
                 platform=self.platform_name,
             )
 
-        validate_instagram_text(text, platform=self.platform_name)
+        # An audio goes alone, without text.
+        if not (extra or {}).get("audio_url"):
+            validate_instagram_text(text, platform=self.platform_name)
         # See the note in ``facebook.py``: buttons travel on ``extra`` so the
         # providers that cannot render them need not mention them at all.
         payload = build_send_payload(
@@ -702,6 +704,7 @@ class InstagramLoginProvider(SocialProvider):
             comment_id=private_reply_comment_id,
             buttons=(extra or {}).get("buttons"),
             image_url=(extra or {}).get("image_url", ""),
+            audio_url=(extra or {}).get("audio_url", ""),
         )
 
         resp = self._request(

@@ -27,6 +27,22 @@
         .inbox-list-pane[data-mobile-hidden] { display: flex; }
         .inbox-detail-pane[data-mobile-visible] { display: flex; }
     }
+    /* The list's width is the person's, dragged on its right edge (inboxController.startResize) and kept in the browser.
+       Dragged below the narrowest readable row it becomes a rail: only the pictures, the name floating beside the one under the pointer. */
+    .inbox-list-resizer { display: none; }
+    .inbox-rail-tip { position: fixed; z-index: 50; pointer-events: none; transform: translateY(-50%); max-width: 16rem; padding: 4px 10px; border-radius: var(--radius-md); background: var(--neutral-900); color: white; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-md); }
+    @media (min-width: 768px) {
+        .inbox-list-pane { position: relative; }
+        .inbox-list-pane.is-sized { width: var(--inbox-list-w); min-width: 0; max-width: none; }
+        .inbox-list-resizer { display: block; position: absolute; top: 0; bottom: 0; right: 0; width: 7px; z-index: 20; cursor: col-resize; touch-action: none; }
+        .inbox-list-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: var(--primary); opacity: 0; transition: opacity var(--dur-fast) ease; }
+        .inbox-list-resizer:hover::after, .inbox-list-resizer:focus-visible::after, .inbox-list-pane.is-resizing .inbox-list-resizer::after { opacity: 1; }
+        .inbox-list-resizer:focus { outline: none; }
+        .inbox-list-pane.is-rail .inbox-row { padding: 12px 0; justify-content: center; }
+        .inbox-list-pane.is-rail .inbox-row > div + div, .inbox-list-pane.is-rail .inbox-row-check,
+        .inbox-list-pane.is-rail #inbox-message-list > .sticky, .inbox-list-pane.is-rail #inbox-message-list > p { display: none; }
+        .inbox-list-pane.is-rail .inbox-row.is-unread::before { left: 5px; top: 10px; }
+    }
     @media (max-width: 767px) {
         .inbox-list-pane[data-mobile-hidden] { display: none; }
         .inbox-detail-pane[data-mobile-visible] { display: flex; flex: 1; }
@@ -112,33 +128,38 @@
 {% block content %}
 <div class="flex-1 min-h-0 flex flex-col bg-white" x-data="inboxController()" @inbox-list-refresh.window="refreshList()">
 
-    <!-- Top bar: title and the inbox's sections -->
-    <div class="flex flex-wrap items-center gap-3 px-5 py-3 border-b border-neutral-300 flex-shrink-0">
+    <!-- Top bar: title and the inbox's sections; on a short desktop window (styles.css) it is thinner and drops the description -->
+    <div class="inbox-topbar flex flex-wrap items-center gap-3 px-5 border-b border-neutral-300 flex-shrink-0">
         <div class="min-w-0 mr-auto">
             {% if funnel %}
             <h1 class="text-base font-semibold text-neutral-950">{% translate "Funnel" %}</h1>
-            <p class="text-xs text-neutral-600">{% translate "Each conversation's stage in your sales funnel, and what the team knows of the deal." %}</p>
+            <p class="inbox-topbar-desc text-xs text-neutral-600">{% translate "Each conversation's stage in your sales funnel, and what the team knows of the deal." %}</p>
             {% else %}
             <h1 class="text-base font-semibold text-neutral-950">{% translate "Inbox" %}</h1>
-            <p class="text-xs text-neutral-600">{% translate "Every conversation, comment and mention from your channels, in one place." %}</p>
+            <p class="inbox-topbar-desc text-xs text-neutral-600">{% translate "Every conversation, comment and mention from your channels, in one place." %}</p>
             {% endif %}
         </div>
         {% if not funnel %}
-        {% comment %}The sound for new messages, kept per browser (inboxController.setSound); the first visit asks.{% endcomment %}
-        <div x-show="sound === 'ask'" x-cloak class="flex items-center gap-2 rounded-full border border-neutral-300 bg-neutral-50 pl-3 pr-1 py-1 text-xs text-neutral-700">
-            <span>{% translate "Play a sound when a message arrives?" %}</span>
-            <button type="button" class="px-2.5 py-1 rounded-full bg-brand-700 text-white font-semibold cursor-pointer" @click="setSound(true)">{% translate "Turn on" %}</button>
-            <button type="button" class="px-2 py-1 rounded-full text-neutral-600 hover:bg-neutral-100 cursor-pointer" @click="setSound(false)">{% translate "Not now" %}</button>
+        {% comment %}The sound for new messages, kept per browser (inboxController.setSound). Until the person chooses, the bell carries a dot and asks on hover or focus; a click on it turns the sound on.{% endcomment %}
+        <div class="relative flex-shrink-0" x-data="{ tip: false }" @mouseenter="tip = true" @mouseleave="tip = false" @focusin="tip = true" @focusout="tip = false" @keydown.escape="tip = false">
+            <button type="button" x-cloak
+                    class="relative w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer"
+                    :class="sound === 'on' ? 'bg-brand-50 border-brand-200 text-brand-700 hover:bg-brand-100' : 'bg-white border-neutral-300 text-neutral-500 hover:bg-neutral-50'"
+                    @click="setSound(sound !== 'on')" :aria-pressed="sound === 'on'"
+                    data-on="{% translate 'Sound for new messages: on' %}" data-off="{% translate 'Sound for new messages: off' %}" data-ask="{% translate 'Play a sound when a message arrives?' %}"
+                    :title="sound === 'ask' ? null : (sound === 'on' ? $el.dataset.on : $el.dataset.off)" :aria-label="sound === 'ask' ? $el.dataset.ask : (sound === 'on' ? $el.dataset.on : $el.dataset.off)">
+                <svg x-show="sound === 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+                <svg x-show="sound !== 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.7 21a2 2 0 01-3.4 0"/><path d="M18.6 13A17.9 17.9 0 0118 8"/><path d="M6.3 6.3A5.9 5.9 0 006 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 00-9.3-5"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                <span x-show="sound === 'ask'" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-700 ring-2 ring-white" aria-hidden="true"></span>
+            </button>
+            <div x-show="tip && sound === 'ask'" x-cloak x-transition.opacity class="absolute right-0 top-full z-30 pt-2">
+                <div class="flex items-center gap-2 whitespace-nowrap rounded-full border border-neutral-300 bg-white shadow-lg pl-3 pr-1 py-1 text-xs text-neutral-700">
+                    <span>{% translate "Play a sound when a message arrives?" %}</span>
+                    <button type="button" class="px-2.5 py-1 rounded-full bg-brand-700 text-white font-semibold cursor-pointer" @click="setSound(true); tip = false">{% translate "Turn on" %}</button>
+                    <button type="button" class="px-2 py-1 rounded-full text-neutral-600 hover:bg-neutral-100 cursor-pointer" @click="setSound(false); tip = false">{% translate "Not now" %}</button>
+                </div>
+            </div>
         </div>
-        <button type="button" x-show="sound !== 'ask'" x-cloak
-                class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center border transition-colors cursor-pointer"
-                :class="sound === 'on' ? 'bg-brand-50 border-brand-200 text-brand-700 hover:bg-brand-100' : 'bg-white border-neutral-300 text-neutral-500 hover:bg-neutral-50'"
-                @click="setSound(sound !== 'on')" :aria-pressed="sound === 'on'"
-                data-on="{% translate 'Sound for new messages: on' %}" data-off="{% translate 'Sound for new messages: off' %}"
-                :title="sound === 'on' ? $el.dataset.on : $el.dataset.off" :aria-label="sound === 'on' ? $el.dataset.on : $el.dataset.off">
-            <svg x-show="sound === 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
-            <svg x-show="sound !== 'on'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.7 21a2 2 0 01-3.4 0"/><path d="M18.6 13A17.9 17.9 0 0118 8"/><path d="M6.3 6.3A5.9 5.9 0 006 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 00-9.3-5"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-        </button>
         {% endif %}
         {% include "composer/partials/_ideas_hero_toggle.html" with tab="inbox" no_wide=True %}
         {% if funnel %}{% include "inbox/partials/_inbox_tabs.html" with active="funnel" %}{% else %}{% include "inbox/partials/_inbox_tabs.html" with active="conversations" %}{% endif %}
@@ -156,8 +177,10 @@
 
     <div class="inbox-split">
         <!-- Left: the entries -->
-        <section class="inbox-list-pane" :data-mobile-hidden="activePanel === 'detail' ? '' : undefined">
-            <div class="flex-1 min-h-0 overflow-y-auto" id="inbox-message-list">
+        <section class="inbox-list-pane" x-ref="listPane" :data-mobile-hidden="activePanel === 'detail' ? '' : undefined"
+                 :class="{ 'is-sized': listWidth, 'is-rail': rail, 'is-resizing': resizing }" :style="listWidth ? '--inbox-list-w: ' + listWidth + 'px' : ''">
+            <div class="flex-1 min-h-0 overflow-y-auto" id="inbox-message-list"
+                 @mouseover="showRailTip($event)" @mouseleave="railTip = null" @scroll.passive="railTip = null">
                 {% include "inbox/partials/_message_list.html" %}
             </div>
 
@@ -172,7 +195,12 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
+            <div class="inbox-list-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+                 title="{% translate 'Drag to resize the list. Double-click for the standard width.' %}" aria-label="{% translate 'Resize the list' %}"
+                 @pointerdown="startResize($event)" @dblclick="setListWidth(null)"
+                 @keydown.left.prevent="nudgeListWidth(-24)" @keydown.right.prevent="nudgeListWidth(24)"></div>
         </section>
+        <div x-show="railTip" x-cloak class="inbox-rail-tip" :style="railTip ? 'left: ' + railTip.left + 'px; top: ' + railTip.top + 'px' : ''" x-text="railTip ? railTip.name : ''" aria-hidden="true"></div>
 
         <!-- Centre and right: the open entry (inbox/partials/_message_panel.html) -->
         <div class="inbox-detail-pane" id="inbox-detail-panel"
@@ -286,6 +314,7 @@ function inboxController() {
                 poll();
             });
             this.initAlerts();
+            this.initListWidth();
         },
 
         /* New entries the accounts ask to be alerted of (inbox:version's
@@ -295,6 +324,62 @@ function inboxController() {
            browser only lets a page play sound after a click on it. */
         sound: 'ask',
         unseen: 0,
+
+        /* The list's width in pixels (null: the standard one), kept in this browser. Below
+           LIST_MIN it snaps to the rail, LIST_RAIL wide: a row's picture and its margins. */
+        LIST_RAIL: 72,
+        LIST_MIN: 200,
+        listWidth: null,
+        resizing: false,
+        railTip: null,
+        get rail() { return this.listWidth === this.LIST_RAIL; },
+        initListWidth() {
+            let saved = null;
+            try { saved = parseInt(localStorage.getItem('inbox-list-width'), 10); } catch (error) { /* private mode: the standard width */ }
+            if (saved) this.listWidth = this.fitListWidth(saved);
+        },
+        fitListWidth(width) {
+            if (width < this.LIST_MIN) return width < (this.LIST_RAIL + this.LIST_MIN) / 2 ? this.LIST_RAIL : this.LIST_MIN;
+            const room = this.$refs.listPane.parentElement.clientWidth - 380;
+            return Math.round(Math.max(this.LIST_MIN, Math.min(width, room, 640)));
+        },
+        setListWidth(width) {
+            this.listWidth = width === null ? null : this.fitListWidth(width);
+            this.railTip = null;
+            try {
+                if (this.listWidth) localStorage.setItem('inbox-list-width', this.listWidth); else localStorage.removeItem('inbox-list-width');
+            } catch (error) { /* private mode: for this visit only */ }
+        },
+        nudgeListWidth(step) {
+            const current = this.$refs.listPane.getBoundingClientRect().width;
+            if (this.rail) { if (step > 0) this.setListWidth(this.LIST_MIN); return; }
+            this.setListWidth(current + step < this.LIST_MIN ? this.LIST_RAIL : current + step);
+        },
+        startResize(event) {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            const handle = event.currentTarget;
+            const left = this.$refs.listPane.getBoundingClientRect().left;
+            const move = (e) => { this.listWidth = this.fitListWidth(e.clientX - left); };
+            const stop = () => {
+                handle.removeEventListener('pointermove', move);
+                this.resizing = false;
+                this.setListWidth(this.listWidth);
+            };
+            handle.setPointerCapture(event.pointerId);
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('pointerup', stop, { once: true });
+            handle.addEventListener('pointercancel', stop, { once: true });
+            this.resizing = true;
+        },
+        showRailTip(event) {
+            /* On a phone the list is never a rail, whatever width was kept. */
+            const row = this.rail && !this.resizing && window.matchMedia('(min-width: 768px)').matches && event.target.closest('.inbox-row');
+            const name = row && row.querySelector('.inbox-row-sender');
+            if (!name) { this.railTip = null; return; }
+            const box = row.getBoundingClientRect();
+            this.railTip = { name: name.textContent.trim(), left: box.right - 14, top: box.top + box.height / 2 };
+        },
         initAlerts() {
             this.baseTitle = document.title;
             this.alertWords = JSON.parse(document.getElementById('inbox-alert-words').textContent);

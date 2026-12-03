@@ -353,15 +353,7 @@ def _provider_and_access_token(account):
     """
     provider = get_provider(account.platform, _resolve_publish_credentials(account))
 
-    access_token = account.oauth_access_token
-    if account.token_expires_within(_PUBLISH_REFRESH_WINDOW) and account.oauth_refresh_token:
-        try:
-            access_token = account.refresh_oauth_token(provider, enqueue_backfill=False)
-            logger.info("Refreshed token for %s", account)
-        except Exception:
-            logger.exception("Token refresh failed for %s", account)
-
-    return provider, access_token
+    return provider, account.fresh_access_token(provider, _PUBLISH_REFRESH_WINDOW)
 
 
 def delete_from_network(platform_post) -> None:

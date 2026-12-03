@@ -40,6 +40,7 @@ from typing import Any
 
 from django.utils import timezone
 
+from apps.automations import flow as flow_compiler
 from apps.automations import guards, matching
 from apps.automations.models import AutomationLog, AutomationRule
 from apps.inbox.models import InboxMessage
@@ -50,6 +51,16 @@ logger = logging.getLogger(__name__)
 __all__ = ["PRIVATE_REPLY_PLATFORMS", "pick_text", "render_text", "run_for_message"]
 
 PRIVATE_REPLY_PLATFORMS = matching.PRIVATE_REPLY_PLATFORMS
+
+#: How old a private message may be and still start a flow. Reading an
+#: account's history files messages from days ago, and an answer to one of
+#: those arrives out of nowhere; an hour covers a poll or a queue running late.
+MESSAGE_FRESHNESS = timedelta(hours=1)
+
+#: How long a conversation counts as under way after the account last wrote in
+#: it. The length of Meta's messaging window, so it ends when the conversation
+#: would have to be reopened by the person anyway.
+CONVERSATION_QUIET = timedelta(hours=24)
 
 #: How long a ``detail`` string may be before it is cut. ``AutomationLog.detail``
 #: is a ``TextField`` so there is no column limit, but a provider error echoed in
@@ -148,7 +159,7 @@ def render_text(text: str, message: InboxMessage) -> str:
 
 
 def run_for_message(message_id: str) -> None:
-    """Match one stored comment against this workspace's rules and act on it.
+    """Match one stored comment, review or private message against this workspace's rules and act on it.
 
     Called from :func:`apps.automations.tasks.run_automation_for_message`. It is
     a plain function rather than the task itself so the whole pipeline is
@@ -182,9 +193,13 @@ def _run(message_id: str) -> None:
     if message is None:
         logger.debug("Automation skipped: inbox message %s is gone", message_id)
         return
-    if message.message_type != InboxMessage.MessageType.COMMENT:
+    if message.message_type not in matching.AUTOMATED_MESSAGE_TYPES:
         # The services gate already filters this; repeated here because this
         # function is also the manual-replay entry point.
+        return
+
+    if message.message_type == InboxMessage.MessageType.DM:
+        _run_message(message)
         return
 
     account = message.social_account
@@ -328,13 +343,116 @@ def _run(message_id: str) -> None:
     _finalise(row, sent=public_sent or private_sent, details=details)
 
 
+def _run_message(message: InboxMessage) -> None:
+    """Start the flow a private message fires, if any. The message pipeline.
+
+    Shorter than a comment's: there is no public half and no comment to claim a
+    private reply on, and the flow always runs on the graph executor, addressed
+    to the person who wrote. The order follows the same rule: everything that
+    refuses comes before the claim.
+
+    A message that is stale, that matches no rule, or that lands in a
+    conversation already under way is left alone without a log row: on an
+    account with a welcome flow that is most of what arrives, and a row for
+    each would bury the ones that say something.
+    """
+    account = message.social_account
+    if account.platform not in matching.MESSAGE_PLATFORMS:
+        return
+
+    from apps.inbox.webhooks import _is_own_activity
+
+    if _is_own_activity(account, {"id": message.sender_handle}):
+        return
+    if message.received_at < timezone.now() - MESSAGE_FRESHNESS:
+        logger.debug("Automation: inbox message %s is too old to start a flow", message.pk)
+        return
+
+    context = matching.MatchContext.from_inbox_message(message)
+    rule = matching.match(context)
+    if rule is None:
+        logger.debug("Automation: no rule matched inbox message %s", message.pk)
+        return
+    if _conversation_under_way(message, rule):
+        logger.debug("Automation: the conversation of inbox message %s is under way (rule %s)", message.pk, rule.pk)
+        return
+
+    if guards.hourly_count(rule) >= rule.max_per_hour:
+        _log_outcome(
+            message,
+            rule=rule,
+            outcome=AutomationLog.Outcome.SKIPPED_LIMIT,
+            detail=f"Rule reached its ceiling of {rule.max_per_hour} replies per hour.",
+        )
+        return
+
+    # The claim is keyed by the rule in place of a post: with "once per
+    # person" on, the same person starts this flow once, whatever they write
+    # later. The leading underscore keeps it apart from any platform id.
+    row = guards.record_comment(
+        social_account=account,
+        rule=rule,
+        comment_id=message.platform_message_id,
+        post_id=f"_rule:{rule.pk}",
+        sender_id=context.sender_id,
+        commented_at=message.received_at,
+        once_per_sender_per_post=rule.once_per_sender_per_post,
+        inbox_message=message,
+        workspace=message.workspace,
+    )
+    if row is None:
+        logger.debug(
+            "Automation: inbox message %s is already claimed, or rule %s already ran for this person",
+            message.pk,
+            rule.pk,
+        )
+        return
+
+    details: list[str] = []
+    _finalise(row, sent=_start_graph_run(message, rule, row, details), details=details)
+
+
+def _conversation_under_way(message: InboxMessage, rule: AutomationRule) -> bool:
+    """Whether the account is already talking to whoever sent ``message``.
+
+    A person on the team who answered this conversation from the inbox within
+    :data:`CONVERSATION_QUIET` keeps every flow out of it. A flow with no
+    keyword also stays out while an automation's private message to the person
+    is that recent: it would otherwise start again at each message they write,
+    and greet someone who is answering another flow. A flow with keywords
+    still starts there, because the person asked for it by name.
+    """
+    from apps.inbox.models import InboxReply
+
+    since = timezone.now() - CONVERSATION_QUIET
+    account, sender_id = message.social_account, message.sender_handle
+    attended = InboxReply.objects.filter(
+        inbox_message__social_account=account,
+        inbox_message__message_type=InboxMessage.MessageType.DM,
+        inbox_message__sender_handle=sender_id,
+        author__isnull=False,
+        status=InboxReply.Status.SENT,
+        sent_at__gte=since,
+    ).exists()
+    if attended:
+        return True
+    if matching._keyword_entries(rule.include_keywords):
+        return False
+    return AutomationLog.objects.filter(
+        social_account=account,
+        sender_key=guards._bounded(sender_id),
+        private_reply_sent_at__gte=since,
+    ).exists()
+
+
 def _runs_as_graph(rule: AutomationRule) -> bool:
     """Whether this rule's flow needs the graph executor rather than the v1 path.
 
     True when the drawn graph holds anything the two-channel shape cannot
-    express: a button, a card, a condition, or more than one message after the
-    trigger. Decided from the stored graph rather than from a flag on the rule,
-    so the answer cannot fall out of step with what the author actually drew.
+    express: a button, a card, an audio, a condition, a random step, a wait, a webhook,
+    or more than one message after the trigger. Decided from the stored graph
+    rather than from a flag on the rule, so the answer cannot fall out of step
+    with what the author actually drew.
 
     A rule with no flow attached — one written by hand in the rules list — is
     always False. Those have no graph at all.
@@ -352,12 +470,12 @@ def _runs_as_graph(rule: AutomationRule) -> bool:
         if not isinstance(node, dict):
             continue
         node_type = node.get("type")
-        if node_type in {"condition", "send_card"}:
+        if node_type in {"condition", "random", "send_card", "send_audio", "delay", "webhook"}:
             return True
         if node_type in {"send_dm", "reply_comment"}:
             message_nodes += 1
             data = node.get("data")
-            if isinstance(data, dict) and data.get("buttons"):
+            if isinstance(data, dict) and (data.get("buttons") or data.get("wait_reply")):
                 return True
     if message_nodes > 2:
         return True
@@ -392,20 +510,21 @@ def _fans_out(graph: dict) -> bool:
 
 
 def _start_graph_run(message: InboxMessage, rule: AutomationRule, row: AutomationLog, details: list[str]) -> bool:
-    """Hand this comment to the graph executor. Returns whether it messaged the person.
+    """Hand this comment to the graph executor. Returns whether the flow is under way.
 
     The executor owns delivery from here, including its own failure handling,
     and the run's progress lives on ``FlowRun``. What it sent on this first
     wake is recorded on the claim row like the v1 DM, so the activity feed
-    says a private message went out — or says that none did.
+    says a private message went out — or says that none did. A flow that
+    sent nothing yet because it is sitting out a wait is under way too: the
+    wake that ends the wait writes what it sent (:func:`record_deferred_outcome`).
     """
     account = message.social_account
     if account.platform not in PRIVATE_REPLY_PLATFORMS:
         details.append(f"Flows are not available on {account.platform}; nothing was sent.")
         return False
 
-    flow = rule.post_automation
-    graph = flow.graph if isinstance(flow.graph, dict) else {}
+    graph = flow_compiler.rule_graph(rule)
     start = _first_step_id(graph)
     if not start:
         details.append("This flow has no step after its trigger.")
@@ -414,7 +533,7 @@ def _start_graph_run(message: InboxMessage, rule: AutomationRule, row: Automatio
     from apps.automations.engine import FlowNotStartedError, start_run
 
     try:
-        _run, sent = start_run(message, rule, graph, start)
+        run, sent = start_run(message, rule, graph, start)
     except FlowNotStartedError as exc:
         # A deliberate refusal, not a failure: its detail already says which of
         # the two reasons applied, and must reach the log verbatim. Caught
@@ -432,10 +551,37 @@ def _start_graph_run(message: InboxMessage, rule: AutomationRule, row: Automatio
         details.append("The flow could not be started.")
         return False
     if not sent:
+        if run.timers:
+            details.append(WAITING_DETAIL)
+            return True
         details.append("The flow sent no private message.")
         return False
     guards.claim_private_reply(row)
     return True
+
+
+#: On the log while a run that has sent nothing yet sits out a wait.
+WAITING_DETAIL = "The flow is waiting; its next step goes out when the wait ends."
+
+
+def record_deferred_outcome(row: AutomationLog, run: Any, *, private_sent: bool, details: list[str]) -> None:
+    """Write on the claim row what a wake after a pause (a wait, a tap, an answer) did.
+
+    The row was finalised when the comment arrived, possibly before anything
+    had gone out. It reads as sent once either reply has, and as failed when
+    every wait is over and nothing did; the notes of this wake join the
+    earlier ones, replacing the one that said the flow was waiting.
+    """
+    if private_sent:
+        guards.claim_private_reply(row)
+    row.refresh_from_db(fields=["public_reply_sent_at", "private_reply_sent_at", "detail"])
+    delivered = bool(row.public_reply_sent_at or row.private_reply_sent_at)
+    if not delivered and not run.timers and not details:
+        details = ["The flow sent nothing after its wait."]
+    notes = [note for note in (row.detail.replace(WAITING_DETAIL, "").strip(), *details) if note]
+    if not delivered and run.timers:
+        notes.append(WAITING_DETAIL)
+    _finalise(row, sent=delivered or bool(run.timers), details=notes)
 
 
 def _first_step_id(graph: dict) -> str:
@@ -454,7 +600,7 @@ def _first_step_id(graph: dict) -> str:
 
     nodes = _nodes_by_id(graph)
     for node_id, node in nodes.items():
-        if node.get("type") == "trigger_comment":
+        if node.get("type") in flow_compiler.TRIGGER_NODE_TYPES:
             # The trigger itself, not its successor. The walk passes straight
             # through a trigger without executing it, and starting *there*
             # lets it follow every outgoing edge — a trigger that fans out to
@@ -490,7 +636,24 @@ def _send_public_half(message: InboxMessage, rule: AutomationRule, row: Automati
     """
     if not rule.public_reply_enabled:
         return False
-    text = render_text(pick_text(rule.public_reply_texts, rule.public_reply_mode), message)
+    texts, mode = rule.public_reply_texts, rule.public_reply_mode
+    graph = flow_compiler.rule_graph(rule)
+    # A reply drawn after a pause (a wait, a button, an answer) is posted by
+    # the wake that ends the pause, and only the graph executor pauses:
+    # anywhere else the pause does not run and the reply behind it goes out now.
+    waits = (
+        flow_compiler.has_wait_step(graph)
+        and _runs_as_graph(rule)
+        and message.social_account.platform in PRIVATE_REPLY_PLATFORMS
+    )
+    if waits or flow_compiler.has_random_step(graph):
+        texts = flow_compiler.public_reply_texts(graph, message.platform_message_id, row, waits=waits)
+        if not texts:
+            # The path this comment took holds no public reply to post now:
+            # another path does, or it comes after a pause.
+            return False
+        mode = AutomationRule.ReplyMode.RANDOM if len(texts) > 1 else AutomationRule.ReplyMode.STATIC
+    text = render_text(pick_text(texts, mode), message)
     if not text:
         details.append(_no_text_detail(rule.public_reply_mode, "Public reply"))
         return False
@@ -499,6 +662,17 @@ def _send_public_half(message: InboxMessage, rule: AutomationRule, row: Automati
     # prevented is a duplicate comment under a customer's post: public,
     # permanent and visible to their audience. A claim spent on a reply that
     # then failed costs only that reply.
+    return post_public_reply(message, rule, row, text, details)
+
+
+def post_public_reply(
+    message: InboxMessage, rule: AutomationRule | None, row: AutomationLog, text: str, details: list[str]
+) -> bool:
+    """Claim the comment's one public reply and post ``text`` under it. Returns whether it went out.
+
+    Shared by :func:`_send_public_half` and by the graph executor, which posts
+    the reply drawn after a wait.
+    """
     if not guards.claim_public_reply(row):
         logger.debug("Automation: log row %s already holds its public-reply claim", row.pk)
         return False
@@ -513,7 +687,7 @@ def _send_public_half(message: InboxMessage, rule: AutomationRule, row: Automati
         logger.warning(
             "Automation public reply failed: message=%s rule=%s error_type=%s",
             message.pk,
-            rule.pk,
+            getattr(rule, "pk", None),
             type(exc).__name__,
         )
         details.append(f"Public reply failed: {reply_failure_reason(exc)}")

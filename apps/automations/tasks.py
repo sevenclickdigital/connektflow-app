@@ -1,6 +1,6 @@
 """Background tasks for comment automations.
 
-Deliberately thin. Both tasks are schedule declarations that delegate
+Deliberately thin. The tasks are schedule declarations that delegate
 immediately: the work lives in :mod:`apps.automations.actions`, which is a
 plain module a test can call without a worker. Logic that only runs inside a
 ``@background`` wrapper is logic nobody exercises until production.
@@ -46,6 +46,51 @@ def run_automation_for_message(message_id: str) -> None:
     from apps.automations.actions import run_for_message
 
     run_for_message(message_id)
+
+
+@background(schedule=0)
+def resume_flow_timer(run_id: str, node_id: str) -> None:
+    """Continue a flow run past a wait step whose time is up.
+
+    Scheduled by ``engine._park_on_timer`` for the moment the wait ends. Safe
+    to run twice: the wait is taken off the run before anything is sent.
+    """
+    from apps.automations.engine import resume_from_timer
+
+    resume_from_timer(run_id, node_id)
+
+
+@background(schedule=0)
+def deliver_flow_webhook(run_id: str, node_id: str, message_id: str = "", attempt: int = 1) -> None:
+    """Call the address of a webhook step a flow run walked through.
+
+    Queued by ``engine._queue_webhook``, and by itself for a new try after a
+    call that failed. A call may reach the address more than once when the
+    worker repeats a task; the body carries the run's flow, step and message
+    for the receiver to tell.
+    """
+    from apps.automations.webhooks import deliver
+
+    deliver(run_id, node_id, message_id, attempt)
+
+
+@background(schedule=0)
+def resume_flow_reply(message_id: str) -> None:
+    """Hand a private message to the flow waiting for it, or to the rules it may fire.
+
+    Enqueued by :func:`apps.automations.services.on_inbox_message_created` for
+    every private message received. A message that answers a waiting flow
+    continues it and starts nothing else; any other is matched against the
+    rules that answer private messages. Most do neither, and the lookups that
+    say so are indexed.
+    """
+    from apps.automations.actions import run_for_message
+    from apps.automations.engine import resume_from_reply
+    from apps.inbox.models import InboxMessage
+
+    message = InboxMessage.objects.filter(pk=message_id).select_related("social_account").first()
+    if message is not None and not resume_from_reply(message):
+        run_for_message(message_id)
 
 
 @background(schedule=0)

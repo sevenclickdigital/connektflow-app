@@ -15,8 +15,15 @@ that pauses for as long as the person takes to tap, which may be never. So:
   later, woken by a webhook rather than by the comment.
 * Execution is **resumable** from a node id, because a postback carries nothing
   else.
-* A run **ends** — explicitly, at a node with no outgoing edge — so a parked run
-  is distinguishable from a finished one.
+* A run **ends** — explicitly, at a node with no outgoing edge or at an ``end``
+  step — so a parked run is distinguishable from a finished one.
+* A ``delay`` step pauses its branch for a set time: the wait is written on the
+  run (``FlowRun.timers``) and a scheduled task continues past it
+  (:func:`resume_from_timer`). The other branches go on meanwhile.
+* A message leaves by one output per way the person may react to it: the plain
+  one runs at once, a button's when it is tapped, and, on a message set to wait
+  for an answer, ``replied`` when the person writes back
+  (:func:`resume_from_reply`) or ``no_reply`` when the time given runs out.
 
 **The walk is bounded three ways**, and each bound exists because the graph is
 author-drawn and nothing validates it as a DAG:
@@ -37,13 +44,16 @@ the customer's message is strictly worse than failing to automate a reply to it.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+from datetime import timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.automations.models import AutomationRule, FlowRun
+from apps.automations import flow as flow_compiler
+from apps.automations.models import AutomationLog, AutomationRule, FlowRun
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +62,8 @@ __all__ = [
     "POSTBACK_PREFIX",
     "parse_postback",
     "resume_from_postback",
+    "resume_from_reply",
+    "resume_from_timer",
     "start_run",
 ]
 
@@ -66,7 +78,7 @@ MAX_STEPS_PER_WAKE = 5
 #: the comment before the walk starts. The walk passes through it like a
 #: trigger — sending it here would put the public reply's text in the person's
 #: inbox as well.
-_DM_NODE_TYPES = frozenset({"send_dm", "send_card"})
+_DM_NODE_TYPES = frozenset({"send_dm", "send_card", "send_audio"})
 
 #: Marks a postback payload as ours. Meta hands the payload back verbatim, and
 #: the same webhook receives payloads from any other integration the Page has
@@ -134,7 +146,12 @@ def _nodes_by_id(graph: Any) -> dict[str, dict]:
     }
 
 
-def _next_node_ids(graph: Any, node_id: str, *, branch: str = "") -> list[str]:
+#: The outputs of a message that waits for the person's answer.
+REPLIED_BRANCH = "replied"
+NO_REPLY_BRANCH = "no_reply"
+
+
+def _next_node_ids(graph: Any, node_id: str, *, branch: str = "", strict: bool = False) -> list[str]:
     """Every node that follows ``node_id``, in drawn order. Empty at the end.
 
     **A node may have more than one successor, and all of them run.** That is
@@ -151,6 +168,10 @@ def _next_node_ids(graph: Any, node_id: str, *, branch: str = "") -> list[str]:
     fallback when a branch *was* asked for and nothing carries that label — so
     a condition whose author only wired one output still goes somewhere
     instead of silently ending the flow.
+
+    ``strict`` drops that fallback. A message's plain output is its "next
+    step", which already ran when the message went out: a button or an answer
+    with nothing connected to it must end there, not run that step again.
     """
     if not isinstance(graph, dict):
         return []
@@ -176,21 +197,206 @@ def _next_node_ids(graph: Any, node_id: str, *, branch: str = "") -> list[str]:
     if branch:
         # The labelled edges win outright when any exist; the unlabelled ones
         # are the fallback for an output the author never wired.
-        return labelled or unlabelled
+        return labelled if strict else labelled or unlabelled
     # No branch asked for: only the default edges. A labelled edge belongs to a
     # specific button or condition outcome and must not fire on its own.
     return unlabelled
 
 
-def _next_node_id(graph: Any, node_id: str, *, branch: str = "") -> str:
+def _next_node_id(graph: Any, node_id: str, *, branch: str = "", strict: bool = False) -> str:
     """The first successor of ``node_id``, or ``""``.
 
     Kept for the callers that genuinely want one node — resuming a postback
     picks a single edge, and ``actions._first_step_id`` names where a run
     begins. The walk itself uses :func:`_next_node_ids`.
     """
-    nodes = _next_node_ids(graph, node_id, branch=branch)
+    nodes = _next_node_ids(graph, node_id, branch=branch, strict=strict)
     return nodes[0] if nodes else ""
+
+
+# ---------------------------------------------------------------------------
+# Random nodes
+# ---------------------------------------------------------------------------
+
+#: How many outputs a ``random`` node may have. Mirrored by the editor.
+MAX_RANDOM_BRANCHES = 10
+
+
+def random_branches(graph: Any, node: dict) -> list[str]:
+    """The outputs of a ``random`` node that lead somewhere, by label, in order.
+
+    The node's outputs are labelled ``"0"`` to ``count - 1``. One the author
+    left unconnected is not a candidate: picking it would end the flow for a
+    share of the people for no reason they could see on the canvas.
+    """
+    data = node.get("data")
+    count = data.get("count") if isinstance(data, dict) else None
+    if isinstance(count, bool) or not isinstance(count, int):
+        count = 2
+    count = max(2, min(MAX_RANDOM_BRANCHES, count))
+    edges = graph.get("edges") if isinstance(graph, dict) else None
+    wired = {
+        str(edge.get("branch"))
+        for edge in (edges if isinstance(edges, list) else [])
+        if isinstance(edge, dict) and edge.get("from") == node.get("id") and edge.get("branch") and edge.get("to")
+    }
+    return [label for label in map(str, range(count)) if label in wired]
+
+
+def random_branch(graph: Any, node: dict, seed: str, row: AutomationLog | None = None) -> str:
+    """Which output of a ``random`` node one comment takes; ``""`` when none is connected.
+
+    At random, the output is derived from ``seed`` (the comment's id) and the
+    node's id instead of drawn on the spot. The public reply and the private
+    walk are worked out separately, and a run resumes after a tap in another
+    process: all of them have to land on the same output, or a person would get
+    the comment reply of one path and the message of another.
+
+    A node set to take its outputs in order needs ``row``, the comment's claim,
+    where the output it was given is kept (:func:`sequence_branch`). Without
+    the row, or once its rule is gone, there is nowhere to keep the order and
+    the comment gets the derived output instead.
+    """
+    branches = random_branches(graph, node)
+    if not branches:
+        return ""
+    data = node.get("data")
+    in_sequence = isinstance(data, dict) and data.get("mode") == "sequence"
+    if in_sequence and row is not None and row.rule_id:
+        return sequence_branch(row, str(node.get("id")), branches)
+    digest = hashlib.sha256(f"{seed}:{node.get('id')}".encode()).digest()
+    return branches[int.from_bytes(digest[:8], "big") % len(branches)]
+
+
+def sequence_branch(row: AutomationLog, node_id: str, branches: list[str]) -> str:
+    """The output a comment takes at a step that goes through its outputs in order.
+
+    The first time a comment reaches the step it is given the output after the
+    one the previous comment took (``AutomationRule.sequence_cursors``), back
+    to the first after the last; the choice is written on the comment's claim
+    (``AutomationLog.paths``) and read from there ever after. A cursor or a
+    choice pointing at an output that is no longer connected is ignored.
+
+    The rule's row is locked while the cursor moves, so two comments handled at
+    once take two consecutive outputs instead of the same one.
+    """
+    given = row.paths.get(node_id) if isinstance(row.paths, dict) else None
+    if given in branches:
+        return given
+    rule_id = row.rule_id
+    if rule_id is None:
+        return branches[0]
+    with transaction.atomic():
+        rule = AutomationRule.objects.select_for_update().filter(pk=rule_id).only("id", "sequence_cursors").first()
+        claim = AutomationLog.objects.select_for_update().filter(pk=row.pk).only("id", "paths").first()
+        if rule is None or claim is None:
+            return branches[0]
+        paths = claim.paths if isinstance(claim.paths, dict) else {}
+        given = paths.get(node_id)
+        if given not in branches:
+            cursors = rule.sequence_cursors if isinstance(rule.sequence_cursors, dict) else {}
+            last = cursors.get(node_id)
+            given = branches[(branches.index(last) + 1) % len(branches)] if last in branches else branches[0]
+            rule.sequence_cursors = {**cursors, node_id: given}
+            rule.save(update_fields=["sequence_cursors"])
+            claim.paths = {**paths, node_id: given}
+            claim.save(update_fields=["paths"])
+        row.paths = claim.paths
+    return given
+
+
+def _claim_of(run: FlowRun) -> AutomationLog | None:
+    """The claim row of the comment that started this run, where its outputs in order are kept."""
+    from apps.automations import guards
+
+    if not run.comment_id:
+        return None
+    return guards.claimed_comment(run.social_account, run.comment_id)
+
+
+# ---------------------------------------------------------------------------
+# Delay nodes
+# ---------------------------------------------------------------------------
+
+#: The longest a ``delay`` step may hold a run. Mirrored by the editor.
+#:
+#: Under a day on purpose: once the person has tapped a button, Meta accepts a
+#: message for 24 hours after their last interaction, and a longer wait would
+#: end in a refused send. A private reply to the comment itself has seven days.
+MAX_DELAY_SECONDS = 23 * 60 * 60
+
+_DELAY_UNIT_SECONDS = {"seconds": 1, "minutes": 60, "hours": 3600}
+
+
+def delay_seconds(node: dict, prefix: str = "") -> int:
+    """How long a step waits, in seconds, within 1 and :data:`MAX_DELAY_SECONDS`.
+
+    Read from ``amount`` and ``unit`` in the node's data: a ``delay`` step's
+    own, or with ``prefix="wait_"`` the time a message gives the person to
+    answer. An amount that is missing or unreadable waits one unit; an unknown
+    unit counts as seconds, the reading that holds the person up the least.
+    """
+    data = node.get("data")
+    data = data if isinstance(data, dict) else {}
+    amount, unit = data.get(f"{prefix}amount"), data.get(f"{prefix}unit")
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount != amount:
+        amount = 1
+    seconds = float(amount) * (_DELAY_UNIT_SECONDS.get(unit, 1) if isinstance(unit, str) else 1)
+    return int(max(1, min(MAX_DELAY_SECONDS, seconds)))
+
+
+def waits_for_reply(node: dict | None) -> bool:
+    """Whether this message holds the run until the person writes back, or a set time passes."""
+    if not isinstance(node, dict) or node.get("type") not in _DM_NODE_TYPES:
+        return False
+    data = node.get("data")
+    return isinstance(data, dict) and bool(data.get("wait_reply"))
+
+
+def _drop_timer(run: FlowRun, node_id: str) -> bool:
+    """Take a wait off the run. Returns whether it was there.
+
+    Under a lock on the run's row: this is what lets one wake, and only one,
+    continue past a wait, and what cancels the time given for an answer once
+    the person has answered or tapped.
+    """
+    with transaction.atomic():
+        fresh = FlowRun.objects.select_for_update().only("id", "timers").filter(pk=run.pk).first()
+        timers = dict(fresh.timers) if fresh is not None and isinstance(fresh.timers, dict) else {}
+        if fresh is None or timers.pop(node_id, None) is None:
+            return False
+        fresh.timers = timers
+        fresh.save(update_fields=["timers", "updated_at"])
+    run.timers = timers
+    return True
+
+
+def _park_on_timer(run: FlowRun, node: dict, prefix: str = "") -> None:
+    """Hold this branch at a ``delay`` step and schedule the wake that continues it.
+
+    With ``prefix="wait_"`` the node is a message waiting for an answer, and
+    the wake is the one that gives up on it.
+
+    The wait is written on the run before the task is scheduled, under a lock
+    on the run's row: two branches may reach their waits in the same wake, and
+    a wake may be ending another wait at that moment. A wait that could not be
+    scheduled ends its branch, like a message that could not be sent.
+    """
+    from apps.automations.tasks import resume_flow_timer
+
+    node_id = str(node.get("id"))
+    due = timezone.now() + timedelta(seconds=delay_seconds(node, prefix))
+    try:
+        with transaction.atomic():
+            fresh = FlowRun.objects.select_for_update().only("id", "timers").get(pk=run.pk)
+            timers = dict(fresh.timers) if isinstance(fresh.timers, dict) else {}
+            timers[node_id] = due.isoformat()
+            fresh.timers = timers
+            fresh.save(update_fields=["timers", "updated_at"])
+            resume_flow_timer(str(run.pk), node_id, schedule=due)
+        run.timers = timers
+    except Exception as exc:
+        logger.warning("Flow run %s could not wait at node %s error_type=%s", run.pk, node_id, type(exc).__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -414,6 +620,10 @@ def _node_buttons(node: dict, run: FlowRun, context: dict) -> list[dict]:
     return built
 
 
+#: Written on the log when an audio is the first private message to a comment.
+AUDIO_FIRST_DETAIL = "An audio cannot be the first private message to a comment; put it after a button the person taps."
+
+
 def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
     """Deliver one message node. Returns whether it went out.
 
@@ -439,17 +649,32 @@ def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
     text = _render(data.get("text"), context)
     buttons = _node_buttons(node, run, context)
     image_url = data.get("image_url") if isinstance(data.get("image_url"), str) else ""
+    audio_url = ""
+    if node.get("type") == "send_audio":
+        # An audio goes alone: the attachment carries neither text nor buttons.
+        audio_url = data.get("audio_url") if isinstance(data.get("audio_url"), str) else ""
+        text, buttons, image_url = "", [], ""
 
-    if not text and not buttons and not image_url:
+    if not text and not buttons and not image_url and not audio_url:
         # An empty node is skipped rather than failed: it is a step the author
         # added and has not filled in, and the rest of the flow still works.
         return True
+
+    if audio_url and not run.recipient_id:
+        # The private reply to a comment takes text or a card, not an
+        # attachment: an audio can only go once the person has answered.
+        logger.info("Flow run %s cannot open the conversation with an audio; node %s stops.", run.pk, node["id"])
+        if isinstance(context.get("details"), list):
+            context["details"].append(AUDIO_FIRST_DETAIL)
+        return False
 
     extra: dict[str, Any] = {}
     if buttons:
         extra["buttons"] = buttons
     if image_url:
         extra["image_url"] = image_url
+    if audio_url:
+        extra["audio_url"] = audio_url
 
     private_reply = False
     if run.recipient_id:
@@ -482,6 +707,101 @@ def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
 # ---------------------------------------------------------------------------
 # The walk
 # ---------------------------------------------------------------------------
+
+
+def _holds_the_run(node: dict, run: FlowRun, context: dict) -> bool:
+    """Whether the run parks on this message: it has a reply button, or waits for an answer."""
+    return waits_for_reply(node) or any(b.get("type") == "postback" for b in _node_buttons(node, run, context))
+
+
+def _wake_context(run: FlowRun, message: Any = None) -> dict:
+    """The context of a wake that comes after the comment: a tap, an answer, a wait that ended.
+
+    ``message`` is what the person just wrote, when that is what woke the run;
+    otherwise the conditions and the placeholders read the comment that
+    started it. The comment's claim travels along so a comment reply drawn
+    after the pause is posted by this wake (:func:`_send_deferred_public_reply`).
+    """
+    row = _claim_of(run)
+    context = _context_for(message or getattr(row, "inbox_message", None), run)
+    context.update(claim=row, comment=getattr(row, "inbox_message", None), deferred=True, details=[])
+    return context
+
+
+def _record_wake(run: FlowRun, context: dict, sent: int) -> None:
+    """Write what a later wake delivered on the comment's claim, when it still exists."""
+    row = context.get("claim")
+    if row is not None:
+        from apps.automations.actions import record_deferred_outcome
+
+        record_deferred_outcome(row, run, private_sent=bool(sent), details=context["details"])
+
+
+def _send_deferred_public_reply(node: dict, run: FlowRun, context: dict) -> None:
+    """Post a comment reply that sat behind a pause: a wait, a button, an answer.
+
+    The public reply is normally posted by ``actions`` before the walk starts.
+    One drawn after a pause is left out there and posted here, by the wake that
+    ends the pause, through the same claim: a comment gets one public reply.
+    It answers the comment, whatever message woke the run.
+    """
+    from apps.automations.actions import post_public_reply
+
+    message, row = context.get("comment"), context.get("claim")
+    data = node.get("data")
+    text = _render(data.get("text") if isinstance(data, dict) else "", context)
+    if message is None or row is None or not text.strip():
+        return
+    if getattr(message, "message_type", "") != "comment":
+        # A flow started by a private message has no comment to answer under.
+        return
+    if post_public_reply(message, run.rule, row, text, context.setdefault("details", [])):
+        context["public_sent"] = True
+
+
+def _queue_webhook(run: FlowRun, node: dict, context: dict) -> None:
+    """Queue the call of a webhook step. The flow does not wait for the answer.
+
+    The call is made by a task of its own (``webhooks.deliver``): an address
+    that is slow or down must not hold the messages that come after the step.
+    """
+    from apps.automations.tasks import deliver_flow_webhook
+
+    message = context.get("message")
+    deliver_flow_webhook(str(run.pk), node["id"], str(message.pk) if message is not None else "")
+
+
+def _step_without_message(run: FlowRun, graph: Any, node: dict, context: dict, pending: list[str]) -> bool:
+    """Carry out a step that sends no private message. Returns whether ``node`` was one.
+
+    Shared by the two loops below, which differ only in what a message with a
+    button does. Each kind queues what follows it, or nothing: an ``end`` step
+    closes its branch whatever is connected after it, and a ``delay`` holds its
+    branch until its wake.
+    """
+    node_id, node_type = node["id"], node.get("type")
+    if node_type == "condition":
+        branch = "true" if evaluate_condition(node, context) else "false"
+        pending.extend(_next_node_ids(graph, node_id, branch=branch))
+        return True
+    if node_type == "random":
+        branch = random_branch(graph, node, run.comment_id, _claim_of(run))
+        pending.extend(_next_node_ids(graph, node_id, branch=branch))
+        return True
+    if node_type == "end":
+        return True
+    if node_type == "delay":
+        _park_on_timer(run, node)
+        return True
+    if node_type == "webhook":
+        _queue_webhook(run, node, context)
+        pending.extend(_next_node_ids(graph, node_id))
+        return True
+    if node_type == "reply_comment" and context.get("deferred"):
+        _send_deferred_public_reply(node, run, context)
+        pending.extend(_next_node_ids(graph, node_id))
+        return True
+    return False
 
 
 def _drain(
@@ -519,9 +839,7 @@ def _drain(
         visited.append(node_id)
         node_type = node.get("type")
 
-        if node_type == "condition":
-            branch = "true" if evaluate_condition(node, context) else "false"
-            pending.extend(_next_node_ids(graph, node_id, branch=branch))
+        if _step_without_message(run, graph, node, context, pending):
             continue
 
         if node_type in _DM_NODE_TYPES:
@@ -538,16 +856,11 @@ def _drain(
             if not delivered:
                 continue
             sent += 1
-            # A second button cannot park: the run already waits on one, and
-            # two parked nodes would make the next tap ambiguous. Its branch
-            # simply ends here.
-            if any(b.get("type") == "postback" for b in _node_buttons(node, run, context)):
-                logger.info(
-                    "Flow run %s has a second waiting node %s; its branch ends here.",
-                    run.pk,
-                    node_id,
-                )
-                continue
+            # A second message cannot park: the run already waits on one, and
+            # two parked nodes would make the next tap or answer ambiguous.
+            # Its buttons and its answer lead nowhere; its next step runs.
+            if _holds_the_run(node, run, context):
+                logger.info("Flow run %s has a second waiting node %s; only its next step runs.", run.pk, node_id)
             pending.extend(_next_node_ids(graph, node_id))
             continue
 
@@ -558,8 +871,8 @@ def _drain(
     return sent
 
 
-def _advance(run: FlowRun, graph: Any, start_node_id: str, context: dict) -> int:
-    """Walk from ``start_node_id`` until the flow waits, ends, or hits a bound.
+def _advance(run: FlowRun, graph: Any, start_node_ids: list[str], context: dict) -> int:
+    """Walk from ``start_node_ids`` until the flow waits, ends, or hits a bound.
 
     Returns how many messages went out in this wake.
 
@@ -574,7 +887,7 @@ def _advance(run: FlowRun, graph: Any, start_node_id: str, context: dict) -> int
     # Breadth-first so sibling branches interleave in drawn order rather than
     # one branch delivering everything before the other starts — the author
     # drew them side by side and that is the order they read in.
-    pending = [start_node_id]
+    pending = list(start_node_ids)
     sent = 0
 
     while pending:
@@ -594,9 +907,7 @@ def _advance(run: FlowRun, graph: Any, start_node_id: str, context: dict) -> int
         visited.append(node_id)
         node_type = node.get("type")
 
-        if node_type == "condition":
-            branch = "true" if evaluate_condition(node, context) else "false"
-            pending.extend(_next_node_ids(graph, node_id, branch=branch))
+        if _step_without_message(run, graph, node, context, pending):
             continue
 
         if node_type in _DM_NODE_TYPES:
@@ -622,15 +933,29 @@ def _advance(run: FlowRun, graph: Any, start_node_id: str, context: dict) -> int
                 continue
             sent += 1
 
-            # A node carrying reply buttons parks the run: the next step is the
-            # person's to take. Its own successors wait for the tap, but any
-            # sibling branch still queued is delivered first — those are not
-            # waiting on anything.
-            if any(b.get("type") == "postback" for b in _node_buttons(node, run, context)):
+            # A message with reply buttons, or one set to wait for an answer,
+            # parks the run: those outputs are the person's to take. Its plain
+            # output and any sibling branch still queued go on now — they are
+            # not waiting on anything.
+            if _holds_the_run(node, run, context):
                 run.awaiting_node_id = node_id
                 run.is_waiting = True
                 run.visited_node_ids = visited
-                run.save(update_fields=["awaiting_node_id", "is_waiting", "visited_node_ids", "updated_at"])
+                try:
+                    with transaction.atomic():
+                        run.save(update_fields=["awaiting_node_id", "is_waiting", "visited_node_ids", "updated_at"])
+                except IntegrityError:
+                    # Only a wake from a wait gets here: the person started
+                    # another run meanwhile and that one holds the wait for a
+                    # tap. This button's branch ends; the rest still goes out.
+                    logger.info("Flow run %s could not wait on node %s: a newer run is waiting.", run.pk, node_id)
+                    run.awaiting_node_id = ""
+                    run.is_waiting = False
+                    pending.extend(_next_node_ids(graph, node_id))
+                    continue
+                if waits_for_reply(node):
+                    _park_on_timer(run, node, "wait_")
+                pending.extend(_next_node_ids(graph, node_id))
                 return _drain(run, graph, nodes, pending, visited, context, sent)
 
             pending.extend(_next_node_ids(graph, node_id))
@@ -692,7 +1017,7 @@ RUN_IN_FLIGHT_DETAIL = "A flow is already running for this person."
 
 
 def start_run(message, rule: AutomationRule, graph: Any, start_node_id: str) -> tuple[FlowRun, int]:
-    """Begin a graph walk for one comment. Returns the run and the messages it sent.
+    """Begin a graph walk for one comment or private message. Returns the run and the messages it sent.
 
     Raises :class:`FlowNotStartedError` when it declines — its ``detail`` says why,
     and is safe to show the user.
@@ -738,9 +1063,10 @@ def start_run(message, rule: AutomationRule, graph: Any, start_node_id: str) -> 
                 rule=rule,
                 sender_key=sender_key,
                 comment_id=message.platform_message_id,
-                # Unknown until the person replies: a private reply addresses
-                # the comment, and the thread it opens is what reveals the id.
-                recipient_id="",
+                # For a comment, unknown until the person replies: a private
+                # reply addresses the comment, and the thread it opens is what
+                # reveals the id. A private message already came from it.
+                recipient_id=sender_id if getattr(message, "message_type", "") == "dm" else "",
                 awaiting_node_id=start_node_id,
                 is_waiting=True,
             )
@@ -750,7 +1076,7 @@ def start_run(message, rule: AutomationRule, graph: Any, start_node_id: str) -> 
         logger.info("Flow start declined: a run already exists for this sender on account %s", account.pk)
         raise FlowNotStartedError(RUN_IN_FLIGHT_DETAIL) from None
 
-    return run, _advance(run, graph, start_node_id, _context_for(message, run))
+    return run, _advance(run, graph, [start_node_id], _context_for(message, run))
 
 
 def resume_from_postback(account, sender_id: str, payload: str) -> bool:
@@ -789,8 +1115,8 @@ def resume_from_postback(account, sender_id: str, payload: str) -> bool:
         logger.debug("Postback ignored: run %s is parked at %s, not %s", run.pk, run.awaiting_node_id, node_id)
         return False
 
-    flow = getattr(run.rule, "post_automation", None)
-    if flow is None:
+    graph = flow_compiler.rule_graph(run.rule)
+    if not graph:
         logger.info("Flow run %s has no flow to resume; closing.", run.pk)
         run.is_waiting = False
         run.awaiting_node_id = ""
@@ -804,7 +1130,10 @@ def resume_from_postback(account, sender_id: str, payload: str) -> bool:
         run.recipient_id = sender_id
         run.save(update_fields=["recipient_id", "updated_at"])
 
-    next_id = _next_node_id(flow.graph, node_id, branch=button_index)
+    # The time given for an answer no longer applies: the person acted.
+    _drop_timer(run, node_id)
+
+    next_id = _next_node_id(graph, node_id, branch=button_index, strict=True)
     if not next_id:
         run.is_waiting = False
         run.awaiting_node_id = ""
@@ -829,5 +1158,120 @@ def resume_from_postback(account, sender_id: str, payload: str) -> bool:
     # ``run`` carries the account and the recipient id a profile condition
     # needs. This is the path where such a condition actually works: the tap
     # that got us here is what gave Meta the consent to answer.
-    _advance(run, flow.graph, next_id, {"message": None, "run": run, "comment_text": "", "sender_name": ""})
+    context = _wake_context(run)
+    _record_wake(run, context, _advance(run, graph, [next_id], context))
+    return True
+
+
+def resume_from_reply(message: Any) -> bool:
+    """Continue a run parked on a message that waits for an answer, now that the person wrote back.
+
+    ``message`` is the private message just filed in the inbox. The run is
+    found by who sent it: the id a comment's author has is the one their
+    messages come from, and a run that already knows who it talks to matches
+    on that too. Nothing happens unless a run of this person is parked on a
+    message set to wait for an answer — a message with only buttons keeps
+    waiting for the tap.
+
+    The park is given up in one conditional update, so an answer and a tap
+    arriving together continue the run once. Like a tap, an answer starts a
+    fresh pass: it is a person acting, which is what keeps a loop bounded.
+    """
+    from django.db.models import Q
+
+    from apps.automations.guards import _bounded
+
+    sender_id = (getattr(message, "sender_handle", "") or "").strip()
+    account = getattr(message, "social_account", None)
+    if not sender_id or account is None:
+        return False
+    try:
+        run = (
+            FlowRun.objects.filter(social_account=account, is_waiting=True)
+            .filter(Q(sender_key=_bounded(sender_id)) | Q(recipient_id=sender_id))
+            .select_related("social_account", "rule")
+            .first()
+        )
+        graph = flow_compiler.rule_graph(getattr(run, "rule", None))
+        if run is None or not graph:
+            return False
+        node_id = run.awaiting_node_id
+        if not waits_for_reply(_nodes_by_id(graph).get(node_id)):
+            return False
+        claimed = FlowRun.objects.filter(pk=run.pk, is_waiting=True, awaiting_node_id=node_id).update(
+            is_waiting=False,
+            awaiting_node_id="",
+            recipient_id=sender_id,
+            visited_node_ids=[],
+            updated_at=timezone.now(),
+        )
+        if not claimed:
+            return False
+        run.is_waiting, run.awaiting_node_id, run.recipient_id, run.visited_node_ids = False, "", sender_id, []
+        _drop_timer(run, node_id)
+
+        context = _wake_context(run, message)
+        pending = _next_node_ids(graph, node_id, branch=REPLIED_BRANCH, strict=True)
+        _record_wake(run, context, _advance(run, graph, pending, context))
+    except Exception:
+        logger.exception("Could not continue a flow after an answer on account %s", getattr(account, "pk", None))
+        return False
+    return True
+
+
+def resume_from_timer(run_id: str, node_id: str) -> bool:
+    """Continue a run whose wait at ``node_id`` is over. Returns whether it ran.
+
+    Called by the task :func:`_park_on_timer` scheduled. The wait is taken off
+    the run first, under a lock, and a wake that finds it gone does nothing:
+    the worker may deliver the same wake twice, and the messages after the
+    wait must go out once. A flow deleted meanwhile has nothing to continue.
+
+    At a ``delay`` step the walk goes on past it. At a message that waited for
+    an answer, the run gives up the wait and leaves by the message's
+    ``no_reply`` output — unless the person answered or tapped meanwhile, or
+    the run moved on, in which case there is nothing to give up.
+
+    The walk picks up the run's trail instead of starting a fresh one, unlike
+    a tap: a drawing that loops back into its own wait would otherwise message
+    the person at every turn with nobody asking for it.
+
+    A run waiting for a tap elsewhere keeps waiting for it: what follows the
+    wait is delivered beside that, and a second message cannot hold the run.
+    """
+    try:
+        run = FlowRun.objects.filter(pk=run_id).select_related("social_account", "rule").first()
+        if run is None or not _drop_timer(run, node_id):
+            return False
+
+        graph = flow_compiler.rule_graph(run.rule)
+        if not graph:
+            logger.info("Flow run %s has no flow to continue after its wait.", run.pk)
+            return False
+
+        nodes = _nodes_by_id(graph)
+        if nodes.get(node_id, {}).get("type") in _DM_NODE_TYPES:
+            gave_up = FlowRun.objects.filter(pk=run.pk, is_waiting=True, awaiting_node_id=node_id).update(
+                is_waiting=False, awaiting_node_id="", updated_at=timezone.now()
+            )
+            if not gave_up:
+                return False
+            run.is_waiting, run.awaiting_node_id = False, ""
+            pending = _next_node_ids(graph, node_id, branch=NO_REPLY_BRANCH, strict=True)
+        else:
+            pending = _next_node_ids(graph, node_id)
+
+        visited = list(run.visited_node_ids or [])
+        context = _wake_context(run)
+        # The comment's one private reply is spent by the first message of
+        # the run, in whichever wake it went out.
+        context["private_reply_sent"] = any(nodes.get(seen, {}).get("type") in _DM_NODE_TYPES for seen in visited)
+        if run.is_waiting:
+            sent = _drain(run, graph, nodes, pending, visited, context, 0)
+        else:
+            sent = _advance(run, graph, pending, context)
+        _record_wake(run, context, sent)
+    except Exception:
+        logger.exception("Flow run %s could not continue after its wait at %s", run_id, node_id)
+        return False
     return True

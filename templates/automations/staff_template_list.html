@@ -45,6 +45,12 @@ what is drawn.
     <input type="text" name="name" required maxlength="120"
            placeholder="{% translate 'Name the new template' %}"
            class="w-56 px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+    {# The trigger the template starts with decides which flows it is offered to. #}
+    <select name="trigger" aria-label="{% translate 'What starts the flow' %}"
+            class="px-3 py-2 text-sm rounded-lg border border-neutral-300 bg-white text-neutral-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none">
+      <option value="comment">{% translate "Comment on a post" %}</option>
+      <option value="message">{% translate "Message in the direct" %}</option>
+    </select>
     <button type="submit"
             class="px-3.5 py-2 text-sm font-medium rounded-lg bg-brand-700 text-white hover:bg-brand-800 transition-colors cursor-pointer whitespace-nowrap">
       {% translate "New template" %}
@@ -92,6 +98,7 @@ what is drawn.
                 {% if template.description %}
                 <p class="text-xs text-neutral-600 truncate">{{ template.description }}</p>
                 {% endif %}
+                <p class="text-[11px] text-neutral-500 truncate">{% if template.trigger_kind == "message" %}{% translate "Message in the direct" %}{% else %}{% translate "Comment on a post" %}{% endif %}</p>
               </div>
             </a>
           </td>

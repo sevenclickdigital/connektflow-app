@@ -7,8 +7,9 @@ status, sentiment and assignment actions; also the body of message_detail.html.
 {% comment %}On the funnel screen every request from inside the panel carries mode=funnel (hx-vals is inherited), so what it redraws stays the funnel's.{% endcomment %}
 <div class="flex flex-1 min-h-0 w-full" {% if panel_mode == "funnel" %}hx-vals='{"mode": "funnel"}'{% endif %}>
 <section class="flex-1 min-w-0 flex flex-col overflow-hidden">
-    <!-- Header -->
-    <div class="px-4 sm:px-5 py-4 border-b border-neutral-100 flex-shrink-0 flex items-start gap-3">
+    {% comment %}On a short desktop window (the inbox-compact rules in styles.css) only the name line shows; "More details" brings the rest back, and the choice is kept in this browser.{% endcomment %}
+    <div class="inbox-head px-4 sm:px-5 border-b border-neutral-100 flex-shrink-0 flex gap-3"
+         x-data="{ details: localStorage.getItem('inbox-head-details') === '1' }" :class="details && 'is-expanded'">
         <a href="{% url 'inbox:feed' workspace_id=workspace.id %}"
            @click="if (typeof activePanel !== 'undefined') { $event.preventDefault(); activePanel = 'list'; }"
            class="md:hidden -ml-1 mt-2 w-8 h-8 rounded-md flex items-center justify-center text-neutral-600 hover:bg-neutral-100 flex-shrink-0"
@@ -30,11 +31,19 @@ status, sentiment and assignment actions; also the body of message_detail.html.
                 <span class="text-xs text-neutral-500 truncate">{% if message.social_account.platform == "whatsapp" %}+{% else %}@{% endif %}{{ message.sender_handle }}</span>
                 {% endif %}
             </div>
+            {% comment %}From 2xl up the details column shows the type, the sentiment and the date, so the header leaves them to it.{% endcomment %}
+            <div class="inbox-head-extra">
             <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
                 {% if panel_mode == "funnel" and opp_stage %}
                 <span class="stage-pill stage-{{ opp_stage.color }}">{% include "funnels/partials/_stage_icon.html" with kind=opp_stage.kind %}{{ opp_stage.name }}</span>
                 {% else %}
-                <span class="pill pill-brand">{{ message.get_message_type_display }}</span>
+                <span class="pill pill-brand 2xl:hidden">{{ message.get_message_type_display }}</span>
+                {% endif %}
+                {% if message.extra.star_rating %}
+                <span class="pill pill-neutral" title="{% blocktranslate with stars=message.extra.star_rating %}{{ stars }} of 5 stars{% endblocktranslate %}">
+                    <svg class="w-3 h-3 flex-shrink-0 text-amber-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    {{ message.extra.star_rating }}/5
+                </span>
                 {% endif %}
                 {% if post_preview and not post_preview.error %}
                 <span class="pill pill-neutral max-w-[16rem]">
@@ -49,15 +58,22 @@ status, sentiment and assignment actions; also the body of message_detail.html.
                     {% translate "All comments on the post" %}
                 </button>
                 {% endif %}
-                {% include "inbox/partials/_sentiment_badge.html" %}
+                <span class="contents{% if panel_mode != "funnel" %} 2xl:hidden{% endif %}">{% include "inbox/partials/_sentiment_badge.html" %}</span>
                 {% if sla_config and sla_config.is_active and message.status != 'resolved' and message.status != 'archived' %}
                 {% include "inbox/partials/_sla_badge.html" %}
                 {% endif %}
             </div>
-            <p class="text-xs text-neutral-500 mt-1.5">{{ message.received_at|timezone:workspace.effective_timezone|date:"DATETIME_FORMAT" }}</p>
+            <p class="text-xs text-neutral-500 mt-1.5 2xl:hidden">{{ message.received_at|timezone:workspace.effective_timezone|date:"DATETIME_FORMAT" }}</p>
             {% include "inbox/partials/_person_channels.html" %}
+            </div>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
+            <button type="button" class="inbox-head-toggle btn-outline !px-2.5 !py-1.5 text-xs" :aria-expanded="details"
+                    @click="details = !details; localStorage.setItem('inbox-head-details', details ? '1' : '0')">
+                <svg class="w-3.5 h-3.5 transition-transform" :class="details && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                <span x-show="!details">{% translate "More details" %}</span>
+                <span x-show="details" x-cloak>{% translate "Fewer details" %}</span>
+            </button>
             {% if message.post_url %}
             <a href="{{ message.post_url }}" target="_blank" rel="noopener noreferrer" class="btn-outline !px-3 !py-1.5 text-xs">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -117,6 +133,14 @@ status, sentiment and assignment actions; also the body of message_detail.html.
         </div>
         {% endif %}
         {% endif %}
+        {% endif %}
+
+        {% if message.message_type == "review" and message.extra.review_reply %}
+        <div class="alert-info text-sm">
+            <p class="font-semibold">{% translate "Already answered on Google" %}</p>
+            <p class="mt-1 whitespace-pre-line">{{ message.extra.review_reply }}</p>
+            <p class="mt-1 text-xs">{% translate "A review holds one reply: sending another replaces this one." %}</p>
+        </div>
         {% endif %}
 
         {% if newer_message %}

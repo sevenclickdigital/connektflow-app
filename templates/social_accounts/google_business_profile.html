@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Business profile on Google" %} - {{ request.workspace.name }} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% translate "Business profile on Google" %}</h1>
+        <p class="page-description">{% blocktranslate with name=account.account_name %}What people see about {{ name }} on Google Search and Maps. A change made here goes straight to Google.{% endblocktranslate %}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% comment %}
+The profile is read from Google on every visit (nothing is stored): the page
+shows at once and the form loads into this element.
+{% endcomment %}
+<div class="max-w-2xl" hx-get="{{ body_url }}" hx-trigger="load" hx-swap="innerHTML" data-inline-error="#lazy-load-status">
+    {% translate "Fetching the profile from Google…" as loading_label %}{% include "components/_skeleton.html" with variant="table" label=loading_label %}
+</div>
+{% endblock %}

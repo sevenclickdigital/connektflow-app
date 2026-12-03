@@ -196,6 +196,30 @@ class AttachBatchTests(MediaPickerTestCase):
         attached = list(PostMedia.objects.filter(post=post).values_list("media_asset_id", flat=True))
         self.assertEqual(attached, [mine.id])
 
+    def test_an_audio_is_not_offered_and_cannot_be_put_on_a_post(self):
+        """The library keeps audios for the automations; a platform would refuse a post with one."""
+        image = self._asset("a.png")
+        audio = self._asset("voice.m4a", media_type=MediaAsset.MediaType.AUDIO)
+        post = self._post()
+
+        offered = list(self._picker().context["page"])
+        batch = self.client.post(
+            reverse(
+                "composer:attach_media_batch_post",
+                kwargs={"workspace_id": self.workspace.id, "post_id": post.id},
+            ),
+            {"media_asset_ids": [str(audio.id), str(image.id)]},
+        )
+        single = self.client.post(
+            reverse("composer:attach_media", kwargs={"workspace_id": self.workspace.id, "post_id": post.id}),
+            {"media_asset_id": str(audio.id)},
+        )
+
+        self.assertEqual(offered, [image])
+        self.assertEqual(batch.status_code, 200)
+        self.assertEqual(single.status_code, 404)
+        self.assertEqual(list(PostMedia.objects.values_list("media_asset_id", flat=True)), [image.id])
+
     def test_a_malformed_id_does_not_take_down_the_whole_insert(self):
         """A non-UUID reaching the ORM raises ValidationError, i.e. a 500."""
         post = self._post()

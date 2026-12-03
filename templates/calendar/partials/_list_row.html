@@ -101,7 +101,7 @@ display_timezone, can_create_posts; tab ("queue" | "drafts" | "sent") adds that 
         save, since the post id already exists.
         {% endcomment %}
         {% if tab == "sent" and pp.supports_automation %}
-        <a href="{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=pp.id %}"
+        <a href="{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=pp.id %}?from=calendar"
            class="pl-action{% if not pp.automation %} text-brand-700{% endif %}"
            title="{% if pp.automation %}{% translate 'Automation' %}: {{ pp.automation.get_status_display }}{% else %}{% translate 'Set up automation' %}{% endif %}"
            aria-label="{% translate 'Automation' %}">

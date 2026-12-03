@@ -37,7 +37,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.decorators import staff_required
 from apps.automations import flow as flow_compiler
-from apps.automations.models import FlowTemplate
+from apps.automations.models import AutomationRule, FlowTemplate
 from apps.media_library.validators import image_storage_filename
 from apps.members.decorators import require_permission
 
@@ -80,30 +80,49 @@ def template_picker(request, workspace_id):
 
     ``workspace_id`` is in the URL for the decorator's benefit — it resolves the
     membership — and is deliberately not used to filter: the library is global.
-    """
-    templates = FlowTemplate.objects.filter(is_published=True)
 
-    return JsonResponse(
-        {
-            "ok": True,
-            "items": [
-                {
-                    "id": str(template.id),
-                    "name": template.name,
-                    "description": template.description,
-                    "thumbnail": request.build_absolute_uri(template.thumbnail.url) if template.thumbnail else "",
-                    # Instantiated server-side so the ids the canvas receives
-                    # cannot collide with the ones already on it — see
-                    # ``flow.instantiate_graph``. Doing it here rather than in
-                    # the browser also means the stored template graph is never
-                    # exposed in a shape that could be posted back as a flow.
-                    "graph": flow_compiler.instantiate_graph(template.graph),
-                    "node_count": len(flow_compiler.instantiate_graph(template.graph)["nodes"]),
-                }
-                for template in templates
-            ],
-        }
-    )
+    A template is offered to the kind of flow it was drawn for, which its own
+    trigger says (``flow.trigger_kind``). ``trigger`` names that kind,
+    ``comment`` when absent; for ``message``, ``source`` names the kind of
+    message the canvas answers. A message template drawn for one kind of
+    message is offered only to that kind, ahead of the ones drawn for every
+    message, and each graph leaves with its trigger set to ``source``, so
+    picking a template never changes what starts the flow.
+    """
+    wanted = "message" if request.GET.get("trigger") == "message" else "comment"
+    source = request.GET.get("source", "")
+    if wanted != "message" or source not in AutomationRule.MessageSource.values:
+        source = ""
+
+    offered = []
+    for template in FlowTemplate.objects.filter(is_published=True):
+        kind, template_source = flow_compiler.trigger_kind(template.graph)
+        if kind == wanted and template_source in ("", source):
+            offered.append((template, template_source))
+    # Stable, so the shelf order holds inside each group.
+    offered.sort(key=lambda entry: not entry[1])
+
+    items = []
+    for template, _template_source in offered:
+        # Instantiated server-side so the ids the canvas receives cannot
+        # collide with the ones already on it — see ``flow.instantiate_graph``.
+        # Doing it here rather than in the browser also means the stored
+        # template graph is never exposed in a shape that could be posted back
+        # as a flow.
+        graph = flow_compiler.instantiate_graph(template.graph)
+        if wanted == "message":
+            flow_compiler.with_message_source(graph, source)
+        items.append(
+            {
+                "id": str(template.id),
+                "name": template.name,
+                "description": template.description,
+                "thumbnail": request.build_absolute_uri(template.thumbnail.url) if template.thumbnail else "",
+                "graph": graph,
+                "node_count": len(graph["nodes"]),
+            }
+        )
+    return JsonResponse({"ok": True, "items": items})
 
 
 # ---------------------------------------------------------------------------
@@ -121,7 +140,9 @@ def template_list(request):
     this screen is "what is on the shelf and what is still being written",
     which one list with a status column answers and two tabs hide half of.
     """
-    templates = FlowTemplate.objects.all()
+    templates = list(FlowTemplate.objects.all())
+    for template in templates:
+        template.trigger_kind = flow_compiler.trigger_kind(template.graph)[0]
     return render(
         request,
         "automations/staff_template_list.html",
@@ -146,7 +167,9 @@ def template_create(request):
 
     The graph it opens with is the builder's own seeded default, so a new
     template starts with a trigger already on it — the same first step the
-    customer's canvas offers, and for the same reason.
+    customer's canvas offers, and for the same reason. ``trigger`` chooses
+    which: a comment on a post, or with ``message`` a private message. That
+    trigger is what later decides which flows the template is offered to.
     """
     name = (request.POST.get("name") or "").strip()
     if not name:
@@ -155,7 +178,11 @@ def template_create(request):
 
     template = FlowTemplate.objects.create(
         name=name[:120],
-        graph=flow_compiler.default_graph("dm"),
+        graph=(
+            flow_compiler.default_message_graph()
+            if request.POST.get("trigger") == "message"
+            else flow_compiler.default_graph("dm")
+        ),
         created_by=request.user,
         # Last on the shelf, so creating one never reorders what is already
         # there. ``position`` is the operator's to set afterwards.
@@ -191,7 +218,7 @@ def template_edit(request, template_id):
     template = get_object_or_404(FlowTemplate, id=template_id)
     graph = template.graph or flow_compiler.default_graph("dm")
 
-    from apps.automations.flow_views import _keyword_mode_choices
+    from apps.automations.flow_views import _keyword_mode_choices, message_sources
 
     return render(
         request,
@@ -205,6 +232,11 @@ def template_edit(request, template_id):
             # blocker it is on a real flow.
             "compiled": flow_compiler.compile_graph(graph),
             "keyword_mode_choices": _keyword_mode_choices(),
+            # A template for private messages is drawn with the steps and the
+            # wording of a message flow, and may be limited to any kind of
+            # message: which channel it lands on is not known here.
+            "message_mode": flow_compiler.trigger_kind(graph)[0] == "message",
+            "message_sources": message_sources(),
             # The canvas asks this before drawing the edit affordances. An
             # operator on this screen has already passed ``staff_required``.
             "can_manage": True,

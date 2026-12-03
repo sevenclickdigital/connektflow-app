@@ -94,6 +94,7 @@ class MediaAsset(models.Model):
         VIDEO = "video", _("Video")
         GIF = "gif", "GIF"
         DOCUMENT = "document", _("Document")
+        AUDIO = "audio", _("Audio")
 
     class ProcessingStatus(models.TextChoices):
         PENDING = "pending", "Pending"

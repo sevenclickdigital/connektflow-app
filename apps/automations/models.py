@@ -36,6 +36,18 @@ class AutomationRule(models.Model):
 
     class TriggerType(models.TextChoices):
         COMMENT = "comment", "Comment on post"
+        #: A review left on a Google Business Profile. Answered in public only.
+        REVIEW = "review", "Review"
+        #: A private message the account receives. Answered in private only.
+        MESSAGE = "message", "Direct message"
+
+    class MessageSource(models.TextChoices):
+        """Which private messages a ``MESSAGE`` rule answers. Blank on the rule means any of them."""
+
+        STORY_REPLY = "story_reply", _("Reply to a story")
+        STORY_MENTION = "story_mention", _("Mention in a story")
+        SHARE = "share", _("Post shared in a message")
+        AD = "ad", _("Click on an ad that opens a conversation")
 
     class ReplyMode(models.TextChoices):
         STATIC = "static", "Fixed text"
@@ -76,6 +88,25 @@ class AutomationRule(models.Model):
     post_scope = models.CharField(max_length=10, default="all")
     post_ids = models.JSONField(default=list, blank=True)
     top_level_only = models.BooleanField(default=False)
+    #: Star ratings (1-5) a ``REVIEW`` rule answers; empty means every rating.
+    #: ``db_default`` so a release that does not know the column can still insert.
+    review_ratings = models.JSONField(default=list, blank=True, db_default=models.Value([], models.JSONField()))
+    #: Which private messages a ``MESSAGE`` rule answers (``MessageSource``);
+    #: blank means every message.
+    message_source = models.CharField(
+        max_length=20, choices=MessageSource.choices, blank=True, default="", db_default=""
+    )
+    #: A ``MESSAGE`` rule that only answers the first message a person ever sent the account.
+    first_message_only = models.BooleanField(default=False, db_default=False)
+    #: The canvas of a flow that has no post to hang on (a ``REVIEW`` or ``MESSAGE`` rule):
+    #: ``{"nodes": [...], "edges": [...]}``. Presentation state, as
+    #: ``PostAutomation.graph`` is for a post's flow; the engine reads the
+    #: fields compiled from it, never this.
+    graph = models.JSONField(default=dict, blank=True, db_default=models.Value({}, models.JSONField()))
+    #: Where each "in sequence" step of the flow stopped: ``{node_id: output}``,
+    #: the output the last comment through that step took. Written by
+    #: ``engine.sequence_branch`` under a lock on this row.
+    sequence_cursors = models.JSONField(default=dict, blank=True, db_default=models.Value({}, models.JSONField()))
 
     public_reply_enabled = models.BooleanField(default=True)
     public_reply_mode = models.CharField(
@@ -293,9 +324,9 @@ class FlowTemplate(models.Model):
     then owns, and a live edit to somebody's running automation is not something
     the operator should be able to cause from this screen.
 
-    ``thumbnail`` is uploaded rather than rendered from the graph. The operator
-    is choosing what the customer recognises the template by, and a mini-map of
-    nodes makes every template look like every other one.
+    ``thumbnail`` is the image the operator chooses for the customer to
+    recognise the template by. Without one, the picker draws the map of the
+    template's own flow from the graph.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -304,9 +335,8 @@ class FlowTemplate(models.Model):
     #: cards, and a card that grows with its description breaks the row.
     description = models.CharField(max_length=240, blank=True, default="")
 
-    #: Optional: a template with no image falls back to a drawn placeholder in
-    #: the picker, so a half-finished template is still usable rather than
-    #: invisible.
+    #: Optional: a template with no image shows the map of its flow in the
+    #: picker.
     thumbnail = models.ImageField(upload_to="flow_templates/%Y/%m/", blank=True)
 
     #: The canvas, in the shape ``PostAutomation.graph`` uses. Written by the
@@ -407,6 +437,10 @@ class FlowRun(models.Model):
     #: Node ids already executed, newest last. Bounds a cyclic graph: a node
     #: that has already run is not run again within one run.
     visited_node_ids = models.JSONField(default=list, blank=True)
+    #: The waits this run is sitting out: ``{node_id: ISO time it ends}``. An
+    #: entry is removed by the wake that continues past it, which is what makes
+    #: a wake delivered twice send once.
+    timers = models.JSONField(default=dict, blank=True, db_default=models.Value({}, models.JSONField()))
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -534,6 +568,10 @@ class AutomationLog(models.Model):
         default="",
     )
     detail = models.TextField(blank=True, default="")
+    #: The output this comment was given at each "in sequence" step:
+    #: ``{node_id: output}``. Kept so the public reply, the private walk and a
+    #: run resumed by a tap all follow the path the comment was first given.
+    paths = models.JSONField(default=dict, blank=True, db_default=models.Value({}, models.JSONField()))
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     objects = WorkspaceScopedManager()

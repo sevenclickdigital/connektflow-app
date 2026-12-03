@@ -92,6 +92,19 @@ def _stored_reply_counts(account, parent_ids: list[str]) -> dict[str, int]:
     )
 
 
+#: Platforms whose access token lives about an hour, so a poll every few
+#: minutes finds it expired between the health check's refreshes.
+_SHORT_TOKEN_PLATFORMS = frozenset({"google_business"})
+_POLL_REFRESH_WINDOW = timedelta(minutes=5)
+
+
+def _poll_access_token(account, provider) -> str:
+    """The token a routine poll reads with, renewed first where it expires within the hour."""
+    if account.platform in _SHORT_TOKEN_PLATFORMS:
+        return account.fresh_access_token(provider, _POLL_REFRESH_WINDOW)
+    return account.oauth_access_token
+
+
 def _full_reply_walk_due(account) -> bool:
     """Whether this deep sweep must fetch every reply thread regardless of counts.
 
@@ -435,7 +448,7 @@ class InboxSyncEngine:
                     elif account.inbox_initial_backfill_cursor:
                         next_page_token = account.inbox_initial_backfill_cursor
             else:
-                messages = provider.get_messages(access_token=account.oauth_access_token, since=since)
+                messages = provider.get_messages(access_token=_poll_access_token(account, provider), since=since)
         except NotImplementedError:
             return
         except SocialAccount.DoesNotExist:
@@ -535,7 +548,7 @@ class InboxSyncEngine:
             kwargs = dict(base_kwargs)
             if page_token:
                 kwargs["page_token"] = page_token
-            messages = provider.get_messages(access_token=account.oauth_access_token, **kwargs)
+            messages = provider.get_messages(access_token=_poll_access_token(account, provider), **kwargs)
             related_posts = resolve_related_posts(account, messages)
             for msg in messages:
                 self._upsert_message(

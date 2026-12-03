@@ -12,6 +12,8 @@ library's alone — picking happens on thumbnails.
 {% if picker_mode %}
   {% if picker_target == "idea" %}
     {% url 'composer:idea_media_picker' workspace_id=workspace.id as grid_url %}
+  {% elif picker_target == "audio" %}
+    {% url 'automations:flow_audio_picker' workspace_id=workspace.id as grid_url %}
   {% elif post %}
     {% url 'composer:media_picker_post' workspace_id=workspace.id post_id=post.id as grid_url %}
   {% else %}

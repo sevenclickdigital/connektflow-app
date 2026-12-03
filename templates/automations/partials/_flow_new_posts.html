@@ -1,20 +1,44 @@
 {% comment %}
-The chooser's third step: what this rule answers for on the chosen account.
+The chooser's last step, for a comment trigger: what this rule answers for on the chosen account.
 
 Two shapes, both of which the rule model already supports — ``post_scope``
 is "all" or "specific". The whole-account option is offered because it exists
 in the model and would otherwise be unreachable once this chooser replaces
 the form.
 
-Context: workspace, account, posts (platform_post + preview), kind.
+The search box asks this same view for the list alone (``list_only``) and
+swaps it under itself, so typing never loses its focus.
+
+Context: workspace, account, posts (platform_post + preview), kind, query,
+list_only, lookup_failed, at_limit, post_limit, account_wide_rule.
 {% endcomment %}
 {% load i18n %}
+{% if not list_only %}
 
 {% comment %}
 Whole-account rules are not drawn on a canvas keyed by a post, so this option
 leads to the rule form's account-wide path rather than the builder. Linked,
 not posted: nothing is created until something is saved.
 {% endcomment %}
+{% if account_wide_rule %}
+{% comment %}
+An account takes one "every post" rule (``matching.account_wide_rule``), so
+the option is shown taken, with the way to the rule that holds it.
+{% endcomment %}
+<div class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-neutral-300 bg-neutral-50">
+  <div class="w-9 h-9 rounded-lg bg-neutral-100 flex items-center justify-center shrink-0">
+    <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+  </div>
+  <div class="min-w-0 flex-1">
+    <p class="text-sm font-medium text-neutral-600">{% translate "Every post on this channel" %}</p>
+    <p class="text-[12px] text-neutral-600">{% blocktranslate with name=account_wide_rule.name %}Already answered by the rule “{{ name }}”. A channel takes one rule for every post.{% endblocktranslate %}</p>
+  </div>
+  <a href="{% url 'automations:edit' workspace_id=workspace.id rule_id=account_wide_rule.id %}"
+     class="shrink-0 px-3 py-1.5 text-[12px] font-medium text-brand-800 rounded-lg border border-neutral-300 bg-white hover:border-brand-300 transition-colors">
+    {% translate "Open rule" %}
+  </a>
+</div>
+{% else %}
 <a href="{% url 'automations:create' workspace_id=workspace.id %}?account={{ account.id }}&kind={{ kind }}"
    class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-neutral-300 hover:border-brand-300 hover:bg-brand-50/40 transition-colors cursor-pointer">
   <div class="w-9 h-9 rounded-lg bg-brand-50 flex items-center justify-center shrink-0">
@@ -25,12 +49,29 @@ not posted: nothing is created until something is saved.
     <p class="text-[12px] text-neutral-600">{% translate "Runs on anything published here, including posts made later." %}</p>
   </div>
 </a>
+{% endif %}
 
-{% if posts %}
+{% if posts or query %}
 <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 px-1 pb-2">
   {% translate "Or a single post" %}
 </p>
 
+<label class="relative block mb-3">
+  <span class="sr-only">{% translate "Search posts" %}</span>
+  <svg class="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <input type="search" name="q" value="{{ query }}" autocomplete="off"
+         placeholder="{% translate 'Search by the post’s text or link…' %}"
+         hx-get="{% url 'automations:flow_choose_posts' workspace_id=workspace.id account_id=account.id %}?kind={{ kind }}"
+         hx-trigger="input changed delay:300ms, search"
+         hx-target="#flow-new-post-list"
+         hx-swap="innerHTML"
+         class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-neutral-300 bg-white focus:border-brand-500 focus:outline-none">
+</label>
+{% endif %}
+
+<div id="flow-new-post-list">
+{% endif %}
+{% if posts %}
 <div class="space-y-2">
   {% for entry in posts %}
   <a href="{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=entry.platform_post.id %}?kind={{ kind }}"
@@ -77,9 +118,28 @@ not posted: nothing is created until something is saved.
   </a>
   {% endfor %}
 </div>
+{% if at_limit %}
+<p class="text-[12px] text-neutral-500 text-center pt-3">
+  {% blocktranslate with count=post_limit %}Showing the {{ count }} most recent posts. Search to find an older one.{% endblocktranslate %}
+</p>
+{% endif %}
+{% elif lookup_failed %}
+{# The network could not be asked: said as such, not as "no such post". #}
+<div class="py-8 text-center">
+  <p class="text-[13px] text-neutral-700">{% blocktranslate with network=account.get_platform_display %}We could not look for this link on {{ network }}.{% endblocktranslate %}</p>
+  <p class="text-[12px] text-neutral-500 mt-1">{% translate "Try again in a moment, or check that the account is still connected." %}</p>
+</div>
+{% elif query %}
+<div class="py-8 text-center">
+  <p class="text-[13px] text-neutral-600">{% translate "No post matches this search." %}</p>
+  <p class="text-[12px] text-neutral-500 mt-1">{% translate "Try another part of the text, or paste the post’s link." %}</p>
+</div>
 {% else %}
 <div class="py-8 text-center">
   <p class="text-[13px] text-neutral-600">{% translate "No posts on this channel yet." %}</p>
   <p class="text-[12px] text-neutral-500 mt-1">{% translate "Create a post first, or let this rule answer every post on the channel." %}</p>
+</div>
+{% endif %}
+{% if not list_only %}
 </div>
 {% endif %}

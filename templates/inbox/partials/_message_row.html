@@ -65,7 +65,7 @@ all and thread_unread of them unread (inbox_feed).
                     {% elif message.message_type == "review" %}<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                     {% else %}<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>{% endif %}
                 </svg>
-                {{ message.get_message_type_display }}
+                {{ message.get_message_type_display }}{% if message.extra.star_rating %} · {{ message.extra.star_rating }}/5{% endif %}
             </span>
             {% endif %}
             {% with origin=message.get_origin_display %}

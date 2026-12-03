@@ -1244,6 +1244,42 @@ input.idea-title-input::placeholder {
 /* Inbox entry details: label / value rows (templates/inbox/partials/_message_details.html) */
 .inbox-fact { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.75rem; padding: 0.625rem 0; border-bottom: 1px solid var(--surface-2); font-size: 13px; }
 .inbox-fact:last-child { border-bottom: none; }
+
+/* Inbox filters: always one line. The channels give way first and scroll sideways, then the
+   entry types; the search box is only its icon while the row is narrow, until it is clicked or holds a term. */
+.inbox-filter-bar { container-type: inline-size; }
+.inbox-filter-row > .a-pill-group { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.inbox-filter-row > .a-pill-group::-webkit-scrollbar { display: none; }
+.inbox-filter-row > .a-pill-group > button { flex-shrink: 0; }
+.inbox-filter-spacer { flex: 1 1 0%; }
+.inbox-channels {
+  display: flex; flex: 0 1000 auto; min-width: 7rem; overflow-x: auto; scrollbar-width: none; padding-right: 28px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.inbox-channels::-webkit-scrollbar { display: none; }
+.inbox-search { flex-shrink: 0; }
+.inbox-search > input { width: 14rem; transition: width var(--dur-fast) ease; }
+@container (max-width: 1200px) {
+  .inbox-search > input { width: 2.5rem; padding-right: 0; cursor: pointer; }
+  .inbox-search > input::placeholder { color: transparent; }
+  .inbox-search > input:focus, .inbox-search > input:not(:placeholder-shown) { width: 14rem; padding-right: 0.75rem; cursor: text; }
+  .inbox-search > input:focus::placeholder { color: var(--text-ghost); }
+}
+
+/* Inbox on a short desktop window (a 1366x768 laptop): the top bar is thinner and loses its description,
+   and the open conversation's header shrinks to its name line, so the messages and the reply box get the height. */
+.inbox-topbar { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.inbox-head { align-items: flex-start; padding-top: 1rem; padding-bottom: 1rem; }
+button.inbox-head-toggle { display: none; }
+@media (min-width: 1024px) and (max-height: 820px) {
+  .inbox-topbar { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .inbox-topbar-desc { display: none; }
+  button.inbox-head-toggle { display: inline-flex; }
+  .inbox-head { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  .inbox-head:not(.is-expanded) { align-items: center; }
+  .inbox-head:not(.is-expanded) .inbox-head-extra { display: none; }
+}
 .inbox-fact > dt { color: var(--text-tertiary); font-size: 12px; }
 .inbox-fact > dd { color: var(--text-primary); font-weight: 500; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
 

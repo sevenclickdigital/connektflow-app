@@ -171,8 +171,11 @@ def create_post(
                 return None
 
         resolved = [(mid, _to_uuid(mid)) for mid in media_ids]
+        # An audio is library media for the automations; no post carries one.
         found = list(
-            MediaAsset.objects.filter(id__in=[u for _key, u in resolved if u is not None], workspace=workspace)
+            MediaAsset.objects.filter(id__in=[u for _key, u in resolved if u is not None], workspace=workspace).exclude(
+                media_type=MediaAsset.MediaType.AUDIO
+            )
         )
         asset_map = {a.id: a for a in found}
         missing = [mid for mid, u in resolved if u is None or u not in asset_map]

@@ -137,6 +137,13 @@ TEMPLATE_REJECTED_MESSAGE = _(
 )
 TEMPLATE_GENERIC_MESSAGE = _("WhatsApp didn't answer as expected. Try again.")
 
+PROFILE_RECONNECT_MESSAGE = _(
+    "Google refused this with the permissions this connection granted. Reconnect the profile and try again."
+)
+PROFILE_TEMPORARY_MESSAGE = _("Google was unavailable or limiting requests. Try again in a moment.")
+PROFILE_REJECTED_MESSAGE = _("Google refused these details. Check the phone number, the website and the opening hours.")
+PROFILE_GENERIC_MESSAGE = _("Google didn't answer as expected. Try again.")
+
 # A failed webhook subscription costs real-time delivery, not delivery itself:
 # the inbox still polls comments every few minutes. The copy says so, so nobody
 # reads a missing subscription as a broken inbox.
@@ -512,6 +519,24 @@ def friendly_template_error(exc: Exception) -> str:
                 _REJECTED: TEMPLATE_REJECTED_MESSAGE,
             },
             TEMPLATE_GENERIC_MESSAGE,
+        )
+    )
+
+
+def friendly_profile_error(exc: Exception) -> str:
+    """Map a failed read or change of a Google Business Profile to a message
+    safe to show, in the language of the request."""
+    return gettext(
+        _friendly(
+            exc,
+            {
+                _RECONNECT: PROFILE_RECONNECT_MESSAGE,
+                _RATE_LIMITED: PROFILE_TEMPORARY_MESSAGE,
+                _QUOTA_EXHAUSTED: PROFILE_TEMPORARY_MESSAGE,
+                _UNAVAILABLE: PROFILE_TEMPORARY_MESSAGE,
+                _REJECTED: PROFILE_REJECTED_MESSAGE,
+            },
+            PROFILE_GENERIC_MESSAGE,
         )
     )
 

@@ -179,7 +179,7 @@ gets this card back) and view_url (the post on its network, or empty).
                 </button>
                 {% endif %}
                 {% if can_automate %}
-                <a href="{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=pp.id %}" class="cal-card-action">
+                <a href="{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=pp.id %}?from=calendar" class="cal-card-action">
                     <svg class="w-4 h-4 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                     {% translate "Set up automation" %}
                 </a>

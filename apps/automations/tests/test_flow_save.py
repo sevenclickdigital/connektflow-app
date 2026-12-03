@@ -85,6 +85,22 @@ class SavedPositionsTests(TestCase):
             PostAutomation.objects.get(platform_post=self.platform_post).status, PostAutomation.Status.ACTIVE
         )
 
+    def test_only_the_mark_of_steps_placed_by_hand_is_kept_beside_the_drawing(self):
+        url = reverse(
+            "automations:flow_save",
+            kwargs={"workspace_id": self.workspace.id, "platform_post_id": self.platform_post.id},
+        )
+        nodes = [{"id": "a", "type": "trigger_comment", "x": 12, "y": 34, "data": {}}]
+
+        self.client.post(url, {"graph": json.dumps({"nodes": nodes, "edges": [], "layout": "manual", "zoom": 2})})
+        by_hand = PostAutomation.objects.get(platform_post=self.platform_post).graph
+        self.client.post(url, {"graph": json.dumps({"nodes": nodes, "edges": [], "layout": "anything"})})
+        automatic = PostAutomation.objects.get(platform_post=self.platform_post).graph
+
+        self.assertEqual(set(by_hand), {"nodes", "edges", "layout"})
+        self.assertEqual(by_hand["layout"], "manual")
+        self.assertEqual(set(automatic), {"nodes", "edges"})
+
     def test_a_position_that_is_not_a_number_is_stored_as_zero(self):
         response = self._save(
             [
@@ -153,6 +169,25 @@ class OpeningPrivateMessagesTests(TestCase):
         ]
 
         self.assertEqual(flow.opening_private_messages({"nodes": nodes, "edges": edges}), 1)
+
+    def test_only_one_path_of_a_random_step_is_counted(self):
+        nodes = [
+            {"id": "t", "type": "trigger_comment", "data": {}},
+            {"id": "r", "type": "random", "data": {"count": 3}},
+            {"id": "a", "type": "send_dm", "data": {"text": "One"}},
+            {"id": "b", "type": "send_dm", "data": {"text": "Two"}},
+            {"id": "c", "type": "send_dm", "data": {"text": "Three"}},
+        ]
+        edges = [
+            {"from": "t", "to": "r"},
+            {"from": "r", "to": "a", "branch": "0"},
+            {"from": "r", "to": "b", "branch": "1"},
+            {"from": "r", "to": "c", "branch": "2"},
+        ]
+
+        self.assertEqual(flow.opening_private_messages({"nodes": nodes, "edges": edges}), 1)
+        self.assertEqual(flow.activation_error({"nodes": nodes, "edges": edges}), "")
+        self.assertEqual(flow.compile_graph({"nodes": nodes, "edges": edges}).warnings, [])
 
     def test_two_messages_the_engine_picks_between_stay_allowed(self):
         nodes = TWO_OPENING_MESSAGES[:1] + [

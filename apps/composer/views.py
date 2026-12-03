@@ -2371,6 +2371,13 @@ def preview(request, workspace_id):
     )
 
 
+def _post_media(workspace):
+    """The library media a post may carry: what the workspace sees, without the audios."""
+    return MediaAsset.objects.for_workspace_with_shared(workspace.id, workspace.organization_id).exclude(
+        media_type=MediaAsset.MediaType.AUDIO
+    )
+
+
 @login_required
 @require_GET
 def media_picker(request, workspace_id, post_id=None, target=""):
@@ -2384,13 +2391,15 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     star/detail actions, and every HTMX URL points back here.
 
     ``target`` "idea" is the same window on the idea board: the selection goes
-    back to the page instead of being attached to a post.
+    back to the page instead of being attached to a post. "audio" does the
+    same for the automations' audio step, and shows the brand's audios only
+    (reached through ``automations.flow_views.flow_audio_picker``).
 
     Responds with the grid alone for HTMX requests driven by search, a filter
     pill, sort or pagination; the full modal body otherwise.
     """
     from apps.media_library.models import MediaFolder
-    from apps.media_library.validators import get_accepted_file_types
+    from apps.media_library.validators import AUDIO_UPLOAD_ACCEPT, get_accepted_file_types
     from apps.media_library.views import ASSETS_PER_PAGE, filtered_assets
 
     workspace = _get_workspace(request, workspace_id)
@@ -2400,6 +2409,15 @@ def media_picker(request, workspace_id, post_id=None, target=""):
         post = get_object_or_404(Post, id=post_id, workspace=workspace)
 
     qs, filters = filtered_assets(request, workspace)
+    file_types = [choice for choice in MediaAsset.MediaType.choices if choice[0] != MediaAsset.MediaType.AUDIO]
+    accepted_file_types = get_accepted_file_types()
+    if target == "audio":
+        # The brand's own audios only: the flow sends the file the id names.
+        qs = qs.filter(media_type=MediaAsset.MediaType.AUDIO, workspace=workspace)
+        file_types, accepted_file_types = [], AUDIO_UPLOAD_ACCEPT
+    else:
+        # An audio is kept in the library for the automations; no post carries one.
+        qs = qs.exclude(media_type=MediaAsset.MediaType.AUDIO)
     page = Paginator(qs, ASSETS_PER_PAGE).get_page(request.GET.get("page", 1))
 
     context = {
@@ -2408,8 +2426,8 @@ def media_picker(request, workspace_id, post_id=None, target=""):
         "post": post,
         "picker_mode": True,
         "picker_target": target,
-        "file_types": MediaAsset.MediaType.choices,
-        "accepted_file_types": get_accepted_file_types(),
+        "file_types": file_types,
+        "accepted_file_types": accepted_file_types,
         **filters,
     }
 
@@ -3238,10 +3256,8 @@ def attach_media(request, workspace_id, post_id):
     if not media_asset_id:
         return JsonResponse({"error": "media_asset_id required"}, status=400)
 
-    from apps.media_library.models import MediaAsset
-
     asset = get_object_or_404(
-        MediaAsset.objects.for_workspace_with_shared(workspace.id, workspace.organization_id),
+        _post_media(workspace),
         id=media_asset_id,
     )
 
@@ -3281,10 +3297,8 @@ def attach_pending_media(request, workspace_id):
     if not media_asset_id:
         return JsonResponse({"error": "media_asset_id required"}, status=400)
 
-    from apps.media_library.models import MediaAsset
-
     asset = get_object_or_404(
-        MediaAsset.objects.for_workspace_with_shared(workspace.id, workspace.organization_id),
+        _post_media(workspace),
         id=media_asset_id,
     )
 
@@ -3339,8 +3353,7 @@ def attach_media_batch(request, workspace_id, post_id=None):
     # user clicked — the DB returns them in whatever order it likes, and that
     # order is what the carousel would otherwise be built from. Unknown IDs
     # (deleted mid-session, or another workspace's) simply fall out.
-    visible = MediaAsset.objects.for_workspace_with_shared(workspace.id, workspace.organization_id)
-    by_id = {str(asset.id): asset for asset in visible.filter(id__in=asset_ids)}
+    by_id = {str(asset.id): asset for asset in _post_media(workspace).filter(id__in=asset_ids)}
     assets = [by_id[aid] for aid in asset_ids if aid in by_id]
 
     if not assets:

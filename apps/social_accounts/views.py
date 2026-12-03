@@ -1554,6 +1554,62 @@ def whatsapp_templates(request, workspace_id, account_id):
     return render(request, "social_accounts/whatsapp_templates.html", context)
 
 
+@login_required
+@require_permission("manage_social_accounts")
+@require_http_methods(["GET", "POST"])
+@ratelimit(key="user", rate="20/m", method="POST", block=True)
+def google_business_profile(request, workspace_id, account_id):
+    """The Google Business Profile of a connected location: what Google holds, and a form to change it.
+
+    The profile is read from Google on every visit, so the form loads after
+    the page (``partial=body``). It posts over HTMX and gets itself back, with
+    its errors or with what Google now holds.
+    """
+    from .google_business_profile import BusinessProfileForm, ProfileError, load_profile, save_profile
+
+    account = get_object_or_404(
+        SocialAccount.objects.for_workspace(workspace_id), id=account_id, platform="google_business"
+    )
+    context = {"account": account, "workspace_id": workspace_id}
+    template = "social_accounts/partials/_google_business_profile_form.html"
+
+    if request.method == "GET" and not wants_lazy_body(request):
+        return render(request, "social_accounts/google_business_profile.html", {**context, **lazy_body_urls(request)})
+
+    try:
+        profile = load_profile(account)
+    except ProfileError as exc:
+        return render(request, template, {**context, "load_error": str(exc)})
+
+    toast = None
+    if request.method == "POST":
+        form = BusinessProfileForm(request.POST, initial=profile["initial"], edit_hours=profile["hours_fit"])
+        if form.is_valid():
+            try:
+                changed = save_profile(account, form, profile)
+            except ProfileError as exc:
+                form.add_error(None, str(exc))
+            else:
+                if changed:
+                    logger.info(
+                        "User %s changed the Google Business Profile of account %s", request.user.pk, account.id
+                    )
+                    toast = {
+                        "tone": "success",
+                        "title": _("Profile updated"),
+                        "body": _("Google can take a few minutes to show the change."),
+                    }
+                else:
+                    toast = {"tone": "info", "title": _("Nothing changed"), "body": ""}
+    else:
+        form = BusinessProfileForm(initial=profile["initial"], edit_hours=profile["hours_fit"])
+
+    response = render(request, template, {**context, "form": form, "profile": profile})
+    if toast:
+        response["HX-Trigger"] = json.dumps({"showToast": toast})
+    return response
+
+
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------

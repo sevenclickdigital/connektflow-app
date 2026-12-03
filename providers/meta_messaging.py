@@ -487,6 +487,7 @@ def build_send_payload(
     comment_id: str = "",
     buttons=None,
     image_url: str = "",
+    audio_url: str = "",
 ) -> dict:
     """Build a Send API request body.
 
@@ -511,6 +512,10 @@ def build_send_payload(
     survive :func:`build_buttons` are dropped and the message degrades to plain
     text — see that function for why losing the button must not cost the
     message.
+
+    ``audio_url`` sends an audio and nothing else: an audio attachment carries
+    neither text nor buttons, so both are left out. Instagram takes AAC, M4A,
+    WAV and MP4 up to 25 MB, fetched from that address.
     """
     # Padrão de brightbean-chat apps/channels/providers/instagram.py (AGPL-3.0).
     recipient = {"comment_id": comment_id} if comment_id else {"id": recipient_id}
@@ -519,10 +524,12 @@ def build_send_payload(
     human_agent = human_agent and not comment_id
 
     built = build_buttons(buttons)
-    if image_url and built:
+    if audio_url:
+        message: dict = {"attachment": {"type": "audio", "payload": {"url": audio_url}}}
+    elif image_url and built:
         # Generic template: the only shape that carries an image *and* buttons.
         # ``text`` becomes the card's title, which is what the person reads.
-        message: dict = {
+        message = {
             "attachment": {
                 "type": "template",
                 "payload": {

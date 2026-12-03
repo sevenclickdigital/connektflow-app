@@ -31,8 +31,8 @@ Legenda dos passos:
   - [x] Messenger: `pages_messaging`
   - [x] Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `instagram_manage_messages`, `instagram_manage_contents`
   - [x] Threads: `threads_basic`, `threads_content_publish`, `threads_manage_insights`, `threads_manage_replies`, `threads_read_replies`, `threads_delete`
-- [ ] Vídeo gravado (um por permissão, roteiro em `docs/platforms/meta/app-review.md`)
-- [ ] Enviado para aprovação
+- [x] Vídeo gravado (um por permissão, em `~/Desktop/videos/meta/`)
+- [x] Enviado para aprovação (02/12/2026)
 - [ ] Aprovado
 
 ## Meta — recursos extras (cada um é um pedido separado)
@@ -44,16 +44,16 @@ Legenda dos passos:
 ## Meta Ads
 - [x] API configurada
 - [x] Permissões conferidas (`ads_management`, `ads_read`, `pages_manage_ads`, `business_management`, `pages_show_list`, Marketing API Access Tier)
-- [ ] Vídeo gravado
-- [ ] Enviado para aprovação (incluindo Ads Management Standard Access)
+- [x] Vídeo gravado
+- [x] Enviado para aprovação (02/12/2026, incluindo Ads Management Standard Access)
 - [ ] Aprovado
 
 ## WhatsApp (Embedded Signup)
 - [x] API configurada
 - [ ] Tech Provider + verificação da empresa
 - [x] Permissões conferidas (`whatsapp_business_management`, `whatsapp_business_messaging`)
-- [ ] Vídeo gravado
-- [ ] Enviado para aprovação
+- [x] Vídeo gravado
+- [x] Enviado para aprovação (02/12/2026)
 - [ ] Aprovado
 
 ## TikTok — API for Business (contas e anúncios)

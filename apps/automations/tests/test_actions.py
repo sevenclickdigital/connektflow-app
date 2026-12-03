@@ -754,6 +754,431 @@ def test_a_graph_flow_whose_private_message_is_refused_says_so(db, account, rule
     assert "no private message" in row.detail
 
 
+# ---------------------------------------------------------------------------
+# The random step
+# ---------------------------------------------------------------------------
+
+# Three outputs, the third left unconnected. Each path has its own public reply
+# and its own private message.
+_RANDOM_FLOW = {
+    "nodes": [
+        {"id": "trigger", "type": "trigger_comment", "data": {}},
+        {"id": "random", "type": "random", "data": {"count": 3}},
+        {"id": "reply-a", "type": "reply_comment", "data": {"text": "A"}},
+        {"id": "dm-a", "type": "send_dm", "data": {"text": "A"}},
+        {"id": "reply-b", "type": "reply_comment", "data": {"text": "B"}},
+        {"id": "dm-b", "type": "send_dm", "data": {"text": "B"}},
+    ],
+    "edges": [
+        {"from": "trigger", "to": "random"},
+        {"from": "random", "to": "reply-a", "branch": "0"},
+        {"from": "reply-a", "to": "dm-a"},
+        {"from": "random", "to": "reply-b", "branch": "1"},
+        {"from": "reply-b", "to": "dm-b"},
+    ],
+}
+
+
+def test_a_random_step_only_picks_an_output_that_leads_somewhere():
+    from apps.automations.engine import random_branch
+
+    node = _RANDOM_FLOW["nodes"][1]
+    picks = [random_branch(_RANDOM_FLOW, node, f"comment-{index}") for index in range(200)]
+
+    assert set(picks) == {"0", "1"}
+    # The same comment always takes the same output: the public reply and a
+    # run resumed later have to agree with the first walk.
+    assert picks == [random_branch(_RANDOM_FLOW, node, f"comment-{index}") for index in range(200)]
+    assert random_branch({"nodes": _RANDOM_FLOW["nodes"], "edges": []}, node, "comment-1") == ""
+
+
+def test_a_random_step_sends_the_reply_and_the_message_of_the_same_path(db, account, rule):
+    """The public reply is worked out apart from the walk; both must take one path."""
+    rule.public_reply_texts = ["A", "B"]
+    rule.public_reply_mode = AutomationRule.ReplyMode.RANDOM
+    rule.save()
+    _attach_flow(rule, account, _RANDOM_FLOW)
+    private = []
+
+    class _Provider:
+        @staticmethod
+        def reply_to_message(**kwargs):
+            private.append(kwargs["text"])
+
+    pairs = []
+    with (
+        patch("apps.inbox.services.send_reply") as public_reply,
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=_Provider()),
+    ):
+        for index in range(12):
+            message = make_comment(account, author_id=f"person-{index}", platform_id=f"c-{index}")
+            actions.run_for_message(str(message.id))
+            pairs.append((public_reply.call_args.kwargs["body"], private[-1]))
+
+    assert public_reply.call_count == len(private) == 12
+    assert set(pairs) == {("A", "A"), ("B", "B")}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_step_in_sequence_takes_its_outputs_in_order(account, rule):
+    """1, 2, 1, 2: each comment gets the output after the previous one's, reply and message alike."""
+    graph = {
+        "nodes": [
+            {**node, "data": {"count": 3, "mode": "sequence"}} if node["type"] == "random" else node
+            for node in _RANDOM_FLOW["nodes"]
+        ],
+        "edges": _RANDOM_FLOW["edges"],
+    }
+    rule.public_reply_texts = ["A", "B"]
+    rule.public_reply_mode = AutomationRule.ReplyMode.RANDOM
+    rule.save()
+    _attach_flow(rule, account, graph)
+    private = []
+
+    class _Provider:
+        @staticmethod
+        def reply_to_message(**kwargs):
+            private.append(kwargs["text"])
+
+    pairs = []
+    with (
+        patch("apps.inbox.services.send_reply") as public_reply,
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=_Provider()),
+    ):
+        for index in range(5):
+            message = make_comment(account, author_id=f"person-{index}", platform_id=f"c-{index}")
+            actions.run_for_message(str(message.id))
+            pairs.append((public_reply.call_args.kwargs["body"], private[-1]))
+
+    assert pairs == [("A", "A"), ("B", "B"), ("A", "A"), ("B", "B"), ("A", "A")]
+    rule.refresh_from_db()
+    assert rule.sequence_cursors == {"random": "0"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_comment_keeps_the_output_it_was_given(account, rule):
+    """Asked again (a redelivery, a run resumed by a tap), the step neither moves on nor changes its answer."""
+    from apps.automations.engine import sequence_branch
+    from apps.automations.models import AutomationLog
+
+    def claim(key):
+        return AutomationLog.objects.create(
+            workspace=account.workspace,
+            social_account=account,
+            rule=rule,
+            comment_key=key,
+            sender_key=key,
+            commented_at=timezone.now(),
+        )
+
+    first, second = claim("one"), claim("two")
+
+    assert sequence_branch(first, "step", ["0", "1", "2"]) == "0"
+    assert sequence_branch(AutomationLog.objects.get(pk=first.pk), "step", ["0", "1", "2"]) == "0"
+    assert sequence_branch(second, "step", ["0", "1", "2"]) == "1"
+    # The output the first comment was given is no longer connected.
+    assert sequence_branch(first, "step", ["1", "2"]) == "2"
+
+
+_WAIT_FLOW = {
+    "nodes": [
+        {"id": "trigger", "type": "trigger_comment", "data": {}},
+        {"id": "wait", "type": "delay", "data": {"amount": 2, "unit": "minutes"}},
+        {"id": "reply", "type": "reply_comment", "data": {"text": "Thanks!"}},
+        {"id": "dm", "type": "send_dm", "data": {"text": "Here it is"}},
+    ],
+    "edges": [
+        {"from": "trigger", "to": "wait"},
+        {"from": "wait", "to": "reply"},
+        {"from": "reply", "to": "dm"},
+    ],
+}
+
+
+class _RecordingProvider:
+    def __init__(self):
+        self.sent = []
+
+    def reply_to_message(self, **kwargs):
+        self.sent.append(kwargs["text"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_wait_holds_the_reply_and_the_message_until_its_time_is_up(account, rule):
+    """Nothing goes out when the comment arrives; the wake sends both, and a second wake sends nothing."""
+    from background_task.models import Task
+
+    from apps.automations import engine
+    from apps.automations.models import FlowRun
+
+    rule.public_reply_texts = ["Thanks!"]
+    rule.private_reply_enabled = True
+    rule.private_reply_texts = ["Here it is"]
+    rule.save()
+    _attach_flow(rule, account, _WAIT_FLOW)
+    provider = _RecordingProvider()
+
+    with (
+        patch("apps.inbox.services.send_reply") as public_reply,
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=provider),
+    ):
+        message = make_comment(account)
+        before = timezone.now()
+        actions.run_for_message(str(message.id))
+
+        run = FlowRun.objects.get(social_account=account)
+        log = AutomationLog.objects.get(social_account=account)
+        assert not public_reply.called and provider.sent == []
+        assert list(run.timers) == ["wait"]
+        assert log.outcome == AutomationLog.Outcome.SENT and log.detail == actions.WAITING_DETAIL
+        task = Task.objects.get(task_name="apps.automations.tasks.resume_flow_timer")
+        assert timedelta(seconds=115) < task.run_at - before < timedelta(seconds=125)
+
+        assert engine.resume_from_timer(str(run.pk), "wait") is True
+        assert public_reply.call_args.kwargs["body"] == "Thanks!"
+        assert provider.sent == ["Here it is"]
+
+        assert engine.resume_from_timer(str(run.pk), "wait") is False
+        assert public_reply.call_count == 1 and provider.sent == ["Here it is"]
+
+    run.refresh_from_db()
+    log.refresh_from_db()
+    assert run.timers == {}
+    assert log.public_reply_sent_at and log.private_reply_sent_at
+    assert log.outcome == AutomationLog.Outcome.SENT and log.detail == ""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_is_not_behind_the_wait_goes_out_at_once(account, rule):
+    """A message beside the wait is sent with the comment; the one after the wait is not a second private reply."""
+    from apps.automations import engine
+    from apps.automations.models import FlowRun
+
+    graph = {
+        "nodes": [
+            {"id": "trigger", "type": "trigger_comment", "data": {}},
+            {"id": "now", "type": "send_dm", "data": {"text": "Right away"}},
+            {"id": "wait", "type": "delay", "data": {"amount": 5, "unit": "seconds"}},
+            {"id": "later", "type": "send_dm", "data": {"text": "Later"}},
+        ],
+        "edges": [
+            {"from": "trigger", "to": "now"},
+            {"from": "trigger", "to": "wait"},
+            {"from": "wait", "to": "later"},
+        ],
+    }
+    rule.public_reply_enabled = False
+    rule.private_reply_enabled = True
+    rule.private_reply_texts = ["Right away"]
+    rule.save()
+    _attach_flow(rule, account, graph)
+    provider = _RecordingProvider()
+
+    with (
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=provider),
+    ):
+        message = make_comment(account)
+        actions.run_for_message(str(message.id))
+        assert provider.sent == ["Right away"]
+
+        run = FlowRun.objects.get(social_account=account)
+        engine.resume_from_timer(str(run.pk), "wait")
+        # The person has not answered: the comment's one private reply is spent.
+        assert provider.sent == ["Right away"]
+
+        run.recipient_id = "psid-1"
+        run.timers = {"wait": timezone.now().isoformat()}
+        run.visited_node_ids = ["trigger", "now", "wait"]
+        run.save()
+        engine.resume_from_timer(str(run.pk), "wait")
+        assert provider.sent == ["Right away", "Later"]
+
+
+_ANSWER_FLOW = {
+    "nodes": [
+        {"id": "trigger", "type": "trigger_comment", "data": {}},
+        {
+            "id": "ask",
+            "type": "send_dm",
+            "data": {"text": "Want it?", "wait_reply": True, "wait_amount": 60, "wait_unit": "minutes"},
+        },
+        {"id": "thanks", "type": "send_dm", "data": {"text": "Here it is"}},
+        {"id": "nudge", "type": "reply_comment", "data": {"text": "Check your messages"}},
+    ],
+    "edges": [
+        {"from": "trigger", "to": "ask"},
+        {"from": "ask", "to": "thanks", "branch": "replied"},
+        {"from": "ask", "to": "nudge", "branch": "no_reply"},
+    ],
+}
+
+
+def _start_answer_flow(account, rule, graph=_ANSWER_FLOW):
+    rule.public_reply_texts = ["Check your messages"]
+    rule.private_reply_enabled = True
+    rule.private_reply_texts = ["Want it?"]
+    rule.save()
+    _attach_flow(rule, account, graph)
+    actions.run_for_message(str(make_comment(account).id))
+
+
+def _answer(account, body="yes please", platform_id="dm-1"):
+    message = make_comment(account, body=body, platform_id=platform_id)
+    message.message_type = InboxMessage.MessageType.DM
+    message.save()
+    return message
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_answer_continues_the_flow_and_cancels_the_time_given(account, rule):
+    from apps.automations import engine
+    from apps.automations.models import FlowRun
+
+    provider = _RecordingProvider()
+    with (
+        patch("apps.inbox.services.send_reply") as public_reply,
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=provider),
+    ):
+        _start_answer_flow(account, rule)
+        run = FlowRun.objects.get(social_account=account)
+        assert provider.sent == ["Want it?"]
+        assert run.is_waiting and run.awaiting_node_id == "ask" and list(run.timers) == ["ask"]
+
+        assert engine.resume_from_reply(_answer(account)) is True
+        assert provider.sent == ["Want it?", "Here it is"]
+
+        run.refresh_from_db()
+        assert not run.is_waiting and run.timers == {} and run.recipient_id == COMMENTER_ID
+        # The time given ran out afterwards, and a second message arrives: neither does anything.
+        assert engine.resume_from_timer(str(run.pk), "ask") is False
+        assert engine.resume_from_reply(_answer(account, platform_id="dm-2")) is False
+        assert not public_reply.called and len(provider.sent) == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_answer_in_time_takes_the_other_output(account, rule):
+    from apps.automations import engine
+    from apps.automations.models import FlowRun
+
+    provider = _RecordingProvider()
+    with (
+        patch("apps.inbox.services.send_reply") as public_reply,
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=provider),
+    ):
+        _start_answer_flow(account, rule)
+        run = FlowRun.objects.get(social_account=account)
+        assert not public_reply.called
+
+        assert engine.resume_from_timer(str(run.pk), "ask") is True
+        assert public_reply.call_args.kwargs["body"] == "Check your messages"
+
+        run.refresh_from_db()
+        assert not run.is_waiting
+        assert engine.resume_from_reply(_answer(account)) is False
+        assert provider.sent == ["Want it?"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_message_with_only_buttons_keeps_waiting_for_the_tap(account, rule):
+    """Writing back does not move a run parked on buttons, and a button with nothing connected ends there."""
+    from apps.automations import engine
+    from apps.automations.models import FlowRun
+
+    graph = {
+        "nodes": [
+            {"id": "trigger", "type": "trigger_comment", "data": {}},
+            {
+                "id": "ask",
+                "type": "send_dm",
+                "data": {"text": "Want it?", "buttons": [{"type": "reply", "title": "Yes"}]},
+            },
+            {"id": "after", "type": "end", "data": {}},
+            {"id": "later", "type": "send_dm", "data": {"text": "Never"}},
+        ],
+        "edges": [{"from": "trigger", "to": "ask"}, {"from": "ask", "to": "after"}, {"from": "after", "to": "later"}],
+    }
+    provider = _RecordingProvider()
+    with (
+        patch("apps.inbox.services.send_reply"),
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=provider),
+    ):
+        _start_answer_flow(account, rule, graph)
+        run = FlowRun.objects.get(social_account=account)
+        assert run.is_waiting and run.timers == {}
+
+        assert engine.resume_from_reply(_answer(account)) is False
+        run.refresh_from_db()
+        assert run.is_waiting
+
+        engine.resume_from_postback(account, COMMENTER_ID, engine.build_postback(run.pk, "ask#0"))
+        assert provider.sent == ["Want it?"]
+
+
+def test_a_private_message_received_is_handed_to_the_waiting_flows(db, account):
+    message = _answer(account)
+    with (
+        patch("apps.automations.tasks.resume_flow_reply") as resume,
+        patch("apps.automations.tasks.run_automation_for_message") as match,
+    ):
+        services.on_inbox_message_created(message)
+    resume.assert_called_once_with(str(message.id))
+    assert not match.called
+
+
+def test_an_end_step_closes_its_path(account, rule):
+    """Nothing connected after an end runs, whatever the stored drawing says."""
+    graph = {
+        "nodes": [
+            {"id": "trigger", "type": "trigger_comment", "data": {}},
+            {"id": "end", "type": "end", "data": {}},
+            {"id": "dm", "type": "send_dm", "data": {"text": "Never"}},
+            {"id": "reply", "type": "reply_comment", "data": {"text": "Never either"}},
+        ],
+        "edges": [
+            {"from": "trigger", "to": "end"},
+            {"from": "end", "to": "dm"},
+            {"from": "dm", "to": "reply"},
+        ],
+    }
+    from apps.automations import flow
+
+    _run, sent = _walk(account, rule, graph)
+    assert sent == []
+    assert flow.public_reply_texts(graph, "c-1") == []
+
+
+def test_a_wait_is_between_one_second_and_twenty_three_hours():
+    from apps.automations.engine import MAX_DELAY_SECONDS, delay_seconds
+
+    assert delay_seconds({"data": {"amount": 30, "unit": "seconds"}}) == 30
+    assert delay_seconds({"data": {"amount": 2, "unit": "hours"}}) == 7200
+    assert delay_seconds({"data": {"amount": 90, "unit": "hours"}}) == MAX_DELAY_SECONDS
+    assert delay_seconds({"data": {"amount": -4, "unit": "minutes"}}) == 1
+    assert delay_seconds({"data": {"amount": "soon", "unit": "days"}}) == 1
+    assert delay_seconds({}) == 1
+
+
+def test_a_reply_outside_the_random_step_still_counts():
+    from apps.automations import flow
+
+    graph = {
+        "nodes": [*_RANDOM_FLOW["nodes"], {"id": "loose", "type": "reply_comment", "data": {"text": "Loose"}}],
+        "edges": _RANDOM_FLOW["edges"],
+    }
+
+    offered = {tuple(flow.public_reply_texts(graph, f"comment-{index}")) for index in range(50)}
+
+    assert offered == {("A", "Loose"), ("B", "Loose")}
+
+
+# ---------------------------------------------------------------------------
 # Threads: a comment platform with no private reply
 # ---------------------------------------------------------------------------
 

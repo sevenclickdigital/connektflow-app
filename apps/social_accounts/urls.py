@@ -95,6 +95,11 @@ urlpatterns = [
         name="whatsapp_templates",
     ),
     path(
+        "<uuid:workspace_id>/<uuid:account_id>/business-profile/",
+        views.google_business_profile,
+        name="google_business_profile",
+    ),
+    path(
         "<uuid:workspace_id>/<uuid:account_id>/disconnect/",
         views.disconnect,
         name="disconnect",

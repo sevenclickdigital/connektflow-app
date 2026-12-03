@@ -36,6 +36,9 @@ _COMMENT_LIKE_TYPES = {
     InboxMessage.MessageType.REVIEW,
 }
 
+# How close to expiry a token is renewed before a comment-edge reply.
+_REPLY_REFRESH_WINDOW = timedelta(minutes=5)
+
 # States a reply can be sent (or re-sent) from.
 _SENDABLE_STATUSES = {InboxReply.Status.DRAFT, InboxReply.Status.FAILED}
 
@@ -193,7 +196,9 @@ def _dispatch_to_platform(
 
     if message.message_type in _COMMENT_LIKE_TYPES:
         result = provider.reply_to_comment(
-            access_token=account.oauth_access_token,
+            # Renewed first when about to expire: a Google token lives an hour,
+            # less than the gap between two health checks.
+            access_token=account.fresh_access_token(provider, _REPLY_REFRESH_WINDOW),
             comment_id=message.platform_message_id,
             text=body,
             extra=extra,

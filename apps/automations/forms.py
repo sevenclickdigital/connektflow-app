@@ -416,6 +416,21 @@ class AutomationRuleForm(forms.ModelForm):
                 "Choose at least one post, or switch the scope back to every post.",
             )
 
+        # Only taking the account's "every post" place is refused. A rule that
+        # already holds it saves as usual, even where two such rules exist.
+        if cleaned.get("post_scope") == "all" and "social_account" in cleaned and self.workspace is not None:
+            account = cleaned["social_account"]
+            unchanged = (
+                not self.instance._state.adding
+                and self.instance.post_scope == "all"
+                and self.instance.social_account_id == (account.id if account else None)
+            )
+            if not unchanged and matching.account_wide_rule(self.workspace, account, exclude_id=self.instance.pk):
+                self.add_error(
+                    "post_scope",
+                    _("Another rule already answers every post on this account. Edit that one, or choose posts."),
+                )
+
         public_enabled = bool(cleaned.get("public_reply_enabled"))
         private_enabled = bool(cleaned.get("private_reply_enabled"))
         public_texts = cleaned.get("public_reply_texts") or []

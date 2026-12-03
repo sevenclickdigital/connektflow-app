@@ -1434,6 +1434,7 @@ class FacebookProvider(SocialProvider):
             comment_id=private_reply_comment_id,
             buttons=(extra or {}).get("buttons"),
             image_url=(extra or {}).get("image_url", ""),
+            audio_url=(extra or {}).get("audio_url", ""),
         )
 
         resp = self._request(

@@ -155,6 +155,122 @@ def create_asset(
     return asset
 
 
+#: The longest audio kept. A message people listen to, not a recording of a meeting.
+MAX_AUDIO_SECONDS = 10 * 60
+#: How long the converter may take on one file.
+AUDIO_CONVERSION_TIMEOUT = 60
+
+
+def convert_to_m4a(source_path, target_path) -> float:
+    """Write the sound of ``source_path`` to ``target_path`` as AAC in MP4. Returns its seconds.
+
+    Any picture in the file is dropped. Raises ``ValidationError`` when the
+    file holds no sound that can be read, or runs longer than
+    ``MAX_AUDIO_SECONDS``.
+    """
+    unreadable = ValidationError(_("This file has no audio that can be read."))
+    try:
+        result = subprocess.run(
+            [
+                "ffmpeg",
+                "-nostdin",
+                "-v",
+                "error",
+                "-y",
+                "-i",
+                str(source_path),
+                "-vn",
+                "-map",
+                "0:a:0",
+                "-t",
+                str(MAX_AUDIO_SECONDS + 1),
+                "-c:a",
+                "aac",
+                "-b:a",
+                "96k",
+                "-ar",
+                "44100",
+                "-movflags",
+                "+faststart",
+                str(target_path),
+            ],
+            capture_output=True,
+            timeout=AUDIO_CONVERSION_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        logger.warning("Audio conversion did not finish: %s", type(exc).__name__)
+        raise unreadable from exc
+    if result.returncode != 0 or not os.path.exists(target_path) or not os.path.getsize(target_path):
+        raise unreadable
+    seconds = float(extract_video_metadata(target_path).get("duration_seconds") or 0)
+    if seconds <= 0:
+        raise unreadable
+    if seconds > MAX_AUDIO_SECONDS:
+        raise ValidationError(_("The audio is longer than %(minutes)d minutes.") % {"minutes": MAX_AUDIO_SECONDS // 60})
+    return seconds
+
+
+def create_audio_asset(organization, workspace, uploaded_file, uploaded_by, folder=None, *, title: str = ""):
+    """Create an audio asset from a recording or an audio file, converted to M4A.
+
+    Audio does not come in through ``create_asset``: what a browser records is
+    a WebM or an MP4, which the first bytes cannot tell from a video, and the
+    messaging APIs take neither as recorded. So the file is only checked to be
+    a container that may hold sound, and the converter decides the rest; what
+    is stored is always our own M4A, never the bytes that were sent.
+
+    Enforces the same storage caps as ``create_asset`` and raises the same
+    errors. The asset is ready when this returns.
+    """
+    from .quotas import enforce_upload_quotas
+    from .validators import (
+        AUDIO_EXTENSION,
+        AUDIO_MIME,
+        MAX_AUDIO_UPLOAD_BYTES,
+        sniff_audio_container,
+        storage_filename,
+    )
+
+    size = getattr(uploaded_file, "size", 0) or 0
+    if size > MAX_AUDIO_UPLOAD_BYTES:
+        raise ValidationError(
+            _("The audio is larger than %(size)d MB.") % {"size": MAX_AUDIO_UPLOAD_BYTES // (1024 * 1024)}
+        )
+    if not sniff_audio_container(uploaded_file):
+        raise ValidationError(_("This file has no audio that can be read."))
+    enforce_upload_quotas(organization, workspace, size)
+
+    with tempfile.TemporaryDirectory() as workdir:
+        source_path = os.path.join(workdir, "source")
+        target_path = os.path.join(workdir, f"audio.{AUDIO_EXTENSION}")
+        with open(source_path, "wb") as source:
+            for chunk in uploaded_file.chunks():
+                source.write(chunk)
+        seconds = convert_to_m4a(source_path, target_path)
+        with open(target_path, "rb") as converted:
+            content = ContentFile(converted.read())
+
+    stem = (title or os.path.splitext(uploaded_file.name or "")[0] or "audio").strip()[:200]
+    display_name = f"{stem}.{AUDIO_EXTENSION}"
+    asset = MediaAsset(
+        organization=organization,
+        workspace=workspace,
+        folder=folder,
+        filename=display_name,
+        media_type=MediaAsset.MediaType.AUDIO,
+        mime_type=AUDIO_MIME,
+        file_size=content.size,
+        duration=seconds,
+        uploaded_by=uploaded_by,
+        title=stem,
+        source="upload",
+        processing_status=MediaAsset.ProcessingStatus.COMPLETED,
+    )
+    asset.file.save(storage_filename(display_name, AUDIO_MIME, extension=AUDIO_EXTENSION), content, save=False)
+    asset.save()
+    return asset
+
+
 def create_pending_upload(
     *,
     organization,

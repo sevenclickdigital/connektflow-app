@@ -65,6 +65,8 @@ PUBLISHING_TASK_NAMES = frozenset(
 REALTIME_TASK_NAMES = frozenset(
     {
         "apps.automations.tasks.run_automation_for_message",
+        "apps.automations.tasks.resume_flow_timer",
+        "apps.automations.tasks.resume_flow_reply",
         "apps.publisher.engine._post_first_comment_task",
         "apps.inbox.tasks.fill_instagram_mention",
         "apps.inbox.tasks.fill_sender_name",

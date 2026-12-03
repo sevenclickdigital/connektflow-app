@@ -78,7 +78,7 @@ def determine_file_type(mime_type):
     return MIME_TO_FILE_TYPE.get(mime_type)
 
 
-def storage_filename(original_name, sniffed_mime):
+def storage_filename(original_name, sniffed_mime, *, extension=None):
     """The name to store an upload under: a random prefix, the caller's stem, our extension.
 
     ``MediaAsset.filename`` keeps whatever the uploader called it for display;
@@ -92,7 +92,9 @@ def storage_filename(original_name, sniffed_mime):
     fetch any brand's file. It goes first because storages shorten a name that
     is too long for the field by cutting the end of the stem.
     """
-    extension = CANONICAL_EXTENSION.get(sniffed_mime)
+    # ``extension`` is for a file this app wrote itself (a converted audio),
+    # whose type is known and not sniffed.
+    extension = extension or CANONICAL_EXTENSION.get(sniffed_mime)
     if not extension:
         # Unreachable via validate_file(), which rejects anything outside
         # ALL_ALLOWED_MIMES first. Fall back to a suffix no server will hand
@@ -177,6 +179,43 @@ def sniff_mime(file_obj):
     return None
 
 
+#: The stored form of every audio: AAC in an MP4 container, which the
+#: messaging APIs accept and every browser plays.
+AUDIO_MIME = "audio/mp4"
+AUDIO_EXTENSION = "m4a"
+#: The largest audio taken in, before it is converted.
+MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024
+
+
+def sniff_audio_container(file_obj):
+    """Whether the first bytes are those of a container that may hold audio.
+
+    The containers a browser records into (WebM, MP4, Ogg) and the files
+    people keep (MP3, WAV, AAC, M4A). It only says the file is worth handing
+    to the converter, which is what decides whether there is sound in it.
+    """
+    if not hasattr(file_obj, "read") or not hasattr(file_obj, "seek"):
+        return False
+    try:
+        file_obj.seek(0)
+        head = file_obj.read(32)
+    except (OSError, ValueError):
+        return False
+    finally:
+        with contextlib.suppress(OSError, ValueError):
+            file_obj.seek(0)
+    if not isinstance(head, (bytes, bytearray)) or len(head) < 12:
+        return False
+    return (
+        head.startswith(b"\x1aE\xdf\xa3")  # WebM / Matroska
+        or head[4:8] == b"ftyp"  # MP4 / M4A
+        or head.startswith(b"OggS")
+        or (head[:4] == b"RIFF" and head[8:12] == b"WAVE")
+        or head.startswith(b"ID3")
+        or (head[0] == 0xFF and head[1] & 0xE0 == 0xE0)  # MP3 or AAC frame
+    )
+
+
 def validate_file(uploaded_file):
     """Validate an uploaded file. Returns (file_type, errors).
 
@@ -249,6 +288,11 @@ def _image_pixel_errors(uploaded_file) -> list[str]:
         # The caller stores this file next; a consumed handle writes nothing.
         with contextlib.suppress(OSError, ValueError):
             uploaded_file.seek(0)
+
+
+#: What a file chooser offers when an audio is asked for. Whatever comes in is
+#: converted (``services.create_audio_asset``), so this is wider than what is kept.
+AUDIO_UPLOAD_ACCEPT = "audio/*,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4"
 
 
 def get_accepted_file_types():

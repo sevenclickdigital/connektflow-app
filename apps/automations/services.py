@@ -27,6 +27,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from apps.automations import matching
 from apps.inbox.models import InboxMessage
 
 logger = logging.getLogger(__name__)
@@ -57,14 +58,22 @@ def on_inbox_message_created(message) -> None:
     will look the message up by id, find nothing, and return — step 1 of
     :func:`apps.automations.actions.run_for_message` exists for exactly that.
 
-    The gate is intentionally only ``message_type == COMMENT``. No rule query
-    happens here: "does this workspace have a matching rule" needs the rules
-    table and the keyword lists, which is the worker's job, and doing it inline
-    would put a query on the webhook's hot path for every DM, mention and review
-    the inbox ingests.
+    The gate is intentionally only the message type: a comment or a review may
+    match a rule, and a private message may be the answer a flow is waiting
+    for or the start of one. No query happens here: "does this workspace have a matching rule" and
+    "is a flow waiting for this person" need the rules and the runs tables,
+    which is the worker's job, and doing it inline would put a query on the
+    webhook's hot path for every message the inbox ingests.
     """
     try:
-        if getattr(message, "message_type", None) != InboxMessage.MessageType.COMMENT:
+        if getattr(message, "message_type", None) == "dm":
+            # A private message may be the answer a flow is waiting for, or
+            # start one of its own. Only the worker can tell: that takes a query.
+            from apps.automations.tasks import resume_flow_reply
+
+            resume_flow_reply(str(message.id))
+            return
+        if getattr(message, "message_type", None) not in matching.AUTOMATED_MESSAGE_TYPES:
             return
         from apps.automations.tasks import run_automation_for_message
 

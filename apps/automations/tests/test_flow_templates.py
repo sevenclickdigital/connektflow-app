@@ -163,7 +163,7 @@ class FlowTemplateTestCase(TestCase):
 
 
 class SeededShelfTests(TestCase):
-    """What migration ``0005`` put on the shelf.
+    """What the seed migrations put on the shelf.
 
     Deliberately not a ``FlowTemplateTestCase`` subclass: that one empties the
     table, and these are about what the migration left in it. They assert on
@@ -191,7 +191,7 @@ class SeededShelfTests(TestCase):
 
     def test_every_stock_template_has_exactly_one_trigger(self):
         for template in FlowTemplate.objects.all():
-            triggers = [n for n in template.graph["nodes"] if n["type"] == "trigger_comment"]
+            triggers = [n for n in template.graph["nodes"] if n["type"] in flow.TRIGGER_NODE_TYPES]
             assert len(triggers) == 1, template.name
 
     def test_no_stock_template_points_at_a_local_image(self):
@@ -285,6 +285,17 @@ class StaffShelfTests(FlowTemplateTestCase):
             response,
             reverse("automations_staff:template_edit", kwargs={"template_id": template.id}),
         )
+
+    def test_a_template_for_private_messages_is_drawn_as_a_message_flow(self):
+        self.client.post(reverse("automations_staff:template_create"), {"name": "Direct", "trigger": "message"})
+
+        template = FlowTemplate.objects.get()
+        assert flow.trigger_kind(template.graph) == ("message", "")
+        canvas = self.client.get(reverse("automations_staff:template_edit", kwargs={"template_id": template.id}))
+        assert canvas.context["message_mode"] is True
+        assert {value for value, _label in canvas.context["message_sources"]} >= {"", "story_reply", "ad"}
+        shelf = self.client.get(reverse("automations_staff:template_list"))
+        assert [row.trigger_kind for row in shelf.context["templates"]] == ["message"]
 
     def test_create_is_unpublished(self):
         """Nothing reaches a customer's picker until the operator says so."""
@@ -448,6 +459,47 @@ class PickerTests(FlowTemplateTestCase):
         # The stored row is untouched — the rewrite happens on the way out.
         template.refresh_from_db()
         assert template.graph["nodes"][0]["id"] == "trigger"
+
+    def _message_template(self, name, source=""):
+        return self._template(
+            name=name,
+            graph={
+                "nodes": [
+                    {"id": "trigger", "type": "trigger_message", "x": 0, "y": 0, "data": {"source": source}},
+                    {"id": "dm", "type": "send_dm", "x": 0, "y": 200, "data": {"text": "hi"}},
+                ],
+                "edges": [{"from": "trigger", "to": "dm"}],
+            },
+        )
+
+    def _names(self, **query):
+        return [item["name"] for item in self.client.get(self._url(), query).json()["items"]]
+
+    def test_a_template_is_offered_to_the_kind_of_flow_it_was_drawn_for(self):
+        self._template(name="Comentário")
+        self._message_template("Mensagem")
+        self.client.force_login(self.member)
+
+        assert self._names() == ["Comentário"]
+        assert self._names(trigger="message") == ["Mensagem"]
+
+    def test_a_message_flow_gets_its_own_kind_of_message_first_and_no_other_kind(self):
+        self._message_template("Toda mensagem")
+        self._message_template("Story", source="story_reply")
+        self._message_template("Anúncio", source="ad")
+        self.client.force_login(self.member)
+
+        assert self._names(trigger="message", source="story_reply") == ["Story", "Toda mensagem"]
+        assert self._names(trigger="message") == ["Toda mensagem"]
+        assert self._names(trigger="message", source="nonsense") == ["Toda mensagem"]
+
+    def test_a_picked_template_keeps_what_starts_the_flow(self):
+        self._message_template("Toda mensagem")
+        self.client.force_login(self.member)
+
+        item = self.client.get(self._url(), {"trigger": "message", "source": "share"}).json()["items"][0]
+        trigger = next(node for node in item["graph"]["nodes"] if node["type"] == "trigger_message")
+        assert trigger["data"]["source"] == "share"
 
     def test_the_shelf_is_the_same_for_every_workspace(self):
         """It is the product's library, not a workspace's."""

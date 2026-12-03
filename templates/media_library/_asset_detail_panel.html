@@ -17,6 +17,10 @@ workspace, version_group. The library opens it in a near-full-screen modal;
       <video controls class="max-w-full max-h-[60vh] lg:max-h-full rounded-lg bg-black" preload="metadata">
         <source src="{{ asset.file.url }}" type="{{ asset.mime_type }}">
       </video>
+    {% elif asset.file_type == 'audio' %}
+      <audio controls class="w-full max-w-md" preload="metadata">
+        <source src="{{ asset.file.url }}" type="{{ asset.mime_type }}">
+      </audio>
     {% else %}
       <div class="text-center">
         <svg class="w-12 h-12 mx-auto mb-2" style="color: var(--text-ghost, #94A3B8);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>

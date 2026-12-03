@@ -38,6 +38,9 @@ urlpatterns = [
     # Workspace-scoped rather than per-post: the library belongs to the
     # workspace, and the picker asks the same question whichever flow is open.
     path("media/", flow_views.flow_media, name="flow_media"),
+    path("audio/", flow_views.flow_audio, name="flow_audio"),
+    path("audio/upload/", flow_views.flow_audio_upload, name="flow_audio_upload"),
+    path("audio/picker/", flow_views.flow_audio_picker, name="flow_audio_picker"),
     # The template picker reads the product-wide library, so like the media
     # endpoint above it is workspace-scoped only for the permission check —
     # what it returns is the same for every workspace.
@@ -50,6 +53,16 @@ urlpatterns = [
         flow_views.flow_choose_posts,
         name="flow_choose_posts",
     ),
+    # A rule that answers reviews belongs to a business profile, not to a post.
+    path("reviews/<uuid:account_id>/create/", flow_views.review_flow_new, name="review_create"),
+    path("reviews/<uuid:account_id>/save/", flow_views.review_flow_save, name="review_flow_save"),
+    path("reviews/flow/<uuid:rule_id>/", flow_views.review_flow, name="review_flow"),
+    path("reviews/flow/<uuid:rule_id>/toggle/", flow_views.review_flow_toggle, name="review_flow_toggle"),
+    # A rule that answers private messages belongs to the account that receives them.
+    path("messages/<uuid:account_id>/create/", flow_views.message_flow_new, name="message_create"),
+    path("messages/<uuid:account_id>/save/", flow_views.message_flow_save, name="message_flow_save"),
+    path("messages/flow/<uuid:rule_id>/", flow_views.message_flow, name="message_flow"),
+    path("messages/flow/<uuid:rule_id>/toggle/", flow_views.message_flow_toggle, name="message_flow_toggle"),
     path("", views.rule_list, name="list"),
     path("create/", views.rule_create, name="create"),
     path("<uuid:rule_id>/edit/", views.rule_edit, name="edit"),

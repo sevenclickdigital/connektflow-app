@@ -12,17 +12,22 @@ contract.
 
 from __future__ import annotations
 
+from unittest import mock
+
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.automations import channels, flow
+from apps.automations import flow
+from apps.automations.models import AutomationRule
 from apps.composer.models import PlatformPost, Post
 from apps.members.models import OrgMembership, WorkspaceMembership
 from apps.organizations.models import Organization
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
+from providers.types import ExistingPost
 
 
 class ChooserTestCase(TestCase):
@@ -108,14 +113,14 @@ class ChannelStepTests(ChooserTestCase):
         self.assertFalse(entries[0]["can_automate"])
         self.assertTrue(entries[0]["reason"])
 
-    def test_google_business_says_what_is_planned_for_it(self):
-        """Its automation is review replies, which is unbuilt, not unsupported."""
+    def test_a_google_business_profile_is_offered_for_its_reviews(self):
         self._account("google_business")
         response = self.client.get(self._new_url())
 
         entry = response.context["channels"][0]
-        self.assertFalse(entry["can_automate"])
-        self.assertNotEqual(entry["reason"], str(channels.UNSUPPORTED_REASON))
+        self.assertTrue(entry["can_automate"])
+        self.assertTrue(entry["reviews"])
+        self.assertFalse(entry["private_replies"])
 
     def test_supported_accounts_sort_ahead_of_the_rest(self):
         self._account("tiktok", "TikTok")
@@ -238,6 +243,209 @@ class PostStepTests(ChooserTestCase):
         self.assertEqual(self.client.get(self._posts_url(mine)).context["posts"], [])
 
 
+class PostSearchTests(ChooserTestCase):
+    def _listed(self, account, query):
+        response = self.client.get(self._posts_url(account, q=query))
+        self.assertEqual(response.status_code, 200)
+        return [entry["platform_post"] for entry in response.context["posts"]]
+
+    def test_the_caption_is_searched(self):
+        account = self._account("facebook")
+        wanted = self._published_post(account, caption="Guia de preços de verão")
+        self._published_post(account, caption="Outro assunto")
+
+        self.assertEqual(self._listed(account, "PREÇOS"), [wanted])
+
+    def test_a_pasted_link_finds_the_post_by_its_id(self):
+        account = self._account("facebook")
+        wanted = self._published_post(account)
+        PlatformPost.objects.filter(id=wanted.id).update(platform_post_id="1234567890")
+        self._published_post(account, caption="other")
+
+        listed = self._listed(account, "https://www.facebook.com/page/posts/1234567890/?ref=share")
+
+        self.assertEqual(listed, [wanted])
+
+    def test_a_pasted_link_finds_an_imported_post_by_its_permalink(self):
+        account = self._account("instagram")
+        wanted = self._published_post(account)
+        PlatformPost.objects.filter(id=wanted.id).update(
+            platform_extra={"permalink": "https://www.instagram.com/p/DAbCdEfGh12/"}
+        )
+        self._published_post(account, caption="other")
+
+        listed = self._listed(account, "instagram.com/p/DAbCdEfGh12?igsh=abc")
+
+        self.assertEqual(listed, [wanted])
+
+    def test_the_search_answers_with_the_list_alone(self):
+        account = self._account("facebook")
+        self._published_post(account)
+
+        self.assertFalse(self.client.get(self._posts_url(account)).context["list_only"])
+        self.assertTrue(self.client.get(self._posts_url(account, q="")).context["list_only"])
+
+    def test_the_search_stays_inside_the_account(self):
+        account = self._account("facebook")
+        other = SocialAccount.objects.create(
+            workspace=self.workspace,
+            platform="instagram",
+            account_platform_id="instagram-9",
+            account_name="Other",
+            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+        )
+        self._published_post(other, caption="segredo")
+
+        self.assertEqual(self._listed(account, "segredo"), [])
+
+
+class LinkLookupTests(ChooserTestCase):
+    """A pasted link to a post this product never saw is asked of the network."""
+
+    LINK = "https://www.instagram.com/p/DAbCdEfGh12/?igsh=abc"
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.account = self._account("instagram")
+        self.entry = ExistingPost(
+            platform_post_id="17900000000000001",
+            caption="Antiga",
+            permalink="https://www.instagram.com/p/DAbCdEfGh12/",
+            thumbnail_url="https://cdn.example.com/a.jpg",
+        )
+
+    def _search(self, query, history=None, error=None):
+        provider = mock.Mock()
+        provider.list_existing_posts.return_value = history if history is not None else [self.entry]
+        provider.list_existing_posts.side_effect = error
+        with mock.patch(
+            "apps.analytics.tasks._analytics_provider_and_token", return_value=(provider, "token")
+        ) as resolve:
+            response = self.client.get(self._posts_url(self.account, q=query))
+        self.assertEqual(response.status_code, 200)
+        return response, resolve
+
+    def test_an_unknown_post_is_brought_in_from_the_timeline(self):
+        response, _ = self._search(self.LINK)
+
+        listed = [entry["platform_post"] for entry in response.context["posts"]]
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0].platform_post_id, "17900000000000001")
+        self.assertEqual(listed[0].social_account, self.account)
+        self.assertEqual(listed[0].post.workspace, self.workspace)
+        self.assertEqual(response.context["posts"][0]["preview"]["thumbnail"], "https://cdn.example.com/a.jpg")
+
+    def test_a_post_published_from_here_is_found_without_a_copy(self):
+        own = self._published_post(self.account)
+        PlatformPost.objects.filter(id=own.id).update(platform_post_id="17900000000000001")
+
+        response, _ = self._search(self.LINK)
+
+        self.assertEqual([entry["platform_post"] for entry in response.context["posts"]], [own])
+        self.assertEqual(PlatformPost.objects.count(), 1)
+
+    def test_a_link_to_a_post_outside_the_timeline_finds_nothing(self):
+        response, _ = self._search("https://www.instagram.com/p/SomebodyElse99/")
+
+        self.assertEqual(response.context["posts"], [])
+        self.assertFalse(response.context["lookup_failed"])
+        self.assertEqual(PlatformPost.objects.count(), 0)
+
+    def test_a_refused_read_is_told_apart_from_no_match(self):
+        response, _ = self._search(self.LINK, error=RuntimeError("token expired"))
+
+        self.assertEqual(response.context["posts"], [])
+        self.assertTrue(response.context["lookup_failed"])
+
+    def test_plain_text_never_asks_the_network(self):
+        _, resolve = self._search("guia de preços")
+
+        resolve.assert_not_called()
+
+    def test_a_link_already_known_never_asks_the_network(self):
+        self._search(self.LINK)
+
+        _, resolve = self._search(self.LINK)
+
+        resolve.assert_not_called()
+        self.assertEqual(PlatformPost.objects.count(), 1)
+
+
+class AccountWideRuleTests(ChooserTestCase):
+    def _rule(self, account, **fields):
+        return AutomationRule.objects.create(workspace=self.workspace, social_account=account, name="Wide", **fields)
+
+    def _form_data(self, account, **fields):
+        return {
+            "name": "Second",
+            "social_account": str(account.id),
+            "priority": "0",
+            "post_scope": "all",
+            "post_ids": "[]",
+            "include_keywords": "[]",
+            "exclude_keywords": "[]",
+            "public_reply_enabled": "on",
+            "public_reply_mode": "static",
+            "public_reply_texts": '["Thanks"]',
+            "private_reply_mode": "static",
+            "private_reply_texts": "[]",
+            "max_per_hour": "30",
+            **fields,
+        }
+
+    def test_the_option_is_free_without_such_a_rule(self):
+        account = self._account("facebook")
+        self._rule(account, post_scope="specific", post_ids=["pp-1"])
+
+        self.assertIsNone(self.client.get(self._posts_url(account)).context["account_wide_rule"])
+
+    def test_the_option_is_taken_by_the_accounts_rule(self):
+        account = self._account("facebook")
+        rule = self._rule(account)
+
+        self.assertEqual(self.client.get(self._posts_url(account)).context["account_wide_rule"], rule)
+
+    def test_a_rule_for_every_account_takes_it_too(self):
+        account = self._account("facebook")
+        rule = self._rule(None)
+
+        self.assertEqual(self.client.get(self._posts_url(account)).context["account_wide_rule"], rule)
+
+    def test_another_workspaces_rule_does_not_take_it(self):
+        account = self._account("facebook")
+        elsewhere = Workspace.objects.create(organization=self.org, name="Elsewhere")
+        AutomationRule.objects.create(workspace=elsewhere, name="Theirs")
+
+        self.assertIsNone(self.client.get(self._posts_url(account)).context["account_wide_rule"])
+
+    def test_a_second_rule_for_every_post_is_refused(self):
+        account = self._account("facebook")
+        self._rule(account)
+
+        response = self.client.post(
+            reverse("automations:create", kwargs={"workspace_id": self.workspace.id}),
+            self._form_data(account),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("post_scope", response.context["form"].errors)
+        self.assertEqual(AutomationRule.objects.count(), 1)
+
+    def test_the_rule_that_holds_it_can_still_be_saved(self):
+        account = self._account("facebook")
+        rule = self._rule(account)
+
+        response = self.client.post(
+            reverse("automations:edit", kwargs={"workspace_id": self.workspace.id, "rule_id": rule.id}),
+            self._form_data(account, name="Renamed"),
+        )
+
+        self.assertEqual(response.status_code, 302)
+        rule.refresh_from_db()
+        self.assertEqual(rule.name, "Renamed")
+
+
 class EditRoutingTests(ChooserTestCase):
     """Where editing a rule lands, now that the canvas is the editor."""
 
@@ -302,7 +510,7 @@ class EditRoutingTests(ChooserTestCase):
 
 
 class SeededCanvasTests(ChooserTestCase):
-    """What the chooser's second step decides: which nodes are already drawn."""
+    """Which nodes are already drawn when a new flow opens."""
 
     def test_dm_seeds_a_trigger_and_a_dm(self):
         graph = flow.default_graph("dm")
@@ -336,6 +544,52 @@ class SeededCanvasTests(ChooserTestCase):
 
         types = [n["type"] for n in response.context["graph"]["nodes"]]
         self.assertEqual(types, ["trigger_comment", "reply_comment", "send_dm"])
+
+    def test_back_leads_to_the_automations_unless_another_page_opened_the_builder(self):
+        account = self._account("facebook")
+        platform_post = self._published_post(account)
+        url = reverse(
+            "automations:flow_builder",
+            kwargs={"workspace_id": self.workspace.id, "platform_post_id": platform_post.id},
+        )
+        automations = reverse("automations:list", kwargs={"workspace_id": self.workspace.id})
+        composer = reverse(
+            "composer:compose_edit", kwargs={"workspace_id": self.workspace.id, "post_id": platform_post.post_id}
+        )
+
+        def back(query):
+            """The first link of the builder: its back arrow."""
+            body = self.client.get(url + query).content.decode()
+            return body.split('class="flow-shell"', 1)[1].split('<a href="', 1)[1].split('"', 1)[0]
+
+        self.assertEqual(back("?kind=blank"), automations)
+        self.assertEqual(back("?from=somewhere"), automations)
+        self.assertTrue(back("?from=composer").startswith(composer))
+        self.assertEqual(
+            back("?from=calendar"), reverse("calendar:calendar", kwargs={"workspace_id": self.workspace.id})
+        )
+
+    def test_a_flow_from_the_chooser_opens_blank_on_the_templates(self):
+        account = self._account("facebook")
+        platform_post = self._published_post(account)
+
+        posts = self.client.get(
+            reverse(
+                "automations:flow_choose_posts",
+                kwargs={"workspace_id": self.workspace.id, "account_id": account.id},
+            )
+        )
+        url = reverse(
+            "automations:flow_builder",
+            kwargs={"workspace_id": self.workspace.id, "platform_post_id": platform_post.id},
+        )
+        self.assertContains(posts, f"{url}?kind=blank")
+
+        response = self.client.get(f"{url}?kind=blank")
+
+        self.assertEqual([n["type"] for n in response.context["graph"]["nodes"]], ["trigger_comment"])
+        self.assertTrue(response.context["offer_templates"])
+        self.assertFalse(self.client.get(url).context["offer_templates"])
 
     def test_an_unknown_kind_falls_back_rather_than_erroring(self):
         account = self._account("facebook")

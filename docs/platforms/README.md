@@ -7,7 +7,7 @@ Um agente que receba um pedido sobre uma plataforma lê a pasta dela antes de ag
 | Pasta | Empresa | O que cobre | Arquivos |
 |---|---|---|---|
 | [`meta/`](meta/) | Meta | Páginas do Facebook, Messenger, Instagram, Threads, WhatsApp, Meta Ads | [`app-review.md`](meta/app-review.md): estado do app, cada permissão e recurso, pendências e como mexer no painel. [`analytics-manual-tests.md`](meta/analytics-manual-tests.md): testes manuais das métricas |
-| [`google/`](google/) | Google | YouTube, Google Business Profile | [`README.md`](google/README.md): estado e escopos. [`youtube-compliance-rollout.md`](google/youtube-compliance-rollout.md): políticas de retenção do YouTube |
+| [`google/`](google/) | Google | YouTube, Google Business Profile | [`README.md`](google/README.md): estado e escopos. [`oauth-verification.md`](google/oauth-verification.md): verificação do OAuth, auditoria do YouTube e roteiro de gravação. [`youtube-compliance-rollout.md`](google/youtube-compliance-rollout.md): políticas de retenção do YouTube |
 | [`tiktok/`](tiktok/) | TikTok | Publicação, comentários e anúncios | [`README.md`](tiktok/README.md) |
 | [`linkedin/`](linkedin/) | LinkedIn | Perfil pessoal e página da empresa | [`README.md`](linkedin/README.md) |
 | [`pinterest/`](pinterest/) | Pinterest | Pins e Pinterest Ads | [`README.md`](pinterest/README.md) |

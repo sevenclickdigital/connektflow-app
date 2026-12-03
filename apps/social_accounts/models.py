@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -12,6 +13,8 @@ from django.utils.translation import pgettext_lazy
 from apps.common.encryption import EncryptedTextField
 from apps.common.managers import WorkspaceScopedManager
 from apps.credentials.models import PlatformCredential
+
+logger = logging.getLogger(__name__)
 
 # Platforms connected only to talk to customers: nothing is published, scheduled
 # or measured on them, so the composer, calendar, analytics and automations
@@ -339,6 +342,20 @@ class SocialAccount(models.Model):
         from django.utils import timezone
 
         return self.token_expires_at < timezone.now() + window
+
+    def fresh_access_token(self, provider, window) -> str:
+        """The access token, renewed first when it expires within ``window``.
+
+        Best effort: a refused refresh keeps the stored token, so the API call
+        that follows reports the real error instead of a refresh error.
+        """
+        if not (self.oauth_refresh_token and self.token_expires_within(window)):
+            return self.oauth_access_token
+        try:
+            return self.refresh_oauth_token(provider, enqueue_backfill=False)
+        except Exception:
+            logger.exception("Token refresh failed for %s", self)
+            return self.oauth_access_token
 
     @property
     def is_token_expiring_soon(self) -> bool:

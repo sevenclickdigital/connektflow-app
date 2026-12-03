@@ -270,6 +270,7 @@ TYPE_BUTTONS = (
     ("dm", pgettext_lazy("inbox type button", "Inbox")),
     ("comment", _("Comments")),
     ("mention", _("Mentions")),
+    ("review", _("Reviews")),
 )
 
 # How much of a conversation the detail panel shows above the open message.

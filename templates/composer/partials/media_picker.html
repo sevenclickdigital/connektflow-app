@@ -6,9 +6,9 @@ folders, sort and pagination, reusing media_library/_asset_grid.html and
 _asset_card.html with ``picker_mode``. Clicking a thumbnail toggles it; the
 footer inserts the whole selection at once, in the order it was picked.
 
-With ``picker_target`` "idea" the selection is not attached to a post: it is
-handed to the page in a ``mediaPicked`` event (and so is what is uploaded
-here), for the idea's window to keep.
+With a ``picker_target`` ("idea", or "audio" for the automations' audio step)
+the selection is not attached to a post: it is handed to the page in a
+``mediaPicked`` event (and so is what is uploaded here), for the page to keep.
 
 Context: page, workspace, post (optional), picker_target (optional), folders, file_types,
 accepted_file_types, picker_mode, plus the filter params from
@@ -19,6 +19,9 @@ media_library.views.filtered_assets.
 {% if picker_target == "idea" %}
   {% url 'composer:idea_media_picker' workspace_id=workspace.id as picker_url %}
   {% url 'composer:idea_upload_media' workspace_id=workspace.id as picker_upload_url %}
+{% elif picker_target == "audio" %}
+  {% url 'automations:flow_audio_picker' workspace_id=workspace.id as picker_url %}
+  {% url 'automations:flow_audio_upload' workspace_id=workspace.id as picker_upload_url %}
 {% elif post %}
   {% url 'composer:media_picker_post' workspace_id=workspace.id post_id=post.id as picker_url %}
   {% url 'composer:attach_media_batch_post' workspace_id=workspace.id post_id=post.id as insert_url %}
@@ -178,6 +181,7 @@ rules have to arrive with it.
       <input type="hidden" name="picker-folder" :value="folder">
 
       <!-- Type filters -->
+      {% if file_types %}
       <div class="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
         <button type="button"
                 @click="type = ''"
@@ -198,6 +202,7 @@ rules have to arrive with it.
                 hx-include="[name='q'], [name='picker-sort'], [name='picker-folder']">{{ type_label }}</button>
         {% endfor %}
       </div>
+      {% endif %}
 
       <div class="flex-1"></div>
 
@@ -326,7 +331,10 @@ rules have to arrive with it.
               <video :src="preview?.url" controls autoplay playsinline
                      class="max-w-full max-h-[60vh] lg:max-h-full rounded-lg bg-black"></video>
             </template>
-            <template x-if="preview && preview.type !== 'video'">
+            <template x-if="preview?.type === 'audio'">
+              <audio :src="preview?.url" controls autoplay class="w-full max-w-md"></audio>
+            </template>
+            <template x-if="preview && preview.type !== 'video' && preview.type !== 'audio'">
               <img :src="preview?.url" :alt="preview?.name"
                    class="max-w-full max-h-[60vh] lg:max-h-full object-contain rounded-lg">
             </template>
@@ -574,7 +582,7 @@ rules have to arrive with it.
           return settled.filter(result => result.status === 'fulfilled').map(result => result.value);
         }).then(responses => {
           htmx.trigger('body', 'uploadsComplete');
-          {% if picker_target == "idea" %}
+          {% if picker_target %}
           // Nothing attaches an upload made here, so each stored file is
           // handed over like a picked one; a refused one says why.
           Promise.all(responses.map(r => r.json().catch(() => ({})))).then(results => {
@@ -591,7 +599,7 @@ rules have to arrive with it.
           // thumbnail, the same piece "Insert" appends. The composer reads what
           // is attached from these thumbnails (one video for Reels and Shorts),
           // so they go into its list before previewUpdate re-reads it.
-          {% if picker_target != "idea" %}
+          {% if not picker_target %}
           Promise.all(responses.filter(r => r.ok).map(r => r.text())).then(pieces => {
             const list = document.getElementById('media-list');
             if (list && pieces.length) {

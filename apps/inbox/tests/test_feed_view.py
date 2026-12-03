@@ -63,7 +63,7 @@ class TestFeedFilters:
         response = member_client.get(url, {"platform": "facebook", "type": "dm"}, HTTP_HX_REQUEST="true")
 
         # The counts ignore the type picked, so every button keeps its number.
-        assert response.context["type_counts"] == {"dm": 1, "comment": 1, "mention": 0}
+        assert response.context["type_counts"] == {"dm": 1, "comment": 1, "mention": 0, "review": 0}
         assert response.context["total"] == 2
         assert 'id="inbox-type-counts"' in response.content.decode()
 
