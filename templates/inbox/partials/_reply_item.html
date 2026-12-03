@@ -10,7 +10,8 @@ the bubble (``reply.extra.customer_reaction``). With ``message_deletion`` the
 bubble's menu (the arrow in its top right corner, shown on hover) copies the reply, deletes it from the inbox and, with
 ``message_actions``, quotes it in a new reply; a deleted one says so in place of
 its text. A signed reply (``reply.extra.signature``) shows the name on its first
-line, as the customer received it.
+line, as the customer received it. An answer to a Google review that a later
+one replaced (``reply.extra.replaced``) says so.
 {% endcomment %}
 <div class="flex justify-end">
     <div class="flex flex-col items-end min-w-0">
@@ -54,6 +55,7 @@ line, as the customer received it.
             <p class="text-[12px] text-neutral-600 line-clamp-2 break-words">{% if reply.extra.quote.text %}{{ reply.extra.quote.text }}{% else %}{% translate "Attachment" %}{% endif %}</p>
         </div>
         {% endif %}
+        {% if reply.extra.replaced %}<p class="text-[11px] font-semibold text-neutral-600 mb-0.5">{% translate "Replaced by a newer reply" %}</p>{% endif %}
         {% if reply.extra.template %}<p class="text-[11px] font-semibold text-neutral-600 mb-0.5">{% blocktranslate with name=reply.extra.template.name %}Template: {{ name }}{% endblocktranslate %}</p>{% endif %}
         {% if reply.extra.signature and not reply.is_erased and not reply.extra.template %}<span class="block font-semibold">{{ reply.extra.signature }}:</span>{% endif %}
         {% if reply.is_erased %}<span class="block text-neutral-500 italic">{% translate "This message was deleted from the inbox by the team." %}</span>{% else %}<span class="whitespace-pre-wrap break-words">{{ reply.body }}</span>{% endif %}

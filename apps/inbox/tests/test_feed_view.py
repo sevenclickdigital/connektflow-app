@@ -235,6 +235,38 @@ class TestPostPreview:
             extra={"post_id": "123_456", "stored_post_id": "456"},
         )
 
+    def test_a_youtube_comment_opens_with_its_video(self, member_client, inbox_workspace):
+        from unittest import mock
+
+        from django.core.cache import cache
+
+        cache.clear()
+        account = SocialAccount.objects.create(
+            workspace=inbox_workspace,
+            platform="youtube",
+            account_platform_id="UC-1",
+            account_name="FireGlass",
+            oauth_access_token="tok",
+        )
+        message = _message(
+            inbox_workspace, account, "yt-1", hours_ago=1, message_type="comment", extra={"video_id": "vid1"}
+        )
+        url = reverse("inbox:message_detail", kwargs={"workspace_id": inbox_workspace.id, "message_id": message.id})
+        preview = {
+            "caption": "Vidraria de laboratório",
+            "image_url": "https://i.ytimg.com/vi/vid1/mqdefault.jpg",
+            "url": "https://www.youtube.com/watch?v=vid1",
+            "product_type": "",
+        }
+
+        with mock.patch("providers.youtube.YouTubeProvider.get_post_preview", return_value=preview) as read:
+            page = member_client.get(url, HTTP_HX_REQUEST="true").content.decode()
+
+        read.assert_called_once_with("tok", "vid1")
+        assert "Vidraria de laboratório" in page
+        assert 'href="https://www.youtube.com/watch?v=vid1"' in page
+        assert "YouTube · FireGlass" in page
+
     def test_a_post_published_elsewhere_is_read_from_the_platform_once(
         self, member_client, inbox_workspace, inbox_account
     ):

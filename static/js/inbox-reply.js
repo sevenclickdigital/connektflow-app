@@ -10,7 +10,8 @@
  * quote, or with one of its pickers open) shows the tools and the buttons.
  *
  * options: { limit, canSend, firstName }. `limit` is the platform's maximum
- * reply length in characters (0 when unknown).
+ * reply length in characters (0 when unknown). `editing` is the rewrite of the
+ * answer a Google review already has (editReply), the only reply it holds.
  *
  * `quote` is the customer's message the reply quotes ({ id, name, text }),
  * picked on its bubble: the bubble's menu (inboxMessageMenu, below) announces
@@ -40,6 +41,7 @@ window.inboxReply = function (options) {
     quote: null,
     sending: null,
     focused: false,
+    editing: false,
 
     get expanded() {
       if (this.mode === 'note') return this.focused || this.noteText.length > 0;
@@ -82,6 +84,13 @@ window.inboxReply = function (options) {
     unlockIfChanged() {
       const holder = this.$root.querySelector('[data-panel-url]');
       if (!this.canSend && holder && holder.dataset.panelUrl) this.redrawKeeping(holder.dataset.panelUrl);
+    },
+
+    /* Rewrite the answer a Google review already has: the box opens holding it. */
+    editReply(body) {
+      this.editing = true;
+      this.replyText = body;
+      this.$nextTick(() => { this.$refs.reply.focus(); this.grow(this.$refs.reply); });
     },
 
     setQuote(detail) {

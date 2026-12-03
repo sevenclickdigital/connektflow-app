@@ -233,6 +233,43 @@ class TestGetPostAnalytics:
         assert result["def456"].extra == {"watch_time": 50.0}
 
 
+class TestGetPostPreview:
+    @patch.object(YouTubeProvider, "_request")
+    def test_the_video_of_a_comment_is_read_by_its_id(self, mock_request):
+        mock_request.return_value = _make_response(
+            {
+                "items": [
+                    {
+                        "id": "vid1",
+                        "snippet": {
+                            "title": "Vidraria de laboratório",
+                            "thumbnails": {
+                                "default": {"url": "https://i.ytimg.com/vi/vid1/default.jpg"},
+                                "medium": {"url": "https://i.ytimg.com/vi/vid1/mqdefault.jpg"},
+                            },
+                        },
+                    }
+                ]
+            }
+        )
+
+        preview = YouTubeProvider().get_post_preview("tok", "vid1")
+
+        assert mock_request.call_args.kwargs["params"] == {"part": "snippet", "id": "vid1"}
+        assert preview == {
+            "caption": "Vidraria de laboratório",
+            "image_url": "https://i.ytimg.com/vi/vid1/mqdefault.jpg",
+            "url": "https://www.youtube.com/watch?v=vid1",
+            "product_type": "",
+        }
+
+    @patch.object(YouTubeProvider, "_request")
+    def test_a_video_youtube_no_longer_lists_has_no_preview(self, mock_request):
+        mock_request.return_value = _make_response({"items": []})
+
+        assert YouTubeProvider().get_post_preview("tok", "gone") is None
+
+
 class TestErrorClassification:
     """Google reports a spent quota as 403, not 429.
 

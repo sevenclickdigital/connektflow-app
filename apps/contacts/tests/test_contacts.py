@@ -116,6 +116,67 @@ class TestInboxLink:
         quiet.refresh_from_db()
         assert (quiet.interactions_90d, quiet.engagement) == (0, "low")
 
+    def _review(self, account, review="accounts/1/locations/11/reviews/r1", name="Dana Lima", days_ago=0):
+        return InboxMessage.objects.create(
+            workspace=account.workspace,
+            social_account=account,
+            platform_message_id=review,
+            message_type="review",
+            sender_name=name,
+            body="Great service",
+            extra={"star_rating": 5, "sender_handle": ""},
+            received_at=timezone.now() - timedelta(days=days_ago),
+        )
+
+    def test_the_author_of_a_google_review_becomes_a_contact_known_by_the_review(self):
+        workspace = _workspace("A")
+        google = _account(workspace, platform="google_business", ig_id="locations/11")
+        review = self._review(google)
+
+        contact = services.record_inbox_sender(review.pk)
+        again = services.record_inbox_sender(review.pk)
+
+        assert contact == again == services.contact_for_message(review)
+        channel = contact.channels.get()
+        assert (channel.kind, channel.value, channel.external_id) == (
+            "google_business",
+            "Dana Lima",
+            "accounts/1/locations/11/reviews/r1",
+        )
+        assert (contact.name, contact.source, contact.interactions_90d) == ("Dana Lima", "google_business", 1)
+
+    def test_two_reviewers_with_the_same_name_are_two_contacts(self):
+        workspace = _workspace("A")
+        google = _account(workspace, platform="google_business", ig_id="locations/11")
+
+        first = services.record_inbox_sender(self._review(google).pk)
+        second = services.record_inbox_sender(self._review(google, review="accounts/1/locations/11/reviews/r2").pk)
+
+        assert first != second
+
+    def test_a_review_merged_with_a_whatsapp_contact_is_one_person_with_both_conversations(self):
+        workspace = _workspace("A")
+        google = _account(workspace, platform="google_business", ig_id="locations/11")
+        whatsapp = _account(workspace, platform="whatsapp", ig_id="wa-1")
+        review = self._review(google)
+        reviewer = services.record_inbox_sender(review.pk)
+        customer = services.record_inbox_sender(_message(whatsapp, "5511988887777", kind="dm", name="Dana").pk)
+
+        services.merge_contacts(workspace.id, customer.id, [reviewer.id])
+
+        assert services.contact_for_message(review) == customer
+        assert {m.message_type for m in services.contact_conversations(customer)} == {"dm", "review"}
+
+    def test_the_daily_pass_gives_old_reviews_their_contact(self):
+        workspace = _workspace("A")
+        google = _account(workspace, platform="google_business", ig_id="locations/11")
+        self._review(google, days_ago=400)
+
+        services.refresh_all()
+        services.refresh_all()
+
+        assert ContactChannel.objects.filter(workspace=workspace, kind="google_business").count() == 1
+
     def test_the_manual_level_wins_over_the_computed_one(self):
         contact = Contact(name="X", interactions_90d=9, engagement_manual="low")
         contact.refresh_engagement()

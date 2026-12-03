@@ -10,6 +10,7 @@ from apps.inbox import services
 from apps.inbox.models import InboxMessage, InboxReply
 from apps.inbox.tasks import InboxSyncEngine
 from apps.social_accounts.models import SocialAccount
+from providers.exceptions import MessagingError
 from providers.types import InboxMessage as ProviderMessage
 from providers.types import OAuthTokens, ReplyResult
 
@@ -105,3 +106,74 @@ def test_a_reply_from_the_inbox_goes_to_the_review(profile):
     assert provider.reply_to_comment.call_args.kwargs["text"] == "Thank you, Dana!"
     assert provider.reply_to_message.call_count == 0
     assert reply.status == InboxReply.Status.SENT
+
+
+def _answered_review(profile):
+    return InboxMessage.objects.create(
+        workspace=profile.workspace,
+        social_account=profile,
+        platform_message_id=REVIEW,
+        message_type=InboxMessage.MessageType.REVIEW,
+        sender_name="Dana",
+        body="Great service",
+        extra={"star_rating": 5, "review_reply": "Thank you, Dana!"},
+        received_at=timezone.now(),
+    )
+
+
+def test_a_review_answered_on_google_takes_no_second_reply(profile):
+    message = _answered_review(profile)
+    provider = MagicMock()
+
+    policy = services.reply_eligibility(message)
+    with patch("apps.inbox.services.get_provider", return_value=provider), pytest.raises(MessagingError):
+        services.send_reply(message=message, body="One more thing", author=None)
+
+    assert (policy["can_send"], bool(policy["reason"])) == (False, True)
+    assert provider.reply_to_comment.call_count == 0
+    assert not InboxReply.objects.filter(status=InboxReply.Status.SENT).exists()
+
+
+def test_the_answer_given_on_google_is_shown_unless_the_inbox_sent_it(profile):
+    message = _answered_review(profile)
+
+    assert services.review_reply_on_google(message) == "Thank you, Dana!"
+
+    InboxReply.objects.create(inbox_message=message, body="Thank you, Dana!", status=InboxReply.Status.SENT)
+    assert services.review_reply_on_google(message) == ""
+
+
+def test_a_person_rewrites_the_answer_a_review_already_has(profile):
+    """Only the web inbox's "Edit reply" replaces it; the review then holds the new text."""
+    message = _answered_review(profile)
+    earlier = InboxReply.objects.create(inbox_message=message, body="Thank you, Dana!", status=InboxReply.Status.SENT)
+    provider = MagicMock()
+    provider.reply_to_comment.return_value = ReplyResult(platform_message_id=f"{REVIEW}/reply")
+
+    with patch("apps.inbox.services.get_provider", return_value=provider):
+        draft = services.create_reply_draft(message=message, body="Thank you so much, Dana!", replace=True)
+        services.send_reply_now(draft)
+
+    message.refresh_from_db()
+    earlier.refresh_from_db()
+    assert provider.reply_to_comment.call_args.kwargs["text"] == "Thank you so much, Dana!"
+    assert draft.status == InboxReply.Status.SENT
+    assert message.extra["review_reply"] == "Thank you so much, Dana!"
+    assert earlier.extra["replaced"] is True
+    assert services.review_reply_on_google(message) == ""
+    # Answered again, it is closed again, now offering the new text to edit.
+    assert services.reply_eligibility(message)["current_reply"] == "Thank you so much, Dana!"
+
+
+def test_a_first_answer_from_the_inbox_closes_the_review(profile):
+    message = _answered_review(profile)
+    message.extra = {"star_rating": 5}
+    message.save(update_fields=["extra"])
+    provider = MagicMock()
+    provider.reply_to_comment.return_value = ReplyResult(platform_message_id=f"{REVIEW}/reply")
+
+    with patch("apps.inbox.services.get_provider", return_value=provider):
+        services.send_reply(message=message, body="Thank you, Dana!", author=None)
+
+    message.refresh_from_db()
+    assert services.reply_eligibility(message)["can_send"] is False

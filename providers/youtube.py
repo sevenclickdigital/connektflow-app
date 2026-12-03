@@ -821,6 +821,35 @@ class YouTubeProvider(SocialProvider):
                 result[video_id] = self._post_metrics_from_statistics(item.get("statistics", {}) or {})
         return result
 
+    def get_post_preview(self, access_token: str, post_id: str) -> dict | None:
+        """The video a comment is on: its title, thumbnail and link.
+
+        One ``videos.list`` read (1 quota unit), which the inbox caches.
+        ``None`` when YouTube no longer lists the video (deleted or private).
+        """
+        items = (
+            self._request(
+                "GET",
+                f"{API_BASE}/videos",
+                access_token=access_token,
+                params={"part": "snippet", "id": post_id},
+            )
+            .json()
+            .get("items")
+            or []
+        )
+        if not items:
+            return None
+        snippet = items[0].get("snippet") or {}
+        thumbnails = snippet.get("thumbnails") or {}
+        thumbnail = thumbnails.get("medium") or thumbnails.get("default") or {}
+        return {
+            "caption": snippet.get("title") or "",
+            "image_url": thumbnail.get("url") or "",
+            "url": f"https://www.youtube.com/watch?v={post_id}",
+            "product_type": "",
+        }
+
     @staticmethod
     def _post_metrics_from_statistics(stats: dict) -> PostMetrics:
         """Build :class:`PostMetrics` from one ``videos.list`` ``statistics`` block."""

@@ -170,6 +170,8 @@ def _bubble_context(message):
         "message_deletion": message.message_type == InboxMessage.MessageType.DM,
         "reaction_emoji": inbox_services.reaction_emoji(message),
         "thread_version": inbox_services.thread_version(message),
+        # The answer a Google review got outside this inbox, shown as the profile's bubble.
+        "review_reply": inbox_services.review_reply_on_google(message),
     }
 
 
@@ -796,6 +798,7 @@ def send_reply(request, workspace_id, message_id):
                 author=request.user,
                 quote=inbox_services.quote_for(message, request.POST.get("quote", "").strip()),
                 signature=inbox_services.signature_from_form(message, request.user, bool(request.POST.get("sign"))),
+                replace=bool(request.POST.get("replace")),
             )
     except MessagingError as exc:
         # Nothing was recorded: the template could not be read or is not one to send.
@@ -826,6 +829,13 @@ def send_reply(request, workspace_id, message_id):
         panel["HX-Reswap"] = "innerHTML"
         return panel
 
+    if message.message_type == InboxMessage.MessageType.REVIEW:
+        # A review holds one reply, so the reply box changes with it: the whole panel is drawn again.
+        message.refresh_from_db()
+        response = render(request, "inbox/partials/_message_panel.html", _panel_context(request, workspace, message))
+        response["HX-Retarget"] = "#inbox-detail-panel"
+        response["HX-Reswap"] = "innerHTML"
+        return response
     response = _thread_response(request, workspace, message)
     response["HX-Retarget"] = "#inbox-thread"
     response["HX-Reswap"] = "outerHTML"

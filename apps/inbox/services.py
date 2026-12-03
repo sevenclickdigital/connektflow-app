@@ -165,13 +165,15 @@ def _dispatch_to_platform(
     actor=None,
     quote_platform_id: str = "",
     template: dict | None = None,
+    replace: bool = False,
 ) -> str:
     """Post ``body`` back to the platform and return the platform's reply ID.
 
     ``quote_platform_id`` is the platform id of the customer's message the
     reply quotes, when the person picked one. ``template`` (``{"name",
     "language"}``) sends that WhatsApp template in place of ``body``, which
-    the reply window does not hold back. Raises if the platform refuses
+    the reply window does not hold back. ``replace`` rewrites the answer a
+    Google review already has. Raises if the platform refuses
     the reply, so the caller can avoid recording it as delivered when it never
     was.
     """
@@ -196,6 +198,9 @@ def _dispatch_to_platform(
         extra["mention"] = True
 
     if message.message_type in _COMMENT_LIKE_TYPES:
+        policy = reply_eligibility(message, origin=origin, actor=actor, credentials=credentials, replace=replace)
+        if not policy["can_send"]:
+            raise MessagingError(policy["reason"], platform=account.platform)
         result = provider.reply_to_comment(
             # Renewed first when about to expire: a Google token lives an hour,
             # less than the gap between two health checks.
@@ -292,18 +297,24 @@ def create_reply_draft(
     quote: dict | None = None,
     template: dict | None = None,
     signature: str = "",
+    replace: bool = False,
 ) -> InboxReply:
     """Create a ``draft`` reply against ``message``. Not sent anywhere.
 
     ``quote`` is the snapshot from ``quote_for`` when the reply quotes one of
     the customer's messages. ``template`` (``{"name", "language"}``) marks the
     reply as a WhatsApp template, whose text is ``body``. ``signature`` (from
-    ``reply_signature``) is the name the reply goes out under.
+    ``reply_signature``) is the name the reply goes out under. ``replace``
+    marks it as the rewrite of the answer a Google review already has.
     """
     body = (body or "").strip()
     if not body:
         raise ValueError("Reply body cannot be empty.")
-    extra = {key: value for key, value in (("quote", quote), ("template", template), ("signature", signature)) if value}
+    extra = {
+        key: value
+        for key, value in (("quote", quote), ("template", template), ("signature", signature), ("replace", replace))
+        if value
+    }
     return InboxReply.objects.create(
         inbox_message=message, author=author, body=body, status=InboxReply.Status.DRAFT, extra=extra
     )
@@ -340,6 +351,21 @@ def discard_reply_draft(reply: InboxReply) -> None:
     reply.delete()
 
 
+def _record_review_reply(reply: InboxReply) -> None:
+    """``reply`` is now the review's answer on Google, where a review holds a single one.
+
+    The review keeps its text, as the next poll would bring it, and the
+    earlier replies are marked as no longer published.
+    """
+    message = reply.inbox_message
+    message.extra = {**(message.extra or {}), "review_reply": reply.body}
+    message.save(update_fields=["extra"])
+    earlier = InboxReply.objects.filter(inbox_message=message, status=InboxReply.Status.SENT).exclude(pk=reply.pk)
+    for replaced in earlier:
+        replaced.extra = {**(replaced.extra or {}), "replaced": True}
+        replaced.save(update_fields=["extra", "updated_at"])
+
+
 def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> InboxReply:
     """Deliver an existing draft/failed reply to the platform.
 
@@ -369,6 +395,7 @@ def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> Inb
                 actor=actor,
                 quote_platform_id=((reply.extra or {}).get("quote") or {}).get("platform_id", ""),
                 template=(reply.extra or {}).get("template"),
+                replace=bool((reply.extra or {}).get("replace")),
             )
         except Exception as exc:
             if isinstance(exc, NotImplementedError) and not (
@@ -398,6 +425,8 @@ def send_reply_now(reply: InboxReply, *, actor=None, origin=PROGRAMMATIC) -> Inb
             reply.send_error = ""
             reply.sent_at = timezone.now()
             reply.save(update_fields=["status", "platform_reply_id", "send_error", "sent_at", "author", "updated_at"])
+            if message.message_type == InboxMessage.MessageType.REVIEW and platform_reply_id:
+                _record_review_reply(reply)
 
     # Raising inside atomic would roll back the failed status and its reason.
     if failure is not None:
@@ -904,6 +933,22 @@ def thread_version(message: InboxMessage) -> str:
     return "-".join(str(part) for part in (received["n"], replied["n"], received["erased"], *stamps))
 
 
+def review_reply_on_google(message: InboxMessage) -> str:
+    """The answer a Google review already has that the conversation does not show as a reply.
+
+    ``extra["review_reply"]`` is whatever the profile answered, wherever it
+    was written. One sent from this inbox is already a reply bubble, so it is
+    left out here.
+    """
+    answer = str((message.extra or {}).get("review_reply") or "").strip()
+    if message.message_type != InboxMessage.MessageType.REVIEW or not answer:
+        return ""
+    sent = InboxReply.objects.filter(inbox_message=message, status=InboxReply.Status.SENT).values_list(
+        "body", flat=True
+    )
+    return "" if any((body or "").strip() == answer for body in sent) else answer
+
+
 def thread_messages(message: InboxMessage):
     """Every message of ``message``'s conversation, in its workspace."""
     account_id, message_type, sender, post = thread_key(message)
@@ -946,7 +991,8 @@ def post_preview(message: InboxMessage) -> dict | None:
             "url": message.post_url,
             "product_type": extra.get("post_origin") or "",
         }
-    post_id = str(extra.get("stored_post_id") or extra.get("post_id") or "")
+    # A YouTube comment names its video in ``video_id``.
+    post_id = str(extra.get("stored_post_id") or extra.get("post_id") or extra.get("video_id") or "")
     if message.message_type != InboxMessage.MessageType.COMMENT or not post_id:
         return None
     account = message.social_account

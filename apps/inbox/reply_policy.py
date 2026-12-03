@@ -32,7 +32,12 @@ def verified_timestamp(extra, received_at):
     return None
 
 
-def reply_eligibility(message, *, origin=PROGRAMMATIC, actor=None, credentials=None, now=None):
+def reply_eligibility(message, *, origin=PROGRAMMATIC, actor=None, credentials=None, now=None, replace=False):
+    """Whether ``message`` can be answered now, and under which reply window.
+
+    ``replace`` is a person's decision to rewrite the answer a Google review
+    already has, which nothing else may overwrite.
+    """
     result = {
         "can_send": True,
         "reason": "",
@@ -42,11 +47,19 @@ def reply_eligibility(message, *, origin=PROGRAMMATIC, actor=None, credentials=N
         "human_agent": False,
         # A WhatsApp template goes out with the window open or closed.
         "can_send_template": False,
+        # The answer a Google review already has, which only a person may rewrite.
+        "current_reply": "",
     }
     account = message.social_account
     if message.message_type == InboxMessage.MessageType.TAG:
         result.update(can_send=False, window="unavailable")
         result["reason"] = _("Instagram doesn't let a business reply to a post it was only tagged in.")
+        return result
+    current_reply = str((message.extra or {}).get("review_reply") or "").strip()
+    if message.message_type == InboxMessage.MessageType.REVIEW and current_reply and not replace:
+        # A second answer would replace the one the customer already reads.
+        result.update(can_send=False, window="unavailable", current_reply=current_reply)
+        result["reason"] = _("This review was already answered on Google, and a review holds a single reply.")
         return result
     if message.message_type == "dm" and account.platform == "whatsapp":
         return _whatsapp_eligibility(message, result, now=now)

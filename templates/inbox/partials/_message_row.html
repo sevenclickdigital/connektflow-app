@@ -52,7 +52,6 @@ screen the row also carries its stage. In a narrow list (feed.html) the time
         {% if message.stage %}
         <span class="stage-pill stage-{{ message.stage.color }} !py-0.5 !text-[11px] mt-1.5">{% include "funnels/partials/_stage_icon.html" with kind=message.stage.kind %}{{ message.stage.name }}</span>
         {% endif %}
-        {% if message.social_account.platform == "youtube" %}{% include "partials/_youtube_attribution.html" with youtube_account=message.social_account youtube_video_id=message.extra.video_id youtube_compact=True %}{% endif %}
     </div>
     <button type="button" class="inbox-row-menu" :class="rowMenu && rowMenu.id === '{{ message.id }}' && 'is-open'"
             @click.stop="toggleRowMenu($el, '{{ message.id }}')" @keydown.enter.stop

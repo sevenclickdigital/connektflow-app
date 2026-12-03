@@ -121,7 +121,7 @@ the body of message_detail.html.
             {% endif %}
             <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-neutral-950 line-clamp-1">{% firstof post_preview.caption|truncatechars:90 _("Post without caption") %}</p>
-                <p class="text-xs text-neutral-500 mt-0.5">{% if message.message_type == "tag" or message.message_type == "mention" %}@{{ message.sender_name }}{% else %}{{ message.social_account.account_name|default:message.social_account.account_handle }}{% endif %}{% if post_preview.origin_label %} · {{ post_preview.origin_label }}{% endif %}</p>
+                <p class="text-xs text-neutral-500 mt-0.5">{% if message.social_account.platform == "youtube" %}YouTube · {% endif %}{% if message.message_type == "tag" or message.message_type == "mention" %}@{{ message.sender_name }}{% else %}{{ message.social_account.account_name|default:message.social_account.account_handle }}{% endif %}{% if post_preview.origin_label %} · {{ post_preview.origin_label }}{% endif %}</p>
             </div>
             <svg class="w-4 h-4 text-neutral-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </a>
@@ -132,14 +132,6 @@ the body of message_detail.html.
         </div>
         {% endif %}
         {% endif %}
-        {% endif %}
-
-        {% if message.message_type == "review" and message.extra.review_reply %}
-        <div class="alert-info text-sm">
-            <p class="font-semibold">{% translate "Already answered on Google" %}</p>
-            <p class="mt-1 whitespace-pre-line">{{ message.extra.review_reply }}</p>
-            <p class="mt-1 text-xs">{% translate "A review holds one reply: sending another replaces this one." %}</p>
-        </div>
         {% endif %}
 
         {% if newer_message %}

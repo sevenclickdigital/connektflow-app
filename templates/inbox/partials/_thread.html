@@ -6,7 +6,7 @@ inbox:message_thread for the conversation with the token it was drawn with
 message, a colleague's reply or the customer's reaction shows without a reload
 and without touching the reply box. Replies and notes are appended here by
 their forms. Context: ``chat`` (views._chat), ``message``, ``workspace``,
-``thread_version``, ``message_actions``, ``reaction_emoji``.
+``thread_version``, ``message_actions``, ``reaction_emoji``, ``review_reply``.
 {% endcomment %}
 <div id="inbox-thread" class="space-y-1.5" aria-label="{% translate 'Conversation' %}"
      hx-get="{% url 'inbox:message_thread' workspace_id=workspace.id message_id=message.id %}?v={{ thread_version }}"
@@ -21,4 +21,13 @@ their forms. Context: ``chat`` (views._chat), ``message``, ``workspace``,
 {% include "inbox/partials/_note_item.html" with note=item.obj time=item.time tail=item.tail %}
 {% endif %}
 {% endfor %}
+{% if review_reply %}
+{% comment %}The answer a Google review got outside this inbox (services.review_reply_on_google): the profile's side of the chat.{% endcomment %}
+<div class="flex justify-end">
+    <div class="chat-bubble chat-bubble-out has-tail">
+        <p class="text-[11px] font-semibold text-neutral-600 mb-0.5">{% translate "Answered on Google" %}</p>
+        <span class="whitespace-pre-wrap break-words">{{ review_reply }}</span>
+    </div>
+</div>
+{% endif %}
 </div>

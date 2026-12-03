@@ -99,6 +99,20 @@ def channel_kind_for(platform: str, message_type: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+def inbox_sender_id(message) -> str:
+    """What identifies the sender of an inbox message to their contact's channel (``external_id``).
+
+    The sender's ID on the platform, as the inbox keeps it. Google names no one
+    behind a review, only a display name; a person holds one review of a
+    place, so the review itself stands for its author.
+    """
+    if message.sender_handle:
+        return message.sender_handle
+    if message.message_type == "review":
+        return message.platform_message_id
+    return ""
+
+
 def on_inbox_message_created(message) -> None:
     """Turn the sender of a newly stored inbox message into a contact.
 
@@ -131,13 +145,13 @@ def record_inbox_sender(message_id) -> Contact | None:
     from apps.inbox.models import InboxMessage
 
     message = InboxMessage.objects.select_related("social_account").filter(pk=message_id).first()
-    if message is None or not message.sender_handle:
+    external_id = inbox_sender_id(message) if message is not None else ""
+    if not external_id:
         return None
     kind = channel_kind_for(message.social_account.platform, message.message_type)
     if not kind:
         return None
 
-    external_id = message.sender_handle
     channel = (
         ContactChannel.objects.select_related("contact")
         .filter(workspace_id=message.workspace_id, kind=kind, external_id=external_id)
@@ -161,13 +175,14 @@ def contact_for_message(message) -> Contact | None:
     Matches like ``record_inbox_sender``: the sender's platform ID first, then
     the channel's value (an @handle typed in or seen through polling).
     """
-    if not message.sender_handle:
+    external_id = inbox_sender_id(message)
+    if not external_id:
         return None
     kind = channel_kind_for(message.social_account.platform, message.message_type)
     if not kind:
         return None
     channels = ContactChannel.objects.select_related("contact").filter(workspace_id=message.workspace_id, kind=kind)
-    channel = channels.filter(external_id=message.sender_handle).first()
+    channel = channels.filter(external_id=external_id).first()
     if channel is None:
         handle = str((message.extra or {}).get("sender_handle") or "")
         raw = {v for v in (message.sender_handle, handle) if v and not v.isdigit()}
@@ -209,6 +224,9 @@ def _create_from_message(message, kind: str, external_id: str) -> ContactChannel
     handle = str((message.extra or {}).get("sender_handle") or "")
     if kind == ChannelKind.WHATSAPP:
         value = normalize_channel_value(kind, external_id)
+    elif not message.sender_handle:
+        # A review's author is known by the name Google shows, not by the review's own ID.
+        value = message.sender_name or external_id
     elif handle and not handle.isdigit():
         value = normalize_channel_value(kind, handle) if kind in HANDLE_KINDS else handle
     elif not external_id.isdigit():
@@ -254,6 +272,13 @@ def interactions_queryset(contact: Contact):
             kind_q &= Q(message_type="dm")
         elif channel.kind == ChannelKind.FACEBOOK:
             kind_q &= ~Q(message_type="dm")
+        elif channel.kind == ChannelKind.GOOGLE_BUSINESS and channel.external_id:
+            # A review has no sender ID: the channel holds the review's own (inbox_sender_id).
+            kind_q |= Q(
+                social_account__platform__in=platforms,
+                message_type="review",
+                platform_message_id=channel.external_id,
+            )
         match |= kind_q
     if not match:
         return InboxMessage.objects.none()
@@ -434,6 +459,15 @@ def refresh_all(*, now=None) -> int:
     latest_per_sender = list(
         senders.order_by("workspace_id", "social_account_id", "sender_handle", "-received_at")
         .distinct("workspace_id", "social_account_id", "sender_handle")
+        .values_list("id", "received_at")
+    )
+    # Reviews carry no sender ID, so they are matched on their own (inbox_sender_id).
+    reviewed = ContactChannel.objects.filter(
+        workspace_id=OuterRef("workspace_id"), external_id=OuterRef("platform_message_id")
+    )
+    latest_per_sender += list(
+        InboxMessage.objects.filter(message_type="review", sender_handle="")
+        .filter(Q(received_at__gte=since) | ~Exists(reviewed))
         .values_list("id", "received_at")
     )
     latest_per_sender.sort(key=lambda row: row[1], reverse=True)
