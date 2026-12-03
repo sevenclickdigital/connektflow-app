@@ -1,14 +1,14 @@
 """What each platform can automate, for the "new rule" chooser.
 
-The chooser lists every connected account and says, per account, whether a
-rule can run on it and why not when it cannot. That question is asked in one
-place here rather than as a template branch, because the answer is a property
-of the platform's API — a webhook to match on and an endpoint to answer
-through — and not of how the list happens to be drawn.
+The chooser offers the connected accounts a rule can run on, and under them
+says what else exists: the networks a rule could run on once an account is
+connected, and the ones that have no automation yet. Whether a platform can
+automate is asked in one place here rather than as a template branch, because
+the answer is a property of the platform's API — a webhook to match on and an
+endpoint to answer through — and not of how the list happens to be drawn.
 
-Platforms that cannot automate are listed and disabled rather than hidden: an
-account missing from the chooser reads as a bug, while one that says why it
-cannot be picked does not.
+A request that names an account of a platform without automation is refused
+by :func:`channel_support`.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ COMMENT_PLATFORMS = matching.COMMENT_PLATFORMS
 #: comment on a post: no post to pick, no private reply, a rule per account.
 REVIEW_PLATFORMS = matching.REVIEW_PLATFORMS
 
-#: Said of everything else. Not a failure — most platforms have no comment
-#: webhook at all, and nothing is pending for them.
+#: Said when a request names an account of any other platform. Most platforms
+#: have no comment webhook at all, and nothing is pending for them.
 UNSUPPORTED_REASON = _("This channel doesn't support automations")
 
 #: What kind of account each automatable platform connects, said next to the
@@ -111,37 +111,50 @@ def channel_support(platform: str) -> tuple[bool, str]:
 
 
 def choosable_accounts(workspace):
-    """Every connected account in ``workspace``, annotated for the chooser.
-
-    Supported accounts come first so the ones a rule can actually use are not
-    buried under a list of disabled ones; within each group the order is the
-    account list's own.
-    """
+    """The connected accounts in ``workspace`` a rule can run on, annotated for the chooser."""
     from apps.social_accounts.models import SocialAccount
 
     accounts = (
         SocialAccount.objects.for_workspace(workspace.id)
         .publishable()
-        .filter(connection_status=SocialAccount.ConnectionStatus.CONNECTED)
+        .filter(
+            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+            platform__in={*COMMENT_PLATFORMS, *REVIEW_PLATFORMS},
+        )
         .order_by("platform", "account_name")
     )
+    return [
+        {
+            "account": account,
+            "kind": ACCOUNT_KINDS.get(account.platform, ""),
+            # False where a comment is answered in public only (Threads).
+            "private_replies": account.platform in matching.PRIVATE_REPLY_PLATFORMS,
+            # True where the rule answers reviews: the chooser opens the
+            # review flow's canvas instead of asking for a post.
+            "reviews": account.platform in REVIEW_PLATFORMS,
+        }
+        for account in accounts
+    ]
 
-    annotated = []
-    for account in accounts:
-        can_automate, reason = channel_support(account.platform)
-        annotated.append(
-            {
-                "account": account,
-                "can_automate": can_automate,
-                "reason": reason,
-                "kind": ACCOUNT_KINDS.get(account.platform, ""),
-                # False where a comment is answered in public only (Threads).
-                "private_replies": account.platform in matching.PRIVATE_REPLY_PLATFORMS,
-                # True where the rule answers reviews: the chooser opens the
-                # review flow's canvas instead of asking for a post.
-                "reviews": account.platform in REVIEW_PLATFORMS,
-            }
-        )
 
-    annotated.sort(key=lambda entry: not entry["can_automate"])
-    return annotated
+def other_channels(connected_platforms) -> list[dict]:
+    """The platforms the chooser shows without offering: ``{"platform", "label", "status"}``.
+
+    ``status`` is ``"connect"`` for a network a rule can run on that has no
+    connected account among ``connected_platforms``, and ``"soon"`` for a
+    platform without automation, connected or not. Platforms hidden from the
+    connect page are left out; two routes to the same network are one row.
+    """
+    from apps.social_accounts.models import PlatformVisibility
+
+    same_network = PlatformVisibility.SAME_NETWORK
+    connected = {same_network.get(platform, platform) for platform in connected_platforms}
+    to_connect, soon, seen = [], [], set()
+    for platform, label in PlatformVisibility.visible_choices():
+        network = same_network.get(platform, platform)
+        if not channel_support(platform)[0]:
+            soon.append({"platform": platform, "label": label, "status": "soon"})
+        elif network not in connected and network not in seen:
+            seen.add(network)
+            to_connect.append({"platform": platform, "label": label, "status": "connect"})
+    return to_connect + soon

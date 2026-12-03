@@ -294,10 +294,15 @@ def flow_new(request, workspace_id):
         {
             "workspace": workspace,
             "channels": accounts,
+            "other_channels": channels.other_channels(entry["account"].platform for entry in accounts),
+            "can_connect_channels": bool(
+                request.workspace_membership
+                and request.workspace_membership.effective_permissions.get("manage_social_accounts")
+            ),
             # A business profile only answers reviews and opens its canvas
             # from the channel list, so it has no trigger to choose.
             "trigger_sets": channels.triggers_by_platform(
-                entry["account"].platform for entry in accounts if entry["can_automate"] and not entry["reviews"]
+                entry["account"].platform for entry in accounts if not entry["reviews"]
             ),
         },
     )
@@ -338,9 +343,9 @@ def flow_choose_posts(request, workspace_id, account_id):
 
     can_automate, reason = channels.channel_support(account.platform)
     if not can_automate:
-        # Re-asked here, not just in the template that drew the list: a client
-        # that posts the id of a disabled channel must not get a post list it
-        # can start a rule from.
+        # Re-asked here, not just where the list is drawn: a client that sends
+        # the id of an account the chooser does not offer must not get a post
+        # list it can start a rule from.
         return JsonResponse({"error": reason}, status=400)
 
     query = request.GET.get("q", "").strip()[:500]

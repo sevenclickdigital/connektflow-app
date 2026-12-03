@@ -91,11 +91,9 @@ builder; the rule itself is still created by the first save there.
           <div class="space-y-2">
           {% for entry in channels %}
           {% comment %}
-          Unsupported channels are listed and disabled, not hidden: an account
-          missing from this list reads as a bug. A business profile answers
-          reviews, which have no post to choose, so it opens the canvas directly.
-          The account's values travel in data attributes, never inside the
-          Alpine expression.
+          A business profile answers reviews, which have no post to choose, so
+          it opens the canvas directly. The account's values travel in data
+          attributes, never inside the Alpine expression.
           {% endcomment %}
           <button type="button"
                   data-id="{{ entry.account.id }}"
@@ -106,32 +104,45 @@ builder; the rule itself is still created by the first save there.
                   {% if entry.reviews %}
                   data-href="{% url 'automations:review_create' workspace_id=workspace.id account_id=entry.account.id %}"
                   @click="window.location.assign($el.dataset.href)"
-                  {% elif entry.can_automate %}
-                  @click="pickChannel($el.dataset)"
                   {% else %}
-                  disabled
+                  @click="pickChannel($el.dataset)"
                   {% endif %}
-                  class="w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors {% if entry.can_automate %}cursor-pointer hover:border-brand-300 hover:bg-brand-50/40{% else %}border-neutral-300 opacity-55 cursor-not-allowed{% endif %}"
-                  {% if entry.can_automate %}:class="accountId === $el.dataset.id ? 'border-brand-500 bg-brand-50/50' : 'border-neutral-300'"{% endif %}>
+                  class="w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors cursor-pointer hover:border-brand-300 hover:bg-brand-50/40"
+                  :class="accountId === $el.dataset.id ? 'border-brand-500 bg-brand-50/50' : 'border-neutral-300'">
             {% include "social_accounts/partials/_platform_tile.html" with platform=entry.account.platform %}
             <div class="min-w-0 flex-1">
               <p class="text-sm font-semibold text-neutral-950 truncate">{{ entry.account.account_name }}</p>
               <p class="text-[12px] text-neutral-600 truncate">
-                {{ entry.account.get_platform_display }}{% if entry.kind %} · {{ entry.kind }}{% endif %}{% if entry.reviews %} · {% translate "Answers reviews" %}{% endif %}{% if entry.reason %} · {{ entry.reason }}{% endif %}
+                {{ entry.account.get_platform_display }}{% if entry.kind %} · {{ entry.kind }}{% endif %}{% if entry.reviews %} · {% translate "Answers reviews" %}{% endif %}
               </p>
             </div>
-            {% if entry.can_automate %}
             <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0"
                   :class="accountId === $el.closest('button').dataset.id ? 'border-brand-700' : 'border-neutral-300'" aria-hidden="true">
               <span class="w-2 h-2 rounded-full bg-brand-700" x-show="accountId === $el.closest('button').dataset.id" x-cloak></span>
             </span>
-            {% endif %}
           </button>
-          {% empty %}
-          <div class="py-10 text-center">
-            <p class="text-sm font-medium text-neutral-700">{% translate "No channels connected yet" %}</p>
-            <p class="text-[13px] text-neutral-600 mt-1">{% translate "Connect a Facebook, Instagram, Threads or Google Business account to automate replies." %}</p>
-          </div>
+          {% endfor %}
+          {% comment %}
+          What cannot be picked: a network with no connected account leads to
+          the Social Accounts page, one without automation leads nowhere.
+          {% endcomment %}
+          {% for channel in other_channels %}
+          {% if channel.status == "connect" and can_connect_channels %}
+          <a href="{% url 'social_accounts:connect' workspace_id=workspace.id %}"
+             data-search="{{ channel.label|lower }}" x-show="matches($el)"
+             class="w-full flex items-center gap-3 p-3 rounded-xl border border-dashed border-neutral-300 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40">
+          {% else %}
+          <div data-search="{{ channel.label|lower }}" x-show="matches($el)"
+               class="w-full flex items-center gap-3 p-3 rounded-xl border border-dashed border-neutral-300 text-left {% if channel.status == 'soon' %}opacity-60{% endif %}">
+          {% endif %}
+            {% include "social_accounts/partials/_platform_tile.html" with platform=channel.platform %}
+            <p class="min-w-0 flex-1 text-sm font-semibold text-neutral-950 truncate">{{ channel.label }}</p>
+            {% if channel.status == "connect" %}
+            <span class="pill pill-warning shrink-0">{% translate "Not connected yet" %}</span>
+            {% else %}
+            <span class="pill pill-neutral shrink-0">{% translate "Coming soon" %}</span>
+            {% endif %}
+          {% if channel.status == "connect" and can_connect_channels %}</a>{% else %}</div>{% endif %}
           {% endfor %}
           </div>
         </div>

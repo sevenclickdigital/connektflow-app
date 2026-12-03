@@ -25,7 +25,7 @@ from apps.automations.models import AutomationRule
 from apps.composer.models import PlatformPost, Post
 from apps.members.models import OrgMembership, WorkspaceMembership
 from apps.organizations.models import Organization
-from apps.social_accounts.models import SocialAccount
+from apps.social_accounts.models import PlatformVisibility, SocialAccount
 from apps.workspaces.models import Workspace
 from providers.types import ExistingPost
 
@@ -93,43 +93,46 @@ class ChannelStepTests(ChooserTestCase):
         self.assertEqual(response.status_code, 200)
         entries = response.context["channels"]
         self.assertEqual(len(entries), 1)
-        self.assertTrue(entries[0]["can_automate"])
 
     def test_a_threads_profile_is_offered_as_public_only(self):
         self._account("threads")
         response = self.client.get(self._new_url())
 
         entry = response.context["channels"][0]
-        self.assertTrue(entry["can_automate"])
         self.assertFalse(entry["private_replies"])
 
-    def test_an_unsupported_account_is_listed_but_refused(self):
-        """Listed, not hidden: a missing channel reads as a bug."""
-        self._account("tiktok")
+    def test_an_unsupported_account_is_left_out(self):
+        self._account("tiktok", "TikTok")
+        facebook = self._account("facebook", "FB")
+
+        entries = self.client.get(self._new_url()).context["channels"]
+
+        self.assertEqual([entry["account"] for entry in entries], [facebook])
+
+    def test_the_rest_is_shown_as_missing_a_connection_or_as_coming_soon(self):
+        self._account("instagram_login", "IG")
+        self._account("tiktok", "TikTok")
+        PlatformVisibility.set_visible("youtube", False)
+
         response = self.client.get(self._new_url())
 
-        entries = response.context["channels"]
-        self.assertEqual(len(entries), 1)
-        self.assertFalse(entries[0]["can_automate"])
-        self.assertTrue(entries[0]["reason"])
+        status = {channel["platform"]: channel["status"] for channel in response.context["other_channels"]}
+        self.assertEqual(status["facebook"], "connect")
+        self.assertEqual(status["google_business"], "connect")
+        self.assertEqual(status["tiktok"], "soon")
+        self.assertEqual(status["pinterest"], "soon")
+        self.assertNotIn("instagram", status)
+        self.assertNotIn("instagram_login", status)
+        self.assertNotIn("youtube", status)
+        self.assertContains(response, 'class="pill pill-warning')
 
     def test_a_google_business_profile_is_offered_for_its_reviews(self):
         self._account("google_business")
         response = self.client.get(self._new_url())
 
         entry = response.context["channels"][0]
-        self.assertTrue(entry["can_automate"])
         self.assertTrue(entry["reviews"])
         self.assertFalse(entry["private_replies"])
-
-    def test_supported_accounts_sort_ahead_of_the_rest(self):
-        self._account("tiktok", "TikTok")
-        self._account("facebook", "FB")
-
-        entries = self.client.get(self._new_url()).context["channels"]
-
-        self.assertTrue(entries[0]["can_automate"])
-        self.assertFalse(entries[-1]["can_automate"])
 
     def test_a_disconnected_account_is_not_offered(self):
         account = self._account("facebook")
