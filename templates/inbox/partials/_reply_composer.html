@@ -16,8 +16,9 @@
     </div>
     {% endif %}
 
-    <!-- Mode tabs -->
-    <div class="flex items-center gap-4 mb-3 border-b border-neutral-100" role="tablist">
+    <!-- Mode tabs, with the saved-reply shortcuts on their right -->
+    <div class="flex items-center gap-4 mb-3 border-b border-neutral-100">
+        <div class="flex items-center gap-4 flex-shrink-0" role="tablist">
         <button type="button" role="tab" @click="mode = 'reply'" :aria-selected="mode === 'reply'"
                 class="inline-flex items-center gap-1.5 -mb-px px-1 py-2 text-[13px] font-semibold border-b-2 transition-colors"
                 :class="mode === 'reply' ? 'border-brand-700 text-brand-800' : 'border-transparent text-neutral-600 hover:text-neutral-900'">
@@ -37,6 +38,22 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             {% translate "Automation" %}
         </button>
+        {% endif %}
+        </div>
+        {% if reply_eligibility.can_send %}
+        {% comment %}The first saved replies as one-click shortcuts, beside the tabs so the reply box keeps the height; the bookmark tool below searches them all.{% endcomment %}
+        <div x-show="mode === 'reply'" class="ml-auto min-w-0 flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width: none;">
+            {% for sr in saved_replies|slice:":3" %}
+            <button type="button" class="chip flex-shrink-0" @click="useSaved($el.dataset.body)" data-body="{{ sr.body }}" title="{{ sr.body|truncatewords:20 }}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                {{ sr.title|truncatechars:28 }}
+            </button>
+            {% endfor %}
+            <button type="button" class="chip flex-shrink-0" @click="$dispatch('inbox-saved-manage')" title="{% translate 'Manage saved replies' %}" aria-label="{% translate 'Manage saved replies' %}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                {% if not saved_replies %}{% translate "Create a saved reply" %}{% endif %}
+            </button>
+        </div>
         {% endif %}
     </div>
 
@@ -60,20 +77,9 @@
             {% blocktranslate with until=reply_eligibility.standard_reply_until|date:"SHORT_DATETIME_FORMAT" %}Reply window open until {{ until }}{% endblocktranslate %}
         </p>
         {% endif %}
-        {% comment %}The first saved replies as one-click shortcuts; the bookmark tool below searches them all.{% endcomment %}
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-            {% for sr in saved_replies|slice:":3" %}
-            <button type="button" class="chip" @click="useSaved($el.dataset.body)" data-body="{{ sr.body }}" title="{{ sr.body|truncatewords:20 }}">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                {{ sr.title|truncatechars:28 }}
-            </button>
-            {% endfor %}
-<button type="button" class="chip" @click="$dispatch('inbox-saved-manage')" title="{% translate 'Manage saved replies' %}" aria-label="{% translate 'Manage saved replies' %}">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                {% if not saved_replies %}{% translate "Create a saved reply" %}{% endif %}
-            </button>
-            {% if reply_eligibility.can_send_template %}{% include "inbox/partials/_reply_template_picker.html" %}{% endif %}
-        </div>
+        {% if reply_eligibility.can_send_template %}
+        <div class="flex flex-wrap items-center gap-2 mb-2">{% include "inbox/partials/_reply_template_picker.html" %}</div>
+        {% endif %}
         <form hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
               hx-target="#inbox-thread"
               hx-swap="beforeend"

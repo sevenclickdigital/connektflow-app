@@ -35,7 +35,7 @@ The URL goes through data-url: the post key comes from the platform.
             <span class="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-brand-100 text-[11px] font-semibold text-brand-800 inline-flex items-center justify-center"
                   title="{% blocktranslate count counter=message.thread_unread %}{{ counter }} unread comment{% plural %}{{ counter }} unread comments{% endblocktranslate %}">{{ message.thread_unread }}</span>
             {% endif %}
-            <span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0" title="{{ message.received_at|timezone:workspace.effective_timezone|date:'SHORT_DATETIME_FORMAT' }}">{% blocktranslate with time=message.received_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
+            <span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0 inbox-row-time" title="{{ message.received_at|timezone:workspace.effective_timezone|date:'SHORT_DATETIME_FORMAT' }}">{% blocktranslate with time=message.received_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
         </div>
         <p class="inbox-row-preview text-[13px] text-neutral-600 truncate leading-snug mt-0.5"><span class="font-medium">{{ message.sender_name }}:</span> {% if message.body %}{{ message.body|truncatewords:20 }}{% elif message.extra.attachments %}{% translate "Attachment" %}{% else %}{% translate "Message without text" %}{% endif %}</p>
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[12px] font-medium">
@@ -45,10 +45,10 @@ The URL goes through data-url: the post key comes from the platform.
             </span>
             {% with origin=message.get_origin_display %}
             {% if origin %}
-            <span class="text-neutral-300" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 text-neutral-600" title="{% translate 'Origin' %}">
+            <span class="inbox-row-label text-neutral-300" aria-hidden="true">·</span>
+            <span class="inline-flex items-center gap-1 text-neutral-600" title="{% translate 'Origin' %}: {{ origin }}">
                 <svg class="w-3.5 h-3.5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                {{ origin }}
+                <span class="inbox-row-label">{{ origin }}</span>
             </span>
             {% endif %}
             {% endwith %}

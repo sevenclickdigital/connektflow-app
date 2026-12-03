@@ -30,13 +30,19 @@
     /* The list's width is the person's, dragged on its right edge (inboxController.startResize) and kept in the browser.
        Dragged below the narrowest readable row it becomes a rail: only the pictures, the name floating beside the one under the pointer. */
     .inbox-list-resizer { display: none; }
+    /* A narrow list keeps the names and previews: the time goes, and the type and origin are only their icons. */
+    .inbox-list-pane { container-type: inline-size; }
+    @container (max-width: 300px) { .inbox-row-time, .inbox-row-label { display: none; } }
     .inbox-rail-tip { position: fixed; z-index: 50; pointer-events: none; transform: translateY(-50%); max-width: 16rem; padding: 4px 10px; border-radius: var(--radius-md); background: var(--neutral-900); color: white; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-md); }
     @media (min-width: 768px) {
-        .inbox-list-pane { position: relative; }
         .inbox-list-pane.is-sized { width: var(--inbox-list-w); min-width: 0; max-width: none; }
-        .inbox-list-resizer { display: block; position: absolute; top: 0; bottom: 0; right: 0; width: 7px; z-index: 20; cursor: col-resize; touch-action: none; }
-        .inbox-list-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: var(--primary); opacity: 0; transition: opacity var(--dur-fast) ease; }
-        .inbox-list-resizer:hover::after, .inbox-list-resizer:focus-visible::after, .inbox-list-pane.is-resizing .inbox-list-resizer::after { opacity: 1; }
+        /* A zero-width item between the two panes: the pointer takes it 6px to each side of the rule, and the grip in the middle shows it is there. */
+        .inbox-list-resizer { display: block; position: relative; width: 0; flex-shrink: 0; z-index: 20; cursor: col-resize; touch-action: none; }
+        .inbox-list-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: -7px; width: 13px; }
+        .inbox-list-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 3px; background: var(--primary); opacity: 0; transition: opacity var(--dur-fast) ease; }
+        .inbox-list-grip { position: absolute; top: 50%; left: -4px; width: 7px; height: 40px; margin-top: -20px; border-radius: 9999px; background: var(--neutral-400); border: 1px solid var(--surface-0); transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease; z-index: 1; }
+        .inbox-list-resizer:hover::after, .inbox-list-resizer:focus-visible::after, .inbox-list-pane.is-resizing + .inbox-list-resizer::after { opacity: 1; }
+        .inbox-list-resizer:hover .inbox-list-grip, .inbox-list-resizer:focus-visible .inbox-list-grip, .inbox-list-pane.is-resizing + .inbox-list-resizer .inbox-list-grip { background: var(--primary); border-color: var(--primary); }
         .inbox-list-resizer:focus { outline: none; }
         .inbox-list-pane.is-rail .inbox-row { padding: 12px 0; justify-content: center; }
         .inbox-list-pane.is-rail .inbox-row > div + div, .inbox-list-pane.is-rail .inbox-row-check,
@@ -195,11 +201,11 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="inbox-list-resizer" role="separator" aria-orientation="vertical" tabindex="0"
-                 title="{% translate 'Drag to resize the list. Double-click for the standard width.' %}" aria-label="{% translate 'Resize the list' %}"
-                 @pointerdown="startResize($event)" @dblclick="setListWidth(null)"
-                 @keydown.left.prevent="nudgeListWidth(-24)" @keydown.right.prevent="nudgeListWidth(24)"></div>
         </section>
+        <div class="inbox-list-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+             title="{% translate 'Drag to resize the list. Double-click for the standard width.' %}" aria-label="{% translate 'Resize the list' %}"
+             @pointerdown="startResize($event)" @dblclick="setListWidth(null)"
+             @keydown.left.prevent="nudgeListWidth(-24)" @keydown.right.prevent="nudgeListWidth(24)"><span class="inbox-list-grip" aria-hidden="true"></span></div>
         <div x-show="railTip" x-cloak class="inbox-rail-tip" :style="railTip ? 'left: ' + railTip.left + 'px; top: ' + railTip.top + 'px' : ''" x-text="railTip ? railTip.name : ''" aria-hidden="true"></div>
 
         <!-- Centre and right: the open entry (inbox/partials/_message_panel.html) -->

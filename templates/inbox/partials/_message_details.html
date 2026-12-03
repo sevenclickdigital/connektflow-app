@@ -11,6 +11,15 @@ owner instead (_message_panel.html). Context: _detail_context.
         <svg class="w-5 h-5 text-neutral-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         {% translate "Entry details" %}
     </h2>
+    {% if contact %}
+    {% comment %}Opens the merge dialog of _person_channels.html, whose own button hides while this column shows.{% endcomment %}
+    <div class="px-5 pb-2" x-data>
+        <button type="button" class="chip" @click="$dispatch('inbox-merge-open')">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 009 9"/></svg>
+            {% translate "Merge contact" %}
+        </button>
+    </div>
+    {% endif %}
 
     <dl class="px-5">
         {% include "inbox/partials/_entry_facts.html" %}

@@ -1278,7 +1278,9 @@ button.inbox-head-toggle { display: none; }
   button.inbox-head-toggle { display: inline-flex; }
   .inbox-head { padding-top: 0.625rem; padding-bottom: 0.625rem; }
   .inbox-head:not(.is-expanded) { align-items: center; }
-  .inbox-head:not(.is-expanded) .inbox-head-extra { display: none; }
+  /* Folded without display: none, so the merge dialog inside it (_person_channels.html) can still open from the details column. */
+  .inbox-head:not(.is-expanded) .inbox-head-extra { height: 0; overflow: hidden; visibility: hidden; }
+  .inbox-head-extra .modal-overlay { visibility: visible; }
 }
 .inbox-fact > dt { color: var(--text-tertiary); font-size: 12px; }
 .inbox-fact > dd { color: var(--text-primary); font-weight: 500; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
