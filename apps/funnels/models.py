@@ -2,10 +2,13 @@
 
 A workspace has one or more funnels, each an ordered list of stages. A
 conversation of the inbox (``apps.inbox.services.thread_key``: one person,
-account and kind, and for comments one post) sits in at most one funnel as an
-``Opportunity``. A conversation with no opportunity counts as the first stage
-of the workspace's default funnel, so every new conversation starts there
-without a row being written for it.
+account and kind, and for comments one post) sits in at most one funnel through
+its current ``Opportunity``. A conversation with no opportunity counts as the
+first stage of the workspace's default funnel, so every new conversation starts
+there without a row being written for it. The same conversation can hold several
+opportunities over time (one sale, then another): the earlier ones stay as its
+history, each where it ended, and only the current one places the conversation
+in the list, the stage counters and the board.
 """
 
 import uuid
@@ -72,11 +75,16 @@ class FunnelStage(models.Model):
 
 
 class Opportunity(WorkspaceScopedModel):
-    """A conversation's place in a funnel, with what the team knows of the deal.
+    """One deal of a conversation: its place in a funnel and what the team knows of it.
 
     Keyed on the conversation like the inbox lists it (``THREAD_FIELDS``), not on
-    one message: every message of the conversation shares it.
+    one message: every message of the conversation shares it. ``is_current``
+    marks the one the conversation sits in the funnel through; a conversation has
+    at most one, and its earlier opportunities keep ``is_current`` false.
     """
+
+    # Its place in the conversation's history (1, 2…), set by services.thread_opportunities.
+    number: int | None = None
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     funnel = models.ForeignKey(Funnel, on_delete=models.CASCADE, related_name="opportunities")
@@ -93,6 +101,7 @@ class Opportunity(WorkspaceScopedModel):
     interest = models.CharField(max_length=100, blank=True, default="")
     tags = models.JSONField(default=list, blank=True)
     notes = models.TextField(blank=True, default="")
+    is_current = models.BooleanField(default=True, db_default=True)
     stage_changed_at = models.DateTimeField(auto_now_add=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -102,10 +111,17 @@ class Opportunity(WorkspaceScopedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["workspace", "social_account", "message_type", "thread_sender", "thread_post"],
-                name="opportunity_one_per_conversation",
+                condition=Q(is_current=True),
+                name="opportunity_one_current",
             ),
         ]
-        indexes = [models.Index(fields=["funnel", "stage"], name="opportunity_funnel_stage")]
+        indexes = [
+            models.Index(fields=["funnel", "stage"], name="opportunity_funnel_stage"),
+            models.Index(
+                fields=["workspace", "social_account", "message_type", "thread_sender", "thread_post"],
+                name="opportunity_conversation",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.thread_sender} @ {self.stage}"

@@ -14,6 +14,7 @@ to live in ``apps/inbox/views.py``; it moved here verbatim.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta
 
 from django.db import transaction
@@ -449,21 +450,69 @@ def reply_templates(message: InboxMessage) -> list:
         raise MessagingError(str(exc), platform="whatsapp") from exc
 
 
-def create_template_reply_draft(*, message: InboxMessage, name: str, language: str, author=None) -> InboxReply:
+# What a template variable is called, or follows in the text, when it stands for the customer's name.
+_NAME_VARIABLE = re.compile(r"name|nome|client|customer", re.IGNORECASE)
+_GREETING_BEFORE = re.compile(
+    r"(?:\bol[áa]|\boi|\bhello|\bhi|\bhey|\bhola|\bprezad[oa]|\bcar[oa]|\bdear|\bbom dia|\bboa tarde|\bboa noite"
+    r"|\bsra?\.?)[\s,]*$",
+    re.IGNORECASE,
+)
+
+
+def template_fields(template, message: InboxMessage) -> list[dict]:
+    """The variables of ``template`` for the person sending it into ``message``'s conversation.
+
+    One ``{"name", "value"}`` per variable. The value starts as the
+    customer's first name where the variable stands for it: a named variable
+    called after a name (``first_name``, ``nome_cliente``), or a numbered one
+    right after a greeting ("Olá, {{1}}"). Every value can be changed.
+    """
+    from providers.whatsapp import TEMPLATE_VARIABLE
+
+    first_name = (message.sender_name or "").split(" ")[0].lstrip("@+")
+    if not any(character.isalpha() for character in first_name):
+        # A customer WhatsApp gave no name for is known by the number.
+        first_name = ""
+    before = {
+        found.group(1): template.body[: found.start()]
+        for found in reversed(list(TEMPLATE_VARIABLE.finditer(template.body)))
+    }
+    fields = []
+    for name in template.variables:
+        is_name = (
+            bool(_NAME_VARIABLE.search(name)) if not name.isdigit() else bool(_GREETING_BEFORE.search(before[name]))
+        )
+        fields.append({"name": name, "value": first_name if is_name else ""})
+    return fields
+
+
+def create_template_reply_draft(
+    *, message: InboxMessage, name: str, language: str, values: dict | None = None, author=None
+) -> InboxReply:
     """A draft reply that sends the approved template ``name`` in ``language`` to the customer.
 
     The name comes from the browser, so it only counts when the account's own
-    list at Meta has it approved; the reply keeps the template's text. Raises
+    list at Meta has it approved. ``values`` fills the variables of its text,
+    by name; the reply keeps the text as the customer reads it. Raises
     ``MessagingError`` before anything is recorded when it cannot be sent.
     """
+    from providers.whatsapp import fill_template
+
     template = next((t for t in reply_templates(message) if t.name == name and t.language == language), None)
     if template is None:
         raise MessagingError(_("This template is not approved for this WhatsApp number."), platform="whatsapp")
+    # WhatsApp refuses a value with a line break, a tab or a run of spaces.
+    filled = {variable: " ".join(str((values or {}).get(variable) or "").split()) for variable in template.variables}
+    if not all(filled.values()):
+        raise MessagingError(_("Fill in every field of the template before sending."), platform="whatsapp")
+    sent = {"name": template.name, "language": template.language}
+    if filled:
+        sent["parameters"] = [{"name": variable, "text": text} for variable, text in filled.items()]
     return create_reply_draft(
         message=message,
-        body=template.body,
+        body=fill_template(template.body, filled),
         author=author,
-        template={"name": template.name, "language": template.language},
+        template=sent,
     )
 
 

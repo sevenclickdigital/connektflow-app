@@ -203,3 +203,39 @@ class ContactChannel(models.Model):
             if match:
                 return f"+55 {match[1]} {match[2]}-{match[3]}"
         return self.value
+
+    # Where a username opens the person's public profile; "{}" takes the username.
+    PROFILE_URLS: dict[str, str] = {
+        ChannelKind.INSTAGRAM: "https://www.instagram.com/{}/",
+        ChannelKind.THREADS: "https://www.threads.net/@{}",
+        ChannelKind.TIKTOK: "https://www.tiktok.com/@{}",
+        ChannelKind.YOUTUBE: "https://www.youtube.com/@{}",
+        ChannelKind.X: "https://x.com/{}",
+        ChannelKind.TELEGRAM: "https://t.me/{}",
+        ChannelKind.BLUESKY: "https://bsky.app/profile/{}",
+    }
+
+    @property
+    def profile_url(self) -> str:
+        """The person's public page on this channel, or "" when the value does not lead to one.
+
+        A username opens the profile on the networks that have one address per
+        username, a WhatsApp number opens the chat (wa.me), a Mastodon address
+        its server, and a value typed as a link is the link. Facebook and
+        Messenger are left out: the inbox only knows the person's name and a
+        page-scoped ID there, and neither opens a profile.
+        """
+        value = self.value.strip()
+        if re.fullmatch(r"https?://[^\s\"'<>]+", value):
+            return value
+        if self.kind == ChannelKind.WHATSAPP:
+            digits = re.sub(r"\D", "", value)
+            return f"https://wa.me/{digits}" if len(digits) >= 8 else ""
+        if self.kind == ChannelKind.MASTODON:
+            match = re.fullmatch(r"@?([\w.-]+)@([\w-]+(?:\.[\w-]+)+)", value)
+            return f"https://{match[2]}/@{match[1]}" if match else ""
+        template = self.PROFILE_URLS.get(self.kind)
+        username = value.lstrip("@")
+        if template and re.fullmatch(r"[\w.-]+", username):
+            return template.format(username)
+        return ""

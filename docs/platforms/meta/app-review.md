@@ -735,7 +735,7 @@ customer's conversation.
   3. Barra lateral → **Inbox** → canal **WhatsApp**. Abra a mensagem.
   4. Digite a resposta em **Reply** e clique em **Send message**.
   5. Na mesma gravação, mostre o WhatsApp do celular pessoal (ou o WhatsApp Web) recebendo a resposta.
-  6. Na caixa de resposta, clique em **Send a template** (ao lado das respostas salvas), escolha um modelo aprovado → **Send** e confirme. Mostre a bolha "Template: nome" na conversa e o celular recebendo o modelo. Só aparecem modelos aprovados e sem variáveis nem cabeçalho de mídia.
+  6. Na caixa de resposta, clique em **Send a template** (ao lado das abas da caixa de resposta), na janela que abre, clique em **Send** no modelo aprovado (preencha as variáveis se houver). Mostre a bolha "Template: nome" na conversa e o celular recebendo o modelo. Só aparecem modelos aprovados sem cabeçalho de mídia e sem variável no cabeçalho ou em botão; as variáveis do texto são preenchidas na janela.
 
 ### 5.6 Meta Ads — caso de uso *Criar e gerenciar anúncios com a API de Marketing*
 

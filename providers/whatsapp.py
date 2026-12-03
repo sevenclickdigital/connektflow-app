@@ -18,6 +18,7 @@ that lists past messages, so webhooks are the only way messages arrive.
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 
 import httpx
@@ -58,12 +59,32 @@ _RATE_LIMIT_CODES = {4, 80007, 130429, 131048, 131056}
 TEMPLATE_LIST_LIMIT = 300
 
 
+TEMPLATE_VARIABLE = re.compile(r"\{\{\s*(\w+)\s*\}\}")
+
+
+def template_variables(text: str) -> tuple[str, ...]:
+    """The variables of a template text, each once, in the order their values are sent.
+
+    Numbered ones (``{{1}}``) go by their number, as WhatsApp reads them by
+    position; named ones in the order they appear.
+    """
+    names = list(dict.fromkeys(TEMPLATE_VARIABLE.findall(text or "")))
+    if names and all(name.isdigit() for name in names):
+        names.sort(key=int)
+    return tuple(names)
+
+
+def fill_template(text: str, values: dict) -> str:
+    """``text`` with each variable replaced by its value; one without a value stays as written."""
+    return TEMPLATE_VARIABLE.sub(lambda found: str(values.get(found.group(1)) or found.group(0)), text or "")
+
+
 def _needs_parameters(component: dict) -> bool:
-    """Whether a template component must be filled in when the template is sent."""
+    """Whether a template component needs something besides the values of the body's variables."""
     kind = str(component.get("type") or "").upper()
     if kind == "HEADER" and str(component.get("format") or "TEXT").upper() != "TEXT":
         return True
-    if "{{" in str(component.get("text") or ""):
+    if kind != "BODY" and "{{" in str(component.get("text") or ""):
         return True
     return any(
         "{{" in str(button.get("url") or "") or str(button.get("type") or "").upper() in ("OTP", "COPY_CODE")
@@ -84,6 +105,7 @@ def _message_template(item: dict) -> MessageTemplate:
         category=str(item.get("category") or ""),
         status=str(item.get("status") or ""),
         body=body,
+        variables=template_variables(body),
         needs_parameters=any(_needs_parameters(c) for c in components),
     )
 
@@ -295,9 +317,10 @@ class WhatsAppProvider(SocialProvider):
         outside the 24-hour window only templates are delivered, which
         ``reply_policy`` checks before this is called.
 
-        With ``extra["template"]`` (``{"name", "language"}``) the template of
-        that name is sent instead of ``text``, by name alone: it must be one
-        that takes no parameters. WhatsApp delivers it whether or not the
+        With ``extra["template"]`` (``{"name", "language"}`` and, when its
+        text has variables, ``"parameters"``: ``[{"name", "text"}]`` in the
+        order of ``MessageTemplate.variables``) the template of that name is
+        sent instead of ``text``. WhatsApp delivers it whether or not the
         24-hour window is open.
         """
         recipient = str((extra or {}).get("recipient_id") or (extra or {}).get("sender_id") or "")
@@ -308,6 +331,23 @@ class WhatsAppProvider(SocialProvider):
         if template:
             payload["type"] = "template"
             payload["template"] = {"name": template["name"], "language": {"code": template["language"]}}
+            parameters = template.get("parameters") or []
+            if parameters:
+                # Numbered variables are read by position; named ones need their name.
+                named = not all(str(parameter["name"]).isdigit() for parameter in parameters)
+                payload["template"]["components"] = [
+                    {
+                        "type": "body",
+                        "parameters": [
+                            {
+                                "type": "text",
+                                **({"parameter_name": parameter["name"]} if named else {}),
+                                "text": parameter["text"],
+                            }
+                            for parameter in parameters
+                        ],
+                    }
+                ]
         else:
             text = (text or "").strip()
             if not text or len(text) > MAX_TEXT_LENGTH:

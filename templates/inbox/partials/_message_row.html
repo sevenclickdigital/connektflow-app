@@ -1,8 +1,12 @@
 {% load humanize i18n tz %}
 {% comment %}
-One conversation of the list: its latest message, with thread_count messages in
-all and thread_unread of them unread (inbox_feed). In a narrow list (feed.html) the
-time (inbox-row-time) and the words of the meta line (inbox-row-label) give way to the icons.
+One conversation of the list: who it is with, how many messages it holds
+(thread_count; thread_unread of them unread, inbox_feed), when the latest arrived
+and a piece of it. The network is on the corner of the picture, with the kind of
+entry on hover; what else is known of the entry is in its details. The arrow that
+shows on hover opens the conversation's menu (rowMenu in feed.html). On the funnel
+screen the row also carries its stage. In a narrow list (feed.html) the time
+(inbox-row-time) gives way.
 {% endcomment %}
 <div id="msg-{{ message.id }}"
      class="inbox-row {% if message.thread_unread or message.status == 'unread' %}is-unread{% endif %}"
@@ -20,7 +24,8 @@ time (inbox-row-time) and the words of the meta line (inbox-row-label) give way 
             {{ message.sender_name|make_list|first|upper }}
         </div>
         {% endif %}
-        <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center ring-1 ring-neutral-100">
+        <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center ring-1 ring-neutral-100"
+              title="{{ message.get_message_type_display }}{% with origin=message.get_origin_display %}{% if origin %} · {{ origin }}{% endif %}{% endwith %}">
             {% include "partials/_platform_icon.html" with platform=message.social_account.platform size="sm" %}
         </span>
         <label class="inbox-row-check absolute -top-1 -left-1 w-5 h-5 rounded-md bg-white ring-1 ring-neutral-300 flex items-center justify-center cursor-pointer"
@@ -41,58 +46,17 @@ time (inbox-row-time) and the words of the meta line (inbox-row-label) give way 
             <span class="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-neutral-100 text-[11px] font-semibold text-neutral-600 inline-flex items-center justify-center"
                   title="{% blocktranslate count counter=message.thread_count %}{{ counter }} message in this conversation{% plural %}{{ counter }} messages in this conversation{% endblocktranslate %}">{{ message.thread_count }}</span>
             {% endif %}
-            {% if message.other_channels %}
-            <span class="flex items-center gap-0.5 flex-shrink-0 [&_svg]:w-3.5 [&_svg]:h-3.5" title="{% translate 'Also talks through other channels' %}">
-                <span class="sr-only">{% translate "Also talks through other channels" %}</span>
-                {% for kind in message.other_channels %}{% include "partials/_platform_icon.html" with platform=kind size="sm" %}{% endfor %}
-            </span>
-            {% endif %}
-            <span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0 inbox-row-time" title="{{ message.received_at|timezone:workspace.effective_timezone|date:'SHORT_DATETIME_FORMAT' }}">{% blocktranslate with time=message.received_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
+            {% include "inbox/partials/_row_when.html" with when=message.received_at %}
         </div>
         <p class="inbox-row-preview text-[13px] text-neutral-600 truncate leading-snug mt-0.5">{% if message.body %}{{ message.body|truncatewords:20 }}{% elif message.extra.attachments %}{% translate "Attachment" %}{% elif message.erased_reason %}{% translate "Message deleted" %}{% else %}{% translate "Message without text" %}{% endif %}</p>
-        {% comment %}
-        Type and origin as a plain meta line, icon + word, so it reads the same on a
-        selected (brand-tinted) row as on a white one.
-        {% endcomment %}
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[12px] font-medium">
-            {% if message.stage %}
-            <span class="stage-pill stage-{{ message.stage.color }} !py-0.5 !text-[11px]">{% include "funnels/partials/_stage_icon.html" with kind=message.stage.kind %}{{ message.stage.name }}</span>
-            {% else %}
-            <span class="inline-flex items-center gap-1 text-brand-700" title="{{ message.get_message_type_display }}">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    {% if message.message_type == "dm" %}<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                    {% elif message.message_type == "mention" %}<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-3.92 7.94"/>
-                    {% elif message.message_type == "tag" %}<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
-                    {% elif message.message_type == "review" %}<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                    {% else %}<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>{% endif %}
-                </svg>
-                <span class="inbox-row-label">{{ message.get_message_type_display }}{% if message.extra.star_rating %} · {% endif %}</span>{% if message.extra.star_rating %}{{ message.extra.star_rating }}/5{% endif %}
-            </span>
-            {% endif %}
-            {% with origin=message.get_origin_display %}
-            {% if origin %}
-            <span class="inbox-row-label text-neutral-300" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 text-neutral-600" title="{% translate 'Origin' %}: {{ origin }}">
-                <svg class="w-3.5 h-3.5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                <span class="inbox-row-label">{{ origin }}</span>
-            </span>
-            {% endif %}
-            {% endwith %}
-            {% if message.status == 'resolved' or message.status == 'archived' %}
-            <span class="badge-pill badge-status-{{ message.status }}">{{ message.get_status_display }}</span>
-            {% endif %}
-            {% if message.assigned_to %}
-            <span class="badge-pill" style="background: var(--accent-indigo-soft); color: var(--accent-indigo);">
-                <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                {{ message.assigned_to.get_short_name|default:message.assigned_to.email|truncatechars:10 }}
-            </span>
-            {% endif %}
-            {% if sla_config and sla_config.is_active and message.status != 'resolved' and message.status != 'archived' %}
-            <span class="sla-countdown ml-auto"
-                  :class="getSlaClass('{{ message.received_at|date:'c' }}')"
-                  x-text="formatSla('{{ message.received_at|date:'c' }}')"></span>
-            {% endif %}
-        </div>
+        {% if message.stage %}
+        <span class="stage-pill stage-{{ message.stage.color }} !py-0.5 !text-[11px] mt-1.5">{% include "funnels/partials/_stage_icon.html" with kind=message.stage.kind %}{{ message.stage.name }}</span>
+        {% endif %}
         {% if message.social_account.platform == "youtube" %}{% include "partials/_youtube_attribution.html" with youtube_account=message.social_account youtube_video_id=message.extra.video_id youtube_compact=True %}{% endif %}
     </div>
+    <button type="button" class="inbox-row-menu" :class="rowMenu && rowMenu.id === '{{ message.id }}' && 'is-open'"
+            @click.stop="toggleRowMenu($el, '{{ message.id }}')" @keydown.enter.stop
+            title="{% translate 'Conversation options' %}" aria-label="{% translate 'Conversation options' %}" aria-haspopup="menu">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
 </div>

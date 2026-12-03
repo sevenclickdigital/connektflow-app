@@ -55,8 +55,9 @@ def entry_stage(funnel: Funnel) -> FunnelStage | None:
 
 
 def _key_filter(prefix: str = "") -> dict:
-    """Opportunity fields matching an inbox row annotated by ``with_thread_key``."""
+    """The current opportunity of an inbox row annotated by ``with_thread_key``."""
     return {
+        "is_current": True,
         "social_account_id": OuterRef(f"{prefix}social_account_id"),
         "message_type": OuterRef(f"{prefix}message_type"),
         "thread_sender": OuterRef(f"{prefix}thread_sender"),
@@ -93,19 +94,34 @@ def with_stage(qs, funnel: Funnel):
     )
 
 
-def thread_opportunity(message: InboxMessage) -> Opportunity | None:
-    """The opportunity of ``message``'s conversation, if one was written."""
+def _thread_fields(message: InboxMessage) -> dict:
+    """The fields that key an opportunity to ``message``'s conversation."""
     account_id, message_type, sender, post = inbox_services.thread_key(message)
-    return (
-        Opportunity.objects.filter(
-            workspace_id=message.workspace_id,
-            social_account_id=account_id,
-            message_type=message_type,
-            thread_sender=sender,
-            thread_post=post,
-        )
+    return {
+        "workspace_id": message.workspace_id,
+        "social_account_id": account_id,
+        "message_type": message_type,
+        "thread_sender": sender,
+        "thread_post": post,
+    }
+
+
+def thread_opportunities(message: InboxMessage) -> list[Opportunity]:
+    """Every opportunity of ``message``'s conversation, oldest first, each with its ``number`` (1, 2…)."""
+    opportunities = list(
+        Opportunity.objects.filter(**_thread_fields(message))
         .select_related("funnel", "stage")
-        .first()
+        .order_by("created_at", "id")
+    )
+    for number, opportunity in enumerate(opportunities, start=1):
+        opportunity.number = number
+    return opportunities
+
+
+def thread_opportunity(message: InboxMessage) -> Opportunity | None:
+    """The current opportunity of ``message``'s conversation, if one was written."""
+    return (
+        Opportunity.objects.filter(is_current=True, **_thread_fields(message)).select_related("funnel", "stage").first()
     )
 
 
@@ -127,16 +143,37 @@ def ensure_opportunity(message: InboxMessage, funnels: list[Funnel]) -> Opportun
         return opportunity
     if funnel is None or stage is None:
         raise ValueError(_("This workspace has no funnel stage to place the conversation in."))
-    account_id, message_type, sender, post = inbox_services.thread_key(message)
     opportunity, _created = Opportunity.objects.get_or_create(
-        workspace_id=message.workspace_id,
-        social_account_id=account_id,
-        message_type=message_type,
-        thread_sender=sender,
-        thread_post=post,
+        is_current=True,
+        **_thread_fields(message),
         defaults={"funnel": funnel, "stage": stage, "name": message.sender_name[:255]},
     )
     return opportunity
+
+
+def open_new(message: InboxMessage, funnels: list[Funnel]) -> Opportunity:
+    """Start another opportunity for ``message``'s conversation and make it the current one.
+
+    The one it had (written now when the conversation only counted as the entry
+    stage) stays in the conversation's history, where it was. The new one starts
+    at the entry stage of the same funnel. The conversation's current row is
+    locked, so two people starting one at once end with one more, not two.
+    """
+    with transaction.atomic():
+        previous = Opportunity.objects.select_for_update().get(pk=ensure_opportunity(message, funnels).pk)
+        if not previous.is_current:
+            current = thread_opportunity(message)
+            if current is not None:
+                return current
+        stage = entry_stage(previous.funnel) or previous.stage
+        previous.is_current = False
+        previous.save(update_fields=["is_current", "updated_at"])
+        return Opportunity.objects.create(
+            **_thread_fields(message),
+            funnel=previous.funnel,
+            stage=stage,
+            name=message.sender_name[:255],
+        )
 
 
 def move(opportunity: Opportunity, stage: FunnelStage, *, actor=None) -> Opportunity:

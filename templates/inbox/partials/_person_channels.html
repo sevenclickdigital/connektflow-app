@@ -1,40 +1,36 @@
 {% load i18n %}
 {% comment %}
-The open conversation's person across channels, under its header (_message_panel.html).
-person_channels (views._person_channels): one chip per channel the contact talks
-through, the open one marked; a click opens that channel's conversation in the
-panel. "Merge contact" joins one or more contacts with this one (contacts:merge, the
-candidates from contacts:merge_candidates), so the networks' conversations show
-here as the same person (where the details column shows, 2xl outside the funnel, the
-button is the column's and opens this dialog with inbox-merge-open); the team picks the main contact, the one that stays
-(this one by default), each with its data summary and the most complete marked
-("best": the strictly highest score of services.merge_summary among them). Names,
-summaries and scores reach Alpine through data-* attributes in the candidates
-partial, never inside an expression. Context: _detail_context.
+The open conversation's person across channels, on its header line (_message_panel.html).
+person_channels (views._person_channels): one icon per channel the contact talks
+through, named on hover, the open one marked; a click opens that channel's
+conversation in the panel. It also holds the "Merge contact" dialog, opened from
+the "Contact" tab of the details column (inbox-merge-open): it joins one or more
+contacts with this one (contacts:merge, the candidates from contacts:merge_candidates),
+so the networks' conversations show here as the same person; the team picks the
+main contact, the one that stays (this one by default), each with its data summary
+and the most complete marked ("best": the strictly highest score of
+services.merge_summary among them). Names, summaries and scores reach Alpine
+through data-* attributes in the candidates partial, never inside an expression.
+Context: _detail_context.
 {% endcomment %}
 {% if contact %}
 {% url 'inbox:message_detail' workspace_id=workspace.id message_id=message.id as panel_path %}
-<div class="flex flex-wrap items-center gap-1.5 mt-2" data-id="{{ contact.id }}" data-name="{{ contact.name }}"
+<div class="flex items-center gap-1 min-w-0 shrink-[10] overflow-hidden p-0.5" data-id="{{ contact.id }}" data-name="{{ contact.name }}"
      x-data="{ mergeOpen: false, others: [], current: $el.dataset.id, keep: $el.dataset.id, names: { [$el.dataset.id]: $el.dataset.name }, summaries: {}, scores: {},
               get best() { const ids = [this.current, ...this.others].filter(id => id in this.scores).sort((a, b) => this.scores[b] - this.scores[a]); return ids.length > 1 && this.scores[ids[0]] > this.scores[ids[1]] ? ids[0] : null; } }"
      x-effect="if (keep !== current && !others.includes(keep)) keep = current"
      @inbox-merge-open.window="mergeOpen = true; $nextTick(() => htmx.trigger($refs.mergeResults, 'merge-open'))">
     {% for chip in person_channels %}
     {% if chip.active %}
-    <span class="chip active" aria-current="true">{% include "partials/_platform_icon.html" with platform=chip.kind size="sm" %}{{ chip.label }}</span>
+    <span class="chip active !p-1.5 flex-shrink-0" aria-current="true" title="{{ chip.label }}">{% include "partials/_platform_icon.html" with platform=chip.kind size="sm" %}<span class="sr-only">{{ chip.label }}</span></span>
     {% else %}
     {% url 'inbox:message_detail' workspace_id=workspace.id message_id=chip.message.id as chip_path %}
-    <a href="{{ chip_path }}" class="chip no-underline" title="{{ chip.message.social_account.account_name }}"
+    <a href="{{ chip_path }}" class="chip no-underline !p-1.5 flex-shrink-0" title="{{ chip.label }} · {{ chip.message.social_account.account_name }}"
        @click="if (typeof selectMessage === 'function') { $event.preventDefault(); selectMessage('{{ chip.message.id }}', '{{ chip_path }}{% if panel_mode == "funnel" %}?mode=funnel{% endif %}'); }">
-        {% include "partials/_platform_icon.html" with platform=chip.kind size="sm" %}{{ chip.label }}
+        {% include "partials/_platform_icon.html" with platform=chip.kind size="sm" %}<span class="sr-only">{{ chip.label }}</span>
     </a>
     {% endif %}
     {% endfor %}
-    <button type="button" class="chip{% if panel_mode != "funnel" %} 2xl:hidden{% endif %}"
-            @click="mergeOpen = true; $nextTick(() => htmx.trigger($refs.mergeResults, 'merge-open'))">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 009 9"/></svg>
-        {% translate "Merge contact" %}
-    </button>
 
     <div x-show="mergeOpen" x-cloak class="modal-overlay z-[80]" role="dialog" aria-modal="true" aria-labelledby="inbox-merge-title"
          x-transition.opacity @keydown.escape.window="mergeOpen = false">

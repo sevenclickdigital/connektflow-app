@@ -1,100 +1,99 @@
-{% load humanize i18n tz %}
+{% load i18n %}
 {% comment %}
-The open entry: the conversation and, on wide screens, its details column
-(_message_details.html). Swapped into #inbox-detail-panel by the feed and by the
-status, sentiment and assignment actions; also the body of message_detail.html.
+The open entry: the conversation and its details column (_message_details.html),
+which the header's button opens and closes (inboxPanel, static/js/inbox-reply.js).
+Swapped into #inbox-detail-panel by the feed and by every action taken in it; also
+the body of message_detail.html.
 {% endcomment %}
 {% comment %}On the funnel screen every request from inside the panel carries mode=funnel (hx-vals is inherited), so what it redraws stays the funnel's.{% endcomment %}
-<div class="flex flex-1 min-h-0 w-full" {% if panel_mode == "funnel" %}hx-vals='{"mode": "funnel"}'{% endif %}>
+<div class="flex flex-1 min-h-0 w-full" {% if panel_mode == "funnel" %}hx-vals='{"mode": "funnel"}'{% endif %}
+     x-data="inboxPanel({ tabs: ['entry', {% if contact %}'contact', {% endif %}'opportunity'], tab: '{% if panel_mode == "funnel" %}opportunity{% else %}entry{% endif %}', scope: '{% if panel_mode == "funnel" %}funnel{% else %}inbox{% endif %}' })">
 <section class="flex-1 min-w-0 flex flex-col overflow-hidden">
-    {% comment %}On a short desktop window (the inbox-compact rules in styles.css) only the name line shows; "More details" brings the rest back, and the choice is kept in this browser.{% endcomment %}
-    <div class="inbox-head px-4 sm:px-5 border-b border-neutral-100 flex-shrink-0 flex gap-3"
-         x-data="{ details: localStorage.getItem('inbox-head-details') === '1' }" :class="details && 'is-expanded'">
+    {% comment %}One line: who it is, the channels the same person talks through (_person_channels.html) and the actions. What else is known of the entry, its status and its owner included, is in the details column. Short of room, the WhatsApp number goes first, then the channels are cut; the name keeps a minimum.{% endcomment %}
+    <div class="px-4 sm:px-5 py-2.5 border-b border-neutral-100 flex-shrink-0 flex items-center gap-3">
         <a href="{% url 'inbox:feed' workspace_id=workspace.id %}"
            @click="if (typeof activePanel !== 'undefined') { $event.preventDefault(); activePanel = 'list'; }"
-           class="md:hidden -ml-1 mt-2 w-8 h-8 rounded-md flex items-center justify-center text-neutral-600 hover:bg-neutral-100 flex-shrink-0"
+           class="md:hidden -ml-1 w-8 h-8 rounded-md flex items-center justify-center text-neutral-600 hover:bg-neutral-100 flex-shrink-0"
            aria-label="{% translate 'Back' %}">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </a>
         {% if message.sender_avatar_url %}
-        <img src="{{ message.sender_avatar_url }}" alt="" class="w-11 h-11 rounded-full object-cover flex-shrink-0">
+        <img src="{{ message.sender_avatar_url }}" alt="" class="w-9 h-9 rounded-full object-cover flex-shrink-0">
         {% else %}
-        <div class="w-11 h-11 rounded-full flex items-center justify-center text-base font-bold text-neutral-600 flex-shrink-0" style="background: var(--surface-2);">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-neutral-600 flex-shrink-0" style="background: var(--surface-2);">
             {{ message.sender_name|make_list|first|upper }}
         </div>
         {% endif %}
-        <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                {% include "partials/_platform_icon.html" with platform=message.social_account.platform size="sm" %}
-                <span class="text-base font-semibold text-neutral-950 truncate">{{ message.sender_name }}</span>
-                {% if message.sender_handle %}
-                <span class="text-xs text-neutral-500 truncate">{% if message.social_account.platform == "whatsapp" %}+{% else %}@{% endif %}{{ message.sender_handle }}</span>
-                {% endif %}
-            </div>
-            {% comment %}From 2xl up the details column shows the type, the sentiment and the date, so the header leaves them to it.{% endcomment %}
-            <div class="inbox-head-extra">
-            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                {% if panel_mode == "funnel" and opp_stage %}
-                <span class="stage-pill stage-{{ opp_stage.color }}">{% include "funnels/partials/_stage_icon.html" with kind=opp_stage.kind %}{{ opp_stage.name }}</span>
-                {% else %}
-                <span class="pill pill-brand 2xl:hidden">{{ message.get_message_type_display }}</span>
-                {% endif %}
-                {% if message.extra.star_rating %}
-                <span class="pill pill-neutral" title="{% blocktranslate with stars=message.extra.star_rating %}{{ stars }} of 5 stars{% endblocktranslate %}">
-                    <svg class="w-3 h-3 flex-shrink-0 text-amber-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    {{ message.extra.star_rating }}/5
-                </span>
-                {% endif %}
-                {% if post_preview and not post_preview.error %}
-                <span class="pill pill-neutral max-w-[16rem]">
-                    <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                    <span class="truncate">{% blocktranslate with caption=post_preview.caption|default:_("Post without caption")|truncatechars:40 %}Post: {{ caption }}{% endblocktranslate %}</span>
-                </span>
-                {% endif %}
-                {% if post_comments_url %}
-                <button type="button" class="pill pill-neutral hover:bg-neutral-200 transition-colors" data-url="{{ post_comments_url }}"
-                        @click="htmx.ajax('GET', $el.dataset.url, { target: '#inbox-detail-panel', swap: 'innerHTML' })">
-                    <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
-                    {% translate "All comments on the post" %}
-                </button>
-                {% endif %}
-                <span class="contents{% if panel_mode != "funnel" %} 2xl:hidden{% endif %}">{% include "inbox/partials/_sentiment_badge.html" %}</span>
-                {% if sla_config and sla_config.is_active and message.status != 'resolved' and message.status != 'archived' %}
-                {% include "inbox/partials/_sla_badge.html" %}
-                {% endif %}
-            </div>
-            <p class="text-xs text-neutral-500 mt-1.5 2xl:hidden">{{ message.received_at|timezone:workspace.effective_timezone|date:"DATETIME_FORMAT" }}</p>
-            {% include "inbox/partials/_person_channels.html" %}
-            </div>
-        </div>
-        <div class="flex items-center gap-2 flex-shrink-0">
-            <button type="button" class="inbox-head-toggle btn-outline !px-2.5 !py-1.5 text-xs" :aria-expanded="details"
-                    @click="details = !details; localStorage.setItem('inbox-head-details', details ? '1' : '0')">
-                <svg class="w-3.5 h-3.5 transition-transform" :class="details && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                <span x-show="!details">{% translate "More details" %}</span>
-                <span x-show="details" x-cloak>{% translate "Fewer details" %}</span>
-            </button>
-            {% if message.post_url %}
-            <a href="{{ message.post_url }}" target="_blank" rel="noopener noreferrer" class="btn-outline !px-3 !py-1.5 text-xs">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                <span class="hidden sm:inline">{% translate "Open post" %}</span>
+        <div class="min-w-0 flex-1 flex items-center gap-2">
+            {% include "partials/_platform_icon.html" with platform=message.social_account.platform size="sm" %}
+            <span class="text-[15px] font-semibold text-neutral-950 truncate min-w-[4.5rem]">{{ message.sender_name }}</span>
+            {% comment %}The platform's ID of the sender says nothing to who answers, so only a WhatsApp number shows. The icon opens the contact's profile.{% endcomment %}
+            {% if message.social_account.platform == "whatsapp" and message.sender_handle %}
+            <span class="hidden xl:inline text-xs text-neutral-500 truncate shrink-[20]">+{{ message.sender_handle }}</span>
+            {% endif %}
+            {% if contact %}
+            <a href="{% url 'contacts:edit' workspace_id=workspace.id contact_id=contact.id %}" class="composer-tool flex-shrink-0"
+               title="{% translate 'View profile' %}" aria-label="{% translate 'View profile' %}">
+                <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </a>
             {% endif %}
-            {% if panel_mode != "funnel" %}
-            {% comment %}Deletes the whole conversation from the inbox; the answer sends the page back to the list.{% endcomment %}
-            <button type="button" class="btn-outline !px-2.5 !py-1.5 text-xs text-[var(--error-700)]"
-                    hx-post="{% url 'inbox:bulk_action' workspace_id=workspace.id %}"
-                    hx-vals='{"message_ids": "{{ message.id }}", "action": "delete", "then": "list"}'
-                    hx-swap="none"
-                    hx-confirm="{% translate 'Delete this conversation from the inbox? Its messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}"
-                    title="{% translate 'Delete conversation' %}" aria-label="{% translate 'Delete conversation' %}">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-            </button>
-            {% endif %}
-            <div class="2xl:hidden flex items-center gap-1">
-                {% include "inbox/partials/_status_dropdown.html" %}
-                {% include "inbox/partials/_assignment_dropdown.html" %}
+            {% comment %}The person's public profiles (contact_profiles): a link when there is one, a short list when the contact has several.{% endcomment %}
+            {% if contact_profiles|length == 1 %}
+            {% with channel=contact_profiles.0 %}
+            <a href="{{ channel.profile_url }}" target="_blank" rel="noopener noreferrer" class="composer-tool flex-shrink-0 -ml-1.5"
+               title="{% blocktranslate with network=channel.get_kind_display %}Open the profile on {{ network }}{% endblocktranslate %}"
+               aria-label="{% blocktranslate with network=channel.get_kind_display %}Open the profile on {{ network }}{% endblocktranslate %}">
+                <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            </a>
+            {% endwith %}
+            {% elif contact_profiles %}
+            <div class="relative flex-shrink-0 -ml-1.5" x-data="{ profilesOpen: false }" @keydown.escape="profilesOpen = false">
+                <button type="button" class="composer-tool" :class="profilesOpen && 'is-active'" :aria-expanded="profilesOpen" @click="profilesOpen = !profilesOpen"
+                        title="{% translate 'Open a public profile' %}" aria-label="{% translate 'Open a public profile' %}">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                </button>
+                <div x-show="profilesOpen" x-cloak x-transition @click.outside="profilesOpen = false"
+                     class="absolute left-0 top-full mt-1 z-50 min-w-[200px] max-w-[280px] bg-white rounded-lg shadow-lg ring-1 ring-neutral-300 py-1">
+                    {% for channel in contact_profiles %}
+                    <a href="{{ channel.profile_url }}" target="_blank" rel="noopener noreferrer" @click="profilesOpen = false"
+                       class="flex items-center gap-2 px-3 py-1.5 text-[13px] text-neutral-800 no-underline hover:bg-neutral-50">
+                        {% include "partials/_platform_icon.html" with platform=channel.kind size="sm" %}
+                        <span class="truncate">{{ channel.display_value }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
             </div>
+            {% endif %}
+            {% if panel_mode == "funnel" and current_stage %}
+            <span class="stage-pill stage-{{ current_stage.color }} flex-shrink-0">{% include "funnels/partials/_stage_icon.html" with kind=current_stage.kind %}{{ current_stage.name }}</span>
+            {% endif %}
+            {% if message.extra.star_rating %}
+            <span class="pill pill-neutral flex-shrink-0" title="{% blocktranslate with stars=message.extra.star_rating %}{{ stars }} of 5 stars{% endblocktranslate %}">
+                <svg class="w-3 h-3 flex-shrink-0 text-amber-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                {{ message.extra.star_rating }}/5
+            </span>
+            {% endif %}
+            {% include "inbox/partials/_person_channels.html" %}
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            {% if message.post_url %}
+            <a href="{{ message.post_url }}" target="_blank" rel="noopener noreferrer" class="btn-outline !px-2.5 !py-1.5 text-xs"
+               title="{% translate 'Open post' %}" aria-label="{% translate 'Open post' %}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+            {% endif %}
+            {% comment %}Closes the conversation: the page goes back to the list with no entry open (inboxController.closeConversation); on the entry's own page it is a link to the list.{% endcomment %}
+            <a href="{% if panel_mode == "funnel" %}{% url 'funnels:inbox' workspace_id=workspace.id %}{% else %}{% url 'inbox:feed' workspace_id=workspace.id %}{% endif %}"
+               @click="if (typeof closeConversation === 'function') { $event.preventDefault(); closeConversation(); }"
+               class="btn-outline !px-2.5 !py-1.5 text-xs no-underline"
+               title="{% translate 'Close conversation' %}" aria-label="{% translate 'Close conversation' %}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </a>
+            <button type="button" class="btn-outline !px-2.5 !py-1.5 text-xs" :class="detailsOpen && '!border-brand-300 !text-brand-800 !bg-brand-50'"
+                    :aria-expanded="detailsOpen" @click="toggleDetails()"
+                    title="{% translate 'Entry details' %}" aria-label="{% translate 'Entry details' %}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </button>
         </div>
     </div>
 
@@ -172,5 +171,11 @@ status, sentiment and assignment actions; also the body of message_detail.html.
     {% include "inbox/partials/_reply_composer.html" %}
 </section>
 
-{% if panel_mode == "funnel" %}{% include "funnels/partials/_opportunity_details.html" %}{% else %}{% include "inbox/partials/_message_details.html" %}{% endif %}
+{% comment %}The details' left edge, dragged to resize the column (inboxPanel.startDetailsResize); a double click brings the standard width back.{% endcomment %}
+<div class="inbox-resizer inbox-details-resizer" x-show="detailsOpen" x-cloak :class="detailsResizing && 'is-active'"
+     role="separator" aria-orientation="vertical" tabindex="0"
+     title="{% translate 'Drag to resize the details. Double-click for the standard width.' %}" aria-label="{% translate 'Resize the details' %}"
+     @pointerdown="startDetailsResize($event)" @dblclick="setDetailsWidth(null)"
+     @keydown.left.prevent="nudgeDetailsWidth(24)" @keydown.right.prevent="nudgeDetailsWidth(-24)"><span class="inbox-resizer-grip" aria-hidden="true"></span></div>
+{% include "inbox/partials/_message_details.html" %}
 </div>

@@ -172,6 +172,22 @@ window.inboxReply = function (options) {
 };
 
 /**
+ * A WhatsApp template in the composer's template window
+ * (templates/inbox/partials/_reply_templates.html): whether its whole message
+ * is open, and its text with the values typed for its variables, which are
+ * written {{1}} or {{name}}.
+ */
+window.inboxTemplate = function (body) {
+  return {
+    open: false,
+    values: {},
+    get preview() {
+      return body.replace(/\{\{\s*(\w+)\s*\}\}/g, (variable, name) => this.values[name] || variable);
+    },
+  };
+};
+
+/**
  * The menu on a chat bubble (templates/inbox/partials/_chat_incoming.html).
  * The buttons carry the message in data-* attributes: its text never goes
  * into an Alpine expression.
@@ -222,6 +238,84 @@ window.inboxMessageMenu = function () {
       navigator.clipboard.writeText(el.dataset.text).then(() => {
         document.body.dispatchEvent(new CustomEvent('showToast', { detail: { tone: 'success', title: el.dataset.done } }));
       });
+    },
+  };
+};
+
+/**
+ * The open entry (templates/inbox/partials/_message_panel.html): whether its
+ * details column shows, how wide it is (dragged on its left edge) and which of
+ * its tabs is up (_message_details.html). All are kept in this browser, since the panel is drawn again on every
+ * change made in it. Unset, the column shows from 1536px up, where it fits
+ * beside the list and the conversation.
+ *
+ * options: { tabs, tab, scope }. `tabs` are the tabs this entry has, `tab` the
+ * one to start on when none was chosen, `scope` keeps the inbox's and the
+ * funnel's choices apart.
+ */
+window.inboxPanel = function (options) {
+  const openKey = 'inbox-details-open';
+  const tabKey = options.scope + '-details-tab';
+  const read = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } };
+  const widthKey = 'inbox-details-width';
+  const stored = read(openKey);
+  const chosen = read(tabKey);
+  return {
+    detailsOpen: stored === null ? window.matchMedia('(min-width: 1536px)').matches : stored === '1',
+    tab: options.tabs.includes(chosen) ? chosen : options.tab,
+    /* The column's width in pixels when the user dragged its left edge, else null for the standard one. */
+    detailsWidth: parseInt(read(widthKey), 10) || null,
+    detailsResizing: false,
+
+    /* Between a column that still reads and one that leaves the conversation at least as much room. */
+    fitDetailsWidth(width) {
+      const room = this.$root.getBoundingClientRect().width;
+      return Math.round(Math.max(240, Math.min(width, 560, room - 320)));
+    },
+
+    setDetailsWidth(width) {
+      this.detailsWidth = width === null ? null : this.fitDetailsWidth(width);
+      try {
+        if (this.detailsWidth === null) localStorage.removeItem(widthKey);
+        else localStorage.setItem(widthKey, this.detailsWidth);
+      } catch (e) { /* private mode */ }
+    },
+
+    nudgeDetailsWidth(delta) {
+      this.setDetailsWidth(this.$refs.details.getBoundingClientRect().width + delta);
+    },
+
+    /* Dragging the column's left edge: it ends at the panel's right, so its width is the distance to the pointer. */
+    startDetailsResize(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      const handle = event.currentTarget;
+      const right = this.$root.getBoundingClientRect().right;
+      handle.setPointerCapture(event.pointerId);
+      this.detailsResizing = true;
+      const move = (e) => { this.detailsWidth = this.fitDetailsWidth(right - e.clientX); };
+      const stop = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', stop);
+        handle.removeEventListener('pointercancel', stop);
+        this.detailsResizing = false;
+        this.setDetailsWidth(this.detailsWidth);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', stop);
+      handle.addEventListener('pointercancel', stop);
+    },
+
+    toggleDetails(open) {
+      this.detailsOpen = open === undefined ? !this.detailsOpen : open;
+      write(openKey, this.detailsOpen ? '1' : '0');
+    },
+
+    showTab(name) {
+      this.tab = name;
+      write(tabKey, name);
+      if (!this.detailsOpen) this.toggleDetails(true);
     },
   };
 };

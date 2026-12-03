@@ -1,19 +1,34 @@
 {% load i18n %}
 {% comment %}
 The WhatsApp template picker of the reply composer (_reply_composer.html): a
-chip and, on its own line of the same wrapping row, the list it opens. A
-template is the only message WhatsApp delivers once the 24-hour window
-closes, so the composer shows this with the reply box and with the notice that
-replaces it. The list loads from Meta the first time it opens
-(inbox:reply_templates) and each template posts to inbox:send_reply.
+chip beside the composer's tabs and the window it opens. A template is the only
+message WhatsApp delivers once the 24-hour window closes, so the chip shows
+with the reply box and with the notice that replaces it. The window's content
+(_reply_templates.html) loads from Meta the first time it opens
+(inbox:reply_templates); a send closes it.
 {% endcomment %}
-<button type="button" class="chip" :class="templatesOpen && 'active'" @click="templatesOpen = !templatesOpen" :aria-expanded="templatesOpen"
+<button type="button" class="chip flex-shrink-0" :class="templatesOpen && 'active'" @click="templatesOpen = true" :aria-expanded="templatesOpen"
         hx-get="{% url 'inbox:reply_templates' workspace_id=workspace.id message_id=message.id %}"
         hx-trigger="click once" hx-target="#reply-templates" hx-swap="innerHTML">
     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
     {% translate "Send a template" %}
 </button>
-<div id="reply-templates" x-show="templatesOpen" x-cloak @htmx:after-request="templatesOpen = false"
-     class="basis-full max-h-64 overflow-y-auto rounded-lg border border-neutral-300 bg-white">
-    <p class="px-4 py-3 text-[13px] text-neutral-600">{% translate "Loading templates…" %}</p>
+<div x-show="templatesOpen" x-cloak class="modal-overlay z-[80]" role="dialog" aria-modal="true" aria-labelledby="reply-templates-title" x-transition.opacity>
+    {% comment %}The frame holds the width and the close button floating off the window's corner (.modal-frame, styles.css).{% endcomment %}
+    <div class="modal-frame max-w-[40rem]" @click.outside="templatesOpen = false">
+    <button type="button" class="modal-close-float" @click="templatesOpen = false" aria-label="{% translate 'Close' %}">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="modal-panel">
+        <div class="modal-header">
+            <div class="modal-icon is-brand">
+                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>
+            </div>
+            <div class="modal-title" id="reply-templates-title">{% translate "Send a template" %}</div>
+        </div>
+        <div id="reply-templates" class="modal-body" @htmx:after-request="templatesOpen = false">
+            <p>{% translate "Loading templates…" %}</p>
+        </div>
+    </div>
+</div>
 </div>

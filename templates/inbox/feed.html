@@ -30,22 +30,15 @@
     /* The list's width is the person's, dragged on its right edge (inboxController.startResize) and kept in the browser.
        Dragged below the narrowest readable row it becomes a rail: only the pictures, the name floating beside the one under the pointer. */
     .inbox-list-resizer { display: none; }
-    /* A narrow list keeps the names and previews: the time goes, and the type and origin are only their icons. */
+    /* A narrow list keeps the names and previews: the time goes. */
     .inbox-list-pane { container-type: inline-size; }
-    @container (max-width: 300px) { .inbox-row-time, .inbox-row-label { display: none; } }
+    @container (max-width: 300px) { .inbox-row-time { display: none; } }
     .inbox-rail-tip { position: fixed; z-index: 50; pointer-events: none; transform: translateY(-50%); max-width: 16rem; padding: 4px 10px; border-radius: var(--radius-md); background: var(--neutral-900); color: white; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-md); }
     @media (min-width: 768px) {
         .inbox-list-pane.is-sized { width: var(--inbox-list-w); min-width: 0; max-width: none; }
-        /* A zero-width item between the two panes: the pointer takes it 6px to each side of the rule, and the grip in the middle shows it is there. */
-        .inbox-list-resizer { display: block; position: relative; width: 0; flex-shrink: 0; z-index: 20; cursor: col-resize; touch-action: none; }
-        .inbox-list-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: -7px; width: 13px; }
-        .inbox-list-resizer::after { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 3px; background: var(--primary); opacity: 0; transition: opacity var(--dur-fast) ease; }
-        .inbox-list-grip { position: absolute; top: 50%; left: -4px; width: 7px; height: 40px; margin-top: -20px; border-radius: 9999px; background: var(--neutral-400); border: 1px solid var(--surface-0); transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease; z-index: 1; }
-        .inbox-list-resizer:hover::after, .inbox-list-resizer:focus-visible::after, .inbox-list-pane.is-resizing + .inbox-list-resizer::after { opacity: 1; }
-        .inbox-list-resizer:hover .inbox-list-grip, .inbox-list-resizer:focus-visible .inbox-list-grip, .inbox-list-pane.is-resizing + .inbox-list-resizer .inbox-list-grip { background: var(--primary); border-color: var(--primary); }
-        .inbox-list-resizer:focus { outline: none; }
+        .inbox-list-resizer { display: block; }
         .inbox-list-pane.is-rail .inbox-row { padding: 12px 0; justify-content: center; }
-        .inbox-list-pane.is-rail .inbox-row > div + div, .inbox-list-pane.is-rail .inbox-row-check,
+        .inbox-list-pane.is-rail .inbox-row > div + div, .inbox-list-pane.is-rail .inbox-row-check, .inbox-list-pane.is-rail .inbox-row-menu,
         .inbox-list-pane.is-rail #inbox-message-list > .sticky, .inbox-list-pane.is-rail #inbox-message-list > p { display: none; }
         .inbox-list-pane.is-rail .inbox-row.is-unread::before { left: 5px; top: 10px; }
     }
@@ -69,6 +62,16 @@
         content: ''; position: absolute; left: 9px; top: 22px;
         width: 7px; height: 7px; border-radius: 50%; background: var(--primary);
     }
+    /* The arrow that opens a conversation's menu: over the end of its preview, on hover (always where nothing hovers). */
+    .inbox-row-menu {
+        position: absolute; right: 12px; bottom: 10px; width: 24px; height: 24px; border-radius: 9999px;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
+        background: var(--surface-0); color: var(--neutral-600); border: 1px solid var(--neutral-300);
+        opacity: 0; transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease;
+    }
+    .inbox-row:hover .inbox-row-menu, .inbox-row-menu:focus-visible, .inbox-row-menu.is-open { opacity: 1; }
+    .inbox-row-menu:hover, .inbox-row-menu.is-open { color: var(--brand-700); border-color: var(--brand-300); }
+    @media (hover: none) { .inbox-row-menu { opacity: 1; } }
     .inbox-row-check { opacity: 0; transition: opacity var(--dur-fast) ease; }
     .inbox-row:hover .inbox-row-check, .inbox-row-check.is-checked, .inbox-row-check:focus-within { opacity: 1; }
 
@@ -91,7 +94,7 @@
     .filter-select {
         font-size: 12px; font-weight: 600; color: var(--text-secondary);
         background: transparent; border: none; padding: 2px 18px 2px 4px;
-        cursor: pointer; appearance: none;
+        cursor: pointer; appearance: none; min-width: 0; max-width: 100%; text-overflow: ellipsis;
         background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2378716C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         background-repeat: no-repeat; background-position: right 4px center;
     }
@@ -100,22 +103,6 @@
     /* Unread count inside the type tabs (a-pill-group) */
     .inbox-type-count { min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--neutral-300); color: var(--text-inverse); }
     .a-pill-group > button.active .inbox-type-count { background: var(--surface-0); color: var(--primary); }
-
-    /* Bulk action bar */
-    .bulk-bar {
-        background: var(--neutral-900); color: white; padding: 8px 16px;
-        display: flex; align-items: center; gap: 12px;
-        font-size: 13px; font-weight: 500;
-        animation: slideUp 200ms var(--ease-out);
-    }
-    .bulk-bar button {
-        font-size: 12px; font-weight: 600; padding: 4px 12px;
-        border-radius: var(--radius-full); border: 1px solid rgba(255,255,255,0.2);
-        background: transparent; color: white; cursor: pointer;
-        transition: all var(--dur-fast) ease;
-    }
-    .bulk-bar button:hover { background: rgba(255,255,255,0.1); }
-    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     /* SLA countdown */
     .sla-countdown { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
@@ -185,28 +172,64 @@
         <!-- Left: the entries -->
         <section class="inbox-list-pane" x-ref="listPane" :data-mobile-hidden="activePanel === 'detail' ? '' : undefined"
                  :class="{ 'is-sized': listWidth, 'is-rail': rail, 'is-resizing': resizing }" :style="listWidth ? '--inbox-list-w: ' + listWidth + 'px' : ''">
-            <div class="flex-1 min-h-0 overflow-y-auto" id="inbox-message-list"
-                 @mouseover="showRailTip($event)" @mouseleave="railTip = null" @scroll.passive="railTip = null">
+            <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden" id="inbox-message-list"
+                 @mouseover="showRailTip($event)" @mouseleave="railTip = null" @scroll.passive="railTip = null; rowMenu = null">
                 {% include "inbox/partials/_message_list.html" %}
             </div>
 
-            <div x-show="selectedCount > 0" x-cloak class="bulk-bar">
-                <span><span x-text="selectedCount"></span> {% translate "selected" context "inbox entries" %}</span>
-                <button type="button" @click="bulkAction('mark_read')">{% translate "Mark Read" %}</button>
-                <button type="button" @click="bulkAction('resolve')">{% translate "Resolve" %}</button>
-                <button type="button" @click="bulkAction('archive')">{% translate "Archive" %}</button>
-                <button type="button" @click="confirm($el.dataset.confirm) && bulkAction('delete')"
-                        data-confirm="{% translate 'Delete the selected conversations from the inbox? Their messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}">{% translate "Delete" %}</button>
-                <button type="button" @click="closeBulk()" class="ml-auto" style="border: none;" aria-label="{% translate 'Close' %}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
         </section>
-        <div class="inbox-list-resizer" role="separator" aria-orientation="vertical" tabindex="0"
+        <div class="inbox-resizer inbox-list-resizer" :class="resizing && 'is-active'" role="separator" aria-orientation="vertical" tabindex="0"
              title="{% translate 'Drag to resize the list. Double-click for the standard width.' %}" aria-label="{% translate 'Resize the list' %}"
              @pointerdown="startResize($event)" @dblclick="setListWidth(null)"
-             @keydown.left.prevent="nudgeListWidth(-24)" @keydown.right.prevent="nudgeListWidth(24)"><span class="inbox-list-grip" aria-hidden="true"></span></div>
+             @keydown.left.prevent="nudgeListWidth(-24)" @keydown.right.prevent="nudgeListWidth(24)"><span class="inbox-resizer-grip" aria-hidden="true"></span></div>
         <div x-show="railTip" x-cloak class="inbox-rail-tip" :style="railTip ? 'left: ' + railTip.left + 'px; top: ' + railTip.top + 'px' : ''" x-text="railTip ? railTip.name : ''" aria-hidden="true"></div>
+
+        {% comment %}
+        The menu of one conversation of the list, opened by the arrow on its row
+        (_message_row.html) and placed beside it: one menu for every row, acting
+        on rowMenu.id through the same bulk action as the selection bar.
+        {% endcomment %}
+        <div x-show="rowMenu" x-cloak x-transition.opacity role="menu" @click.outside="rowMenu = null" @keydown.escape.window="rowMenu = null"
+             class="fixed z-[60] w-52 bg-white rounded-lg shadow-lg ring-1 ring-neutral-300 py-1"
+             :style="rowMenu ? 'left: ' + rowMenu.left + 'px; top: ' + rowMenu.top + 'px' : ''">
+            <button type="button" role="menuitem" x-show="rowMenu && rowMenu.unread" class="w-full text-left px-3 py-2 text-[13px] text-neutral-800 hover:bg-neutral-50" @click="rowAction('mark_read')">{% translate "Mark Read" %}</button>
+            <button type="button" role="menuitem" x-show="rowMenu && !rowMenu.unread" class="w-full text-left px-3 py-2 text-[13px] text-neutral-800 hover:bg-neutral-50" @click="rowAction('mark_unread')">{% translate "Mark as unread" %}</button>
+            <button type="button" role="menuitem" class="w-full text-left px-3 py-2 text-[13px] text-neutral-800 hover:bg-neutral-50" @click="rowAction('resolve')">{% translate "Mark as resolved" %}</button>
+            <button type="button" role="menuitem" class="w-full text-left px-3 py-2 text-[13px] text-neutral-800 hover:bg-neutral-50" @click="rowAction('archive')">{% translate "Archive conversation" %}</button>
+            <div class="my-1 border-t border-neutral-200" role="separator"></div>
+            <button type="button" role="menuitem" class="w-full text-left px-3 py-2 text-[13px] text-[var(--error-700)] hover:bg-neutral-50"
+                    data-confirm="{% translate 'Delete this conversation from the inbox?' %}"
+                    data-confirm-body="{% translate 'Its messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}"
+                    data-confirm-tone="danger" data-confirm-label="{% translate 'Delete' %}"
+                    @click="const id = rowMenu.id; rowMenu = null; $dispatch('app-confirm', { el: $el, question: $el.dataset.confirm, proceed: () => bulkAction('delete', [id]) })">{% translate "Delete conversation" %}</button>
+        </div>
+
+        {% comment %}
+        Floating selection bar, the same as the contacts list's: count, the bulk
+        actions, and × to clear the selection. Ticking an entry closes the open
+        conversation (toggleSelect); the bar sits above the reply box when one is
+        opened with entries still ticked.
+        {% endcomment %}
+        <div x-show="selectedCount > 0" x-cloak
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="translate-y-full opacity-0" x-transition:enter-end="translate-y-0 opacity-100"
+             class="fixed left-1/2 -translate-x-1/2 z-[60] flex items-center gap-1 max-w-[calc(100vw-1rem)] overflow-x-auto whitespace-nowrap bg-neutral-950 text-white rounded-full shadow-2xl pl-4 pr-2 py-2"
+             :class="activeId ? 'bottom-32' : 'bottom-6'">
+            <span class="text-sm font-medium"
+                  data-one="{% translate '{n} selected' context 'inbox entries' %}" data-many="{% translate '{n} selected' context 'inbox entries, plural' %}"
+                  x-text="(selectedCount === 1 ? $el.dataset.one : $el.dataset.many).replace('{n}', selectedCount)"></span>
+            <span class="w-px h-5 bg-white/20 mx-1.5 flex-shrink-0" aria-hidden="true"></span>
+            <button type="button" @click="bulkAction('mark_read')" class="px-3 py-1.5 text-xs font-semibold rounded-full hover:bg-white/10 transition-colors">{% translate "Mark Read" %}</button>
+            <button type="button" @click="bulkAction('resolve')" class="px-3 py-1.5 text-xs font-semibold rounded-full hover:bg-white/10 transition-colors">{% translate "Resolve" %}</button>
+            <button type="button" @click="bulkAction('archive')" class="px-3 py-1.5 text-xs font-semibold rounded-full hover:bg-white/10 transition-colors">{% translate "Archive" %}</button>
+            <button type="button" @click="$dispatch('app-confirm', { el: $el, question: $el.dataset.confirm, proceed: () => bulkAction('delete') })" data-confirm-tone="danger" data-confirm-label="{% translate 'Delete' %}" class="px-3 py-1.5 text-xs font-semibold rounded-full text-red-300 hover:bg-red-500/20 transition-colors"
+                    data-confirm="{% translate 'Delete the selected conversations from the inbox?' %}"
+                    data-confirm-body="{% translate 'Their messages, replies and notes are erased from Connekt Flow and cannot be recovered. They stay on the platform.' %}">{% translate "Delete" %}</button>
+            <button type="button" @click="closeBulk()" class="w-7 h-7 flex-shrink-0 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors"
+                    title="{% translate 'Clear selection' %}" aria-label="{% translate 'Clear selection' %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
 
         <!-- Centre and right: the open entry (inbox/partials/_message_panel.html) -->
         <div class="inbox-detail-pane" id="inbox-detail-panel"
@@ -233,6 +256,7 @@ function inboxController() {
     return {
         activePanel: 'list',
         selected: new Set(),
+        rowMenu: null,
         activeId: null,
         feedUrl: '{{ list_url|escapejs }}',
         listUrl: window.location.href,
@@ -453,6 +477,8 @@ function inboxController() {
                 this.selected.delete(id);
             } else {
                 this.selected.add(id);
+                /* Ticking an entry is working on the list: the open conversation gives way to it. */
+                if (this.activeId) this.closeConversation();
             }
             /* Force Alpine reactivity */
             this.selected = new Set(this.selected);
@@ -466,9 +492,28 @@ function inboxController() {
             this.selected = new Set();
         },
 
-        /* Apply the action, then reload the list under the filters on screen. */
-        bulkAction(action) {
-            const ids = Array.from(this.selected);
+        /* The menu of one conversation, beside the arrow that opens it and above it when the window ends below. */
+        toggleRowMenu(button, id) {
+            if (this.rowMenu && this.rowMenu.id === id) { this.rowMenu = null; return; }
+            const box = button.getBoundingClientRect();
+            const height = 200;
+            this.rowMenu = {
+                id,
+                unread: button.closest('.inbox-row').classList.contains('is-unread'),
+                left: Math.max(8, Math.min(box.left, window.innerWidth - 216)),
+                top: box.bottom + height > window.innerHeight ? Math.max(8, box.top - height) : box.bottom + 4,
+            };
+        },
+
+        rowAction(action) {
+            const id = this.rowMenu.id;
+            this.rowMenu = null;
+            this.bulkAction(action, [id]);
+        },
+
+        /* Apply the action to the ticked entries, or to the ones given, then reload the list under the filters on screen. */
+        bulkAction(action, only) {
+            const ids = only || Array.from(this.selected);
             const body = new URLSearchParams({ message_ids: ids.join(','), action });
             fetch('{% url "inbox:bulk_action" workspace_id=workspace.id %}', {
                 method: 'POST',
@@ -476,14 +521,10 @@ function inboxController() {
                 body,
             }).then((response) => {
                 /* A deleted conversation that was the open one leaves the panel too. */
-                if (response.ok && action === 'delete' && ids.includes(this.activeId)) {
-                    document.getElementById('inbox-detail-panel').innerHTML = this.emptyPanel;
-                    this.activeId = null;
-                    this.activePanel = 'list';
-                }
+                if (response.ok && action === 'delete' && ids.includes(this.activeId)) this.closeConversation();
                 this.refreshList();
             });
-            this.selected = new Set();
+            if (!only) this.selected = new Set();
         },
 
         /* Opening a conversation can wait on the platform (the post of a comment
@@ -509,6 +550,17 @@ function inboxController() {
             if (window.innerWidth < 768) {
                 this.activePanel = 'detail';
             }
+        },
+
+        /* Close the open conversation: the detail pane goes back to what it showed before any was picked. */
+        closeConversation() {
+            this.loadTicket = (this.loadTicket || 0) + 1;
+            const panel = document.getElementById('inbox-detail-panel');
+            panel.classList.remove('is-loading');
+            panel.innerHTML = this.emptyPanel;
+            this.activeId = null;
+            this.activePanel = 'list';
+            document.querySelectorAll('.inbox-row').forEach(el => el.classList.remove('is-active'));
         },
 
         /* SLA countdown timer */

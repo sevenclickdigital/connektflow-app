@@ -124,10 +124,11 @@ def create_template(account, *, name: str, category: str, language: str, body: s
 
 
 def sendable_templates(account) -> list[MessageTemplate]:
-    """The templates the inbox can send from this number: approved, and complete by name alone.
+    """The templates the inbox can send from this number: approved, with at most variables in the text.
 
-    A template with variables or a media header needs values this does not
-    collect, so it is left out. Raises ``TemplateError``.
+    The sender fills in those (``MessageTemplate.variables``). A template with
+    a media header, or a variable in the header or in a button, needs values
+    the inbox does not collect, so it is left out. Raises ``TemplateError``.
     """
     try:
         templates = _account_provider(account).list_message_templates(account.oauth_access_token)

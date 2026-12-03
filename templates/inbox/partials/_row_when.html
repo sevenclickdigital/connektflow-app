@@ -1,0 +1,5 @@
+{% load humanize tz %}{% comment %}
+When a row of the inbox list last heard from the conversation, as a chat app
+shows it: the time for today ("09:40"), "Yesterday", then the date ("25/11/2026").
+The full date and time are on hover. Expects: when, workspace.
+{% endcomment %}{% timezone workspace.effective_timezone|default:"UTC" %}{% now "Y-m-d" as today %}<span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0 inbox-row-time" title="{{ when|date:'SHORT_DATETIME_FORMAT' }}">{% if when|date:"Y-m-d" == today %}{{ when|time:"H:i" }}{% else %}{{ when|naturalday:"d/m/Y"|capfirst }}{% endif %}</span>{% endtimezone %}

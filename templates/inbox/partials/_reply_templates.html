@@ -1,32 +1,58 @@
 {% load i18n %}
 {% comment %}
 The WhatsApp templates the open conversation can be sent, loaded into the
-composer's picker (_reply_composer.html). Expects: templates
-(inbox.services.reply_templates) or list_error, workspace, message.
+window of the composer's picker (_reply_template_picker.html): one row per
+template with "View message", which opens its whole text and a field per
+variable, and its own "Send" (inbox:send_reply). The text shows the values as
+they are typed (inboxTemplate, static/js/inbox-reply.js).
+Expects: templates (a list of {"template", "fields"}: inbox.services.reply_templates
+and template_fields) or list_error, workspace, message.
 {% endcomment %}
 {% if list_error %}
-<p class="px-4 py-3 text-[13px] text-[var(--error-700)]" role="alert">{{ list_error }}</p>
+<p class="text-[13px] text-[var(--error-700)]" role="alert">{{ list_error }}</p>
 {% elif not templates %}
-<p class="px-4 py-3 text-[13px] text-neutral-600">
+<p class="text-[13px] text-neutral-600">
     {% translate "This number has no approved template to send." %}
     <a href="{% url 'social_accounts:whatsapp_templates' workspace_id=workspace.id account_id=message.social_account_id %}" class="font-semibold text-brand-800 underline underline-offset-2">{% translate "Message templates" %}</a>
 </p>
 {% else %}
-<ul class="divide-y divide-neutral-300">
-    {% for template in templates %}
+<ul class="max-h-[65vh] overflow-y-auto divide-y divide-neutral-200 rounded-lg border border-neutral-300">
+    {% for item in templates %}
     <li>
-        <form class="flex items-start gap-3 px-4 py-3"
+        <form class="px-4 py-3" x-data="inboxTemplate($el.dataset.body)" data-body="{{ item.template.body }}"
               hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
-              hx-target="#inbox-thread" hx-swap="beforeend" hx-sync="this:drop"
-              hx-confirm="{% translate 'Send this template to the customer now?' %}">
+              hx-target="#inbox-thread" hx-swap="beforeend" hx-sync="this:drop">
             {% csrf_token %}
-            <input type="hidden" name="template_name" value="{{ template.name }}">
-            <input type="hidden" name="template_language" value="{{ template.language }}">
-            <div class="min-w-0 flex-1">
-                <p class="text-[12px] font-semibold text-neutral-950 break-all">{{ template.name }} <span class="font-normal text-neutral-500">· {{ template.language }}</span></p>
-                <p class="mt-0.5 text-[13px] text-neutral-800 whitespace-pre-wrap break-words">{{ template.body }}</p>
+            <input type="hidden" name="template_name" value="{{ item.template.name }}">
+            <input type="hidden" name="template_language" value="{{ item.template.language }}">
+            <div class="flex items-start gap-3">
+                <div class="min-w-0 flex-1">
+                    <p class="text-[12px] font-semibold text-neutral-950 break-all">{{ item.template.name }} <span class="font-normal text-neutral-500">· {{ item.template.language }}</span></p>
+                    <p x-show="!open" class="mt-0.5 text-[13px] text-neutral-700 truncate">{{ item.template.body }}</p>
+                    <button type="button" class="mt-1 text-xs font-semibold text-brand-800 hover:underline" @click="open = !open" :aria-expanded="open">
+                        <span x-show="!open">{% translate "View message" %}</span>
+                        <span x-show="open" x-cloak>{% translate "Hide message" %}</span>
+                    </button>
+                </div>
+                {% comment %}With variables to fill in, the first click shows their fields; the next one sends.{% endcomment %}
+                <button type="submit" class="btn-brand !py-1.5 !px-3 text-xs flex-shrink-0"
+                        {% if item.fields %}@click="if (!open) { $event.preventDefault(); open = true; }"{% endif %}>{% translate "Send" %}</button>
             </div>
-            <button type="submit" class="btn-brand !py-1.5 !px-3 text-xs flex-shrink-0">{% translate "Send" %}</button>
+            <div x-show="open" x-cloak>
+                <p class="mt-2 rounded-lg bg-brand-50 px-3.5 py-3 text-[13px] text-neutral-900 whitespace-pre-wrap break-words" x-text="preview">{{ item.template.body }}</p>
+                {% if item.fields %}
+                <div class="mt-3 space-y-3">
+                    {% for field in item.fields %}
+                    <label class="block">
+                        <span class="block text-xs font-semibold text-neutral-700 mb-1">{% if field.name.isdigit %}{% blocktranslate with number=field.name %}Variable {{ number }}{% endblocktranslate %}{% else %}{{ field.name }}{% endif %}</span>
+                        <input type="text" name="template_value_{{ field.name }}" value="{{ field.value }}" required maxlength="200" autocomplete="off"
+                               class="form-input-styled text-sm" data-variable="{{ field.name }}"
+                               x-init="values[$el.dataset.variable] = $el.value" @input="values[$el.dataset.variable] = $el.value">
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
         </form>
     </li>
     {% endfor %}

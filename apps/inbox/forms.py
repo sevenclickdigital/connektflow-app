@@ -47,6 +47,7 @@ class BulkActionForm(forms.Form):
     action = forms.ChoiceField(
         choices=[
             ("mark_read", _("Mark as Read")),
+            ("mark_unread", _("Mark as unread")),
             ("resolve", _("Resolve")),
             ("archive", _("Archive")),
             ("assign", _("Assign")),

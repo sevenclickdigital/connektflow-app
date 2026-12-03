@@ -584,6 +584,27 @@ class TestInboxPanel:
         assert "2 fields filled" in page
 
 
+@pytest.mark.parametrize(
+    ("kind", "value", "url"),
+    [
+        ("instagram", "@ana.silva", "https://www.instagram.com/ana.silva/"),
+        ("threads", "ana.silva", "https://www.threads.net/@ana.silva"),
+        ("tiktok", "ana", "https://www.tiktok.com/@ana"),
+        ("whatsapp", "+55 48 99123-4567", "https://wa.me/5548991234567"),
+        ("mastodon", "@ana@mastodon.social", "https://mastodon.social/@ana"),
+        ("linkedin", "https://www.linkedin.com/in/ana", "https://www.linkedin.com/in/ana"),
+        # A name and a page-scoped ID open no profile.
+        ("facebook", "Ana Silva", ""),
+        ("messenger", "Ana Silva", ""),
+        # Never a path or a script from a typed value.
+        ("instagram", "ana/../x", ""),
+        ("instagram", "javascript:alert(1)", ""),
+    ],
+)
+def test_a_channel_opens_the_persons_public_profile_where_it_has_one(kind, value, url):
+    assert ContactChannel(kind=kind, value=value).profile_url == url
+
+
 class TestPhoto:
     def _png(self):
         import io

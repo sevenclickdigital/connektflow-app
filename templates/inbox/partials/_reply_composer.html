@@ -47,9 +47,11 @@ buttons show once the box is in use (inboxReply.expanded).
         </button>
         {% endif %}
         </div>
-        {% if reply_eligibility.can_send %}
-        {% comment %}The first saved replies as one-click shortcuts, beside the tabs so the reply box keeps the height; the bookmark tool below searches them all.{% endcomment %}
+        {% if reply_eligibility.can_send or reply_eligibility.can_send_template %}
+        {% comment %}Beside the tabs, so the reply box keeps the height: the WhatsApp template picker, then the first saved replies as one-click shortcuts (the bookmark tool below searches them all).{% endcomment %}
         <div x-show="mode === 'reply'" class="ml-auto min-w-0 flex items-center gap-2 overflow-x-auto pb-1" style="scrollbar-width: none;">
+            {% if reply_eligibility.can_send_template %}{% include "inbox/partials/_reply_template_picker.html" %}{% endif %}
+            {% if reply_eligibility.can_send %}
             {% for sr in saved_replies|slice:":3" %}
             <button type="button" class="chip flex-shrink-0" @click="useSaved($el.dataset.body)" data-body="{{ sr.body }}" title="{{ sr.body|truncatewords:20 }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -60,6 +62,7 @@ buttons show once the box is in use (inboxReply.expanded).
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 {% if not saved_replies %}{% translate "Create a saved reply" %}{% endif %}
             </button>
+            {% endif %}
         </div>
         {% endif %}
     </div>
@@ -72,9 +75,6 @@ buttons show once the box is in use (inboxReply.expanded).
             <svg class="w-4 h-4 mt-0.5 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
             <span>{{ reply_eligibility.reason }}</span>
         </div>
-        {% if reply_eligibility.can_send_template %}
-        <div class="flex flex-wrap items-center gap-2 mt-2">{% include "inbox/partials/_reply_template_picker.html" %}</div>
-        {% endif %}
         {% else %}
         {% if reply_eligibility.human_agent %}
         <p x-show="expanded" class="mb-2 text-xs text-amber-800">{% translate "Human support reply: review the message before sending. This reply uses your app's approved seven-day Human Agent access." %}</p>
@@ -83,9 +83,6 @@ buttons show once the box is in use (inboxReply.expanded).
             <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             {% blocktranslate with until=reply_eligibility.standard_reply_until|date:"SHORT_DATETIME_FORMAT" %}Reply window open until {{ until }}{% endblocktranslate %}
         </p>
-        {% endif %}
-        {% if reply_eligibility.can_send_template %}
-        <div class="flex flex-wrap items-center gap-2 mb-2">{% include "inbox/partials/_reply_template_picker.html" %}</div>
         {% endif %}
         <form hx-post="{% url 'inbox:send_reply' workspace_id=workspace.id message_id=message.id %}"
               hx-target="#inbox-thread"
@@ -274,13 +271,16 @@ buttons show once the box is in use (inboxReply.expanded).
          @saved-replies-changed.camel.window="changed = true"
          @keydown.escape.window="open && $refs.close.click()"
          @click.self="$refs.close.click()">
-        <div class="modal-panel is-lg" role="dialog" aria-modal="true" aria-label="{% translate 'Saved Replies' %}">
-            <button type="button" class="modal-close" x-ref="close" aria-label="{% translate 'Close' %}"
-                    @click="open = false; if (changed && $el.closest('[data-panel-url]').dataset.panelUrl) redrawKeeping($el.closest('[data-panel-url]').dataset.panelUrl)">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
+        {% comment %}The frame holds the width and the close button floating off the window's corner (.modal-frame, styles.css).{% endcomment %}
+        <div class="modal-frame max-w-[40rem]">
+        <button type="button" class="modal-close-float" x-ref="close" aria-label="{% translate 'Close' %}"
+                @click="open = false; if (changed && $el.closest('[data-panel-url]').dataset.panelUrl) redrawKeeping($el.closest('[data-panel-url]').dataset.panelUrl)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-panel" role="dialog" aria-modal="true" aria-label="{% translate 'Saved Replies' %}">
             <div class="modal-header"><h2 class="modal-title">{% translate "Saved Replies" %}</h2></div>
             <div id="saved-replies-body"></div>
+        </div>
         </div>
     </div>
 </div>

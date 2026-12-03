@@ -619,7 +619,31 @@ class TestTemplates:
             "name": "com_variavel",
             "status": "APPROVED",
             "language": "pt_BR",
-            "components": [{"type": "BODY", "text": "Olá, {{1}}!"}],
+            "components": [{"type": "BODY", "text": "Olá, {{1}}! Seu pedido {{2}} saiu."}],
+        },
+        {
+            "id": "t-4",
+            "name": "com_nome",
+            "status": "APPROVED",
+            "language": "pt_BR",
+            "components": [{"type": "BODY", "text": "Tudo certo, {{first_name}}? Código: {{code}}"}],
+        },
+        {
+            "id": "t-5",
+            "name": "com_imagem",
+            "status": "APPROVED",
+            "language": "pt_BR",
+            "components": [{"type": "HEADER", "format": "IMAGE"}, {"type": "BODY", "text": "Veja a foto."}],
+        },
+        {
+            "id": "t-6",
+            "name": "com_link",
+            "status": "APPROVED",
+            "language": "pt_BR",
+            "components": [
+                {"type": "BODY", "text": "Acompanhe."},
+                {"type": "BUTTONS", "buttons": [{"type": "URL", "url": "https://example.com/{{1}}"}]},
+            ],
         },
     ]
 
@@ -667,15 +691,93 @@ class TestTemplates:
         policy = reply_eligibility(self._message(wa_account))
         assert (policy["can_send"], policy["can_send_template"]) == (False, True)
 
-    def test_the_picker_lists_only_what_can_be_sent_as_it_is(self, member_client, wa_account):
+    def test_the_picker_lists_the_approved_templates_whose_text_is_all_there_is_to_fill(
+        self, member_client, wa_account
+    ):
         message = self._message(wa_account)
         with self._meta():
             response = member_client.get(self._url("reply_templates", message))
 
         assert response.status_code == 200
-        assert b"atendimento" in response.content
-        assert b"em_analise" not in response.content
-        assert b"com_variavel" not in response.content
+        names = [item["template"].name for item in response.context["templates"]]
+        assert names == ["atendimento", "com_variavel", "com_nome"]
+
+    def test_a_variable_that_stands_for_the_customers_name_starts_filled(self, member_client, wa_account):
+        message = self._message(wa_account)
+        message.sender_name = "Rita Souza"
+        message.save(update_fields=["sender_name"])
+        with self._meta():
+            response = member_client.get(self._url("reply_templates", message))
+
+        fields = {item["template"].name: item["fields"] for item in response.context["templates"]}
+        assert fields["atendimento"] == []
+        assert fields["com_variavel"] == [{"name": "1", "value": "Rita"}, {"name": "2", "value": ""}]
+        assert fields["com_nome"] == [{"name": "first_name", "value": "Rita"}, {"name": "code", "value": ""}]
+        assert b'name="template_value_first_name" value="Rita"' in response.content
+
+    def test_numbered_variables_are_sent_by_position_and_kept_in_the_reply(self, member_client, wa_account):
+        message = self._message(wa_account)
+        with self._meta() as request:
+            response = member_client.post(
+                self._url("send_reply", message),
+                {
+                    "template_name": "com_variavel",
+                    "template_language": "pt_BR",
+                    "template_value_2": " 1234\n\tA ",
+                    "template_value_1": "Rita",
+                    "template_value_9": "ignored",
+                },
+            )
+
+        assert "HX-Reply-Failed" not in response
+        (send,) = self._sends(request)
+        assert send.kwargs["json"]["template"] == {
+            "name": "com_variavel",
+            "language": {"code": "pt_BR"},
+            "components": [
+                {"type": "body", "parameters": [{"type": "text", "text": "Rita"}, {"type": "text", "text": "1234 A"}]}
+            ],
+        }
+        reply = InboxReply.objects.get()
+        assert reply.body == "Olá, Rita! Seu pedido 1234 A saiu."
+        assert reply.extra["template"]["parameters"] == [{"name": "1", "text": "Rita"}, {"name": "2", "text": "1234 A"}]
+
+    def test_named_variables_are_sent_with_their_names(self, member_client, wa_account):
+        message = self._message(wa_account)
+        with self._meta() as request:
+            member_client.post(
+                self._url("send_reply", message),
+                {
+                    "template_name": "com_nome",
+                    "template_language": "pt_BR",
+                    "template_value_first_name": "Rita",
+                    "template_value_code": "77",
+                },
+            )
+
+        (send,) = self._sends(request)
+        assert send.kwargs["json"]["template"]["components"] == [
+            {
+                "type": "body",
+                "parameters": [
+                    {"type": "text", "parameter_name": "first_name", "text": "Rita"},
+                    {"type": "text", "parameter_name": "code", "text": "77"},
+                ],
+            }
+        ]
+        assert InboxReply.objects.get().body == "Tudo certo, Rita? Código: 77"
+
+    def test_a_template_with_a_variable_left_empty_is_not_sent(self, member_client, wa_account):
+        message = self._message(wa_account)
+        with self._meta() as request:
+            response = member_client.post(
+                self._url("send_reply", message),
+                {"template_name": "com_variavel", "template_language": "pt_BR", "template_value_1": "Rita"},
+            )
+
+        assert response["HX-Reply-Failed"] == "1"
+        assert self._sends(request) == []
+        assert not InboxReply.objects.exists()
 
     def test_an_approved_template_is_sent_after_the_window_closed(self, member_client, wa_account):
         message = self._message(wa_account)
@@ -697,7 +799,7 @@ class TestTemplates:
         assert reply.body == "Recebemos a sua solicitação."
         assert reply.extra["template"] == {"name": "atendimento", "language": "pt_BR"}
 
-    @pytest.mark.parametrize("name", ["em_analise", "com_variavel", "inexistente"])
+    @pytest.mark.parametrize("name", ["em_analise", "com_imagem", "com_link", "inexistente"])
     def test_a_template_outside_the_sendable_list_is_refused(self, member_client, wa_account, name):
         message = self._message(wa_account)
         with self._meta() as request:

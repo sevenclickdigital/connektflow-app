@@ -2,8 +2,8 @@
 {% comment %}
 One post of the list grouped by post (inbox.views.feed_context, group=post): its
 picture and caption (post_preview, from Connekt Flow or the cache, absent until the
-post is first read), how many comments it has (thread_count, thread_unread unread)
-and its latest comment. A click opens the post's comments (inbox:post_comments).
+post is first read), how many of its comments are unread (thread_unread) and its
+latest comment. A click opens the post's comments (inbox:post_comments).
 The URL goes through data-url: the post key comes from the platform.
 {% endcomment %}
 {% url 'inbox:post_comments' workspace_id=workspace.id account_id=message.social_account_id as post_path %}
@@ -35,23 +35,8 @@ The URL goes through data-url: the post key comes from the platform.
             <span class="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-brand-100 text-[11px] font-semibold text-brand-800 inline-flex items-center justify-center"
                   title="{% blocktranslate count counter=message.thread_unread %}{{ counter }} unread comment{% plural %}{{ counter }} unread comments{% endblocktranslate %}">{{ message.thread_unread }}</span>
             {% endif %}
-            <span class="text-[11px] text-neutral-500 ml-auto flex-shrink-0 inbox-row-time" title="{{ message.received_at|timezone:workspace.effective_timezone|date:'SHORT_DATETIME_FORMAT' }}">{% blocktranslate with time=message.received_at|timesince %}{{ time }} ago{% endblocktranslate %}</span>
+            {% include "inbox/partials/_row_when.html" with when=message.received_at %}
         </div>
         <p class="inbox-row-preview text-[13px] text-neutral-600 truncate leading-snug mt-0.5"><span class="font-medium">{{ message.sender_name }}:</span> {% if message.body %}{{ message.body|truncatewords:20 }}{% elif message.extra.attachments %}{% translate "Attachment" %}{% else %}{% translate "Message without text" %}{% endif %}</p>
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[12px] font-medium">
-            <span class="inline-flex items-center gap-1 text-brand-700">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
-                {% blocktranslate count counter=message.thread_count %}{{ counter }} comment{% plural %}{{ counter }} comments{% endblocktranslate %}
-            </span>
-            {% with origin=message.get_origin_display %}
-            {% if origin %}
-            <span class="inbox-row-label text-neutral-300" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 text-neutral-600" title="{% translate 'Origin' %}: {{ origin }}">
-                <svg class="w-3.5 h-3.5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                <span class="inbox-row-label">{{ origin }}</span>
-            </span>
-            {% endif %}
-            {% endwith %}
-        </div>
     </div>
 </div>

@@ -16,5 +16,6 @@ urlpatterns = [
     path("settings/stage/<uuid:stage_id>/move/", views.stage_reorder, name="stage_reorder"),
     path("message/<uuid:message_id>/", views.opportunity_update, name="opportunity_update"),
     path("message/<uuid:message_id>/next/", views.opportunity_next, name="opportunity_next"),
+    path("message/<uuid:message_id>/new/", views.opportunity_new, name="opportunity_new"),
     path("message/<uuid:message_id>/flow/", views.flow_start, name="flow_start"),
 ]

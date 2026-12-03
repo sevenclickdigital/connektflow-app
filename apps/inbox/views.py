@@ -57,15 +57,22 @@ logger = logging.getLogger(__name__)
 MESSAGES_PER_PAGE = 50
 
 
-def _panel_context(request, workspace, message):
-    """The open entry's context; on the funnel screen (``mode=funnel``) with its opportunity."""
+def _panel_context(request, workspace, message, *, opportunity_id=None):
+    """The open entry's context, with its opportunity (the "Opportunity" tab of its details).
+
+    ``opportunity_id`` (else the request's ``opportunity``) is the one of the
+    conversation's opportunities the tab shows; without it, the current one. On
+    the funnel screen (``mode=funnel``) the panel is the funnel's.
+    """
+    from apps.funnels.views import funnel_mode_context, opportunity_context
+
     context = _detail_context(workspace, message, actor=request.user)
     # The name the person's replies here can be signed with ("" hides the choice).
     context["reply_signature"] = inbox_services.reply_signature(message, request.user)
+    asked = opportunity_id or request.GET.get("opportunity") or request.POST.get("opportunity")
+    context.update(opportunity_context(workspace, message, asked))
     if (request.GET.get("mode") or request.POST.get("mode")) == "funnel":
-        from apps.funnels.views import opportunity_context
-
-        context.update(opportunity_context(workspace, message))
+        context.update(funnel_mode_context(message))
     return context
 
 
@@ -106,6 +113,8 @@ def _detail_context(workspace, message, *, actor=None):
         "post_preview": post,
         "contact": contact,
         "person_channels": _person_channels(message, contact),
+        # The contact's channels that open a public profile (ContactChannel.profile_url).
+        "contact_profiles": [channel for channel in contact.channels.all() if channel.profile_url] if contact else [],
         "post_comments_url": _post_comments_url(workspace, message),
         "newer_message": newer,
         "reply_limit": REPLY_LIMITS.get((message.message_type == "dm", message.social_account.platform)),
@@ -738,6 +747,10 @@ def _get_workspace_reply(workspace, reply_id):
     )
 
 
+# The fields of the template window that carry the values of a template's variables.
+TEMPLATE_VALUE_PREFIX = "template_value_"
+
+
 @login_required
 @no_takeover
 @require_permission("reply_from_inbox")
@@ -746,7 +759,8 @@ def send_reply(request, workspace_id, message_id):
     """Record a reply, send it through the platform API and redraw the conversation.
 
     With ``template_name`` and ``template_language`` the reply is that WhatsApp
-    template instead of the text in ``body``.
+    template instead of the text in ``body``, its variables filled by the
+    ``template_value_<variable>`` fields.
 
     The reply is saved before it is sent, so a refusal loses nothing: it stays
     as a failed reply above the box, with the reason and a retry. Both answers
@@ -765,6 +779,11 @@ def send_reply(request, workspace_id, message_id):
                 message=message,
                 name=template_name,
                 language=request.POST.get("template_language", "").strip(),
+                values={
+                    key[len(TEMPLATE_VALUE_PREFIX) :]: value
+                    for key, value in request.POST.items()
+                    if key.startswith(TEMPLATE_VALUE_PREFIX)
+                },
                 author=request.user,
             )
         else:
@@ -833,7 +852,10 @@ def reply_templates(request, workspace_id, message_id):
     message = get_object_or_404(InboxMessage, id=message_id, workspace=workspace)
     context = {"workspace": workspace, "message": message}
     try:
-        context["templates"] = inbox_services.reply_templates(message)
+        context["templates"] = [
+            {"template": template, "fields": inbox_services.template_fields(template, message)}
+            for template in inbox_services.reply_templates(message)
+        ]
     except MessagingError as exc:
         context["list_error"] = str(exc)
     return render(request, "inbox/partials/_reply_templates.html", context)
@@ -1182,6 +1204,11 @@ def bulk_action(request, workspace_id):
 
     if action == "mark_read":
         qs.filter(status=InboxMessage.Status.UNREAD).update(status=InboxMessage.Status.OPEN)
+    elif action == "mark_unread":
+        # Only the listed entry, the conversation's latest: it is what the list reads.
+        InboxMessage.objects.filter(id__in=message_ids, workspace=workspace).exclude(
+            status=InboxMessage.Status.ARCHIVED
+        ).update(status=InboxMessage.Status.UNREAD)
     elif action == "resolve":
         qs.exclude(status=InboxMessage.Status.ARCHIVED).update(status=InboxMessage.Status.RESOLVED)
     elif action == "archive":

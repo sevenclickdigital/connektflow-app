@@ -90,8 +90,20 @@ class TestFunnelScreen:
 
         body = member.get(url, {"mode": "funnel"}, HTTP_HX_REQUEST="true").content.decode()
 
-        assert 'id="opportunity-title"' in body
+        assert "tab: 'opportunity'" in body
+        assert (
+            reverse("funnels:opportunity_new", kwargs={"workspace_id": workspace.id, "message_id": message.id}) in body
+        )
         assert 'hx-vals=\'{"mode": "funnel"}\'' in body
+
+    def test_the_inbox_entry_has_the_opportunity_too_and_stays_the_inboxs(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        url = reverse("funnels:opportunity_update", kwargs={"workspace_id": workspace.id, "message_id": message.id})
+
+        body = member.post(url, {"field": "notes", "value": "Ligar"}).content.decode()
+
+        assert "tab: 'entry'" in body and 'hx-vals=\'{"mode": "funnel"}\'' not in body
+        assert "Ligar" in body
 
 
 @pytest.mark.django_db
@@ -145,6 +157,65 @@ class TestOpportunity:
 
         assert Opportunity.objects.get().stage == stages[1]
 
+    def test_a_new_opportunity_keeps_the_one_before_as_history(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        _, stages = _stages(workspace)
+        self._save(member, workspace, message, field="stage", value=str(stages[-1].id))
+        self._save(member, workspace, message, field="value", value="100")
+        url = reverse("funnels:opportunity_new", kwargs={"workspace_id": workspace.id, "message_id": message.id})
+
+        response = member.post(url)
+
+        assert response.status_code == 200
+        first, second = services.thread_opportunities(message)
+        assert (first.number, first.is_current, first.stage, first.value) == (1, False, stages[-1], Decimal("100"))
+        assert (second.number, second.is_current, second.stage, second.value) == (2, True, stages[0], Decimal("0"))
+        # The conversation sits in the funnel through the new one.
+        assert services.thread_opportunity(message) == second
+
+    def test_a_conversation_never_written_gets_its_first_and_second(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        url = reverse("funnels:opportunity_new", kwargs={"workspace_id": workspace.id, "message_id": message.id})
+
+        member.post(url)
+
+        assert [o.is_current for o in services.thread_opportunities(message)] == [False, True]
+
+    def test_an_earlier_opportunity_is_edited_by_its_id_and_the_current_one_stays(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        _, stages = _stages(workspace)
+        services.open_new(message, services.funnels_for(workspace))
+        first, second = services.thread_opportunities(message)
+
+        response = self._save(member, workspace, message, field="stage", value=str(stages[2].id), opportunity=first.id)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert (first.stage, second.stage) == (stages[2], stages[0])
+        assert first.is_current is False and second.is_current is True
+        # The panel comes back on the one that was edited.
+        assert response.context["opportunity"] == first
+
+    def test_another_conversations_opportunity_is_not_found(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        other = _message(workspace, account, "b1", sender="bia")
+        theirs = services.ensure_opportunity(other, services.funnels_for(workspace))
+
+        response = self._save(member, workspace, message, field="notes", value="x", opportunity=theirs.id)
+
+        theirs.refresh_from_db()
+        assert response.status_code == 404 and theirs.notes == ""
+
+    def test_the_list_and_the_board_count_the_current_opportunity_only(self, member, workspace, account):
+        message = _message(workspace, account, "a1")
+        funnel, stages = _stages(workspace)
+        self._save(member, workspace, message, field="stage", value=str(stages[-1].id))
+        services.open_new(message, services.funnels_for(workspace))
+
+        columns = {c["stage"].id: c["count"] for c in services.board(workspace, funnel)["columns"]}
+
+        assert columns[stages[0].id] == 1 and columns[stages[-1].id] == 0
+
     def test_another_workspaces_stage_is_not_found(self, member, workspace, account, organization):
         message = _message(workspace, account, "a1")
         other = Workspace.objects.create(name="Other", organization=organization)
@@ -177,6 +248,18 @@ class TestOpportunity:
         response = self._save(client, workspace, message, field="notes", value="x")
 
         assert response.status_code == 403
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_opportunity_locks_the_current_one_outside_a_test_transaction(workspace, account):
+    """``open_new`` takes a row lock, which only a real transaction exercises."""
+    message = _message(workspace, account, "a1")
+    funnels = services.funnels_for(workspace)
+
+    services.open_new(message, funnels)
+    services.open_new(message, funnels)
+
+    assert [o.is_current for o in services.thread_opportunities(message)] == [False, False, True]
 
 
 @pytest.mark.django_db

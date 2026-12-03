@@ -17,7 +17,7 @@ from apps.inbox.models import InboxMessage
 from apps.members.decorators import require_permission
 
 from . import services
-from .models import Funnel, FunnelStage
+from .models import Funnel, FunnelStage, Opportunity
 
 
 def _workspace(request, workspace_id):
@@ -84,35 +84,71 @@ def funnel_inbox(request, workspace_id):
     return render(request, "inbox/feed.html", context)
 
 
-def opportunity_context(workspace, message) -> dict:
-    """What the entry's "Opportunity details" panel shows (inbox message_detail, mode=funnel)."""
-    from apps.automations.services import flows_for_message
-    from apps.contacts.services import contact_for_message
+def _picked(opportunities: list[Opportunity], opportunity_id: str | None) -> Opportunity | None:
+    """The conversation's opportunity with ``opportunity_id``, else its current one."""
+    for opportunity in opportunities:
+        if opportunity_id and str(opportunity.id) == opportunity_id:
+            return opportunity
+    return next((opportunity for opportunity in opportunities if opportunity.is_current), None)
 
+
+def opportunity_context(workspace, message, opportunity_id: str | None = None) -> dict:
+    """What the "Opportunity" tab of the open entry shows (inbox/partials/_message_details.html).
+
+    ``opportunities`` is the conversation's history, numbered; ``opportunity`` the
+    one the tab edits: the one asked for by ``opportunity_id``, else the current
+    one (None while the conversation only counts as the entry stage).
+    ``current_stage`` is where the conversation sits, whichever one is being edited.
+    """
     funnels = services.funnels_for(workspace)
-    funnel, stage, opportunity = services.place_of(message, funnels)
+    opportunities = services.thread_opportunities(message)
+    opportunity = _picked(opportunities, opportunity_id)
+    current = next((item for item in opportunities if item.is_current), None)
+    funnel: Funnel | None
+    stage: FunnelStage | None
+    if opportunity:
+        funnel, stage = opportunity.funnel, opportunity.stage
+    else:
+        funnel, stage, _none = services.place_of(message, funnels)
     return {
-        "panel_mode": "funnel",
         "funnels": funnels,
+        "opportunities": opportunities,
         "opp_funnel": funnel,
         "opp_stage": stage,
         "opportunity": opportunity,
+        "current_stage": current.stage if current else stage,
         "next_stage": services.next_stage(stage) if stage else None,
         "interest_suggestions": services.interest_suggestions(workspace.id),
-        "contact": contact_for_message(message),
-        "flows": flows_for_message(message),
     }
 
 
-def _panel(request, workspace, message):
-    from apps.inbox.views import _detail_context
+def funnel_mode_context(message) -> dict:
+    """What the funnel screen adds to the open entry: its mode and the flows its reply box can start."""
+    from apps.automations.services import flows_for_message
 
-    context = _detail_context(workspace, message, actor=request.user)
-    context.update(opportunity_context(workspace, message))
+    return {"panel_mode": "funnel", "flows": flows_for_message(message)}
+
+
+def _panel(request, workspace, message, opportunity=None):
+    """The open entry drawn again after a change, still on ``opportunity`` when one was being edited."""
+    from apps.inbox.views import _panel_context
+
+    context = _panel_context(request, workspace, message, opportunity_id=str(opportunity.id) if opportunity else None)
     response = render(request, "inbox/partials/_message_panel.html", context)
     # The list shows the stage and the bar counts it: refresh both.
     response["HX-Trigger"] = "inbox-list-refresh"
     return response
+
+
+def _editing(request, message, funnels) -> Opportunity:
+    """The opportunity a change is for: the one the request names, of this conversation, else its current one."""
+    asked = request.POST.get("opportunity", "")
+    if asked:
+        picked = next((item for item in services.thread_opportunities(message) if str(item.id) == asked), None)
+        if picked is None:
+            raise Http404
+        return picked
+    return services.ensure_opportunity(message, funnels)
 
 
 def _message(workspace, message_id) -> InboxMessage:
@@ -127,35 +163,45 @@ def _message(workspace, message_id) -> InboxMessage:
 @require_permission("reply_from_inbox")
 @require_POST
 def opportunity_update(request, workspace_id, message_id):
-    """Save one field of the conversation's opportunity: stage, value, interest, tags or notes."""
+    """Save one field of an opportunity of the conversation: stage, value, interest, tags or notes.
+
+    ``opportunity`` names which one; without it, the current one (written now when
+    the conversation only counted as the entry stage).
+    """
     workspace = _workspace(request, workspace_id)
     message = _message(workspace, message_id)
     funnels = services.funnels_for(workspace)
     field = request.POST.get("field", "")
+    if field not in ("funnel", "stage", "value", "interest", "notes", "add_tag", "remove_tag"):
+        raise Http404
+
+    # Read only once the value is accepted: it may write the conversation's first opportunity.
+    def editing():
+        return _editing(request, message, funnels)
 
     if field == "funnel":
         target = get_object_or_404(Funnel, id=request.POST.get("value"), workspace=workspace)
         entry = services.entry_stage(target)
         if entry is None:
             return toast_response(tone="error", title=_("That funnel has no stages yet."))
-        services.move(services.ensure_opportunity(message, funnels), entry, actor=request.user)
+        opportunity = services.move(editing(), entry, actor=request.user)
     elif field == "stage":
         stage = get_object_or_404(FunnelStage, id=request.POST.get("value"), funnel__workspace=workspace)
-        services.move(services.ensure_opportunity(message, funnels), stage, actor=request.user)
+        opportunity = services.move(editing(), stage, actor=request.user)
     elif field == "value":
         value = services.parse_value(request.POST.get("value", ""))
         if value is None:
             return toast_response(tone="error", title=_("Type the value as a number, e.g. 1.500,00."))
-        opportunity = services.ensure_opportunity(message, funnels)
+        opportunity = editing()
         opportunity.value = value
         opportunity.save(update_fields=["value", "updated_at"])
     elif field in ("interest", "notes"):
         limit = 100 if field == "interest" else 5000
-        opportunity = services.ensure_opportunity(message, funnels)
+        opportunity = editing()
         setattr(opportunity, field, request.POST.get("value", "").strip()[:limit])
         opportunity.save(update_fields=[field, "updated_at"])
-    elif field in ("add_tag", "remove_tag"):
-        opportunity = services.ensure_opportunity(message, funnels)
+    else:
+        opportunity = editing()
         tag = request.POST.get("value", "").strip()
         tags = list(opportunity.tags or [])
         if field == "add_tag":
@@ -164,24 +210,36 @@ def opportunity_update(request, workspace_id, message_id):
             tags = [t for t in tags if t != tag]
         opportunity.tags = clean_tags(tags)
         opportunity.save(update_fields=["tags", "updated_at"])
-    else:
-        raise Http404
-    return _panel(request, workspace, message)
+    return _panel(request, workspace, message, opportunity)
 
 
 @login_required
 @require_permission("reply_from_inbox")
 @require_POST
 def opportunity_next(request, workspace_id, message_id):
-    """Move the conversation to the next stage of its funnel."""
+    """Move an opportunity of the conversation (``opportunity``, else the current one) to its funnel's next stage."""
     workspace = _workspace(request, workspace_id)
     message = _message(workspace, message_id)
-    opportunity = services.ensure_opportunity(message, services.funnels_for(workspace))
+    opportunity = _editing(request, message, services.funnels_for(workspace))
     target = services.next_stage(opportunity.stage)
     if target is None:
         return toast_response(tone="info", title=_("This is already the last stage of the funnel."))
     services.move(opportunity, target, actor=request.user)
-    return _panel(request, workspace, message)
+    return _panel(request, workspace, message, opportunity)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def opportunity_new(request, workspace_id, message_id):
+    """Start another opportunity for the conversation; the one it had stays in its history."""
+    workspace = _workspace(request, workspace_id)
+    message = _message(workspace, message_id)
+    try:
+        opportunity = services.open_new(message, services.funnels_for(workspace))
+    except ValueError as error:
+        return toast_response(tone="error", title=str(error))
+    return _panel(request, workspace, message, opportunity)
 
 
 @login_required

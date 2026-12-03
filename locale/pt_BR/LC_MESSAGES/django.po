@@ -25583,23 +25583,32 @@ msgid "SLA"
 msgstr "SLA"
 
 #: templates/inbox/feed.html:167
+#, python-brace-format
 msgctxt "inbox entries"
-msgid "selected"
-msgstr "selecionadas"
+msgid "{n} selected"
+msgstr "{n} selecionada"
+
+#: templates/inbox/feed.html
+#, python-brace-format
+msgctxt "inbox entries, plural"
+msgid "{n} selected"
+msgstr "{n} selecionadas"
 
 #: templates/inbox/feed.html:168
 msgid "Mark Read"
 msgstr "Marcar como lida"
 
 #: templates/inbox/feed.html:172
+msgid "Delete the selected conversations from the inbox?"
+msgstr "Excluir as conversas selecionadas do Inbox?"
+
+#: templates/inbox/feed.html
 msgid ""
-"Delete the selected conversations from the inbox? Their messages, replies and"
-" notes are erased from Connekt Flow and cannot be recovered. They stay on the"
-" platform."
+"Their messages, replies and notes are erased from Connekt Flow and cannot be "
+"recovered. They stay on the platform."
 msgstr ""
-"Excluir as conversas selecionadas do Inbox? As mensagens, respostas e notas "
-"são apagadas do Connekt Flow e não podem ser recuperadas. Elas continuam na "
-"plataforma."
+"As mensagens, respostas e notas delas são apagadas do Connekt Flow e não "
+"podem ser recuperadas. Elas continuam na plataforma."
 
 #: templates/inbox/feed.html:184
 msgid "Select a message to view details"
@@ -25783,13 +25792,6 @@ msgstr "Ver perfil"
 msgid "Reopen"
 msgstr "Reabrir"
 
-#: templates/inbox/partials/_message_list.html:11
-#, python-format
-msgid "%(counter)s entry"
-msgid_plural "%(counter)s entries"
-msgstr[0] "%(counter)s entrada"
-msgstr[1] "%(counter)s entradas"
-
 #: templates/inbox/partials/_message_list.html:16
 msgid "Group"
 msgstr "Agrupar"
@@ -25832,13 +25834,7 @@ msgstr "Post: %(caption)s"
 msgid "All comments on the post"
 msgstr "Todos os comentários do post"
 
-#: templates/inbox/partials/_message_panel.html:75
-msgid "More details"
-msgstr "Mais detalhes"
 
-#: templates/inbox/partials/_message_panel.html:76
-msgid "Fewer details"
-msgstr "Menos detalhes"
 
 #: templates/inbox/feed.html
 msgid "Drag to resize the list. Double-click for the standard width."
@@ -25849,12 +25845,16 @@ msgid "Resize the list"
 msgstr "Redimensionar a lista"
 
 #: templates/inbox/partials/_message_panel.html:91
+msgid "Delete this conversation from the inbox?"
+msgstr "Excluir esta conversa do Inbox?"
+
+#: templates/inbox/partials/_message_details.html
 msgid ""
-"Delete this conversation from the inbox? Its messages, replies and notes are "
-"erased from Connekt Flow and cannot be recovered. They stay on the platform."
+"Its messages, replies and notes are erased from Connekt Flow and cannot be "
+"recovered. They stay on the platform."
 msgstr ""
-"Excluir esta conversa do Inbox? As mensagens, respostas e notas são apagadas "
-"do Connekt Flow e não podem ser recuperadas. Elas continuam na plataforma."
+"As mensagens, respostas e notas são apagadas do Connekt Flow e não podem ser "
+"recuperadas. Elas continuam na plataforma."
 
 #: templates/inbox/partials/_message_panel.html:92
 msgid "Delete conversation"
@@ -26133,10 +26133,6 @@ msgstr "Este número não tem modelo aprovado para enviar."
 #: templates/social_accounts/partials/_account_card.html:87
 msgid "Message templates"
 msgstr "Modelos de mensagem"
-
-#: templates/inbox/partials/_reply_templates.html:21
-msgid "Send this template to the customer now?"
-msgstr "Enviar este modelo ao cliente agora?"
 
 #: templates/inbox/partials/_saved_replies_manager.html:19
 msgid "Reply Body"
@@ -34550,3 +34546,93 @@ msgstr "Enviar convite"
 #: templates/accounts/_impersonation_banner.html
 msgid "Show the support access notice"
 msgstr "Mostrar o aviso de acesso de suporte"
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgid "Opportunities of this conversation"
+msgstr "Oportunidades desta conversa"
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgctxt "opportunity"
+msgid "Current"
+msgstr "Atual"
+
+#: templates/funnels/partials/_opportunity_tab.html
+#, python-format
+msgid "Opportunity %(number)s"
+msgstr "Oportunidade %(number)s"
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgid "Start another opportunity for this conversation"
+msgstr "Iniciar outra oportunidade nesta conversa"
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgid "Start a new opportunity for this conversation? The current one stays in its history, where it is now."
+msgstr "Iniciar uma nova oportunidade nesta conversa? A atual fica no histórico, na etapa em que está."
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgctxt "opportunity"
+msgid "New"
+msgstr "Nova"
+
+#: templates/funnels/partials/_opportunity_tab.html
+msgid "An earlier opportunity of this conversation. The conversation sits in the funnel through its current one."
+msgstr "Oportunidade anterior desta conversa. A conversa aparece no funil pela oportunidade atual."
+
+#: templates/inbox/partials/_message_details.html
+msgctxt "inbox details tab"
+msgid "Entry"
+msgstr "Entrada"
+
+#: templates/inbox/partials/_message_panel.html
+msgid "Close conversation"
+msgstr "Fechar conversa"
+
+#: templates/inbox/partials/_message_panel.html
+#, python-format
+msgid "Open the profile on %(network)s"
+msgstr "Abrir o perfil no %(network)s"
+
+#: templates/inbox/partials/_message_panel.html
+msgid "Open a public profile"
+msgstr "Abrir um perfil público"
+
+#: templates/inbox/partials/_message_panel.html
+msgid "Drag to resize the details. Double-click for the standard width."
+msgstr "Arraste para redimensionar os detalhes. Clique duas vezes para voltar à largura padrão."
+
+#: templates/inbox/partials/_message_panel.html
+msgid "Resize the details"
+msgstr "Redimensionar os detalhes"
+
+#: templates/inbox/partials/_message_details.html
+msgid "Close details"
+msgstr "Fechar detalhes"
+
+#: templates/inbox/partials/_reply_templates.html
+#, python-format
+msgid "Variable %(number)s"
+msgstr "Variável %(number)s"
+
+#: apps/inbox/services.py
+msgid "Fill in every field of the template before sending."
+msgstr "Preencha todos os campos do modelo antes de enviar."
+
+#: templates/inbox/partials/_reply_templates.html
+msgid "View message"
+msgstr "Ver mensagem"
+
+#: templates/inbox/partials/_reply_templates.html
+msgid "Hide message"
+msgstr "Ocultar mensagem"
+
+#: templates/inbox/feed.html
+msgid "Mark as unread"
+msgstr "Marcar como não lida"
+
+#: templates/inbox/feed.html
+msgid "Conversation options"
+msgstr "Opções da conversa"
+
+#: templates/inbox/feed.html
+msgid "Archive conversation"
+msgstr "Arquivar conversa"

@@ -122,7 +122,7 @@ class TestEntryActions:
         response = member_client.post(url, {"sentiment": "negative"})
 
         assert response.status_code == 200
-        assert 'id="inbox-details-title"' in response.content.decode()
+        assert 'class="inbox-details"' in response.content.decode()
         inbox_message.refresh_from_db()
         assert inbox_message.sentiment == "negative"
         assert inbox_message.sentiment_source == InboxMessage.SentimentSource.MANUAL
@@ -135,6 +135,17 @@ class TestEntryActions:
         assert response.status_code == 204
         inbox_message.refresh_from_db()
         assert inbox_message.status == InboxMessage.Status.RESOLVED
+
+    def test_a_conversation_is_marked_as_unread_from_its_menu(self, member_client, inbox_workspace, inbox_message):
+        inbox_message.status = InboxMessage.Status.OPEN
+        inbox_message.save(update_fields=["status"])
+        url = reverse("inbox:bulk_action", kwargs={"workspace_id": inbox_workspace.id})
+
+        response = member_client.post(url, {"message_ids": str(inbox_message.id), "action": "mark_unread"})
+
+        assert response.status_code == 204
+        inbox_message.refresh_from_db()
+        assert inbox_message.status == InboxMessage.Status.UNREAD
 
     def test_the_entry_shows_its_post(self, member_client, inbox_workspace, inbox_account):
         message = _message(
