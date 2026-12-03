@@ -562,6 +562,22 @@ class GoogleBusinessProvider(SocialProvider):
         )
         return resp.json()
 
+    def get_reviews_url(self, access_token: str) -> str:
+        """Where the public reads the connected location's reviews, or "" for one Google has no place for.
+
+        Google gives a review no link of its own, only the place's.
+        """
+        resp = self._request(
+            "GET",
+            f"{BUSINESS_INFO_API}/{self._get_location_id(access_token)}",
+            access_token=access_token,
+            params={"readMask": "metadata"},
+        )
+        metadata = resp.json().get("metadata") or {}
+        if metadata.get("placeId"):
+            return f"https://search.google.com/local/reviews?placeid={metadata['placeId']}"
+        return metadata.get("mapsUri") or ""
+
     def update_business_profile(self, access_token: str, changes: dict) -> dict:
         """Write ``changes`` (keyed by ``PROFILE_WRITE_FIELDS`` paths) to the connected location.
 

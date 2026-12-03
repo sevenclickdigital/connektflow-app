@@ -398,6 +398,10 @@ class SocialProvider(HttpProvider):
         """
         return None
 
+    def get_reviews_url(self, access_token: str) -> str:
+        """Where the public reads the account's reviews, or ``""`` when the platform has none."""
+        return ""
+
     # ------------------------------------------------------------------
     # Analytics (optional - override per provider)
     # ------------------------------------------------------------------

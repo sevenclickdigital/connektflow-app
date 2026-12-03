@@ -116,6 +116,7 @@ def _detail_context(workspace, message, *, actor=None):
         # The contact's channels that open a public profile (ContactChannel.profile_url).
         "contact_profiles": [channel for channel in contact.channels.all() if channel.profile_url] if contact else [],
         "post_comments_url": _post_comments_url(workspace, message),
+        "review_url": inbox_services.review_url(message),
         "newer_message": newer,
         "reply_limit": REPLY_LIMITS.get((message.message_type == "dm", message.social_account.platform)),
         "sender_first_name": (message.sender_name or "").split(" ")[0].lstrip("@+"),

@@ -73,6 +73,13 @@ the body of message_detail.html.
                 {{ message.extra.star_rating }}/5
             </span>
             {% endif %}
+            {% if review_url %}
+            {% comment %}The place's reviews on Google (services.review_url): Google gives a single review no link.{% endcomment %}
+            <a href="{{ review_url }}" target="_blank" rel="noopener noreferrer" class="composer-tool flex-shrink-0"
+               title="{% translate 'View on Google' %}" aria-label="{% translate 'View on Google' %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+            {% endif %}
             {% include "inbox/partials/_person_channels.html" %}
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">

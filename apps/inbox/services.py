@@ -949,6 +949,38 @@ def review_reply_on_google(message: InboxMessage) -> str:
     return "" if any((body or "").strip() == answer for body in sent) else answer
 
 
+REVIEWS_URL_TTL = 7 * 24 * 60 * 60
+
+
+def review_url(message: InboxMessage) -> str:
+    """Where a Google review is read on Google: its place's reviews, since a review has no link of its own.
+
+    Read from Google once per profile and cached; "" when Google refused the
+    read or the profile has no place on Maps.
+    """
+    from django.core.cache import cache
+
+    from apps.publisher.engine import _resolve_publish_credentials
+    from providers.exceptions import ProviderError
+
+    account = message.social_account
+    if message.message_type != InboxMessage.MessageType.REVIEW:
+        return ""
+    key = f"inbox:reviews-url:{account.id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    try:
+        provider = get_provider(account.platform, _resolve_publish_credentials(account))
+        url = provider.get_reviews_url(account.fresh_access_token(provider, _REPLY_REFRESH_WINDOW))
+    except ProviderError as exc:
+        # Only the shortcut is missing; the next opening asks again.
+        logger.warning("Reviews link of account %s could not be read: %s", account.id, exc)
+        return ""
+    cache.set(key, url, REVIEWS_URL_TTL)
+    return url
+
+
 def thread_messages(message: InboxMessage):
     """Every message of ``message``'s conversation, in its workspace."""
     account_id, message_type, sender, post = thread_key(message)

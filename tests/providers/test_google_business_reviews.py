@@ -162,3 +162,19 @@ def test_a_field_this_screen_does_not_edit_is_refused():
         provider.update_business_profile("tok", {"title": "Another name"})
 
     provider._request.assert_not_called()
+
+
+def test_the_reviews_link_is_the_place_s_with_the_maps_link_as_fallback():
+    provider = _provider()
+    provider._request = MagicMock(
+        side_effect=[
+            _resp({"metadata": {"placeId": "ChIJ1", "mapsUri": "https://maps.google.com/?cid=1"}}),
+            _resp({"metadata": {"mapsUri": "https://maps.google.com/?cid=1"}}),
+            _resp({}),
+        ]
+    )
+
+    links = [provider.get_reviews_url("tok") for _ in range(3)]
+
+    assert provider._request.call_args.kwargs["params"] == {"readMask": "metadata"}
+    assert links == ["https://search.google.com/local/reviews?placeid=ChIJ1", "https://maps.google.com/?cid=1", ""]

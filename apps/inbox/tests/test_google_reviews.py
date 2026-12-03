@@ -177,3 +177,19 @@ def test_a_first_answer_from_the_inbox_closes_the_review(profile):
 
     message.refresh_from_db()
     assert services.reply_eligibility(message)["can_send"] is False
+
+
+def test_a_review_links_to_its_place_on_google_read_once(profile):
+    from django.core.cache import cache
+
+    cache.delete(f"inbox:reviews-url:{profile.id}")
+    message = _answered_review(profile)
+    provider = MagicMock()
+    provider.get_reviews_url.return_value = "https://search.google.com/local/reviews?placeid=P1"
+
+    with patch("apps.inbox.services.get_provider", return_value=provider):
+        first = services.review_url(message)
+        second = services.review_url(message)
+
+    assert first == second == "https://search.google.com/local/reviews?placeid=P1"
+    assert provider.get_reviews_url.call_count == 1
