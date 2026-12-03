@@ -3,43 +3,96 @@
   Shown only while an operator is inside a customer's account
   (``impersonation`` comes from apps.accounts.context_processors).
 
-  Deliberately loud, deliberately at the very top of <body>, and
-  deliberately not dismissible: the failure this prevents is an operator
-  forgetting whose account they are in and publishing a post, deleting an
-  asset or answering a DM as the customer. A banner that could be closed
-  would be closed, and nothing else on the page looks any different
-  during a takeover.
+  Deliberately loud and first in <body>: the failure this prevents is an
+  operator forgetting whose account they are in and publishing a post,
+  deleting an asset or answering a DM as the customer, and nothing else on
+  the page looks any different during a takeover.
 
-  position: sticky rather than fixed so it never covers content, and it
-  stays visible as the page scrolls.
+  It floats over the page (position: fixed, top centre; the strip itself lets
+  clicks through, only the notice takes them) and takes no room,
+  so the operator sees the customer's layout at its real size. It can be
+  folded into a red "?" button in the same place, never closed: the button
+  keeps the reminder on screen and opens the notice again. The folded state
+  is kept per tab and per customer (sessionStorage), so each takeover starts
+  with the full notice. The script runs right after the markup, before the
+  first paint, so a folded notice does not flash open on every page.
 {% endcomment %}
 {% if impersonation %}
-<div style="
-    position: sticky; top: 0; z-index: 9999;
-    display: flex; align-items: center; justify-content: center;
-    flex-wrap: wrap; gap: 12px;
-    padding: 10px 16px;
-    background: #7f1d1d; color: #fff;
+{% blocktranslate with email=impersonation.impersonated.email asvar takeover_notice %}You are using {{ email }}'s account for support. Everything you do happens as them.{% endblocktranslate %}
+<div id="takeover-notice" data-account="{{ impersonation.impersonated.pk }}" class="print:hidden" style="
+    position: fixed; top: 6px; left: 8px; right: 8px; z-index: 9999;
+    display: flex; justify-content: center;
+    pointer-events: none;
     font-size: 0.8125rem; line-height: 1.4;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 ">
-    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
-        <path d="M12 9v4"/><path d="M12 17h.01"/>
-        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-    </svg>
-    <span>
-        {% blocktranslate with email=impersonation.impersonated.email %}You are using {{ email }}'s account for support. Everything you do happens as them.{% endblocktranslate %}
-    </span>
-    <form method="post" action="{% url 'accounts:stop_impersonation' %}" style="margin: 0;">
-        {% csrf_token %}
-        <button type="submit" style="
-            padding: 4px 12px;
-            background: #fff; color: #7f1d1d;
+    <div data-takeover-full role="status" style="
+        display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 10px;
+        padding: 6px 6px 6px 14px;
+        pointer-events: auto;
+        background: #7f1d1d; color: #fff;
+        border-radius: 10px;
+        box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
+    ">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+            <path d="M12 9v4"/><path d="M12 17h.01"/>
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <span style="min-width: 0;">{{ takeover_notice }}</span>
+        <form method="post" action="{% url 'accounts:stop_impersonation' %}" style="margin: 0; flex-shrink: 0;">
+            {% csrf_token %}
+            <button type="submit" style="
+                padding: 4px 12px;
+                background: #fff; color: #7f1d1d;
+                border: none; border-radius: 6px;
+                font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+                cursor: pointer;
+            ">{% translate "Return to my account" %}</button>
+        </form>
+        <button type="button" data-takeover-fold title="{% translate 'Minimize' %}" aria-label="{% translate 'Minimize' %}" style="
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+            width: 26px; height: 26px;
+            background: transparent; color: #fff;
             border: none; border-radius: 6px;
-            font-size: 0.8125rem; font-weight: 600;
             cursor: pointer;
-        ">{% translate "Return to my account" %}</button>
-    </form>
+        ">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+        </button>
+    </div>
+    <button type="button" data-takeover-open hidden title="{{ takeover_notice }}" aria-label="{% translate 'Show the support access notice' %}" style="
+        align-items: center; justify-content: center;
+        width: 28px; height: 28px;
+        pointer-events: auto;
+        background: #b91c1c; color: #fff;
+        border: 2px solid #fff; border-radius: 9999px;
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+        font-size: 0.9375rem; font-weight: 700; line-height: 1;
+        cursor: pointer;
+    ">?</button>
 </div>
+<script nonce="{{ request.csp_nonce }}">
+    (function () {
+        var root = document.getElementById('takeover-notice');
+        var full = root.querySelector('[data-takeover-full]');
+        var open = root.querySelector('[data-takeover-open]');
+        var key = 'takeover-notice-folded';
+        function stored() { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+        function show(folded) {
+            full.style.display = folded ? 'none' : 'flex';
+            open.hidden = !folded;
+            open.style.display = folded ? 'inline-flex' : 'none';
+        }
+        function fold(folded) {
+            try {
+                if (folded) sessionStorage.setItem(key, root.dataset.account);
+                else sessionStorage.removeItem(key);
+            } catch (e) {}
+            show(folded);
+        }
+        show(stored() === root.dataset.account);
+        root.querySelector('[data-takeover-fold]').addEventListener('click', function () { fold(true); });
+        open.addEventListener('click', function () { fold(false); });
+    })();
+</script>
 {% endif %}
