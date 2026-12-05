@@ -1,7 +1,7 @@
-"""Markdown the team writes for a page of the product, rendered to safe HTML.
+"""Markdown written for a page of the product, rendered to safe HTML.
 
-For texts shown on screen (the help centre's tutorials and answers). E-mail
-has its own renderer, ``apps.email_center.markdown_mail``, which inlines the
+For texts shown on screen (the help centre's tutorials and answers, a task's
+description and briefing). E-mail has its own renderer, ``apps.email_center.markdown_mail``, which inlines the
 mail's styles. Whatever the Markdown holds, the result keeps only the tags
 below (raw HTML, scripts and event attributes are dropped by nh3), and links
 open in a new tab without handing over the page.
@@ -18,9 +18,12 @@ from django.utils.safestring import SafeString, mark_safe
 ALLOWED_TAGS = {
     "p",
     "br",
+    "h1",
     "h2",
     "h3",
     "h4",
+    "h5",
+    "h6",
     "strong",
     "em",
     "ul",
@@ -40,11 +43,16 @@ ALLOWED_TAGS = {
 }
 
 
-def render_markdown(source: str) -> SafeString:
-    """``source`` as sanitised HTML; an empty text gives an empty string."""
+def render_markdown(source: str, *, line_breaks: bool = False) -> SafeString:
+    """``source`` as sanitised HTML; an empty text gives an empty string.
+
+    ``line_breaks`` keeps every line of the text on its own line, for text people
+    type or paste without Markdown in mind (a paragraph otherwise joins its lines).
+    """
     if not (source or "").strip():
         return mark_safe("")
-    html = markdown.markdown(source, extensions=["extra", "sane_lists"])
+    extensions = ["extra", "sane_lists"] + (["nl2br"] if line_breaks else [])
+    html = markdown.markdown(source, extensions=extensions)
     cleaned = nh3.clean(
         html,
         tags=ALLOWED_TAGS,

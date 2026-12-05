@@ -1,0 +1,17 @@
+{% load i18n %}
+{% comment %}
+"Write" and "Preview" over a Markdown field of the task windows (description, briefing):
+"Preview" posts the field's text to tasks:markdown_preview and shows it formatted, as the
+task shows it once saved, in the pane #<field_id>-preview, which takes the textarea's place.
+State: mdPreview in taskFields() (static/js/task-window.js).
+
+Expects: field (the textarea's name, "description" or "briefing") and field_id (its id).
+{% endcomment %}
+<div class="markdown-tabs" role="tablist">
+    <button type="button" role="tab" class="markdown-tab" :class="!mdPreview.{{ field }} && 'is-active'" :aria-selected="!mdPreview.{{ field }}"
+            @click="mdPreview.{{ field }} = false; $nextTick(() => document.getElementById('{{ field_id }}').focus())">{% translate "Write" %}</button>
+    <button type="button" role="tab" class="markdown-tab" :class="mdPreview.{{ field }} && 'is-active'" :aria-selected="mdPreview.{{ field }}"
+            hx-post="{% url 'tasks:markdown_preview' workspace_id=request.workspace.id %}?field={{ field }}"
+            hx-include="#{{ field_id }}" hx-params="{{ field }}" hx-target="#{{ field_id }}-preview" hx-swap="innerHTML"
+            @click="mdPreview.{{ field }} = true">{% translate "Preview" %}</button>
+</div>

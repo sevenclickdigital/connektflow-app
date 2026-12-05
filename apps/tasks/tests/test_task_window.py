@@ -492,3 +492,47 @@ def test_a_manual_item_asked_for_several_times_becomes_numbered_copies_shown_as_
     assert rows[0]["set"]["label"] == "Foto da vitrine"
     assert [e["label"] for e in rows[0]["set"]["entries"]] == ["1/3", "2/3", "3/3"]
     assert rows[1] == {"item": saved[3]}
+
+
+def _preview(client, workspace, field, text):
+    url = reverse("tasks:markdown_preview", kwargs={"workspace_id": workspace.id})
+    return client.post(f"{url}?field={field}", {field: text})
+
+
+def test_the_markdown_preview_formats_the_text_and_drops_what_is_not_formatting(workspace, owner):
+    response = _preview(
+        _client(owner), workspace, "briefing", "# Story 1\n**Hook**\nsecond line\n\n<script>alert(1)</script>"
+    )
+    body = response.content.decode()
+
+    assert response.status_code == 200
+    assert "<h1>Story 1</h1>" in body and "<strong>Hook</strong><br" in body
+    assert "<script" not in body
+
+
+def test_the_markdown_preview_is_for_the_boards_team_and_its_two_fields(workspace, owner):
+    assert _preview(_client(owner), workspace, "title", "x").status_code == 404
+    assert (
+        _preview(_client(_user("client@example.com", workspace, Role.CLIENT)), workspace, "briefing", "x").status_code
+        == 403
+    )
+    assert "Nothing to preview." in _preview(_client(owner), workspace, "description", " ").content.decode()
+
+
+def test_a_task_shows_its_description_and_briefing_formatted(workspace, owner):
+    task = services.create_task(
+        workspace,
+        owner,
+        title="Highlights",
+        description="**Start here**\nMoti",
+        briefing="- one\n- two\n\n<img src=x onerror=alert(1)>",
+    )
+    body = (
+        _client(owner)
+        .get(reverse("tasks:task_detail", kwargs={"workspace_id": workspace.id, "task_id": task.id}))
+        .content.decode()
+    )
+
+    assert "<strong>Start here</strong><br" in body
+    assert "<li>one</li>" in body
+    assert "onerror" not in body.split('class="rich-text', 2)[2].split("</div>", 1)[0]

@@ -75,6 +75,8 @@
         return Object.assign(window.emojiPicker('task-emoji'), window.tagGroupsBase(), {
             column: initial.column || '',
             descLength: 0,
+            // Which Markdown fields show their preview instead of the text (tasks/partials/_markdown_tabs.html).
+            mdPreview: { description: false, briefing: false },
             assignees: (initial.assignees || []).slice(),
             peopleOpen: false,
             tags: (initial.tags || []).slice(),
@@ -171,7 +173,7 @@
         var labels = readJson('task-window-labels', {});
         var pickerRecount = window.artPicker(firstTab).recount;
         var initial = JSON.parse((el && el.dataset.initial) || '{}');
-        return Object.assign(window.taskFields(initial, 500), window.artPicker(firstTab), {
+        return Object.assign(window.taskFields(initial, 10000), window.artPicker(firstTab), {
             isOpen: false,
             wantsArt: !!initial.wantsArt,
             wantsPost: !!initial.wantsPost,
@@ -245,6 +247,7 @@
                 this.showEmoji = false;
                 this.$refs.taskForm.reset();
                 this.descLength = 0;
+                this.mdPreview = { description: false, briefing: false };
                 this.assignees = [];
                 this.tags = [];
                 this.tagQuery = '';

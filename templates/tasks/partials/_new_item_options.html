@@ -30,9 +30,14 @@ that "Create a post" was there, so switching it off clears the caption and the c
     <fieldset class="new-item-art-body min-w-0" x-show="wantsArt" :disabled="!wantsArt" @change="recount()">
         <input type="hidden" name="request_art" value="1">
         <div class="mb-5">
-            <label class="new-item-label" for="{{ prefix }}-briefing">{% translate "Briefing for creating the arts" %}</label>
-            <textarea id="{{ prefix }}-briefing" name="briefing" rows="4" class="form-input-styled block w-full text-sm"
+            <div class="markdown-field-head">
+                <label class="new-item-label" for="{{ prefix }}-briefing">{% translate "Briefing for creating the arts" %}</label>
+                {% include "tasks/partials/_markdown_tabs.html" with field="briefing" field_id=prefix|add:"-briefing" %}
+            </div>
+            <textarea id="{{ prefix }}-briefing" name="briefing" rows="6" class="form-input-styled block w-full text-sm" x-show="!mdPreview.briefing"
                       placeholder="{% translate 'How the arts should be made: what they say and show' %}">{{ task.briefing|default:'' }}</textarea>
+            <div id="{{ prefix }}-briefing-preview" class="markdown-preview rich-text" x-show="mdPreview.briefing" x-cloak></div>
+            <p class="text-xs text-neutral-500 mt-1">{% translate "Markdown is supported." %}</p>
         </div>
         {% comment %}
         Reference images for the designers, from the media library: "Add" opens it

@@ -17,11 +17,13 @@ from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.calendar.services import month_label, weekday_names
 from apps.common.htmx import toast_response, trigger_response
+from apps.common.rich_text import render_markdown
 from apps.composer.emoji import emoji_catalogue
 from apps.composer.services import channel_accounts, clean_channel_formats, parse_channel_formats, tag_groups_payload
 from apps.members.decorators import require_permission, require_workspace_role
@@ -466,6 +468,22 @@ def task_move(request, workspace_id, task_id):
         position = int(request.POST.get("position", 0))
     services.move_task(task, column, position, request.user)
     return HttpResponse(status=204)
+
+
+_MARKDOWN_FIELDS = ("description", "briefing")
+
+
+@login_required
+@require_board_access
+@require_POST
+def markdown_preview(request, workspace_id):
+    """The text being typed in a task window's Markdown field (``?field=``), formatted
+    as the task shows it once saved (tasks/partials/_markdown_tabs.html)."""
+    field = request.GET.get("field")
+    if field not in _MARKDOWN_FIELDS:
+        raise Http404
+    html = render_markdown(request.POST.get(field, ""), line_breaks=True)
+    return HttpResponse(html or format_html('<p class="text-neutral-500">{}</p>', _("Nothing to preview.")))
 
 
 # ---------------------------------------------------------------------------

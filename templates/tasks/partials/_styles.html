@@ -74,6 +74,13 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-reference-add { width: 80px; height: 80px; border-radius: 12px; border: 1.5px dashed var(--brand-300); background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: background .12s ease; }
     .task-reference-add:hover { background: var(--brand-50); }
     .new-item-label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+    /* A Markdown field (description, briefing): "Write" / "Preview" beside its label, the preview in the textarea's place. */
+    .markdown-field-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .markdown-field-head .new-item-label { margin-bottom: 0; }
+    .markdown-tabs { display: inline-flex; flex-shrink: 0; padding: 2px; border-radius: var(--radius-md); background: var(--neutral-100); }
+    .markdown-tab { padding: 3px 10px; border-radius: calc(var(--radius-md) - 2px); font-size: 12px; font-weight: 600; color: var(--neutral-600); cursor: pointer; }
+    .markdown-tab.is-active { background: var(--surface-0); color: var(--text-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+    .markdown-preview { min-height: 148px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-0); overflow-wrap: anywhere; }
     fieldset:disabled .new-item-chipbox { background: var(--neutral-50); cursor: default; }
     /* A task's locked fields (its window before "Edit"): nothing opens, not even the boxes that aren't inputs. */
     fieldset.is-locked { pointer-events: none; }

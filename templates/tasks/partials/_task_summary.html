@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n common_extras %}
 {% comment %}
 A task's window before "Edit": its data as text, shorter than the fields
 (tasks/partials/_task_fields.html), which take its place once editing. Title and
@@ -13,7 +13,7 @@ tasks.views._render_card).
     <div>
         <h3 class="text-lg font-semibold text-neutral-950 break-words">{{ task.title }}</h3>
         {% if task.description %}
-        <p class="text-sm text-neutral-700 mt-1.5 whitespace-pre-line break-words">{{ task.description }}</p>
+        <div class="rich-text mt-2 break-words">{{ task.description|markdown:"breaks" }}</div>
         {% else %}
         <p class="text-sm text-neutral-500 mt-1.5">{% translate "No description." %}</p>
         {% endif %}
@@ -54,7 +54,7 @@ tasks.views._render_card).
             {% translate "Arts requested" %}
         </p>
         {% if task.briefing %}
-        <p class="text-sm text-neutral-700 mt-2 whitespace-pre-line break-words">{{ task.briefing }}</p>
+        <div class="rich-text mt-2 break-words">{{ task.briefing|markdown:"breaks" }}</div>
         {% endif %}
         {% if task.references.all %}
         <div class="flex flex-wrap gap-2 mt-3">

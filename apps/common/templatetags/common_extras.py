@@ -176,8 +176,11 @@ def capture(parser, token):
 
 
 @register.filter
-def markdown(value):
-    """``{{ text|markdown }}``: the team's Markdown as safe HTML (``apps.common.rich_text``)."""
+def markdown(value, mode=""):
+    """``{{ text|markdown }}``: Markdown as safe HTML (``apps.common.rich_text``).
+
+    ``{{ text|markdown:"breaks" }}`` keeps the text's own line breaks.
+    """
     from apps.common.rich_text import render_markdown
 
-    return render_markdown(value or "")
+    return render_markdown(value or "", line_breaks=mode == "breaks")

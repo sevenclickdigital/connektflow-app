@@ -9,6 +9,7 @@ urlpatterns = [
     path("create/", views.task_create, name="task_create"),
     path("window/", views.new_task_window, name="new_task_window"),
     path("art-settings/", views.art_settings, name="art_settings"),
+    path("markdown-preview/", views.markdown_preview, name="markdown_preview"),
     path("<uuid:task_id>/", views.task_detail, name="task_detail"),
     path("<uuid:task_id>/update/", views.task_update, name="task_update"),
     path("<uuid:task_id>/move/", views.task_move, name="task_move"),
