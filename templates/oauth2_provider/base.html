@@ -75,6 +75,19 @@
         .bb-scopes li { display: flex; gap: 10px; align-items: flex-start; }
         .bb-scopes li + li { margin-top: 8px; }
         .bb-scopes li::before { content: "✓"; color: var(--bb-primary); font-weight: 700; }
+        .bb-brands {
+            margin: 0 0 16px;
+            padding: 6px 16px;
+            border: 1px solid var(--bb-border);
+            border-radius: 10px;
+            font-size: 14px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .bb-brands label { display: flex; gap: 10px; align-items: center; padding: 8px 0; cursor: pointer; }
+        .bb-brands label + label { border-top: 1px solid var(--bb-border); }
+        .bb-brands input { width: 16px; height: 16px; accent-color: var(--bb-primary); }
+        .bb-brands small { opacity: .65; margin-left: 6px; }
         .bb-actions { display: flex; gap: 12px; margin-top: 4px; }
         .bb-btn {
             flex: 1;

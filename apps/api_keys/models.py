@@ -239,9 +239,9 @@ class ApiKeyUsageHourly(models.Model):
         constraints = [
             # ``record_usage`` upserts on exactly these columns, and the cap
             # query reads the ``(actor, hour_start)`` prefix. ``workspace`` is
-            # in the key because an OAuth caller acts in whichever workspace
-            # they last opened, which can change within the hour; without it
-            # the second workspace's calls would land on the first's row. It
+            # in the key because an OAuth caller works on several brands
+            # within the hour; without it the second brand's calls would
+            # land on the first's row. It
             # is never NULL on insert (keys and OAuth callers both resolve
             # one), so NULLs being distinct doesn't split rows.
             models.UniqueConstraint(

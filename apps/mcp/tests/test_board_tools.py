@@ -1,0 +1,215 @@
+"""The task board and the idea board through MCP.
+
+The tools call what the web boards call, so these tests are about what the
+tools add: the brand each card stays in, the permission asked, and what is
+refused instead of being dropped in silence.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from apps.composer.models import Idea, IdeaGroup
+from apps.mcp.protocol import INVALID_PARAMS
+from apps.mcp.tests.test_brands import _brand, _call, _client, _text
+from apps.mcp.tests.test_oauth_auth import _make_user_with_workspace
+from apps.members.models import WorkspaceMembership
+from apps.oauth_server.services import set_agent_brands
+from apps.tasks.models import Task, TaskColumn
+
+OWNER = WorkspaceMembership.WorkspaceRole.OWNER
+VIEWER = WorkspaceMembership.WorkspaceRole.VIEWER
+
+
+@pytest.fixture
+def two_brands():
+    """``(user, client, first, second)``: a person whose agents reach two brands."""
+    user, first, _account = _make_user_with_workspace("boards@example.com", OWNER)
+    second = _brand(user, "Second")
+    set_agent_brands(user, [first.id, second.id])
+    return user, _client(user), first, second
+
+
+def _in(brand, **arguments):
+    return {"brand_id": str(brand.id), **arguments}
+
+
+# --- Tasks ---------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_a_task_is_created_listed_changed_and_moved(two_brands):
+    user, client, first, _second = two_brands
+    board = _text(_call(client, "list_tasks", _in(first))[1])
+    columns = board["columns"]
+    assert [member["id"] for member in board["members"]] == [str(user.id)]
+
+    created = _text(
+        _call(
+            client,
+            "create_task",
+            _in(
+                first,
+                title="Shoot the reel",
+                description="Outdoors",
+                priority="high",
+                due_date="2027-01-15",
+                assignee_ids=[str(user.id)],
+                tags=["#launch", "launch", "video"],
+                checklists=[{"title": "Before", "items": ["Script", "Location"]}],
+            ),
+        )[1]
+    )
+
+    task = Task.objects.get(id=created["id"])
+    assert task.workspace_id == first.id and task.created_by == user
+    assert created["column_id"] == columns[0]["id"]
+    assert created["tags"] == ["launch", "video"]
+    assert created["assignees"] == [{"id": str(user.id), "name": user.display_name}]
+    assert [item["text"] for item in created["checklists"][0]["items"]] == ["Script", "Location"]
+
+    changed = _text(
+        _call(client, "update_task", _in(first, task_id=created["id"], title="Shoot the reels", due_date=None))[1]
+    )
+    assert changed["title"] == "Shoot the reels" and changed["due_date"] is None
+    assert changed["priority"] == "high" and changed["description"] == "Outdoors"
+
+    done = next(column for column in columns if column["is_done"])
+    moved = _text(_call(client, "move_task", _in(first, task_id=created["id"], column_id=done["id"]))[1])
+    assert moved["column"]["id"] == done["id"] and moved["completed_at"]
+
+    listed = _text(_call(client, "list_tasks", _in(first))[1])
+    assert [t["id"] for c in listed["columns"] if c["id"] == done["id"] for t in c["tasks"]] == [created["id"]]
+
+
+@pytest.mark.django_db
+def test_ticking_an_item_starts_the_work(two_brands):
+    _user, client, first, _second = two_brands
+    created = _text(
+        _call(client, "create_task", _in(first, title="Write", checklists=[{"title": "Steps", "items": ["Draft"]}]))[1]
+    )
+    item_id = created["checklists"][0]["items"][0]["id"]
+
+    after = _text(_call(client, "set_task_item_done", _in(first, item_id=item_id, done=True))[1])
+
+    assert after["checklists"][0]["items"][0]["is_done"] is True
+    assert after["column_id"] != created["column_id"]
+
+
+@pytest.mark.django_db
+def test_a_task_of_one_brand_cannot_be_reached_from_another(two_brands):
+    _user, client, first, second = two_brands
+    created = _text(_call(client, "create_task", _in(first, title="Only here"))[1])
+    second_column = _text(_call(client, "list_tasks", _in(second))[1])["columns"][0]["id"]
+
+    for tool, arguments in (
+        ("get_task", {"task_id": created["id"]}),
+        ("update_task", {"task_id": created["id"], "title": "Taken"}),
+        ("move_task", {"task_id": created["id"], "column_id": second_column}),
+    ):
+        _status, body = _call(client, tool, _in(second, **arguments))
+        assert body["error"]["code"] == INVALID_PARAMS, tool
+
+    # Nor moved, from its own brand, into a column of the other one.
+    _status, body = _call(client, "move_task", _in(first, task_id=created["id"], column_id=second_column))
+    assert body["error"]["code"] == INVALID_PARAMS
+    task = Task.objects.get(id=created["id"])
+    assert task.title == "Only here" and task.column.workspace_id == first.id
+
+
+@pytest.mark.django_db
+def test_an_assignee_who_cannot_take_tasks_here_is_refused(two_brands):
+    _user, client, first, _second = two_brands
+    outsider, _workspace, _account = _make_user_with_workspace("outsider@example.com", OWNER)
+
+    _status, body = _call(client, "create_task", _in(first, title="For whom", assignee_ids=[str(outsider.id)]))
+
+    assert body["error"]["code"] == INVALID_PARAMS
+    assert not Task.objects.filter(title="For whom").exists()
+
+
+@pytest.mark.django_db
+def test_the_boards_ask_for_the_permission_the_web_boards_ask():
+    user, watched, _account = _make_user_with_workspace("watcher@example.com", VIEWER)
+    client = _client(user)
+
+    for tool, arguments in (
+        ("list_tasks", {}),
+        ("create_task", {"title": "No"}),
+        ("list_ideas", {}),
+        ("create_idea", {"title": "No"}),
+    ):
+        _status, body = _call(client, tool, arguments)
+        assert "Permission denied: create_posts" in body["error"]["message"], tool
+    assert not Task.objects.filter(workspace=watched).exists()
+    assert not Idea.objects.filter(workspace=watched, title="No").exists()
+
+
+# --- Ideas ---------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_an_idea_is_created_listed_changed_and_moved(two_brands):
+    user, client, first, _second = two_brands
+    columns = _text(_call(client, "list_ideas", _in(first))[1])["columns"]
+    assert len(columns) == 4
+
+    created = _text(
+        _call(
+            client,
+            "create_idea",
+            _in(
+                first,
+                title="Behind the scenes",
+                description="A day at the shop",
+                tags=["bts"],
+                target_date="2027-02-01",
+            ),
+        )[1]
+    )
+
+    idea = Idea.objects.get(id=created["id"])
+    assert idea.workspace_id == first.id and idea.author == user
+    assert created["column_id"] == columns[0]["id"] and created["tags"] == ["bts"]
+
+    changed = _text(_call(client, "update_idea", _in(first, idea_id=created["id"], tags=["bts", "shop"]))[1])
+    assert changed["tags"] == ["bts", "shop"] and changed["title"] == "Behind the scenes"
+    assert changed["target_date"] == "2027-02-01"
+
+    moved = _text(_call(client, "move_idea", _in(first, idea_id=created["id"], column_id=columns[2]["id"]))[1])
+    assert moved["column_id"] == columns[2]["id"]
+
+    board = _text(_call(client, "list_ideas", _in(first, tag="shop"))[1])
+    assert [i["id"] for c in board["columns"] for i in c["ideas"]] == [created["id"]]
+    assert "shop" in board["tags"]
+
+
+@pytest.mark.django_db
+def test_an_idea_of_one_brand_cannot_be_reached_from_another(two_brands):
+    _user, client, first, second = two_brands
+    created = _text(_call(client, "create_idea", _in(first, title="Only here"))[1])
+    second_column = _text(_call(client, "list_ideas", _in(second))[1])["columns"][0]["id"]
+
+    for tool, arguments in (
+        ("get_idea", {"idea_id": created["id"]}),
+        ("update_idea", {"idea_id": created["id"], "title": "Taken"}),
+        ("move_idea", {"idea_id": created["id"], "column_id": second_column}),
+    ):
+        _status, body = _call(client, tool, _in(second, **arguments))
+        assert body["error"]["code"] == INVALID_PARAMS, tool
+
+    _status, body = _call(client, "move_idea", _in(first, idea_id=created["id"], column_id=second_column))
+    assert body["error"]["code"] == INVALID_PARAMS
+    idea = Idea.objects.get(id=created["id"])
+    assert idea.title == "Only here" and idea.group.workspace_id == first.id
+    assert IdeaGroup.objects.filter(workspace=second).count() == 4
+    assert TaskColumn.objects.filter(workspace=second).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_day_that_is_not_one_is_said(two_brands):
+    _user, client, first, _second = two_brands
+
+    _status, body = _call(client, "create_idea", _in(first, title="When", target_date="2027-13-45"))
+
+    assert body["error"]["code"] == INVALID_PARAMS and "YYYY-MM-DD" in body["error"]["message"]

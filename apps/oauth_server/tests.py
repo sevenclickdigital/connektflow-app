@@ -14,7 +14,8 @@ from django.test import Client
 REGISTER_URL = "/oauth/register"
 AS_META_URL = "/.well-known/oauth-authorization-server"
 PR_META_URL = "/.well-known/oauth-protected-resource"
-PR_META_MCP_URL = "/.well-known/oauth-protected-resource/api/v1/mcp"
+PR_META_MCP_URL = "/.well-known/oauth-protected-resource/mcp"
+PR_META_MCP_API_URL = "/.well-known/oauth-protected-resource/api/v1/mcp"
 CLAUDE_REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 
 
@@ -60,6 +61,28 @@ class TestDynamicClientRegistration:
         assert r.status_code == 400
         assert r.json()["error"] == "invalid_redirect_uri"
 
+    @pytest.mark.parametrize("uri", ["http://localhost:53124/callback", "http://127.0.0.1:8123/cb"])
+    def test_accepts_http_on_the_persons_own_computer(self, uri):
+        """An installed app (Claude Code, Cursor) receives the answer on a local port."""
+        assert _register(Client(), {"redirect_uris": [uri]}).status_code == 201
+
+    @pytest.mark.parametrize(
+        "uri",
+        [
+            "http://localhost.evil.example.com/cb",
+            "http://evil.example.com/localhost",
+            "http://user:pw@localhost:9000/cb",
+            "http://10.0.0.5:9000/cb",
+            "http://[::1]:9000/cb",
+            "ftp://localhost/cb",
+            "https://claude.ai/cb#fragment",
+        ],
+    )
+    def test_rejects_http_anywhere_else(self, uri):
+        r = _register(Client(), {"redirect_uris": [uri]})
+        assert r.status_code == 400
+        assert r.json()["error"] == "invalid_redirect_uri"
+
     def test_rejects_missing_redirect(self):
         r = _register(Client(), {"client_name": "x"})
         assert r.status_code == 400
@@ -102,14 +125,16 @@ class TestDiscoveryMetadata:
 
     def test_protected_resource_metadata(self):
         data = Client().get(PR_META_URL).json()
-        assert data["resource"].endswith("/api/v1/mcp")
+        assert data["resource"].endswith("/mcp") and "/api/" not in data["resource"]
         assert data["scopes_supported"] == ["mcp"]
         assert data["authorization_servers"]
 
     def test_protected_resource_metadata_path_scoped(self):
         # RFC 9728 path-scoped variant — what the WWW-Authenticate header points at.
-        data = Client().get(PR_META_MCP_URL).json()
-        assert data["resource"].endswith("/api/v1/mcp")
+        # Each address of the endpoint names itself, or the client refuses it.
+        short = Client().get(PR_META_MCP_URL).json()["resource"]
+        assert short.endswith("/mcp") and "/api/" not in short
+        assert Client().get(PR_META_MCP_API_URL).json()["resource"].endswith("/api/v1/mcp")
 
 
 class _FakeOAuthRequest:
@@ -185,20 +210,20 @@ def _account(email):
     return user
 
 
-def _authorize_params(browser):
+def _authorize_params(browser, redirect=CLAUDE_REDIRECT):
     """Register a client and build its authorize request. Returns (params, verifier)."""
     import base64
     import hashlib
     import secrets
 
-    registered = _register(browser, {"client_name": "Helper", "redirect_uris": [CLAUDE_REDIRECT]})
+    registered = _register(browser, {"client_name": "Helper", "redirect_uris": [redirect]})
     assert registered.status_code == 201
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     params = {
         "response_type": "code",
         "client_id": registered.json()["client_id"],
-        "redirect_uri": CLAUDE_REDIRECT,
+        "redirect_uri": redirect,
         "scope": "mcp",
         "state": "s1",
         "code_challenge": challenge,
@@ -207,11 +232,11 @@ def _authorize_params(browser):
     return params, verifier
 
 
-def _mint_grant(browser):
+def _mint_grant(browser, redirect=CLAUDE_REDIRECT):
     """Consent and code exchange from a logged-in browser. Returns (client_id, access, refresh)."""
     from urllib.parse import parse_qs, urlparse
 
-    params, verifier = _authorize_params(browser)
+    params, verifier = _authorize_params(browser, redirect)
     consent = browser.post("/oauth/authorize/", {**params, "allow": "Authorize"})
     assert consent.status_code == 302
     code = parse_qs(urlparse(consent["Location"]).query)["code"][0]
@@ -220,7 +245,7 @@ def _mint_grant(browser):
         {
             "grant_type": "authorization_code",
             "code": code,
-            "redirect_uri": CLAUDE_REDIRECT,
+            "redirect_uri": redirect,
             "client_id": params["client_id"],
             "code_verifier": verifier,
         },
@@ -373,6 +398,95 @@ def test_the_consent_screen_names_where_the_access_goes():
     assert f"<strong>{urlparse(CLAUDE_REDIRECT).hostname}</strong>" in page.content.decode()
 
 
+LOCAL_REDIRECT = "http://localhost:53124/callback"
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_clear_auth_rate_limit")
+def test_every_agent_with_a_guide_can_come_back_from_the_consent_screen():
+    """Chromium stops the redirect after consent unless the agent's return address is allowed."""
+    from apps.oauth_server.guides import connection_guides
+
+    browser = _logged_in(_account("guides@example.com"))
+    params, _verifier = _authorize_params(browser)
+    page = browser.get("/oauth/authorize/", params)
+    policy = page.headers.get("Content-Security-Policy") or page.headers["Content-Security-Policy-Report-Only"]
+    allowed = policy.split("form-action")[1].split(";")[0]
+    returns = {
+        "claude": "https://claude.ai",
+        "claude_code": "http://localhost:*",
+        "chatgpt": "https://chatgpt.com",
+        "codex": "http://127.0.0.1:*",
+        "gemini": "http://localhost:*",
+        "antigravity": "https://antigravity.google",
+        "other": "http://localhost:*",
+    }
+
+    assert [guide["key"] for guide in connection_guides()] == list(returns)
+    for key, source in returns.items():
+        assert f" {source}" in allowed, key
+    for redirect in (
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://antigravity.google/oauth-callback",
+        "http://127.0.0.1:41234/callback",
+    ):
+        assert _register(Client(), {"redirect_uris": [redirect]}).status_code == 201, redirect
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_clear_auth_rate_limit")
+def test_an_app_on_the_computer_signs_in_on_whichever_port_it_listens():
+    """Claude Code registers one port and may listen on another the next time."""
+    from urllib.parse import parse_qs, urlparse
+
+    browser = _logged_in(_account("local-app@example.com"))
+    params, verifier = _authorize_params(browser, LOCAL_REDIRECT)
+    another_port = "http://localhost:61002/callback"
+    params["redirect_uri"] = another_port
+
+    page = browser.get("/oauth/authorize/", params)
+    assert "<strong>localhost</strong>" in page.content.decode()
+    # Chromium applies form-action to the redirect that follows the consent form.
+    policy = page.headers.get("Content-Security-Policy") or page.headers["Content-Security-Policy-Report-Only"]
+    assert "http://localhost:*" in policy.split("form-action")[1].split(";")[0]
+
+    consent = browser.post("/oauth/authorize/", {**params, "allow": "Authorize"})
+    assert consent.status_code == 302 and consent["Location"].startswith(another_port)
+    # ChatGPT compares the issuer the answer names with the one it discovered.
+    issuer = Client().get(AS_META_URL).json()
+    assert issuer["authorization_response_iss_parameter_supported"] is True
+    assert parse_qs(urlparse(consent["Location"]).query)["iss"] == [issuer["issuer"]]
+    code = parse_qs(urlparse(consent["Location"]).query)["code"][0]
+    token = _SecureClient().post(
+        "/oauth/token/",
+        {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": another_port,
+            "client_id": params["client_id"],
+            "code_verifier": verifier,
+        },
+    )
+    assert token.status_code == 200
+    assert _bearer_status(token.json()["access_token"]) == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_clear_auth_rate_limit")
+def test_an_app_on_the_computer_is_asked_every_time():
+    """Any program there can use the app's public id, so an earlier approval approves nothing."""
+    browser = _logged_in(_account("local-again@example.com"))
+    for redirect, asked_again in ((CLAUDE_REDIRECT, False), (LOCAL_REDIRECT, True)):
+        client_id, _access, _refresh = _mint_grant(browser, redirect)
+        params, _verifier = _authorize_params(browser, redirect)
+        params["client_id"] = client_id
+
+        again = browser.get("/oauth/authorize/", params)
+
+        assert (again.status_code == 200) is asked_again, redirect
+        assert (again.status_code == 302) is not asked_again, redirect
+
+
 # ---------------------------------------------------------------------------
 # A grant acts on the brand it was approved for, not on whichever brand the
 # person opens afterwards.
@@ -523,3 +637,141 @@ class TestGrantBoundToTheApprovedBrand:
         _open_brand(owner, other)
 
         assert _acting_workspace_id("legacy-unbound") == other.id
+
+
+def _reached_brands(access_token):
+    """The brand ids ``access_token`` reaches, or None when it is refused."""
+    from apps.api.auth import _resolve_oauth_actor, reachable_brands
+
+    actor = _resolve_oauth_actor(access_token)
+    return {brand.id for brand in reachable_brands(actor)} if actor is not None else None
+
+
+def _consent(browser, **posted):
+    """Post the consent form that lists the brands; returns ``(response, params, verifier)``."""
+    params, verifier = _authorize_params(browser)
+    response = browser.post("/oauth/authorize/", {**params, "brands_shown": "1", "allow": "Authorize", **posted})
+    return response, params, verifier
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_clear_auth_rate_limit")
+class TestAgentBrands:
+    """The brands a person ticks are the ones every app connected to their account reaches."""
+
+    def test_the_brands_ticked_on_the_consent_screen_are_the_ones_reached(self):
+        owner = _account("agents-consent@example.com")
+        second = _second_brand(owner, "Second")
+        _second_brand(owner, "Third")
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, legacy, _refresh = _mint_grant(browser)
+        assert _reached_brands(legacy) == {owner.last_workspace_id}
+
+        response, _params, _verifier = _consent(browser, brands=[str(owner.last_workspace_id), str(second.id)])
+
+        assert response.status_code == 302
+        # The choice is the person's: the app connected earlier follows it too.
+        assert _reached_brands(legacy) == {owner.last_workspace_id, second.id}
+
+    def test_consent_with_no_brand_ticked_is_refused(self):
+        owner = _account("agents-none@example.com")
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, connected, _refresh = _mint_grant(browser)
+
+        response, _params, _verifier = _consent(browser)
+
+        assert response.status_code == 403
+        # The refusal saved nothing: the app already connected keeps its brand.
+        assert _reached_brands(connected) == {owner.last_workspace_id}
+
+    def test_a_brand_of_someone_else_cannot_be_ticked(self):
+        owner = _account("agents-mine@example.com")
+        stranger = _account("agents-theirs@example.com")
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, access, _refresh = _mint_grant(browser)
+
+        page = browser.post(
+            "/accounts/settings/agents/", {"brands": [str(owner.last_workspace_id), str(stranger.last_workspace_id)]}
+        )
+
+        assert page.status_code == 302
+        assert _reached_brands(access) == {owner.last_workspace_id}
+
+    def test_the_page_changes_what_a_connected_app_reaches(self):
+        owner = _account("agents-page@example.com")
+        second = _second_brand(owner)
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, access, _refresh = _mint_grant(browser)
+
+        browser.post("/accounts/settings/agents/", {"brands": [str(second.id)]})
+        assert _reached_brands(access) == {second.id}
+
+        # Nothing ticked is a person who withdrew the access, not one who never chose.
+        browser.post("/accounts/settings/agents/", {})
+        assert _reached_brands(access) is None
+        assert _bearer_status(access) == 401
+
+    def test_a_brand_the_person_left_or_that_was_archived_drops_out(self):
+        from apps.members.models import WorkspaceMembership
+        from apps.workspaces.models import Workspace
+
+        owner = _account("agents-left@example.com")
+        second = _second_brand(owner, "Second")
+        third = _second_brand(owner, "Third")
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, access, _refresh = _mint_grant(browser)
+        browser.post(
+            "/accounts/settings/agents/", {"brands": [str(owner.last_workspace_id), str(second.id), str(third.id)]}
+        )
+
+        WorkspaceMembership.objects.filter(user=owner, workspace=second).delete()
+        Workspace.objects.filter(pk=third.pk).update(is_archived=True)
+
+        assert _reached_brands(access) == {owner.last_workspace_id}
+
+    def test_the_page_is_closed_to_a_visitor_and_lists_only_the_persons_brands(self):
+        owner = _account("agents-list@example.com")
+        stranger = _account("agents-other@example.com")
+        assert _SecureClient().get("/accounts/settings/agents/").status_code == 302
+        browser = _SecureClient()
+        browser.force_login(owner)
+
+        page = browser.get("/accounts/settings/agents/")
+
+        listed = {choice["workspace"].id for choice in page.context["brand_choices"]}
+        assert owner.last_workspace_id in listed
+        assert stranger.last_workspace_id not in listed
+
+    def test_disconnecting_ends_every_apps_access(self):
+        owner = _account("agents-off@example.com")
+        browser = _SecureClient()
+        browser.force_login(owner)
+        _client_id, access, _refresh = _mint_grant(browser)
+
+        browser.post("/accounts/settings/agents/", {"action": "disconnect"})
+
+        assert _bearer_status(access) == 401
+
+    def test_the_choice_cannot_be_changed_from_a_support_session(self):
+        from django.utils import timezone
+
+        from apps.accounts.models import User
+        from apps.oauth_server.services import agent_memberships
+
+        customer = _account("agents-customer@example.com")
+        operator = User.objects.create_user(
+            email="agents-operator@example.com", password=OLD_PASSWORD, is_staff=True, tos_accepted_at=timezone.now()
+        )
+        browser = _logged_in(operator)
+        assert browser.post(f"/accounts/impersonate/{customer.pk}/").status_code == 302
+
+        page = browser.post("/accounts/settings/agents/", {"brands": [str(customer.last_workspace_id)]})
+
+        # Refused by the takeover guard, which sends the operator away with a notice.
+        assert page.status_code == 302 and page["Location"] != "/accounts/settings/agents/"
+        assert agent_memberships(customer) is None

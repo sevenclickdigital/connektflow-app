@@ -202,6 +202,61 @@ def _parse_iso_datetime(value: Any, field_name: str) -> datetime:
 
 
 # ---------------------------------------------------------------------------
+# Tool: list_brands
+# ---------------------------------------------------------------------------
+
+
+def _list_brands(args: dict, context: dict[str, Any]) -> dict:
+    """The brands the caller may work on, and what it may do in each.
+
+    Runs with the caller's own context (the tool is ``brandless``), so the
+    permissions of a brand are read from the caller's membership there; an
+    API key and a token tied to one brand have a single brand, whose
+    permissions are the request's.
+    """
+    from apps.api.auth import reachable_brands
+    from apps.billing.services import is_workspace_locked
+
+    caller = context["api_key"]
+    memberships = getattr(caller, "memberships", None)
+    brands = []
+    for workspace in reachable_brands(caller):
+        granted = (
+            memberships[workspace.id].effective_permissions
+            if memberships is not None
+            else context["membership"].effective_permissions
+        )
+        brands.append(
+            {
+                "id": str(workspace.id),
+                "name": workspace.name,
+                # False while the brand's subscription is not active: every tool refuses it.
+                "available": not is_workspace_locked(workspace.id),
+                "permissions": sorted(key for key, allowed in granted.items() if allowed),
+            }
+        )
+    return _wrap_text({"brands": brands})
+
+
+register_tool(
+    Tool(
+        name="list_brands",
+        description=(
+            "List the brands this connection can work on: id, name, whether it is available, and the "
+            "permissions held there. Call this first. Every other tool works inside one brand and takes its id "
+            "as brand_id; when more than one brand is listed, ask the user which brand the work is for instead "
+            "of choosing one. The person who connected this app chooses the brands in Connekt Flow "
+            "(My profile → AI agents)."
+        ),
+        input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+        handler=_list_brands,
+        read_only=True,
+        brandless=True,
+    )
+)
+
+
+# ---------------------------------------------------------------------------
 # Tool: list_accounts
 # ---------------------------------------------------------------------------
 
@@ -212,8 +267,7 @@ def _list_accounts(args: dict, context: dict[str, Any]) -> dict:
     from apps.api.schemas import AccountSummary
 
     accounts = [AccountSummary.from_social_account(sa).model_dump(mode="json") for sa in api_key.social_accounts.all()]
-    # An OAuth caller acts in the workspace they last opened, which can change
-    # between calls; naming it lets the client notice before it writes.
+    # Naming the brand lets the client check where a write is about to land.
     workspace = api_key.workspace
     return _wrap_text({"accounts": accounts, "workspace": {"id": str(workspace.id), "name": workspace.name}})
 
@@ -222,11 +276,11 @@ register_tool(
     Tool(
         name="list_accounts",
         description=(
-            "List the social media accounts this API key is allowed to act on. "
+            "List the channels (connected social media accounts) of the brand that this connection may act on. "
             "Returns id, platform, account_name, account_handle, connection_status, char_limit, "
             "escaped_chars, needs_title, supports_first_comment, requires_video, and requires_media, "
-            "plus the workspace (id, name) every tool call acts in. Call this first to discover which "
-            "social_account_id values are valid and what each platform requires."
+            "plus the workspace (id, name) the call acted in. Call this to discover which "
+            "social_account_id values are valid in the brand and what each platform requires."
         ),
         input_schema={"type": "object", "properties": {}, "additionalProperties": False},
         handler=_list_accounts,

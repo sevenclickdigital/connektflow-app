@@ -1671,3 +1671,79 @@ def clean_channel_formats(workspace, picked) -> dict:
         if formats:
             cleaned[str(account.id)] = formats
     return cleaned
+
+
+# -- ideas ---------------------------------------------------------------------
+
+
+def clean_idea_tags(raw) -> list[str]:
+    """An idea's tags from a comma-separated string or a list: stripped, unique, at most ``MAX_IDEA_TAGS``."""
+    from apps.common.validators import parse_and_truncate_tag_string
+
+    if not isinstance(raw, str):
+        raw = ",".join(str(name) for name in raw or [])
+    return parse_and_truncate_tag_string(raw)[:MAX_IDEA_TAGS]
+
+
+def create_idea(workspace, author, *, title, description="", tags=(), group=None, target_date=None, **fields):
+    """Create an idea in ``group``, or in the board's first column when none is given.
+
+    ``tags`` are taken as already cleaned (:func:`clean_idea_tags`) and are
+    added to the brand's tag list. ``fields`` are further columns of the idea
+    (icon, briefing, cover…), written as given.
+    """
+    from apps.composer.models import Idea, IdeaGroup
+
+    if group is None:
+        group = IdeaGroup.objects.for_workspace(workspace.id).order_by("position").first()
+    tags = list(tags)
+    idea = Idea.objects.create(
+        workspace=workspace,
+        author=author,
+        title=title[:255],
+        description=description,
+        tags=tags,
+        group=group,
+        status=Idea.Status.UNASSIGNED,
+        target_date=target_date,
+        **fields,
+    )
+    ensure_tags(workspace, tags)
+    return idea
+
+
+#: "Leave this field as it is", where None already means "clear it".
+KEEP = object()
+
+
+def update_idea(idea, *, title=None, description=None, tags=None, group=None, target_date=KEEP, **fields):
+    """Save the fields of ``idea`` that were given; the others stay as they are.
+
+    ``tags`` replace the idea's and are added to the brand's tag list.
+    ``target_date`` takes a date or None (no date). ``group`` must be a
+    column of the idea's own brand: the caller looks it up there.
+    """
+    changed = []
+    if title is not None:
+        idea.title = title.strip()[:255]
+        changed.append("title")
+    if description is not None:
+        idea.description = description.strip()
+        changed.append("description")
+    if tags is not None:
+        idea.tags = list(tags)
+        changed.append("tags")
+    if group is not None:
+        idea.group = group
+        changed.append("group")
+    if target_date is not KEEP:
+        idea.target_date = target_date
+        changed.append("target_date")
+    for name, value in fields.items():
+        setattr(idea, name, value)
+        changed.append(name)
+    if changed:
+        idea.save(update_fields=[*changed, "updated_at"])
+    if tags is not None:
+        ensure_tags(idea.workspace, idea.tags)
+    return idea

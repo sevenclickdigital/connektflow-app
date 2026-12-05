@@ -1006,7 +1006,7 @@ RATELIMIT_USE_CACHE = "default"
 # ---------------------------------------------------------------------------
 # OAuth 2.1 Authorization Server (django-oauth-toolkit) — MCP connector flow
 # ---------------------------------------------------------------------------
-# Powers the /api/v1/mcp endpoint's native connector flow: an MCP client
+# Powers the /mcp endpoint's native connector flow: an MCP client
 # (e.g. Claude Desktop) registers itself via Dynamic Client Registration,
 # then runs an authorization-code + PKCE flow against /oauth/authorize/ and
 # /oauth/token/. Issued access tokens resolve to a User and act with that
@@ -1036,8 +1036,14 @@ OAUTH2_PROVIDER = {
     "AUTHORIZATION_CODE_EXPIRE_SECONDS": 600,
     "ROTATE_REFRESH_TOKEN": True,
     "REQUEST_APPROVAL_PROMPT": "auto",
-    # Claude's OAuth callback is always https; reject non-TLS redirect URIs.
-    "ALLOWED_REDIRECT_URI_SCHEMES": ["https"],
+    # ``http`` is for the loopback only (an app on the person's computer, RFC
+    # 8252): registration, the one way a client comes to exist, refuses it on
+    # any other host (``oauth_server.views._is_allowed_redirect_uri``). Such an
+    # app listens on whichever port is free, so the port is not compared.
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["https", "http"],
+    "ALLOW_LOCALHOST_LOOPBACK": True,
+    # Said outright, so the toolkit's stricter default cannot close the loopback.
+    "COMPLIANT_BCP_RFC9700_REDIRECT_URI_SCHEME": False,
     # RFC 9700 (OAuth 2.0 Security BCP). Dynamic registration only creates
     # authorization-code clients and MCP bearers are read from the header, so
     # these close paths nobody uses. Hashed token storage and refresh-token
@@ -1049,6 +1055,9 @@ OAUTH2_PROVIDER = {
     "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
     "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
     "COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS": True,
+    # The issuer that answer names: the one the discovery document publishes,
+    # whatever host the request came in on (a client compares the two).
+    "OIDC_ISS_ENDPOINT": MCP_OAUTH_ISSUER_URL,
 }
 # The toolkit's own models, named so a migration that points at them
 # (apps.oauth_server's workspace binding) can resolve their swappable setting.

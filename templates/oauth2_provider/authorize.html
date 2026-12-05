@@ -27,10 +27,17 @@
                 {% for field in form %}
                     {% if field.is_hidden %}{{ field }}{% endif %}
                 {% endfor %}
-                {% if consent_workspace %}
-                    {# The brand shown here is the one approved, even if another tab switches brands meanwhile. #}
-                    <input type="hidden" name="workspace" value="{{ consent_workspace.id }}">
-                    <p>{% blocktranslate with name=consent_workspace.name %}The access is limited to the brand <strong>{{ name }}</strong>. To connect another brand, open it in Connekt Flow and connect again.{% endblocktranslate %}</p>
+                {% if brand_choices %}
+                    <input type="hidden" name="brands_shown" value="1">
+                    <p>{% translate "Choose the brands this app may work on. The choice holds for every app connected to your account, and you can change it at any time in My profile → AI agents." %}</p>
+                    <div class="bb-brands">
+                        {% for choice in brand_choices %}
+                        <label>
+                            <input type="checkbox" name="brands" value="{{ choice.workspace.id }}"{% if choice.checked %} checked{% endif %}>
+                            <span>{{ choice.workspace.name }}{% if choice.workspace.organization %} <small>{{ choice.workspace.organization.name }}</small>{% endif %}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
                 {% endif %}
 
                 <ul class="bb-scopes">

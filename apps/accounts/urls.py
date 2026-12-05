@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.oauth_server import views as oauth_views
+
 from . import views, views_impersonation
 from .views_signup import (
     InviteClaimSocialSignupView,
@@ -19,6 +21,7 @@ urlpatterns = [
     path("popup-done/", views.login_popup_done, name="login_popup_done"),
     path("settings/", views.account_settings, name="settings"),
     path("settings/cep/", views.cep_lookup, name="cep_lookup"),
+    path("settings/agents/", oauth_views.agent_access, name="agent_access"),
     path("logout/", views.logout_view, name="logout"),
     path("review-banner/dismiss/", views.dismiss_review_banner, name="dismiss_review_banner"),
     # Operator support impersonation. POST only — see views_impersonation.

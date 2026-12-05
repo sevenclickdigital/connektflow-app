@@ -1,4 +1,11 @@
-"""The brand an OAuth (MCP) grant was given for.
+"""Which brands an OAuth (MCP) caller reaches.
+
+Two models. :class:`AgentAccess` is the one in force: the brands a person
+ticked for their agents, shared by every app they connected.
+:class:`OAuthWorkspaceBinding` decides for a person who never chose: one brand
+per grant.
+
+About the binding:
 
 A person approves a client while one brand is open; everything that grant
 leads to — the authorization code, each access token and each refresh token
@@ -19,8 +26,41 @@ can never be read as another credential's binding.
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 from oauth2_provider.settings import oauth2_settings
+
+
+class AgentAccess(models.Model):
+    """The brands a person lets their connected apps (MCP clients) work on.
+
+    One row per person, written by the consent screen and by the "AI agents"
+    page of the account. While it exists it decides alone: every OAuth token
+    of the person reaches the brands in ``workspaces`` they are still a
+    member of, whatever brand each token was approved for. A row with no
+    brand left is a person who withdrew the access. No row is a person who
+    never chose, whose tokens keep their :class:`OAuthWorkspaceBinding`.
+
+    API keys are not concerned: a key carries its own brand.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="agent_access",
+    )
+    workspaces = models.ManyToManyField(
+        "workspaces.Workspace",
+        related_name="agent_accesses",
+        blank=True,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "oauth_server_agent_access"
+
+    def __str__(self) -> str:
+        return f"Agent access of user {self.user_id}"
 
 
 class OAuthWorkspaceBinding(models.Model):

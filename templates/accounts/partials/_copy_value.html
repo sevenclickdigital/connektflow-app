@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+A value to copy (an address, a command, a configuration) with its Copy button.
+Takes `value`. The button reads it from a data attribute, never from an expression.
+{% endcomment %}
+<div class="flex items-start gap-2 rounded-lg px-3 py-2 border border-neutral-300 bg-neutral-50">
+    <code class="text-xs break-words whitespace-pre-wrap flex-1 min-w-0 font-mono text-neutral-950 py-1">{{ value }}</code>
+    <button type="button" class="btn-outline text-xs py-1 px-2.5 whitespace-nowrap"
+            data-label-copy="{% translate 'Copy' %}"
+            data-label-copied="{% translate 'Copied' %}"
+            data-value="{{ value }}"
+            x-data="{ label: $el.dataset.labelCopy }"
+            @click="navigator.clipboard.writeText($el.dataset.value); label = $el.dataset.labelCopied; setTimeout(() => label = $el.dataset.labelCopy, 1500)"
+            x-text="label">{% translate "Copy" %}</button>
+</div>

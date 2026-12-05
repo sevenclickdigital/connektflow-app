@@ -18,24 +18,33 @@ import logging
 import time
 from urllib.parse import urlparse
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_http_methods
 from oauth2_provider import views as oauth2_views
 from oauth2_provider.models import get_application_model
 
 from apps.accounts import impersonation
 
 from . import services
-from .metadata import authorization_server_metadata, protected_resource_metadata
+from .guides import connection_guides
+from .metadata import MCP_PATH, authorization_server_metadata, mcp_url, protected_resource_metadata
 from .validator import CONSENT_WORKSPACE_ATTR
 
 LOG = logging.getLogger(__name__)
+
+#: Posted by the consent screen that lists the brands, so that a form with no
+#: brand ticked is told apart from a form that never offered them.
+BRANDS_SHOWN_FIELD = "brands_shown"
 
 _MAX_REDIRECT_URIS = 5
 _SUPPORTED_GRANTS = {"authorization_code", "refresh_token"}
@@ -63,6 +72,23 @@ class AuthorizationView(oauth2_views.AuthorizationView):
             raise PermissionDenied("Apps cannot be connected during an impersonation session.")
         return super().dispatch(request, *args, **kwargs)
 
+    def get(self, request, *args, **kwargs):
+        """Always ask when the answer goes to a port of the person's computer.
+
+        Elsewhere a person who already approved an app is not asked again. An
+        app on the computer cannot be told from any other program there: its
+        client id is public and any port is accepted, so a silent approval
+        would hand a code to whichever program asked (RFC 8252 section 8.6).
+        """
+        try:
+            loopback = urlparse(request.GET.get("redirect_uri", "")).hostname in LOOPBACK_HOSTS
+        except ValueError:
+            loopback = False
+        if loopback:
+            request.GET = request.GET.copy()
+            request.GET["approval_prompt"] = "force"
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         """Add ``redirect_host``: where the access will actually go.
 
@@ -70,7 +96,9 @@ class AuthorizationView(oauth2_views.AuthorizationView):
         typed, so "Claude Desktop" on the screen proves nothing. The host the
         code is sent to is the one fact the person can check.
 
-        Also ``consent_workspace``: the brand the grant will be bound to.
+        Also ``brand_choices``: the person's brands, ticked where their agents
+        already work (:class:`~apps.oauth_server.models.AgentAccess`), or the
+        brand they have open when they never chose.
         """
         context = super().get_context_data(**kwargs)
         redirect_uri = context.get("redirect_uri")
@@ -78,28 +106,83 @@ class AuthorizationView(oauth2_views.AuthorizationView):
         if not redirect_uri and form is not None and "redirect_uri" in form.fields:
             redirect_uri = form["redirect_uri"].value()
         context["redirect_host"] = urlparse(redirect_uri or "").hostname or ""
-        membership = services.current_membership(self.request.user)
-        context["consent_workspace"] = membership.workspace if membership is not None else None
+        context["brand_choices"] = services.brand_choices(self.request.user)
         return context
 
     def create_authorization_response(self, request, scopes, credentials, allow):
-        """Bind the grant to the brand being approved (``apps.oauth_server.models``).
+        """Save the brands ticked on the consent screen as the ones the person's agents reach.
 
-        The consent form posts the brand it showed, so switching brands in
-        another tab between opening the screen and approving cannot change
-        what was approved. The automatic re-approval of a client that already
-        holds a valid token has no form and binds the brand open now.
+        The choice belongs to the person, not to this client: it replaces what
+        they had chosen and holds for every app they connected. The grant is
+        still bound to one of those brands (``apps.oauth_server.models``),
+        which is what decides again if the choice is ever removed.
+
+        A form that does not carry the brand list (one the release replaced
+        during a deploy still served) and the automatic re-approval of a
+        client that already holds a valid token change no choice: the grant is bound to the brand
+        posted, or to the one open now.
         """
         if allow:
-            posted = request.POST.get("workspace") if request.method == "POST" else None
-            membership = services.current_membership(request.user, workspace_id=posted or None)
-            if posted and membership is None:
-                raise PermissionDenied(
-                    gettext("That brand is no longer available to you. Start the connection again from the app.")
-                )
+            posted = request.POST if request.method == "POST" else {}
+            if BRANDS_SHOWN_FIELD in posted:
+                # Atomic, so the refusal leaves the person's choice as it was:
+                # an empty list saved here would cut off every app they connected.
+                with transaction.atomic():
+                    if not services.set_agent_brands(request.user, posted.getlist("brands")):
+                        raise PermissionDenied(
+                            gettext("Choose at least one brand for the app to work on, then authorize again.")
+                        )
+                chosen = services.agent_memberships(request.user) or []
+                open_brand = getattr(request.user, "last_workspace_id", None)
+                membership = next((m for m in chosen if m.workspace_id == open_brand), chosen[0])
+            else:
+                workspace_id = posted.get("workspace") or None
+                membership = services.current_membership(request.user, workspace_id=workspace_id)
+                if workspace_id and membership is None:
+                    raise PermissionDenied(
+                        gettext("That brand is no longer available to you. Start the connection again from the app.")
+                    )
             if membership is not None:
                 credentials[CONSENT_WORKSPACE_ATTR] = membership.workspace_id
         return super().create_authorization_response(request, scopes, credentials, allow)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def agent_access(request):
+    """The account's "AI agents" page: the brands the person's connected apps may work on.
+
+    One list for every app the person connected (``models.AgentAccess``). It
+    offers only the person's own brands, and ``set_agent_brands`` drops any
+    other id posted. ``disconnect`` ends every app's access instead.
+    """
+    if request.method == "POST":
+        # What is saved here outlives the session, as a grant does.
+        impersonation.refuse_during_takeover(request)
+        if request.POST.get("action") == "disconnect":
+            services.revoke_user_tokens(request.user)
+            messages.success(request, gettext("Every app was disconnected from your account."))
+        else:
+            kept = services.set_agent_brands(request.user, request.POST.getlist("brands"))
+            if kept:
+                messages.success(request, gettext("Saved. Your agents now work on the brands you chose."))
+            else:
+                messages.success(request, gettext("Saved. Your agents no longer reach any brand."))
+        return redirect("accounts:agent_access")
+    return render(
+        request,
+        "accounts/agent_access.html",
+        {
+            "settings_active": "agents",
+            "brand_choices": services.brand_choices(request.user),
+            "has_chosen": services.agent_memberships(request.user) is not None,
+            "has_connected_apps": services.has_connected_apps(request.user),
+            "mcp_url": mcp_url(),
+            # An agent on the web calls from its own servers: it cannot reach a local address.
+            "mcp_url_is_public": mcp_url().startswith("https://"),
+            "connection_guides": connection_guides(),
+        },
+    )
 
 
 def _dcr_error(error: str, description: str, status: int = 400) -> JsonResponse:
@@ -146,11 +229,26 @@ def _dcr_rate_limited(request) -> bool:
     return global_count > _DCR_GLOBAL_LIMIT
 
 
-def _is_https_uri(value) -> bool:
+#: The names of the person's own computer. An app installed there (Claude Code,
+#: Cursor) receives the answer of the sign-in on a local port, over ``http``
+#: (RFC 8252 section 7.3): nothing leaves the machine, so there is no TLS to ask for.
+#: Not ``::1``: a ``form-action`` source cannot name an IPv6 address, so the
+#: browser would stop the consent form's redirect to it (``urls.authorize_view``).
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})
+
+
+def _is_allowed_redirect_uri(value) -> bool:
+    """Whether a client may register ``value``: ``https`` anywhere, ``http`` only on the loopback."""
     if not isinstance(value, str):
         return False
-    parsed = urlparse(value)
-    return parsed.scheme == "https" and bool(parsed.netloc)
+    try:
+        parsed = urlparse(value)
+        hostname = parsed.hostname
+    except ValueError:
+        return False
+    if not hostname or parsed.username or parsed.password or parsed.fragment:
+        return False
+    return parsed.scheme == "https" or (parsed.scheme == "http" and hostname in LOOPBACK_HOSTS)
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -183,10 +281,10 @@ class RegisterView(View):
             return _dcr_error("invalid_redirect_uri", "redirect_uris is required.")
         if len(redirect_uris) > _MAX_REDIRECT_URIS:
             return _dcr_error("invalid_redirect_uri", "Too many redirect_uris.")
-        if not all(_is_https_uri(u) for u in redirect_uris):
+        if not all(_is_allowed_redirect_uri(u) for u in redirect_uris):
             return _dcr_error(
                 "invalid_redirect_uri",
-                "Each redirect_uri must be an absolute https URL.",
+                "Each redirect_uri must be an absolute https URL, or an http URL on localhost.",
             )
 
         grant_types = body.get("grant_types") or ["authorization_code"]
@@ -244,6 +342,6 @@ def authorization_server_metadata_view(request):
 
 
 @require_GET
-def protected_resource_metadata_view(request):
-    """RFC 9728 — served at /.well-known/oauth-protected-resource[/api/v1/mcp]."""
-    return JsonResponse(protected_resource_metadata())
+def protected_resource_metadata_view(request, mcp_path=MCP_PATH):
+    """RFC 9728 — the metadata of the MCP endpoint at ``mcp_path`` (set by the route)."""
+    return JsonResponse(protected_resource_metadata(mcp_path))

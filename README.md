@@ -895,11 +895,12 @@ For inbox reply creation, reuse the same key and request to replay the original 
 
 ### MCP Tools
 
-The MCP server lives at `POST {APP_URL}/api/v1/mcp` and speaks JSON-RPC 2.0 over Streamable HTTP. It implements the standard `initialize`, `tools/list`, `tools/call`, and `ping` methods. Tools:
+The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at `/api/v1/mcp`, among the API routes) and speaks JSON-RPC 2.0 over Streamable HTTP. It implements the standard `initialize`, `tools/list`, `tools/call`, and `ping` methods. Tools:
 
 | Tool | Purpose | Permission |
 |---|---|---|
-| `list_accounts` | List social accounts this API key can act on | — |
+| `list_brands` | List the brands the connection can work on, with the permissions held in each. Takes no `brand_id` | — |
+| `list_accounts` | List the channels (connected social accounts) of the brand that the connection can act on | — |
 | `create_draft` | Create a draft post (caption, title, media, first comment, optional proposed publish time) | `create_posts` |
 | `schedule_post` | Create and schedule a post in one step | `create_posts` + `publish_directly` |
 | `schedule_draft` | Schedule an existing draft | `create_posts` + `publish_directly` |
@@ -917,17 +918,32 @@ The MCP server lives at `POST {APP_URL}/api/v1/mcp` and speaks JSON-RPC 2.0 over
 | `update_reply_draft` | Replace the body of a draft (or failed) reply | `use_inbox` |
 | `discard_reply_draft` | Delete a draft (or failed) reply | `use_inbox` |
 | `send_reply` | Deliver a reply (`reply_id`, or `message_id` + `body` to draft-and-send) | `reply_from_inbox` |
+| `list_tasks` | The task board: columns with their tasks, and the members a task can be assigned to | `create_posts` |
+| `get_task` | One task with its checklists and the moves the board offers from its column | `create_posts` |
+| `create_task` | Create a task (column, priority, due date, assignees, tags, checklists) | `create_posts` |
+| `update_task` | Change a task's title, description, priority, due date, assignees or tags | `create_posts` |
+| `move_task` | Move a task to a column, or to another place in its own | `create_posts` |
+| `set_task_item_done` | Tick or untick one checklist item | `create_posts` |
+| `list_ideas` | The idea board: columns with their ideas, and the brand's tags | `create_posts` |
+| `get_idea` | One idea | `create_posts` |
+| `create_idea` | Save an idea (column, tags, target date) | `create_posts` |
+| `update_idea` | Change an idea's title, description, tags or target date | `create_posts` |
+| `move_idea` | Move an idea to a column, or to another place in its own | `create_posts` |
+
+**Brands.** Every tool except `list_brands` works inside one brand and takes its id as `brand_id`. A connection that reaches a single brand (an API key, or a person who ticked one brand) may leave it out; one that reaches several must name it on every call, and a call that names none is refused rather than sent to a default. A brand outside the connection's reach is refused the same way, and so is one whose subscription is not active, without closing the others. The handshake's `instructions` tell the agent to call `list_brands` first and to ask the user which brand the work is for.
 
 ### Connecting an MCP client
 
-The server is at `{APP_URL}/api/v1/mcp` and supports two authentication modes — pick whichever your client uses.
+The server is at `{APP_URL}/mcp` and supports two authentication modes — pick whichever your client uses. The page **My profile → AI agents** shows the address and the steps for each kind of agent.
 
-**Claude Desktop (and other native OAuth connectors).** In Claude Desktop open **Settings → Connectors → Add custom connector**, name it, and enter the server URL `{APP_URL}/api/v1/mcp`. Claude registers itself (Dynamic Client Registration) and opens a browser to log in to Connekt Flow and approve access — **no API key required**. Any user can connect; the connection acts with **their own** workspace permissions (read-only roles get the read tools, while posting/scheduling/uploading require the matching permission), operating on their last-active workspace. Requires the app to be served over a public **https** URL.
+**Claude Desktop (and other native OAuth connectors).** In Claude Desktop open **Settings → Connectors → Add custom connector**, name it, and enter the server URL `{APP_URL}/mcp`. Claude registers itself (Dynamic Client Registration) and opens a browser to log in to Connekt Flow and approve access — **no API key required**. Any user can connect. On the consent screen, and afterwards in **My profile → AI agents**, they tick the brands the agent may work on: one connection reaches all of them, the choice is the person's and holds for every app they connected, and unticking every brand closes the access. In each brand the connection acts with **their own** permissions there (read-only roles get the read tools, while posting/scheduling/uploading require the matching permission). Someone who never chose keeps the earlier rule: each app works on the one brand it was authorized for. Requires the app to be served over a public **https** URL. The sign-in serves Claude, ChatGPT, Antigravity and apps installed on the person's computer (Claude Code, Codex, Gemini CLI): registration accepts an https return address, or an http one on `localhost` / `127.0.0.1`, and the consent screen may only send the browser back to the sites in `CONSENT_RETURN_SOURCES` (`apps/oauth_server/urls.py`) or to a local port. Serving another web agent means adding its return address there and its steps to `apps/oauth_server/guides.py`; until then it uses an API key.
 
-**Claude Code, Cursor, custom agents (static API key).** Point the client at the same URL and send an API key as a Bearer token (`Authorization: Bearer bb_studio_...`). For Claude Code:
+**Claude Code (sign-in).** `claude mcp add --transport http connektflow {APP_URL}/mcp`, then `/mcp` inside Claude Code and **Authenticate**: the browser opens the same consent screen. Codex (`codex mcp add connektflow --url …`, `codex mcp login connektflow`) and Gemini CLI (`gemini mcp add --transport http connektflow …`, `/mcp auth connektflow`) sign in the same way. An app on the computer is asked every time it connects, since any program there could present its id.
+
+**Custom agents (static API key).** An agent that cannot sign in points at the same URL and sends an API key of one brand as a Bearer token (`Authorization: Bearer bb_studio_...`). With Claude Code's syntax:
 
 ```bash
-claude mcp add --transport http connektflow {APP_URL}/api/v1/mcp \
+claude mcp add --transport http connektflow {APP_URL}/mcp \
   --header "Authorization: Bearer bb_studio_..."
 ```
 

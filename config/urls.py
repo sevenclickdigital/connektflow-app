@@ -12,8 +12,10 @@ from apps.accounts.operators import STAFF_AREA_PREFIX
 from apps.accounts.views import health_check
 from apps.affiliates import views as affiliate_views
 from apps.api.api import api as agent_api
+from apps.api.api import mcp_short_address
 from apps.common import legal_views, monitoring_views
 from apps.oauth_server import views as oauth_views
+from apps.oauth_server.metadata import MCP_API_PATH, MCP_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -90,13 +92,23 @@ urlpatterns = [
         name="oauth-protected-resource-metadata",
     ),
     # RFC 9728 inserts the well-known segment before the resource's path, so
-    # the metadata for the /api/v1/mcp resource is discovered at this
-    # path-scoped URL — what the WWW-Authenticate challenge points clients at.
+    # each address of the MCP endpoint has its metadata at its own URL, the
+    # one the WWW-Authenticate challenge of that address points clients at.
+    path(
+        ".well-known/oauth-protected-resource/mcp",
+        oauth_views.protected_resource_metadata_view,
+        {"mcp_path": MCP_PATH},
+        name="oauth-protected-resource-metadata-mcp",
+    ),
     path(
         ".well-known/oauth-protected-resource/api/v1/mcp",
         oauth_views.protected_resource_metadata_view,
-        name="oauth-protected-resource-metadata-mcp",
+        {"mcp_path": MCP_API_PATH},
+        name="oauth-protected-resource-metadata-mcp-api",
     ),
+    # The MCP endpoint at the address people are given. With and without the
+    # slash: a redirect is followed as a GET, which ends the MCP handshake.
+    re_path(r"^mcp/?$", mcp_short_address, name="mcp"),
     # Approval Workflow (Stream F)
     path("workspace/<uuid:workspace_id>/", include("apps.approvals.urls")),
     # Client Portal Admin (workspace settings)

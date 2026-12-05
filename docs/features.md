@@ -343,12 +343,16 @@ People and companies the workspace talks to (sidebar: Engajar → Contatos, for 
 - Limits (`limits.py`): per-key, per-workspace and per-IP throttles; hourly and daily call caps counted in `ApiKeyUsageHourly`; and per-platform daily post caps per account (`PLATFORM_DAILY_POST_LIMIT`, e.g. Instagram 25, TikTok 15, Threads 250). Writes accept idempotency keys (`IdempotencyRecord`).
 
 ### MCP server — `apps/mcp/`
-- Streamable HTTP MCP endpoint (POST only, tools only) at `/api/v1/mcp`. It accepts the same bearer API keys, or OAuth tokens (below). An OAuth caller acts with their own role in the workspace they last opened (`User.last_workspace_id`); `list_accounts` names that workspace. Accepting an invitation does not change it while the user still has a workspace in use. A deactivated user's tokens are refused.
-- 20 tools (`handlers.py`):
-  - Posts: list_accounts, create_draft, schedule_post, schedule_draft, get_post, list_posts, cancel_post.
+- Streamable HTTP MCP endpoint (POST only, tools only) at `/mcp` (also `/api/v1/mcp`). It accepts the same bearer API keys, or OAuth tokens (below). An API key works in its own brand. An OAuth caller works in the brands the person ticked for their agents, with their own role in each; `list_brands` names them, and every other tool takes the brand as `brand_id` (required when there is more than one, so the agent asks the user which brand the work is for). A deactivated user's tokens are refused.
+- 32 tools (`handlers.py`, and `board_handlers.py` for the two boards):
+  - Brands and channels: list_brands, list_accounts.
+  - Posts: create_draft, schedule_post, schedule_draft, get_post, list_posts, cancel_post.
   - Media: search_media, get_media, upload_media, request_media_upload, finalize_media_upload.
   - Analytics: get_account_analytics, get_post_analytics.
   - Inbox: list_inbox_messages, get_inbox_message, create_reply_draft, update_reply_draft, discard_reply_draft, send_reply.
+  - Tasks: list_tasks, get_task, create_task, update_task, move_task, set_task_item_done (an art item is delivered with its file on the board, not ticked here).
+  - Ideas: list_ideas, get_idea, create_idea, update_idea, move_idea.
+- **AI agents** (`accounts:agent_access`, My profile → AI agents; `templates/accounts/agent_access.html`): the person's brands as checkboxes, the ones ticked being those their connected apps may work on, the connection address, the steps to connect each agent, one tab each (Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Antigravity and other agents, all by signing in, with the command or configuration to copy; an API key for an agent that cannot sign in), written in `apps/oauth_server/guides.py`, and "Disconnect every app". The same list is on the consent screen when an app is connected. Until a person saves a choice, each app keeps working only on the brand it was authorized for.
 
 ### OAuth server for MCP clients — `apps/oauth_server/`
 - An OAuth 2.1 authorization server (django-oauth-toolkit) so MCP clients such as Claude Desktop can sign users in directly. Endpoints: `/oauth/authorize/`, `/oauth/token/`, `/oauth/revoke_token/`.

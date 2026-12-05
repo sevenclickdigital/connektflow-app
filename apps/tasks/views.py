@@ -438,15 +438,13 @@ def task_update(request, workspace_id, task_id):
     """
     workspace = request.workspace
     task = get_object_or_404(Task, id=task_id, workspace=workspace)
-    fields = []
-    if "title" in request.POST:
-        title = request.POST["title"].strip()
-        if title:
-            task.title = title[:255]
-            fields.append("title")
-    if "description" in request.POST:
-        task.description = request.POST["description"].strip()
-        fields.append("description")
+    fields = services.apply_fields(
+        task,
+        title=request.POST.get("title"),
+        description=request.POST.get("description"),
+        priority=request.POST.get("priority"),
+        due_date=_parse_day(request.POST["due_date"]) if "due_date" in request.POST else services.KEEP,
+    )
     if "briefing" in request.POST:
         task.briefing = request.POST["briefing"].strip()
         fields.append("briefing")
@@ -459,12 +457,6 @@ def task_update(request, workspace_id, task_id):
         picked = parse_channel_formats(request.POST.get("channel_formats")) if making_post else {}
         task.channel_formats = clean_channel_formats(workspace, picked)
         fields.append("channel_formats")
-    if "priority" in request.POST and request.POST["priority"] in Task.Priority.values:
-        task.priority = request.POST["priority"]
-        fields.append("priority")
-    if "due_date" in request.POST:
-        task.due_date = _parse_day(request.POST["due_date"])
-        fields.append("due_date")
     if fields:
         task.save(update_fields=[*fields, "updated_at"])
     if request.POST.get("request_art") == "1":

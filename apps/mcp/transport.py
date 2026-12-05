@@ -1,5 +1,5 @@
-"""Streamable HTTP MCP transport, mounted at ``/api/v1/mcp/`` by
-``apps/api/api.py``.
+"""Streamable HTTP MCP transport, mounted at ``/api/v1/mcp`` by ``apps/api/api.py``,
+which also answers it at ``/mcp``.
 
 Auth piggy-backs on the same ``ApiKeyAuth`` the REST surface uses, so
 every MCP request carries a ``Authorization: Bearer bb_studio_...``
@@ -15,10 +15,19 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from uuid import UUID
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from ninja import Router
 
+from apps.api.auth import (
+    LOCKED_WORKSPACE_DETAIL,
+    BrandLockedError,
+    BrandNotReachableError,
+    VirtualMembership,
+    brand_actor,
+    reachable_brands,
+)
 from apps.api.limits import enforce_http_rate_limits
 from apps.api.middleware import log_audit_entry
 from apps.mcp.protocol import (
@@ -32,7 +41,7 @@ from apps.mcp.protocol import (
     dispatch,
     make_error,
 )
-from apps.mcp.tools import all_tools, get_tool
+from apps.mcp.tools import BRAND_ARGUMENT, all_tools, get_tool
 
 router = Router(tags=["mcp"])
 
@@ -57,6 +66,7 @@ def _initialize(params: dict, context: dict[str, Any]) -> dict:
             "tools": {"listChanged": False},
         },
         "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+        "instructions": INSTRUCTIONS,
     }
 
 
@@ -90,11 +100,83 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     # could pass e.g. ``caption: {"x": 1}`` (a dict where a string was
     # required) and reach the handler with a type mismatch. ``jsonschema``
     # is already a transitive dependency, so no new package is needed.
+    brand_id = None
+    if not tool.brandless:
+        # Taken out before validation: the schemas close their own properties,
+        # and the brand is this layer's argument, not the handler's.
+        arguments = dict(arguments)
+        brand_id = arguments.pop(BRAND_ARGUMENT, None)
     try:
         _validate_tool_arguments(tool.input_schema, arguments)
     except _ToolValidationError as exc:
         raise JsonRpcError(INVALID_PARAMS, f"tools/call '{name}': {exc}") from exc
+    if not tool.brandless:
+        context = _brand_context(context, brand_id)
     return tool.handler(arguments, context)
+
+
+#: Sent with the handshake. A client shows it to the model as how to use the server.
+INSTRUCTIONS = (
+    "Connekt Flow manages social media for one or more brands. Every tool except list_brands works "
+    "inside one brand. Call list_brands first; when it returns more than one brand, ask the user which "
+    "brand the work is for before reading or changing anything, and pass that brand's id as brand_id "
+    "on every call. Never carry an id (account, post, media, task, idea) from one brand to another."
+)
+
+
+def _brand_context(context: dict[str, Any], brand_id: Any) -> dict[str, Any]:
+    """The context of one tool call, narrowed to the brand it names.
+
+    ``context`` is the caller's own, as authenticated. A caller with a single
+    brand may leave ``brand_id`` out; one with several must name it, so a
+    call never lands on a brand nobody chose. The request is moved to the
+    brand as well: the audit row and the usage count of this call are read
+    from it (``mcp_endpoint`` puts the caller's own back before each message).
+    """
+    caller = context["api_key"]
+    if brand_id is None:
+        brands = reachable_brands(caller)
+        if len(brands) != 1:
+            raise JsonRpcError(
+                INVALID_PARAMS,
+                f"{BRAND_ARGUMENT} is required: this connection reaches {len(brands)} brands. Call list_brands, "
+                f"ask the user which brand the work is for, and pass its id as {BRAND_ARGUMENT}.",
+            )
+        workspace_id = brands[0].id
+    else:
+        try:
+            workspace_id = UUID(brand_id) if isinstance(brand_id, str) else None
+        except ValueError:
+            workspace_id = None
+        if workspace_id is None:
+            raise JsonRpcError(INVALID_PARAMS, f"{BRAND_ARGUMENT} must be a brand id from list_brands")
+    try:
+        actor, membership = brand_actor(caller, workspace_id)
+    except BrandNotReachableError as exc:
+        raise JsonRpcError(
+            INVALID_PARAMS,
+            f"{BRAND_ARGUMENT} is not a brand this connection can work on. Call list_brands to see the ones it can.",
+        ) from exc
+    except BrandLockedError as exc:
+        raise JsonRpcError(INVALID_PARAMS, LOCKED_WORKSPACE_DETAIL) from exc
+    if membership is None:
+        return context
+    virtual = VirtualMembership(
+        effective_permissions=membership.effective_permissions,
+        workspace=actor.workspace,
+        user=actor.issued_by,
+    )
+    _place_request(context.get("request"), actor, virtual)
+    return {**context, "api_key": actor, "workspace": actor.workspace, "membership": virtual}
+
+
+def _place_request(request: HttpRequest | None, actor: Any, membership: Any) -> None:
+    """Make ``actor`` and ``membership`` what the audit log and the usage count read off ``request``."""
+    if request is None:
+        return
+    request.api_key = actor  # type: ignore[attr-defined]
+    request.workspace = actor.workspace  # type: ignore[attr-defined]
+    request.workspace_membership = membership  # type: ignore[attr-defined]
 
 
 class _ToolValidationError(ValueError):
@@ -136,9 +218,9 @@ METHODS = {
 # ---------------------------------------------------------------------------
 
 
-# The no-slash alias matters: the RFC 9728 metadata and the README both
-# advertise ``/api/v1/mcp``, and a bare ``@router.post("/")`` would leave that
-# URL to CommonMiddleware's APPEND_SLASH 301 — which HTTP clients follow as a
+# The no-slash alias matters: the RFC 9728 metadata names the endpoint with
+# no slash, and a bare ``@router.post("/")`` would leave that URL to
+# CommonMiddleware's APPEND_SLASH 301 — which HTTP clients follow as a
 # GET, killing the MCP handshake before the 401 challenge is ever issued.
 @router.post("", include_in_schema=False)
 @router.post(
@@ -187,6 +269,7 @@ def mcp_endpoint(request: HttpRequest):
             # One rate-limit charge per JSON-RPC message — agents that
             # batch 100 calls into one HTTP request still consume 100
             # tokens, exactly as if they had sent 100 separate POSTs.
+            _place_request(request, context["api_key"], context["membership"])
             enforce_http_rate_limits(request, is_write=True)
             r = dispatch(msg, context, METHODS)
             # Codex fix: always audit, even notifications (r is None),

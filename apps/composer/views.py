@@ -70,7 +70,6 @@ from .models import (
     TagGroup,
 )
 from .services import (
-    MAX_IDEA_TAGS,
     MAX_PENDING_TEMPLATE_SUBMISSIONS,
     TagGroupNameTakenError,
     TemplateSubmissionLimitError,
@@ -79,6 +78,8 @@ from .services import (
     can_edit_post,
     channel_accounts,
     clean_channel_formats,
+    clean_idea_tags,
+    create_idea,
     delete_tag,
     ensure_tags,
     format_blocker,
@@ -114,6 +115,7 @@ from .services import (
     template_text,
     templates_for,
     toggle_template_favorite,
+    update_idea,
     usable_media_types,
 )
 from .status import READONLY_STATUSES, derive_post_status
@@ -4556,7 +4558,7 @@ def idea_create(request, workspace_id):
     workspace = _get_workspace(request, workspace_id)
     title = request.POST.get("title", "").strip()
     description = request.POST.get("description", "").strip()
-    tags = parse_and_truncate_tag_string(request.POST.get("tags", ""))[:MAX_IDEA_TAGS]
+    tags = clean_idea_tags(request.POST.get("tags", ""))
 
     if not title:
         return HttpResponse("Title is required.", status=400)
@@ -4597,20 +4599,19 @@ def idea_create(request, workspace_id):
     template = templates_for(workspace).filter(id=template_id).first() if template_id.isdigit() else None
 
     with transaction.atomic():
-        idea = Idea.objects.create(
-            workspace=workspace,
-            author=request.user,
+        idea = create_idea(
+            workspace,
+            request.user,
             title=title,
             description=description,
             tags=tags,
+            group=group,
+            target_date=parse_date(request.POST.get("target_date") or "") or None,
             briefing=template.briefing if template else "",
             art_items=template.art_items if template else [],
-            group=group,
-            status=Idea.Status.UNASSIGNED,
             media_asset_id=media_asset_ids[0] if media_asset_ids else None,
             icon=idea_icons.clean_icon(request.POST.get("icon")),
             icon_tone=idea_icons.clean_tone(request.POST.get("icon_tone")),
-            target_date=parse_date(request.POST.get("target_date") or "") or None,
             calendar_event=_workspace_event(workspace, request.POST.get("calendar_event")),
         )
 
@@ -4621,8 +4622,6 @@ def idea_create(request, workspace_id):
 
     if template:
         record_template_use(workspace, template)
-    # Sync any new tags to the Tag model
-    _sync_tags_to_model(workspace, tags)
     # An idea started from a special date files the date's tags it kept under
     # a group named after the date.
     date_tags = parse_and_truncate_tag_string(request.POST.get("tag_group_tags", ""))
@@ -4665,21 +4664,21 @@ def idea_edit(request, workspace_id, idea_id):
     idea = get_object_or_404(Idea, id=idea_id, workspace=workspace)
     previous_group_id = str(idea.group_id) if idea.group_id else ""
 
-    idea.title = request.POST.get("title", idea.title).strip()
-    idea.description = request.POST.get("description", idea.description).strip()
-    idea.tags = parse_and_truncate_tag_string(request.POST.get("tags", ""))[:MAX_IDEA_TAGS]
+    changes = {
+        "title": request.POST.get("title", idea.title),
+        "description": request.POST.get("description", idea.description),
+        "tags": clean_idea_tags(request.POST.get("tags", "")),
+    }
     if "target_date" in request.POST:
-        idea.target_date = parse_date(request.POST["target_date"] or "") or None
+        changes["target_date"] = parse_date(request.POST["target_date"] or "") or None
     if "icon" in request.POST:
-        idea.icon = idea_icons.clean_icon(request.POST["icon"])
+        changes["icon"] = idea_icons.clean_icon(request.POST["icon"])
     if "icon_tone" in request.POST:
-        idea.icon_tone = idea_icons.clean_tone(request.POST["icon_tone"])
+        changes["icon_tone"] = idea_icons.clean_tone(request.POST["icon_tone"])
 
     group_id = request.POST.get("group", "").strip()
     if group_id:
-        group = IdeaGroup.objects.filter(id=group_id, workspace=workspace).first()
-        if group:
-            idea.group = group
+        changes["group"] = IdeaGroup.objects.filter(id=group_id, workspace=workspace).first()
 
     # Handle media attachments:
     # - preferred: ordered media_asset_ids list
@@ -4699,9 +4698,7 @@ def idea_edit(request, workspace_id, idea_id):
     media_asset_ids = _normalize_media_asset_ids(media_asset_ids)
 
     with transaction.atomic():
-        idea.save(
-            update_fields=["title", "description", "tags", "group", "target_date", "icon", "icon_tone", "updated_at"]
-        )
+        update_idea(idea, **changes)
         if "channel_formats" in request.POST:
             _set_idea_channel_formats(idea, workspace, parse_channel_formats(request.POST["channel_formats"]))
 
@@ -4721,9 +4718,6 @@ def idea_edit(request, workspace_id, idea_id):
                     _sync_idea_media_attachments(idea, workspace, [str(asset.id)])
             elif remove_media:
                 _sync_idea_media_attachments(idea, workspace, [])
-
-    # Sync any new tags to the Tag model
-    _sync_tags_to_model(workspace, idea.tags)
 
     if _wants_json_response(request):
         idea = (

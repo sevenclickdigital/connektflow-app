@@ -1,0 +1,594 @@
+"""MCP tools for the two boards of a brand: the task board and the idea board.
+
+Each tool delegates to what the web boards use (``apps.tasks.services``,
+``apps.composer.services``), so a card made here is the card the team sees.
+Both boards ask for ``create_posts``, reads included: it is the permission
+every board action takes on the web, and the role the task board is closed
+to (client) does not have it.
+
+Every handler gets a context already narrowed to one brand by the transport
+(``apps.mcp.transport._brand_context``); every lookup here is scoped to
+``context["workspace"]``.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.utils.dateparse import parse_date
+
+from apps.composer.models import Idea, IdeaGroup
+from apps.composer.services import clean_idea_tags, create_idea, update_idea
+from apps.mcp.handlers import _parse_uuid, _require_perm, _wrap_text
+from apps.mcp.protocol import INVALID_PARAMS, JsonRpcError
+from apps.mcp.tools import Tool, register_tool
+from apps.tasks import services as task_services
+from apps.tasks.models import Task, TaskChecklistItem, TaskColumn
+
+_BOARD_PERMISSION = "create_posts"
+
+_UUID = {"type": "string", "format": "uuid"}
+_DAY = {"type": ["string", "null"], "description": "A day as YYYY-MM-DD, or null for none."}
+_TAGS = {"type": "array", "items": {"type": "string"}, "description": "At most 5 are kept."}
+_POSITION = {
+    "type": "integer",
+    "minimum": 0,
+    "description": "Place in the column, 0 being the top. Left out, the card goes to the end.",
+}
+
+
+def _day(args: dict, name: str):
+    """``args[name]`` as a date, or None when it is null or blank. A value that is not a day is refused."""
+    value = args.get(name)
+    if not value:
+        return None
+    try:
+        day = parse_date(str(value))
+    except ValueError:
+        day = None
+    if day is None:
+        raise JsonRpcError(INVALID_PARAMS, f"{name} must be a day as YYYY-MM-DD")
+    return day
+
+
+def _person(user) -> dict | None:
+    return {"id": str(user.id), "name": user.display_name} if user is not None else None
+
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+
+def _column(column) -> dict:
+    return {
+        "id": str(column.id),
+        "name": column.display_name,
+        "is_review": column.is_review,
+        "is_changes_requested": column.is_changes_requested,
+        "is_done": column.is_done,
+    }
+
+
+def _task_summary(task) -> dict:
+    return {
+        "id": str(task.id),
+        "title": task.title,
+        "description": task.description,
+        "priority": task.priority,
+        "due_date": task.due_date,
+        "tags": task.tags or [],
+        "column_id": str(task.column_id),
+        "position": task.position,
+        "assignees": [_person(user) for user in task.assignees.all()],
+        "idea_id": str(task.idea_id) if task.idea_id else None,
+        "post_id": str(task.post_id) if task.post_id else None,
+        "completed_at": task.completed_at,
+    }
+
+
+def _item(item) -> dict:
+    return {"id": str(item.id), "text": item.text, "is_done": item.is_done}
+
+
+def _task_detail(task) -> dict:
+    """The whole task: its fields, and its checklists with their items (``title`` is "" for the unnamed one)."""
+    items = list(task.checklist.all())
+    checklists = [
+        {
+            "id": str(checklist.id),
+            "title": checklist.title,
+            "items": [_item(item) for item in items if item.checklist_id == checklist.id],
+        }
+        for checklist in task.checklists.all()
+    ]
+    loose = [_item(item) for item in items if item.checklist_id is None]
+    if loose:
+        checklists.insert(0, {"id": None, "title": "", "items": loose})
+    return {
+        **_task_summary(task),
+        "column": _column(task.column),
+        "briefing": task.briefing,
+        "created_by": _person(task.created_by),
+        "checklists": checklists,
+        "next_stages": task_services.stage_actions(task),
+    }
+
+
+def _get_task(context: dict[str, Any], task_id: Any) -> Task:
+    task = task_services.task_detail_queryset(context["workspace"]).filter(id=_parse_uuid(task_id, "task_id")).first()
+    if task is None:
+        raise JsonRpcError(INVALID_PARAMS, "Task not found")
+    return task
+
+
+def _task_column(context: dict[str, Any], column_id: Any) -> TaskColumn:
+    column = TaskColumn.objects.for_workspace(context["workspace"].id).filter(id=_parse_uuid(column_id, "column_id"))
+    column = column.first()
+    if column is None:
+        raise JsonRpcError(INVALID_PARAMS, "column_id is not a column of this brand's task board (see list_tasks)")
+    return column
+
+
+def _assignees(context: dict[str, Any], raw_ids: list) -> list:
+    """The members ``raw_ids`` name. One that cannot be given a task here is refused, not dropped in silence."""
+    users = task_services.resolve_assignees(context["workspace"], raw_ids)
+    if len(users) != len(set(raw_ids)):
+        raise JsonRpcError(
+            INVALID_PARAMS, "assignee_ids has someone who cannot be given tasks in this brand (see members)"
+        )
+    return users
+
+
+def _list_tasks(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    workspace = context["workspace"]
+    assignee_id = _parse_uuid(args["assignee_id"], "assignee_id") if args.get("assignee_id") else None
+    columns = task_services.board_columns(workspace, assignee_id=assignee_id, priority=args.get("priority"))
+    return _wrap_text(
+        {
+            "columns": [{**_column(c), "tasks": [_task_summary(t) for t in c.task_list]} for c in columns],
+            "members": [_person(user) for user in task_services.assignable_members(workspace)],
+        }
+    )
+
+
+register_tool(
+    Tool(
+        name="list_tasks",
+        description=(
+            "The brand's task board: its columns in order, each with its tasks, and the members a task can be "
+            "assigned to. Call this first to learn the column ids and member ids the other task tools take."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "assignee_id": {**_UUID, "description": "Only the tasks of this member (an id from members)."},
+                "priority": {"type": "string", "enum": Task.Priority.values},
+            },
+            "additionalProperties": False,
+        },
+        handler=_list_tasks,
+        read_only=True,
+    )
+)
+
+
+def _get_task_tool(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    return _wrap_text(_task_detail(_get_task(context, args["task_id"])))
+
+
+register_tool(
+    Tool(
+        name="get_task",
+        description=(
+            "One task in full: its fields, its column, its checklists with their items, and next_stages, the "
+            "moves the board offers from where it is (start, review, changes, done)."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"task_id": _UUID},
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+        handler=_get_task_tool,
+        read_only=True,
+    )
+)
+
+
+def _create_task(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    workspace = context["workspace"]
+    title = args["title"].strip()
+    if not title:
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    priority = args.get("priority") or Task.Priority.MEDIUM
+    task = task_services.create_task(
+        workspace,
+        context["api_key"].issued_by,
+        title=title,
+        column=_task_column(context, args["column_id"]) if args.get("column_id") else None,
+        description=(args.get("description") or "").strip(),
+        priority=priority,
+        due_date=_day(args, "due_date"),
+        assignees=_assignees(context, args.get("assignee_ids") or []),
+        tags=args.get("tags") or [],
+        checklists=task_services.clean_checklists(args.get("checklists") or []),
+    )
+    return _wrap_text(_task_detail(_get_task(context, str(task.id))))
+
+
+register_tool(
+    Tool(
+        name="create_task",
+        description=(
+            "Create a task on the brand's board. Without column_id it goes to the board's first column. "
+            "The people in assignee_ids are notified."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "minLength": 1, "maxLength": 255},
+                "description": {"type": "string"},
+                "column_id": {**_UUID, "description": "A column id from list_tasks."},
+                "priority": {"type": "string", "enum": Task.Priority.values},
+                "due_date": _DAY,
+                "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
+                "tags": _TAGS,
+                "checklists": {
+                    "type": "array",
+                    "description": "Named checklists, each with the text of its items.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {"type": "string"},
+                            "items": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["items"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["title"],
+            "additionalProperties": False,
+        },
+        handler=_create_task,
+    )
+)
+
+
+def _update_task(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    task = _get_task(context, args["task_id"])
+    if "title" in args and not args["title"].strip():
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    # Everything is checked before anything is written.
+    assignees = _assignees(context, args["assignee_ids"]) if "assignee_ids" in args else None
+    changed = task_services.apply_fields(
+        task,
+        title=args.get("title"),
+        description=args.get("description"),
+        priority=args.get("priority"),
+        due_date=_day(args, "due_date") if "due_date" in args else task_services.KEEP,
+    )
+    if changed:
+        task.save(update_fields=[*changed, "updated_at"])
+    if "tags" in args:
+        task_services.set_tags(task, args["tags"])
+    if assignees is not None:
+        task_services.set_assignees(task, assignees, context["api_key"].issued_by)
+    return _wrap_text(_task_detail(_get_task(context, str(task.id))))
+
+
+register_tool(
+    Tool(
+        name="update_task",
+        description=(
+            "Change a task's fields. Only the fields sent change; tags and assignee_ids replace the whole list. "
+            "To change its column use move_task."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "task_id": _UUID,
+                "title": {"type": "string", "minLength": 1, "maxLength": 255},
+                "description": {"type": "string"},
+                "priority": {"type": "string", "enum": Task.Priority.values},
+                "due_date": _DAY,
+                "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
+                "tags": _TAGS,
+            },
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+        handler=_update_task,
+    )
+)
+
+
+def _move_task(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    task = _get_task(context, args["task_id"])
+    column = _task_column(context, args["column_id"])
+    position = args.get("position")
+    if position is None:
+        position = Task.objects.filter(column=column).exclude(id=task.id).count()
+    task_services.move_task(task, column, position, context["api_key"].issued_by)
+    return _wrap_text(_task_detail(_get_task(context, str(task.id))))
+
+
+register_tool(
+    Tool(
+        name="move_task",
+        description=(
+            "Move a task to a column of the board, or to another place in its own. Moving it into the column "
+            "marked is_done completes it; moving it out reopens it."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "task_id": _UUID,
+                "column_id": {**_UUID, "description": "A column id from list_tasks."},
+                "position": _POSITION,
+            },
+            "required": ["task_id", "column_id"],
+            "additionalProperties": False,
+        },
+        handler=_move_task,
+    )
+)
+
+
+def _set_task_item_done(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    item = (
+        TaskChecklistItem.objects.select_related("task")
+        .filter(id=_parse_uuid(args["item_id"], "item_id"), task__workspace=context["workspace"])
+        .first()
+    )
+    if item is None:
+        raise JsonRpcError(INVALID_PARAMS, "Checklist item not found")
+    if item.takes_file:
+        # An art is delivered with its file, on the board: ticking it here
+        # would mark as done a piece nobody uploaded.
+        raise JsonRpcError(INVALID_PARAMS, "This item is an art to deliver with its file, on the task board")
+    task_services.set_item_done(item, args["done"], context["api_key"].issued_by)
+    return _wrap_text(_task_detail(_get_task(context, str(item.task_id))))
+
+
+register_tool(
+    Tool(
+        name="set_task_item_done",
+        description=(
+            "Tick or untick one item of a task's checklist (an item id from get_task). Ticking the first item "
+            "of a task still in the board's first column moves it to the next one: the work has started."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"item_id": _UUID, "done": {"type": "boolean"}},
+            "required": ["item_id", "done"],
+            "additionalProperties": False,
+        },
+        handler=_set_task_item_done,
+    )
+)
+
+
+# ---------------------------------------------------------------------------
+# Ideas
+# ---------------------------------------------------------------------------
+
+
+def _idea(idea) -> dict:
+    return {
+        "id": str(idea.id),
+        "title": idea.title,
+        "description": idea.description,
+        "tags": idea.tags or [],
+        "column_id": str(idea.group_id) if idea.group_id else None,
+        "position": idea.position,
+        "target_date": idea.target_date,
+        "briefing": idea.briefing,
+        "author": _person(idea.author),
+        "post_id": str(idea.post_id) if idea.post_id else None,
+        "created_at": idea.created_at,
+    }
+
+
+def _get_idea(context: dict[str, Any], idea_id: Any) -> Idea:
+    idea = (
+        Idea.objects.for_workspace(context["workspace"].id)
+        .select_related("author")
+        .filter(id=_parse_uuid(idea_id, "idea_id"))
+        .first()
+    )
+    if idea is None:
+        raise JsonRpcError(INVALID_PARAMS, "Idea not found")
+    return idea
+
+
+def _idea_column(context: dict[str, Any], column_id: Any) -> IdeaGroup:
+    group = IdeaGroup.objects.for_workspace(context["workspace"].id).filter(id=_parse_uuid(column_id, "column_id"))
+    group = group.first()
+    if group is None:
+        raise JsonRpcError(INVALID_PARAMS, "column_id is not a column of this brand's idea board (see list_ideas)")
+    return group
+
+
+def _idea_board(workspace, tag=None):
+    """The idea board as the web page reads it: ``(columns, tags)``.
+
+    The page's own reader, because it is also what gives a brand that never
+    opened the board the columns it starts with.
+    """
+    from apps.composer.views import _idea_columns
+
+    return _idea_columns(workspace, tag)
+
+
+def _list_ideas(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    columns, tags = _idea_board(context["workspace"], args.get("tag") or None)
+    return _wrap_text(
+        {
+            "columns": [
+                {"id": column["id"], "name": str(column["label"]), "ideas": [_idea(idea) for idea in column["ideas"]]}
+                for column in columns
+            ],
+            "tags": tags,
+        }
+    )
+
+
+register_tool(
+    Tool(
+        name="list_ideas",
+        description=(
+            "The brand's idea board: its columns in order, each with its ideas, and the brand's tags. "
+            "Call this first to learn the column ids the other idea tools take."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"tag": {"type": "string", "description": "Only the ideas carrying this tag."}},
+            "additionalProperties": False,
+        },
+        handler=_list_ideas,
+        read_only=True,
+    )
+)
+
+
+def _get_idea_tool(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    return _wrap_text(_idea(_get_idea(context, args["idea_id"])))
+
+
+register_tool(
+    Tool(
+        name="get_idea",
+        description="One idea of the brand's idea board.",
+        input_schema={
+            "type": "object",
+            "properties": {"idea_id": _UUID},
+            "required": ["idea_id"],
+            "additionalProperties": False,
+        },
+        handler=_get_idea_tool,
+        read_only=True,
+    )
+)
+
+
+def _create_idea(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    title = args["title"].strip()
+    if not title:
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    workspace = context["workspace"]
+    if not args.get("column_id") and not IdeaGroup.objects.for_workspace(workspace.id).exists():
+        # An idea with no column would not show on the board.
+        _idea_board(workspace)
+    idea = create_idea(
+        workspace,
+        context["api_key"].issued_by,
+        title=title,
+        description=(args.get("description") or "").strip(),
+        tags=clean_idea_tags(args.get("tags")),
+        group=_idea_column(context, args["column_id"]) if args.get("column_id") else None,
+        target_date=_day(args, "target_date"),
+    )
+    return _wrap_text(_idea(_get_idea(context, str(idea.id))))
+
+
+register_tool(
+    Tool(
+        name="create_idea",
+        description=(
+            "Save an idea on the brand's idea board. Without column_id it goes to the board's first column. "
+            "target_date is the day the content is meant for."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "minLength": 1, "maxLength": 255},
+                "description": {"type": "string"},
+                "column_id": {**_UUID, "description": "A column id from list_ideas."},
+                "tags": _TAGS,
+                "target_date": _DAY,
+            },
+            "required": ["title"],
+            "additionalProperties": False,
+        },
+        handler=_create_idea,
+    )
+)
+
+
+def _update_idea(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    idea = _get_idea(context, args["idea_id"])
+    if "title" in args and not args["title"].strip():
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    changes: dict[str, Any] = {name: args[name] for name in ("title", "description") if name in args}
+    if "tags" in args:
+        changes["tags"] = clean_idea_tags(args["tags"])
+    if "target_date" in args:
+        changes["target_date"] = _day(args, "target_date")
+    update_idea(idea, **changes)
+    return _wrap_text(_idea(_get_idea(context, str(idea.id))))
+
+
+register_tool(
+    Tool(
+        name="update_idea",
+        description=(
+            "Change an idea's fields. Only the fields sent change; tags replace the whole list. "
+            "To change its column use move_idea."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "idea_id": _UUID,
+                "title": {"type": "string", "minLength": 1, "maxLength": 255},
+                "description": {"type": "string"},
+                "tags": _TAGS,
+                "target_date": _DAY,
+            },
+            "required": ["idea_id"],
+            "additionalProperties": False,
+        },
+        handler=_update_idea,
+    )
+)
+
+
+def _move_idea(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    idea = _get_idea(context, args["idea_id"])
+    group = _idea_column(context, args["column_id"])
+    position = args.get("position")
+    if position is None:
+        position = Idea.objects.filter(group=group).exclude(id=idea.id).count()
+    update_idea(idea, group=group, position=position)
+    return _wrap_text(_idea(_get_idea(context, str(idea.id))))
+
+
+register_tool(
+    Tool(
+        name="move_idea",
+        description="Move an idea to a column of the idea board, or to another place in its own.",
+        input_schema={
+            "type": "object",
+            "properties": {
+                "idea_id": _UUID,
+                "column_id": {**_UUID, "description": "A column id from list_ideas."},
+                "position": _POSITION,
+            },
+            "required": ["idea_id", "column_id"],
+            "additionalProperties": False,
+        },
+        handler=_move_idea,
+    )
+)

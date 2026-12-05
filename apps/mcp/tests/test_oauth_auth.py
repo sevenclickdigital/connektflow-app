@@ -131,6 +131,30 @@ class TestMcpOAuthChallenge:
         assert r.status_code == 401
         assert "resource_metadata=" in r.headers.get("WWW-Authenticate", "")
 
+    @pytest.mark.parametrize("address", ["/mcp", "/mcp/"])
+    def test_the_short_address_points_at_its_own_metadata(self, address):
+        """A client refuses metadata whose ``resource`` is not the address it connected to."""
+        c = _SecureClient()
+        r = c.post(address, data=json.dumps(_rpc("initialize", {})), content_type="application/json")
+        assert r.status_code == 401
+        metadata_url = r.headers["WWW-Authenticate"].split('resource_metadata="')[1].rstrip('"')
+        assert metadata_url.endswith("/.well-known/oauth-protected-resource/mcp")
+        resource = c.get("/.well-known/oauth-protected-resource/mcp").json()["resource"]
+        assert resource.endswith("/mcp") and "/api/" not in resource
+
+    @pytest.mark.parametrize("address", ["/mcp", "/mcp/"])
+    def test_the_short_address_answers_as_the_api_one(self, address):
+        user, ws, _sa = _make_user_with_workspace("short-address@example.com", WorkspaceMembership.WorkspaceRole.OWNER)
+        c = _SecureClient(HTTP_AUTHORIZATION=f"Bearer {_mint_oauth_token(user)}")
+        r = c.post(
+            address,
+            data=json.dumps(_rpc("tools/call", {"name": "list_brands", "arguments": {}})),
+            content_type="application/json",
+        )
+        assert r.status_code == 200
+        assert str(ws.id) in r.content.decode()
+        assert c.get(address).status_code == 405
+
     def test_invalid_bearer_returns_401(self):
         c = _SecureClient(HTTP_AUTHORIZATION="Bearer not-a-real-token")
         r = c.post(MCP_URL, data=json.dumps(_rpc("ping")), content_type="application/json")

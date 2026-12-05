@@ -14,11 +14,23 @@ from . import views
 app_name = "oauth2_provider"
 
 # The consent form POSTs to /oauth/authorize/ ('self'), then 302-redirects to the
-# client's redirect_uri (Claude: https://claude.ai|claude.com/api/mcp/auth_callback).
+# client's redirect_uri: the agent's own site (Claude: claude.ai|claude.com/api/mcp/auth_callback)
+# or, for an app installed on the person's computer, a local port of that computer.
 # Chromium enforces form-action across the whole redirect chain, so the redirect
 # target must be allowlisted on the consent page or the flow dies silently there.
 # csp_update appends to the global CSP_FORM_ACTION, scoping the relaxation here only.
-authorize_view = csp_update(FORM_ACTION="https://claude.ai https://claude.com")(views.AuthorizationView.as_view())
+#: Where the consent screen may send the browser back: the sites of the agents
+#: that sign in from the web, and a local port for the ones on the person's computer.
+CONSENT_RETURN_SOURCES = (
+    "https://claude.ai",
+    "https://claude.com",
+    "https://chatgpt.com",
+    "https://antigravity.google",
+    "https://antigravity.google.com",
+    "http://localhost:*",
+    "http://127.0.0.1:*",
+)
+authorize_view = csp_update(FORM_ACTION=" ".join(CONSENT_RETURN_SOURCES))(views.AuthorizationView.as_view())
 
 urlpatterns = [
     path("authorize/", authorize_view, name="authorize"),

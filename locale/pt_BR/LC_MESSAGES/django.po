@@ -28644,15 +28644,6 @@ msgstr ""
 "escolheu o nome que aparece acima, então só autorize se foi você quem iniciou"
 " esta conexão e se reconhece este endereço."
 
-#: templates/oauth2_provider/authorize.html:34
-#, python-format
-msgid ""
-"The access is limited to the brand <strong>%(name)s</strong>. To connect "
-"another brand, open it in Connekt Flow and connect again."
-msgstr ""
-"O acesso fica restrito à marca <strong>%(name)s</strong>. Para conectar outra"
-" marca, abra-a no Connekt Flow e conecte novamente."
-
 #: templates/oauth2_provider/authorize.html:50
 #: templates/oauth2_provider/base.html:7
 msgid "Authorize"
@@ -34567,6 +34558,114 @@ msgstr "Enviar convite"
 #~ msgid "Resolved"
 #~ msgstr "Resolvidos"
 
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Choose at least one brand for the app to work on, then authorize again."
+msgstr "Escolha pelo menos uma marca para o aplicativo trabalhar e autorize de novo."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Every app was disconnected from your account."
+msgstr "Todos os aplicativos foram desconectados da sua conta."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Saved. Your agents now work on the brands you chose."
+msgstr "Salvo. Seus agentes agora trabalham nas marcas que você escolheu."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Saved. Your agents no longer reach any brand."
+msgstr "Salvo. Seus agentes não alcançam mais nenhuma marca."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Choose the brands this app may work on. The choice holds for every app connected to your account, and you can change it at any time in My profile → AI agents."
+msgstr "Escolha as marcas em que este aplicativo pode trabalhar. A escolha vale para todos os aplicativos conectados à sua conta, e você pode mudá-la quando quiser em Meu perfil → Agentes de IA."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "AI agents - Settings"
+msgstr "Agentes de IA - Configurações"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "AI agents"
+msgstr "Agentes de IA"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Choose the brands an AI agent connected to your account, such as Claude, may work on. One connection reaches every brand you tick, and the agent asks which brand each piece of work is for."
+msgstr "Escolha as marcas em que um agente de IA conectado à sua conta, como o Claude, pode trabalhar. Uma única conexão alcança todas as marcas que você marcar, e o agente pergunta para qual marca é cada trabalho."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Brands available to your agents"
+msgstr "Marcas disponíveis para os seus agentes"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "You have not chosen yet: each connected app still works only on the brand it was authorized for. Saving this list makes it the rule for every app."
+msgstr "Você ainda não escolheu: cada aplicativo conectado continua trabalhando só na marca para a qual foi autorizado. Ao salvar esta lista, ela passa a valer para todos os aplicativos."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "In each brand the agent can do what you can do there, no more. A brand left unticked stays out of its reach."
+msgstr "Em cada marca o agente pode fazer o que você pode fazer nela, nada além disso. Uma marca desmarcada fica fora do alcance dele."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "You are not a member of any brand yet."
+msgstr "Você ainda não participa de nenhuma marca."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "How to connect"
+msgstr "Como conectar"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Connection address"
+msgstr "Endereço de conexão"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Your agent asks for this address when you add Connekt Flow to it."
+msgstr "Seu agente pede este endereço quando você adiciona o Connekt Flow a ele."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Other agents"
+msgstr "Outros agentes"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Sign in with your account, no key"
+msgstr "Entre com a sua conta, sem chave"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "In Claude, on the web or in the desktop app, open <strong>Settings</strong>, then <strong>Connectors</strong>, and choose <strong>Add custom connector</strong>."
+msgstr "No Claude, pelo navegador ou pelo aplicativo para computador, abra <strong>Configurações</strong>, depois <strong>Conectores</strong>, e escolha <strong>Adicionar conector personalizado</strong>."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Give it the name <strong>Connekt Flow</strong> and paste the connection address above."
+msgstr "Dê o nome <strong>Connekt Flow</strong> e cole o endereço de conexão acima."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Choose <strong>Connect</strong>. A window opens: sign in to Connekt Flow, tick the brands and authorize."
+msgstr "Escolha <strong>Conectar</strong>. Uma janela se abre: entre no Connekt Flow, marque as marcas e autorize."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Start a new conversation and ask it to list the brands you can work on."
+msgstr "Abra uma nova conversa e peça para listar as marcas em que você pode trabalhar."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Before you start"
+msgstr "Antes de começar"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Custom connectors depend on your Claude plan. On Team and Enterprise plans, an owner adds the connector for the organization first, and then each person connects their own account."
+msgstr "Os conectores personalizados dependem do seu plano do Claude. Nos planos Team e Enterprise, um proprietário adiciona o conector para a organização primeiro, e depois cada pessoa conecta a própria conta."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Disconnect every app?"
+msgstr "Desconectar todos os aplicativos?"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Each app will have to be authorized again to keep working."
+msgstr "Cada aplicativo terá de ser autorizado de novo para continuar funcionando."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Apps are connected to your account."
+msgstr "Há aplicativos conectados à sua conta."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Disconnect every app"
+msgstr "Desconectar todos os aplicativos"
+
 #: templates/accounts/_impersonation_banner.html
 msgid "Show the support access notice"
 msgstr "Mostrar o aviso de acesso de suporte"
@@ -34660,3 +34759,91 @@ msgstr "Opções da conversa"
 #: templates/inbox/feed.html
 msgid "Archive conversation"
 msgstr "Arquivar conversa"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "In the terminal, run this command:"
+msgstr "No terminal, execute este comando:"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "Open Claude Code, type <strong>/mcp</strong>, choose <strong>connektflow</strong> and then <strong>Authenticate</strong>."
+msgstr "Abra o Claude Code, digite <strong>/mcp</strong>, escolha <strong>connektflow</strong> e depois <strong>Authenticate</strong>."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "The browser opens: sign in to Connekt Flow, tick the brands and authorize."
+msgstr "O navegador se abre: entre no Connekt Flow, marque as marcas e autorize."
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "In your agent, add a remote MCP server (HTTP) with the connection address. In agents configured by a file, it looks like this:"
+msgstr "No seu agente, adicione um servidor MCP remoto (HTTP) com o endereço de conexão. Em agentes configurados por arquivo, fica assim:"
+
+#: templates/accounts/agent_access.html apps/oauth_server/views.py
+msgid "When the agent opens the browser, sign in to Connekt Flow, tick the brands and authorize."
+msgstr "Quando o agente abrir o navegador, entre no Connekt Flow, marque as marcas e autorize."
+
+#: apps/oauth_server/guides.py
+msgid "Ask it to list the brands you can work on."
+msgstr "Peça para listar as marcas em que você pode trabalhar."
+
+#: apps/oauth_server/guides.py
+msgid "This agent receives the answer on your own computer, so the authorization screen names localhost or 127.0.0.1 as where the access goes, and it asks again every time you connect."
+msgstr "Este agente recebe a resposta no seu próprio computador; por isso a tela de autorização mostra localhost ou 127.0.0.1 como destino do acesso e pede a autorização de novo a cada conexão."
+
+#: apps/oauth_server/guides.py
+msgid "In ChatGPT on the web, open <strong>Plugins</strong>, select <strong>+</strong> and choose <strong>Add custom MCP server</strong>."
+msgstr "No ChatGPT pelo navegador, abra <strong>Plugins</strong>, selecione <strong>+</strong> e escolha <strong>Adicionar servidor MCP personalizado</strong>."
+
+#: apps/oauth_server/guides.py
+msgid "Install the plugin, start a new conversation, type <strong>@</strong>, select Connekt Flow and ask it to list the brands you can work on."
+msgstr "Instale o plugin, abra uma nova conversa, digite <strong>@</strong>, selecione Connekt Flow e peça para listar as marcas em que você pode trabalhar."
+
+#: apps/oauth_server/guides.py
+msgid "Then run this one, which starts the sign-in:"
+msgstr "Depois execute este, que inicia o login:"
+
+#: apps/oauth_server/guides.py
+msgid "Open Gemini CLI and type this command:"
+msgstr "Abra o Gemini CLI e digite este comando:"
+
+#: apps/oauth_server/guides.py
+msgid "These steps are for Gemini CLI, which receives the answer on your own computer: the authorization screen names localhost as where the access goes, and it asks again every time you connect. The Gemini app is not supported yet."
+msgstr "Estes passos são para o Gemini CLI, que recebe a resposta no seu próprio computador: a tela de autorização mostra localhost como destino do acesso e pede a autorização de novo a cada conexão. O aplicativo Gemini ainda não é atendido."
+
+#: apps/oauth_server/guides.py
+msgid "In Antigravity, click <strong>…</strong> at the top of the agent panel, choose <strong>MCP Servers</strong>, then <strong>Manage MCP Servers</strong> and <strong>View raw config</strong>."
+msgstr "No Antigravity, clique em <strong>…</strong> no topo do painel do agente, escolha <strong>MCP Servers</strong>, depois <strong>Manage MCP Servers</strong> e <strong>View raw config</strong>."
+
+#: apps/oauth_server/guides.py
+msgid "Add Connekt Flow to the file and save it:"
+msgstr "Acrescente o Connekt Flow ao arquivo e salve:"
+
+#: apps/oauth_server/guides.py
+msgid "Back in the list of MCP servers, choose <strong>Authenticate</strong> on <strong>connektflow</strong>: sign in to Connekt Flow, tick the brands and authorize."
+msgstr "De volta à lista de servidores MCP, escolha <strong>Authenticate</strong> em <strong>connektflow</strong>: entre no Connekt Flow, marque as marcas e autorize."
+
+#: apps/oauth_server/guides.py
+msgid "The authorization screen names antigravity.google as where the access goes: it is Antigravity's own page, which hands the answer to the app on your computer."
+msgstr "A tela de autorização mostra antigravity.google como destino do acesso: é a página do próprio Antigravity, que entrega a resposta ao aplicativo no seu computador."
+
+#: apps/oauth_server/guides.py
+msgid "Signing in works for agents installed on your computer that receive the answer on a local address. One that cannot sign in, but accepts a fixed header, can use an API key of one brand instead, created in the brand's settings, under <strong>API Keys</strong>: <code>Authorization: Bearer YOUR_KEY</code>. Agents that run on a site other than the ones listed here are not supported yet."
+msgstr "O login funciona para agentes instalados no seu computador que recebem a resposta em um endereço local. Um agente que não consegue fazer login, mas aceita um cabeçalho fixo, pode usar uma chave de API de uma marca, criada nas configurações da marca, em <strong>Chaves de API</strong>: <code>Authorization: Bearer SUA_CHAVE</code>. Agentes que rodam em um site diferente dos listados aqui ainda não são atendidos."
+
+#: apps/oauth_server/guides.py
+msgid "Give it the name <strong>Connekt Flow</strong> and, under <strong>Connection</strong>, keep <strong>Server URL</strong> and paste the connection address above."
+msgstr "Dê o nome <strong>Connekt Flow</strong> e, em <strong>Conexão</strong>, mantenha <strong>URL do servidor</strong> e cole o endereço de conexão acima."
+
+#: apps/oauth_server/guides.py
+msgid "Under <strong>Authentication</strong>, choose <strong>OAuth</strong>. ChatGPT finds the sign-in settings by itself: there is no client ID or secret to fill in. If it asks for the registration method, choose <strong>dynamic client registration (DCR)</strong>."
+msgstr "Em <strong>Autenticação</strong>, escolha <strong>OAuth</strong>. O ChatGPT descobre sozinho as configurações de login: não há ID nem segredo do cliente para preencher. Se ele pedir o método de registro, escolha <strong>registro dinâmico de clientes (DCR)</strong>."
+
+#: apps/oauth_server/guides.py
+msgid "Tick <strong>I understand and want to continue</strong> and select <strong>Create as a plugin</strong>. When it asks, sign in to Connekt Flow, tick the brands and authorize."
+msgstr "Marque <strong>Entendo e quero continuar</strong> e selecione <strong>Criar como plugin</strong>. Quando ele pedir, entre no Connekt Flow, marque as marcas e autorize."
+
+#: apps/oauth_server/guides.py
+msgid "Custom MCP servers are added on the web only and depend on your ChatGPT plan. In Business, Enterprise and Edu workspaces, an administrator or owner creates the plugin. If ChatGPT says it could not discover the OAuth settings, check the address: it must be the one above, starting with https."
+msgstr "Servidores MCP personalizados são adicionados só pelo navegador e dependem do seu plano do ChatGPT. Em espaços Business, Enterprise e Edu, quem cria o plugin é um administrador ou proprietário. Se o ChatGPT disser que não foi possível descobrir as configurações do OAuth, confira o endereço: tem de ser o de cima, começando com https."
+
+#: apps/oauth_server/guides.py
+msgid "This address only works on this computer. Agents that run on the web, such as Claude and ChatGPT, need the public https address of Connekt Flow."
+msgstr "Este endereço só funciona neste computador. Agentes que rodam na web, como o Claude e o ChatGPT, precisam do endereço público em https do Connekt Flow."

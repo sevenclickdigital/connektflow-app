@@ -42,7 +42,7 @@ from apps.api.limits import is_failed_auth_ip_blocked, record_failed_auth
 from apps.api_keys.models import ApiKey
 from apps.api_keys.services import TOKEN_PREFIX, touch_last_used, verify_token
 from apps.billing.services import is_workspace_locked
-from apps.oauth_server.services import token_membership
+from apps.oauth_server.services import agent_memberships, token_membership
 from apps.workspaces.models import Workspace
 
 LOG = logging.getLogger(__name__)
@@ -226,14 +226,16 @@ def _client_ip(request: HttpRequest) -> str | None:
 # MCP auth — bb_studio_ API keys OR OAuth 2.1 access tokens
 # ---------------------------------------------------------------------------
 #
-# The /api/v1/mcp endpoint accepts a second credential type beyond the
+# The MCP endpoint accepts a second credential type beyond the
 # bb_studio_ key: an OAuth 2.1 access token issued by the Connekt Flow
 # Authorization Server (apps.oauth_server), which is what Claude Desktop's
 # native connector flow obtains. OAuth authenticates a *person* rather than a
-# minted credential, so we map the token to the workspace it was approved for
-# (``apps.oauth_server.services.token_membership``) and expose an ApiKey-shaped
-# shim — the MCP handlers, throttle, and audit log all
-# read an ``ApiKey``-like object off the request and run unchanged.
+# minted credential, so we map the token to the brands the person lets their
+# agents work on (``apps.oauth_server.services.agent_memberships``, else the
+# one brand of ``token_membership``) and expose an ApiKey-shaped shim — the MCP
+# handlers, throttle, and audit log all read an ``ApiKey``-like object off the
+# request and run unchanged. A token that reaches several brands is narrowed
+# to one for each tool call (``brand_actor``).
 
 _MCP_OAUTH_SCOPE = "mcp"
 
@@ -274,7 +276,7 @@ class OAuthMcpActor:
     rate_override_hourly = None
     rate_override_daily = None
 
-    def __init__(self, *, user: Any, membership: Any) -> None:
+    def __init__(self, *, user: Any, membership: Any, memberships: list | None = None) -> None:
         self.issued_by = user
         self.issued_by_id = user.id
         self.workspace = membership.workspace
@@ -286,6 +288,54 @@ class OAuthMcpActor:
         # Read by ``McpAuth`` to build the request's ``VirtualMembership`` — the
         # single source of truth for this caller's permissions.
         self.effective_permissions = membership.effective_permissions
+        # Every brand the person lets their agents work on, by brand id.
+        # ``None`` for a token that still acts on the one brand it was
+        # approved for; ``membership`` is then that brand, and otherwise the
+        # brand the calls that name none (the handshake, the tool catalogue)
+        # are counted under.
+        self.memberships = None if memberships is None else {m.workspace_id: m for m in memberships}
+
+
+def reachable_brands(actor: Any) -> list:
+    """The brands (``Workspace``) the caller behind ``actor`` may work on.
+
+    An API key and a token still tied to one brand reach that brand; a token
+    of a person who chose their agents' brands reaches all of those.
+    """
+    memberships = getattr(actor, "memberships", None)
+    if memberships is None:
+        return [actor.workspace]
+    return [membership.workspace for membership in memberships.values()]
+
+
+class BrandNotReachableError(LookupError):
+    """The brand a call named is not one its caller may work on."""
+
+
+class BrandLockedError(Exception):
+    """The brand a call named has no active subscription."""
+
+
+def brand_actor(actor: Any, workspace_id: Any) -> tuple[Any, Any]:
+    """Narrow ``actor`` to one brand: ``(actor, membership)`` for a tool call on ``workspace_id``.
+
+    ``membership`` is None when ``actor`` already is the caller in that brand
+    (an API key, a token tied to one brand): the request's own stands.
+    Raises :class:`BrandNotReachableError` for any other brand, and
+    :class:`BrandLockedError` when the subscription lock holds the brand — asked
+    here because the 402 at authentication only covers a caller with one brand.
+    """
+    memberships = getattr(actor, "memberships", None)
+    if memberships is None:
+        if str(workspace_id) != str(actor.workspace_id):
+            raise BrandNotReachableError
+        return actor, None
+    membership = memberships.get(workspace_id)
+    if membership is None:
+        raise BrandNotReachableError
+    if is_workspace_locked(workspace_id):
+        raise BrandLockedError
+    return OAuthMcpActor(user=actor.issued_by, membership=membership), membership
 
 
 def _resolve_oauth_actor(token: str) -> OAuthMcpActor | None:
@@ -333,18 +383,24 @@ def _resolve_oauth_actor(token: str) -> OAuthMcpActor | None:
             tok.scope,
         )
         return None
-    membership = token_membership(tok)
-    if membership is None:
+    chosen = agent_memberships(tok.user)
+    memberships = chosen if chosen is not None else [m for m in [token_membership(tok)] if m is not None]
+    if not memberships:
         # WARNING: a valid, scoped, unexpired token whose user maps to no
-        # workspace (membership revoked, brand archived) is the case
-        # operators want to see.
+        # brand (membership revoked, brand archived, every brand unticked on
+        # the "AI agents" page) is the case operators want to see.
         LOG.warning(
             "Bearer auth rejected: OAuth token %s of user %s maps to no workspace the user can still use.",
             tok.pk,
             tok.user_id,
         )
         return None
-    return OAuthMcpActor(user=tok.user, membership=membership)
+    if chosen is None:
+        return OAuthMcpActor(user=tok.user, membership=memberships[0])
+    # The brand the person has open, when their agents reach it, is the one
+    # the calls that name no brand are counted under.
+    home = next((m for m in memberships if m.workspace_id == tok.user.last_workspace_id), memberships[0])
+    return OAuthMcpActor(user=tok.user, membership=home, memberships=memberships)
 
 
 class McpAuth(ApiKeyAuth):
@@ -353,10 +409,11 @@ class McpAuth(ApiKeyAuth):
     A ``bb_studio_`` token reuses the parent ``ApiKeyAuth`` path verbatim —
     same IP throttle, HTTPS guard, permission intersection, and audit. Any
     other bearer is resolved as an OAuth access token issued by the Connekt Flow
-    Studio Authorization Server (apps.oauth_server) and mapped to the
-    workspace it was approved for via an ``OAuthMcpActor`` shim.
+    Studio Authorization Server (apps.oauth_server) and mapped to the brands
+    its user lets agents work on via an ``OAuthMcpActor`` shim.
 
-    Both paths refuse a workspace the subscription lock holds with a 402.
+    A caller with a single brand is refused with a 402 while the subscription
+    lock holds it; one with several is refused per tool call instead.
     """
 
     def authenticate(self, request: HttpRequest, token: str):  # type: ignore[override]
@@ -374,7 +431,10 @@ class McpAuth(ApiKeyAuth):
             # _resolve_oauth_actor has already logged the specific reason.
             record_failed_auth(request)
             return None
-        _refuse_locked_workspace(actor.workspace_id, actor=f"OAuth user {actor.issued_by_id}")
+        if actor.memberships is None:
+            # With several brands the lock is asked per tool call (``brand_actor``):
+            # one unpaid brand must not close the others.
+            _refuse_locked_workspace(actor.workspace_id, actor=f"OAuth user {actor.issued_by_id}")
 
         request.api_key = actor  # type: ignore[attr-defined]
         request.workspace = actor.workspace  # type: ignore[attr-defined]

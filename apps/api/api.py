@@ -13,6 +13,8 @@ from typing import Any
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.urls import resolve
+from django.views.decorators.csrf import csrf_exempt
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError, HttpError
 
@@ -24,6 +26,7 @@ from apps.api.routers.me import router as me_router
 from apps.api.routers.media import router as media_router
 from apps.api.routers.posts import router as posts_router
 from apps.mcp.transport import router as mcp_router
+from apps.oauth_server.metadata import MCP_API_PATH, MCP_PATHS, PROTECTED_RESOURCE_WELL_KNOWN
 
 api = NinjaAPI(
     title="Connekt Flow Agent API",
@@ -118,12 +121,15 @@ def _http_error_handler(request: HttpRequest, exc: HttpError) -> HttpResponse:
     return response
 
 
-# Path of the MCP endpoint, used to scope the OAuth challenge below. The
-# router is mounted at ``/mcp`` under the ``/api/v1/`` prefix and registers
-# the endpoint at both ``""`` and ``"/"``, so it resolves at ``/api/v1/mcp``
-# (the advertised canonical form) and ``/api/v1/mcp/`` alike.
-_MCP_ENDPOINT_PATH = "/api/v1/mcp"
-_MCP_RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/api/v1/mcp"
+@csrf_exempt
+def mcp_short_address(request: HttpRequest) -> HttpResponse:
+    """The MCP endpoint at ``/mcp``, the address people type into an agent.
+
+    It hands the request to the route among the API ones, so authentication,
+    limits and the audit are the same at both addresses. No cookie is read
+    there (bearer only), which is why CSRF does not apply.
+    """
+    return resolve(MCP_API_PATH).func(request)
 
 
 @api.exception_handler(AuthenticationError)
@@ -142,8 +148,10 @@ def _authentication_error_handler(request: HttpRequest, exc: AuthenticationError
         {"error": "unauthorized", "detail": "Authentication required."},
         status=401,
     )
-    if (request.path or "").rstrip("/").endswith(_MCP_ENDPOINT_PATH):
-        metadata_url = f"{settings.MCP_PUBLIC_BASE_URL}{_MCP_RESOURCE_METADATA_PATH}"
+    path = (request.path or "").rstrip("/")
+    if path in MCP_PATHS:
+        # The document of the address the client used: its ``resource`` must match it.
+        metadata_url = f"{settings.MCP_PUBLIC_BASE_URL}{PROTECTED_RESOURCE_WELL_KNOWN}{path}"
         response["WWW-Authenticate"] = f'Bearer resource_metadata="{metadata_url}"'
     return response
 

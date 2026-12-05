@@ -18,6 +18,21 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+#: The argument every tool that works inside a brand takes besides its own.
+#: The transport reads it, picks the brand and hands the handler a context
+#: already narrowed to it (``apps.mcp.transport._brand_context``), so no
+#: handler declares or reads it.
+BRAND_ARGUMENT = "brand_id"
+
+_BRAND_ARGUMENT_SCHEMA = {
+    "type": "string",
+    "format": "uuid",
+    "description": (
+        "The brand to work on, an id from list_brands. Required when the connection reaches "
+        "more than one brand; with a single brand it may be left out."
+    ),
+}
+
 
 @dataclass(frozen=True)
 class Tool:
@@ -29,13 +44,22 @@ class Tool:
     # ``apps.api.middleware._keeps_audit_row``). Defaults to False so a new
     # tool keeps its audit trail until someone decides it doesn't need one.
     read_only: bool = False
+    # True for a tool that works across the caller's brands rather than
+    # inside one: it takes no ``brand_id`` and gets the caller's own context.
+    brandless: bool = False
 
     def to_mcp_dict(self) -> dict:
         """Wire shape returned by ``tools/list`` per the MCP spec."""
+        schema = self.input_schema
+        if not self.brandless:
+            schema = {
+                **schema,
+                "properties": {**schema.get("properties", {}), BRAND_ARGUMENT: _BRAND_ARGUMENT_SCHEMA},
+            }
         return {
             "name": self.name,
             "description": self.description,
-            "inputSchema": self.input_schema,
+            "inputSchema": schema,
         }
 
 

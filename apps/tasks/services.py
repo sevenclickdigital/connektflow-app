@@ -478,6 +478,32 @@ def task_detail_queryset(workspace):
     )
 
 
+#: "Leave this field as it is", where None already means "clear it".
+KEEP = object()
+
+
+def apply_fields(task, *, title=None, description=None, priority=None, due_date=KEEP) -> list[str]:
+    """Write the task's plain fields that were given and return their names; the caller saves.
+
+    A blank title and a priority that is not one are ignored, so the task
+    keeps what it had. ``due_date`` takes a date or None (no due date).
+    """
+    changed = []
+    if title is not None and title.strip():
+        task.title = title.strip()[:255]
+        changed.append("title")
+    if description is not None:
+        task.description = description.strip()
+        changed.append("description")
+    if priority in Task.Priority.values:
+        task.priority = priority
+        changed.append("priority")
+    if due_date is not KEEP:
+        task.due_date = due_date
+        changed.append("due_date")
+    return changed
+
+
 def _next_position(column) -> int:
     top = Task.objects.filter(column=column).aggregate(top=Max("position"))["top"]
     return 0 if top is None else top + 1

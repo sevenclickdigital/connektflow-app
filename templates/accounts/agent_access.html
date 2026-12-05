@@ -1,0 +1,105 @@
+{% extends "layouts/settings.html" %}
+{% load i18n %}
+{% block title %}{% translate "AI agents - Settings" %} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div class="max-w-2xl">
+        <h1 class="page-title">{% translate "AI agents" %}</h1>
+        <p class="page-description">{% translate "Choose the brands an AI agent connected to your account, such as Claude, may work on. One connection reaches every brand you tick, and the agent asks which brand each piece of work is for." %}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <section class="lg:col-span-2">
+        <h2 class="section-title">{% translate "Brands available to your agents" %}</h2>
+        {% if brand_choices %}
+        <form method="post" class="a-card">
+            {% csrf_token %}
+            {% if not has_chosen %}
+            <p class="alert-info m-4 mb-0">{% translate "You have not chosen yet: each connected app still works only on the brand it was authorized for. Saving this list makes it the rule for every app." %}</p>
+            {% endif %}
+            <div class="divide-y divide-neutral-300">
+                {% for choice in brand_choices %}
+                <label class="flex items-center gap-3 px-6 py-3.5 cursor-pointer hover:bg-brand-50/40">
+                    <input type="checkbox" name="brands" value="{{ choice.workspace.id }}" class="w-4 h-4"{% if choice.checked %} checked{% endif %}>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-neutral-950 truncate">{{ choice.workspace.name }}</span>
+                        <span class="block text-xs text-neutral-600 truncate">{{ choice.workspace.organization.name }}</span>
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-neutral-300">
+                <p class="text-xs text-neutral-600 max-w-md">{% translate "In each brand the agent can do what you can do there, no more. A brand left unticked stays out of its reach." %}</p>
+                <button type="submit" class="btn-brand">{% translate "Save" %}</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="a-card px-6 py-12 text-center">
+            <p class="text-sm text-neutral-600">{% translate "You are not a member of any brand yet." %}</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2 class="section-title">{% translate "Connection address" %}</h2>
+        <div class="a-card p-6">
+            <p class="text-sm text-neutral-600 mb-3">{% translate "Your agent asks for this address when you add Connekt Flow to it." %}</p>
+            {% include "accounts/partials/_copy_value.html" with value=mcp_url %}
+            {% if not mcp_url_is_public %}
+            <p class="alert-info mt-3">{% translate "This address only works on this computer. Agents that run on the web, such as Claude and ChatGPT, need the public https address of Connekt Flow." %}</p>
+            {% endif %}
+            {% if has_connected_apps %}
+            <form method="post" class="mt-5 pt-5 border-t border-neutral-300"
+                  data-confirm="{% translate 'Disconnect every app?' %}"
+                  data-confirm-body="{% translate 'Each app will have to be authorized again to keep working.' %}"
+                  data-confirm-tone="danger"
+                  data-confirm-label="{% translate 'Disconnect' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="disconnect">
+                <p class="text-sm text-neutral-600 mb-3">{% translate "Apps are connected to your account." %}</p>
+                <button type="submit" class="btn-outline w-full">{% translate "Disconnect every app" %}</button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<section class="mt-8" x-data="{ tab: 'claude' }">
+    <h2 class="section-title">{% translate "How to connect" %}</h2>
+    <div class="a-card">
+        <div class="flex items-center gap-6 border-b border-neutral-300 px-6 pt-4 overflow-x-auto" role="tablist">
+            {% for guide in connection_guides %}
+            <button type="button" role="tab" class="-mb-px pb-3 text-sm border-b-2 cursor-pointer whitespace-nowrap" :aria-selected="tab === '{{ guide.key }}'" @click="tab = '{{ guide.key }}'"
+                    :class="tab === '{{ guide.key }}' ? 'border-brand-700 text-brand-800 font-semibold' : 'border-transparent text-neutral-600 hover:text-neutral-950'">{{ guide.label }}</button>
+            {% endfor %}
+        </div>
+
+        {% for guide in connection_guides %}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 items-start" x-show="tab === '{{ guide.key }}'"{% if not forloop.first %} x-cloak{% endif %}>
+            <div class="lg:col-span-2">
+                <span class="pill pill-success mb-4">{% translate "Sign in with your account, no key" %}</span>
+                <ol class="space-y-4">
+                    {% for step in guide.steps %}
+                    <li class="flex gap-3">
+                        <span class="shrink-0 w-6 h-6 rounded-full border border-neutral-300 text-xs font-semibold text-neutral-950 flex items-center justify-center">{{ forloop.counter }}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm text-neutral-950">{{ step.text }}</p>
+                            {% if step.copy %}<div class="mt-2">{% include "accounts/partials/_copy_value.html" with value=step.copy %}</div>{% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <div class="rounded-lg border border-neutral-300 bg-neutral-50 p-5">
+                <h3 class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Before you start" %}</h3>
+                <p class="text-sm text-neutral-600">{{ guide.note }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
