@@ -2,7 +2,7 @@
 {% comment %}
 The task's fields, shared by the new task window (tasks/partials/_new_item_modal.html)
 and the task's own window (tasks/partials/_task_modal.html): title, description,
-column, priority, due date, assignees and tags (the idea window's tag field,
+column, priority, start and due date, assignees and tags (the idea window's tag field,
 composer/partials/_tag_field.html). The Alpine state and methods they use (column, assignees,
 tags, tagQuery…) come from taskFields() in tasks/board.html.
 
@@ -10,8 +10,7 @@ Expects: prefix (for the ids), columns, priorities, members, today; optional
 task (the task being edited: fills the fields and adds its post date), desc_limit (a maximum
 length for the description, with a counter), after_description (a template shown right under
 the description: the new task window's switches), hide_column (no
-column field: the column travels hidden, the one the window was opened for;
-the responsible move up beside the priority and the due date), lockable (the
+column field: the column travels hidden, the one the window was opened for), lockable (the
 fields follow the board's ``taskEditing``: disabled, and not even opened, until it is on).
 {% endcomment %}
 <fieldset class="space-y-5 min-w-0" {% if lockable %}:disabled="!taskEditing" :class="!taskEditing && 'is-locked'"{% endif %}>
@@ -32,7 +31,7 @@ fields follow the board's ``taskEditing``: disabled, and not even opened, until 
 
     {% if after_description %}{% include after_description %}{% endif %}
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+    <div class="grid grid-cols-1 {% if hide_column %}sm:grid-cols-3{% else %}sm:grid-cols-2 lg:grid-cols-4{% endif %} gap-4 items-start">
         {% if hide_column %}
         <input type="hidden" name="column" :value="column">
         {% else %}
@@ -60,18 +59,22 @@ fields follow the board's ``taskEditing``: disabled, and not even opened, until 
                 </select>
             </div>
         </div>
+        {# The days the task takes on the board's calendar: from its start (optional) to its due date. #}
+        <div>
+            <label class="new-item-label" for="{{ prefix }}-start">{% translate "Start date" %}</label>
+            <input id="{{ prefix }}-start" name="start_date" type="date" class="form-input-styled w-full text-sm"
+                   value="{{ task.start_date|date:'Y-m-d' }}">
+        </div>
         <div>
             <label class="new-item-label" for="{{ prefix }}-due">{% translate "Due date" %}</label>
             <input id="{{ prefix }}-due" name="due_date" type="date" class="form-input-styled w-full text-sm"
                    value="{% if task %}{{ task.due_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}">
         </div>
-        {# Without the column, the responsible take its place in this row and the tags have the next one. #}
-        {% if hide_column %}{% include "tasks/partials/_task_assignees.html" %}{% endif %}
     </div>
 
-    {# Responsible and tags side by side (the tags alone, across, without the column). #}
-    <div class="grid grid-cols-1 {% if not hide_column %}sm:grid-cols-2{% endif %} gap-4 items-start">
-    {% if not hide_column %}{% include "tasks/partials/_task_assignees.html" %}{% endif %}
+    {# Responsible and tags side by side. #}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+    {% include "tasks/partials/_task_assignees.html" %}
 
     {# Tags: the idea window's own field (composer/partials/_tag_field.html), with the brand's tag groups. #}
     <div class="flex min-w-0">

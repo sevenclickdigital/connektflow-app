@@ -920,8 +920,8 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `send_reply` | Deliver a reply (`reply_id`, or `message_id` + `body` to draft-and-send) | `reply_from_inbox` |
 | `list_tasks` | The task board: columns with their tasks, and the members a task can be assigned to | `create_posts` |
 | `get_task` | One task with its checklists and the moves the board offers from its column | `create_posts` |
-| `create_task` | Create a task (column, priority, due date, assignees, tags, checklists) | `create_posts` |
-| `update_task` | Change a task's title, description, priority, due date, assignees or tags | `create_posts` |
+| `create_task` | Create a task (column, priority, start and due date, assignees, tags, checklists) | `create_posts` |
+| `update_task` | Change a task's title, description, priority, start and due date, assignees or tags | `create_posts` |
 | `move_task` | Move a task to a column, or to another place in its own | `create_posts` |
 | `set_task_item_done` | Tick or untick one checklist item | `create_posts` |
 | `list_ideas` | The idea board: columns with their ideas, and the brand's tags | `create_posts` |

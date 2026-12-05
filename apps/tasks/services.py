@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import calendar
 import re
 import uuid
+from datetime import date
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F, Max, Prefetch, Q
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -434,9 +437,9 @@ def resolve_assignees(workspace, raw_ids) -> list:
     return [u for u in assignable_members(workspace) if str(u.pk) in wanted]
 
 
-def board_columns(workspace, *, assignee_id=None, priority=None):
-    """Columns with their (filtered) tasks, checklist progress and assignees."""
-    columns = ensure_columns(workspace)
+def _board_tasks(workspace, *, assignee_id=None, priority=None):
+    """The brand's tasks as the board draws them, kanban or calendar: filtered by who is
+    responsible and by priority, with checklist progress and assignees."""
     tasks = (
         Task.objects.for_workspace(workspace.id)
         .select_related("idea")
@@ -451,13 +454,80 @@ def board_columns(workspace, *, assignee_id=None, priority=None):
         tasks = tasks.filter(assignees__id=assignee_id)
     if priority in Task.Priority.values:
         tasks = tasks.filter(priority=priority)
+    return tasks
 
+
+def board_columns(workspace, *, assignee_id=None, priority=None):
+    """Columns with their (filtered) tasks, checklist progress and assignees."""
+    columns = ensure_columns(workspace)
     by_column: dict = {c.id: [] for c in columns}
-    for task in tasks:
+    for task in _board_tasks(workspace, assignee_id=assignee_id, priority=priority):
         by_column.setdefault(task.column_id, []).append(task)
     for column in columns:
         column.task_list = by_column.get(column.id, [])
     return columns
+
+
+def task_period(task) -> tuple[date, date] | None:
+    """The days a task takes on the calendar, first and last: from its start date to its
+    due date, or the one of them it has. None for a task without any date."""
+    last = task.due_date or task.start_date
+    if last is None:
+        return None
+    return min(task.start_date or last, last), last
+
+
+def board_calendar(workspace, month, *, assignee_id=None, priority=None) -> dict:
+    """The board as a calendar of ``month`` (any day of it), with the board's own filters.
+
+    ``weeks``: the month's weeks, Monday first, each ``{"days", "bars", "rows"}``.
+    ``days`` are the week's seven dates; ``bars`` are the tasks crossing the week, each
+    ``{"task", "column", "span", "lane", "since", "until", "starts", "ends"}``: the grid
+    column (1 to 7) the bar begins at, how many days it covers in this week, the row it
+    sits in (0 is the top one, bars never overlap), the task's first and last day, and
+    whether it really starts and ends in this week or goes on from or to another.
+    ``rows`` are the lanes the week needs, as a range.
+
+    ``undated``: the open tasks without any date, which no day can hold.
+    """
+    month_weeks = calendar.Calendar(firstweekday=0).monthdatescalendar(month.year, month.month)
+    tasks = _board_tasks(workspace, assignee_id=assignee_id, priority=priority).select_related("column")
+    dated = tasks.annotate(
+        period_start=Coalesce("start_date", "due_date"), period_end=Coalesce("due_date", "start_date")
+    ).filter(period_start__lte=month_weeks[-1][-1], period_end__gte=month_weeks[0][0])
+    periods = [(period, task) for task in dated if (period := task_period(task))]
+    # By first day and, among those of a day, the longer first: they take the top rows
+    # and the short ones fill in below.
+    periods.sort(key=lambda entry: (entry[0][0], entry[0][0] - entry[0][1]))
+    weeks = []
+    for days in month_weeks:
+        monday, sunday = days[0], days[-1]
+        bars: list[dict] = []
+        taken: list[date] = []  # per lane, the last day already covered
+        for (start, end), task in periods:
+            if start > sunday or end < monday:
+                continue
+            first, last = max(start, monday), min(end, sunday)
+            lane = next((index for index, until in enumerate(taken) if until < first), len(taken))
+            if lane == len(taken):
+                taken.append(last)
+            else:
+                taken[lane] = last
+            bars.append(
+                {
+                    "task": task,
+                    "column": (first - monday).days + 1,
+                    "span": (last - first).days + 1,
+                    "lane": lane,
+                    "since": start,
+                    "until": end,
+                    "starts": start >= monday,
+                    "ends": end <= sunday,
+                }
+            )
+        weeks.append({"days": days, "bars": bars, "rows": range(len(taken))})
+    undated = tasks.filter(start_date__isnull=True, due_date__isnull=True, column__is_done=False)
+    return {"weeks": weeks, "undated": list(undated)}
 
 
 def task_detail_queryset(workspace):
@@ -482,11 +552,12 @@ def task_detail_queryset(workspace):
 KEEP = object()
 
 
-def apply_fields(task, *, title=None, description=None, priority=None, due_date=KEEP) -> list[str]:
+def apply_fields(task, *, title=None, description=None, priority=None, start_date=KEEP, due_date=KEEP) -> list[str]:
     """Write the task's plain fields that were given and return their names; the caller saves.
 
     A blank title and a priority that is not one are ignored, so the task
-    keeps what it had. ``due_date`` takes a date or None (no due date).
+    keeps what it had. ``start_date`` and ``due_date`` take a date or None (no date); a
+    start date left after the due date is brought back to it.
     """
     changed = []
     if title is not None and title.strip():
@@ -498,10 +569,16 @@ def apply_fields(task, *, title=None, description=None, priority=None, due_date=
     if priority in Task.Priority.values:
         task.priority = priority
         changed.append("priority")
+    if start_date is not KEEP:
+        task.start_date = start_date
+        changed.append("start_date")
     if due_date is not KEEP:
         task.due_date = due_date
         changed.append("due_date")
-    return changed
+    if task.start_date and task.due_date and task.start_date > task.due_date:
+        task.start_date = task.due_date
+        changed.append("start_date")
+    return list(dict.fromkeys(changed))
 
 
 def _next_position(column) -> int:
@@ -521,6 +598,7 @@ def create_task(
     post_caption="",
     channel_formats=None,
     priority=Task.Priority.MEDIUM,
+    start_date=None,
     due_date=None,
     assignees=(),
     tags=(),
@@ -534,7 +612,8 @@ def create_task(
     ``items`` are dicts of ``TaskChecklistItem`` fields, in order, outside any named
     checklist; ``checklists`` are ``{"title", "items": [text, …]}`` (clean_checklists).
     ``channel_formats`` are the post's channels, already cleaned
-    (``composer.services.clean_channel_formats``).
+    (``composer.services.clean_channel_formats``). A ``start_date`` after the
+    ``due_date`` becomes the due date.
     """
     column = column or ensure_columns(workspace)[0]
     task = Task.objects.create(
@@ -547,6 +626,7 @@ def create_task(
         post_caption=post_caption,
         channel_formats=channel_formats or {},
         priority=priority,
+        start_date=min(start_date, due_date) if start_date and due_date else start_date,
         due_date=due_date,
         tags=clean_tags(tags),
         created_by=actor,
@@ -916,6 +996,7 @@ def request_arts(
     post_caption="",
     channel_formats=None,
     assignees=(),
+    start_date=None,
     due_date=None,
     idea=None,
     extra_items=(),
@@ -958,6 +1039,7 @@ def request_arts(
         briefing=briefing,
         post_caption=post_caption,
         channel_formats=channel_formats,
+        start_date=start_date,
         due_date=due_date,
         assignees=list(assignees),
         idea=idea,

@@ -13,6 +13,29 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-board .kanban-column.is-closed { min-width: 56px; flex: 0 0 56px; }
     .kanban-column-strip.drag-over { background: var(--kanban-tone-badge); }
     .task-card { cursor: pointer; user-select: none; }
+    /* The board as a calendar (tasks/partials/_calendar.html): a week is a grid of seven days, the
+       day cells running its whole height and each task a bar laid over them, on the row of its lane. */
+    .task-calendar { display: flex; flex-direction: column; min-height: 420px; }
+    .task-cal-week { flex: 1 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 112px; border-bottom: 1px solid var(--neutral-200); }
+    .task-cal-week:last-child { border-bottom: 0; }
+    .task-cal-day { grid-row: 1 / -1; position: relative; padding: 5px 6px; border-right: 1px solid var(--neutral-200); }
+    .task-cal-day:nth-child(7) { border-right: 0; }
+    .task-cal-day.is-outside { background: var(--neutral-50); }
+    .task-cal-daynum { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: var(--neutral-700); }
+    .task-cal-day.is-outside .task-cal-daynum { color: var(--neutral-500); font-weight: 500; }
+    .task-cal-day.is-today .task-cal-daynum { background: var(--brand-700); color: white; }
+    .task-cal-add { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--brand-700); color: white; cursor: pointer; opacity: 0; }
+    .task-cal-day:hover .task-cal-add, .task-cal-add:focus-visible { opacity: 1; }
+    .task-cal-bar { z-index: 1; align-self: center; min-width: 0; height: 22px; margin: 0 4px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border-radius: 6px; border-left: 3px solid var(--kanban-tone-ink); background: var(--kanban-tone-badge); color: var(--kanban-tone-ink); font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+    .task-cal-bar:hover { filter: brightness(.95); }
+    .task-cal-bar[hidden] { display: none; }
+    /* A task going on from the week before, or to the next one: that end of its bar is cut flush with the week's edge. */
+    .task-cal-bar.from-before { margin-left: 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .task-cal-bar.goes-on { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .task-cal-bar.is-loose { max-width: 220px; margin: 0; }
+    .task-cal-bar.is-complete .task-cal-title { text-decoration: line-through; opacity: .7; }
+    .task-cal-date { margin-left: auto; flex-shrink: 0; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .85; }
+    .task-cal-bar.is-late .task-cal-date { color: var(--error-700); font-weight: 700; opacity: 1; }
     /* A delivered piece of a set (tasks/partials/_checklist_item.html): the art as a tile, a dark
        gradient over it so the tick, the number, the download and the size read on any image. */
     .art-tile { width: 140px; }

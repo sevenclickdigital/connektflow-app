@@ -7,7 +7,7 @@ import functools
 import json
 import uuid
 import zoneinfo
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -20,6 +20,7 @@ from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.calendar.services import month_label, weekday_names
 from apps.common.htmx import toast_response, trigger_response
 from apps.composer.emoji import emoji_catalogue
 from apps.composer.services import channel_accounts, clean_channel_formats, parse_channel_formats, tag_groups_payload
@@ -235,6 +236,11 @@ def new_task_window(request, workspace_id):
     return render(request, "tasks/partials/_new_item_window.html", context)
 
 
+def _start_after_due() -> str:
+    """What a task window answers when saved with its start date after its due date."""
+    return _("The start date can't be after the due date.")
+
+
 def _parse_day(value):
     """A ``YYYY-MM-DD`` value as a date; blank, malformed or impossible (2026-13-01) → None."""
     try:
@@ -264,6 +270,43 @@ def _valid_uuid(value) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+BOARD_VIEW, CALENDAR_VIEW = "board", "calendar"
+_VIEW_SESSION_KEY = "tasks_view"
+
+
+def _board_view(request) -> str:
+    """How the tasks are shown, the kanban board or the calendar: what ``?view=`` asks
+    for, which is then remembered for the person's next visits, else what they last chose."""
+    asked = request.GET.get("view")
+    if asked in (BOARD_VIEW, CALENDAR_VIEW):
+        if request.session.get(_VIEW_SESSION_KEY, BOARD_VIEW) != asked:
+            request.session[_VIEW_SESSION_KEY] = asked
+        return asked
+    remembered = request.session.get(_VIEW_SESSION_KEY)
+    return remembered if remembered == CALENDAR_VIEW else BOARD_VIEW
+
+
+def _calendar_context(request, *, assignee_id, priority) -> dict:
+    """The calendar view's own context: the month asked for (``?month=YYYY-MM``, this
+    month by default), its weeks of tasks and the months before and after it."""
+    today = timezone.localdate()
+    month = _parse_day(f"{request.GET.get('month', '')}-01")
+    # Within a century of today: the months around it must exist too.
+    if month is None or abs(month.year - today.year) > 100:
+        month = today.replace(day=1)
+    calendar = services.board_calendar(request.workspace, month, assignee_id=assignee_id, priority=priority)
+    return {
+        "calendar_weeks": calendar["weeks"],
+        "undated_tasks": calendar["undated"],
+        "calendar_month": month,
+        "month_label": month_label(month),
+        "day_names": weekday_names(),
+        "previous_month": (month - timedelta(days=1)).strftime("%Y-%m"),
+        "next_month": (month + timedelta(days=31)).strftime("%Y-%m"),
+        "is_this_month": (month.year, month.month) == (today.year, today.month),
+    }
+
+
 @login_required
 @require_board_access
 @require_GET
@@ -282,9 +325,10 @@ def board(request, workspace_id):
         assignee_label = _("My tasks")
     else:
         assignee_label = next((m.display_name for m in members if str(m.pk) == str(assignee_id)), "")
+    view = _board_view(request)
     context = {
         "workspace": workspace,
-        "columns": services.board_columns(workspace, assignee_id=assignee_id, priority=priority),
+        "board_view": view,
         "members": members,
         "priorities": Task.Priority.choices,
         "active_assignee": assignee,
@@ -299,6 +343,12 @@ def board(request, workspace_id):
         "tag_groups": tag_groups_payload(workspace.id),
         "emoji_categories": emoji_catalogue(),
     }
+    if view == CALENDAR_VIEW:
+        # The task windows and the cards' menus still list the board's columns.
+        context["columns"] = services.ensure_columns(workspace)
+        context.update(_calendar_context(request, assignee_id=assignee_id, priority=priority))
+    else:
+        context["columns"] = services.board_columns(workspace, assignee_id=assignee_id, priority=priority)
     if request.htmx and request.htmx.target == "task-board":
         return render(request, "tasks/partials/_board.html", context)
     context["task_window_labels"] = window_labels()
@@ -380,6 +430,9 @@ def parse_task_post(request):
         column = get_object_or_404(TaskColumn, id=request.POST["column"], workspace=workspace)
     priority = request.POST.get("priority", "")
     make_post = request.POST.get("make_post") == "1"
+    start_date, due_date = _parse_day(request.POST.get("start_date")), _parse_day(request.POST.get("due_date"))
+    if start_date and due_date and start_date > due_date:
+        return {}, None, _start_after_due()
     fields = {
         "title": title,
         "post_caption": request.POST.get("post_caption", "").strip() if make_post else "",
@@ -391,7 +444,8 @@ def parse_task_post(request):
         "column": column,
         "description": request.POST.get("description", "").strip(),
         "priority": priority if priority in Task.Priority.values else Task.Priority.MEDIUM,
-        "due_date": _parse_day(request.POST.get("due_date")),
+        "start_date": start_date,
+        "due_date": due_date,
         "assignees": services.resolve_assignees(workspace, request.POST.getlist("assignees")),
         "tags": request.POST.getlist("tags"),
         "checklists": services.clean_checklists(_json_list(request.POST.get("checklists"))),
@@ -438,12 +492,18 @@ def task_update(request, workspace_id, task_id):
     """
     workspace = request.workspace
     task = get_object_or_404(Task, id=task_id, workspace=workspace)
+    start_date = _parse_day(request.POST["start_date"]) if "start_date" in request.POST else services.KEEP
+    due_date = _parse_day(request.POST["due_date"]) if "due_date" in request.POST else services.KEEP
+    ends = task.due_date if due_date is services.KEEP else due_date
+    if start_date is not services.KEEP and start_date and ends and start_date > ends:
+        return toast_response(tone="error", title=_start_after_due())
     fields = services.apply_fields(
         task,
         title=request.POST.get("title"),
         description=request.POST.get("description"),
         priority=request.POST.get("priority"),
-        due_date=_parse_day(request.POST["due_date"]) if "due_date" in request.POST else services.KEEP,
+        start_date=start_date,
+        due_date=due_date,
     )
     if "briefing" in request.POST:
         task.briefing = request.POST["briefing"].strip()

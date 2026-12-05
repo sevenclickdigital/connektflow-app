@@ -1,4 +1,11 @@
-{# A new column is added from a column's menu, right after it (tasks/partials/_column.html). #}
-{% for column in columns %}
-    {% include "tasks/partials/_column.html" %}
-{% endfor %}
+{% comment %}
+What the board shows (tasks.views.board): the calendar, or the columns side by side. A new
+column is added from a column's menu, right after it (tasks/partials/_column.html).
+{% endcomment %}
+{% if board_view == "calendar" %}
+    {% include "tasks/partials/_calendar.html" %}
+{% else %}
+    {% for column in columns %}
+        {% include "tasks/partials/_column.html" %}
+    {% endfor %}
+{% endif %}

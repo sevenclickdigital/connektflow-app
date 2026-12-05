@@ -29,6 +29,13 @@ _BOARD_PERMISSION = "create_posts"
 
 _UUID = {"type": "string", "format": "uuid"}
 _DAY = {"type": ["string", "null"], "description": "A day as YYYY-MM-DD, or null for none."}
+_START_DATE = {
+    **_DAY,
+    "description": (
+        "The first day of the work, as YYYY-MM-DD, or null for none: with due_date, the days the task takes "
+        "on the board's calendar. One after due_date is brought back to it."
+    ),
+}
 _TAGS = {"type": "array", "items": {"type": "string"}, "description": "At most 5 are kept."}
 _POSITION = {
     "type": "integer",
@@ -76,6 +83,7 @@ def _task_summary(task) -> dict:
         "title": task.title,
         "description": task.description,
         "priority": task.priority,
+        "start_date": task.start_date,
         "due_date": task.due_date,
         "tags": task.tags or [],
         "column_id": str(task.column_id),
@@ -212,6 +220,7 @@ def _create_task(args: dict, context: dict[str, Any]) -> dict:
         column=_task_column(context, args["column_id"]) if args.get("column_id") else None,
         description=(args.get("description") or "").strip(),
         priority=priority,
+        start_date=_day(args, "start_date"),
         due_date=_day(args, "due_date"),
         assignees=_assignees(context, args.get("assignee_ids") or []),
         tags=args.get("tags") or [],
@@ -234,6 +243,7 @@ register_tool(
                 "description": {"type": "string"},
                 "column_id": {**_UUID, "description": "A column id from list_tasks."},
                 "priority": {"type": "string", "enum": Task.Priority.values},
+                "start_date": _START_DATE,
                 "due_date": _DAY,
                 "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
                 "tags": _TAGS,
@@ -271,6 +281,7 @@ def _update_task(args: dict, context: dict[str, Any]) -> dict:
         title=args.get("title"),
         description=args.get("description"),
         priority=args.get("priority"),
+        start_date=_day(args, "start_date") if "start_date" in args else task_services.KEEP,
         due_date=_day(args, "due_date") if "due_date" in args else task_services.KEEP,
     )
     if changed:
@@ -296,6 +307,7 @@ register_tool(
                 "title": {"type": "string", "minLength": 1, "maxLength": 255},
                 "description": {"type": "string"},
                 "priority": {"type": "string", "enum": Task.Priority.values},
+                "start_date": _START_DATE,
                 "due_date": _DAY,
                 "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
                 "tags": _TAGS,

@@ -97,6 +97,9 @@ class Task(models.Model):
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
     # Free labels, like an idea's: a list of names (services.clean_tags).
     tags = models.JSONField(default=list, blank=True, db_default=models.Value([], output_field=models.JSONField()))
+    # The days the task takes on the board's calendar: from ``start_date`` (empty: the due
+    # date alone) to ``due_date``. Never after the due date (services.apply_fields).
+    start_date = models.DateField(null=True, blank=True)
     due_date = models.DateField(null=True, blank=True)
 
     created_by = models.ForeignKey(

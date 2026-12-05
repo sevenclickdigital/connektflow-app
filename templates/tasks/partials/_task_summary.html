@@ -25,8 +25,10 @@ tasks.views._render_card).
             <dd class="text-sm text-neutral-900">{{ task.get_priority_display }}</dd>
         </div>
         <div>
-            <dt class="task-field-label">{% translate "Due date" %}</dt>
-            <dd class="text-sm text-neutral-900">{% if task.due_date %}{{ task.due_date|date:"d/m/Y" }}{% else %}{% translate "No date" %}{% endif %}</dd>
+            <dt class="task-field-label">{% if task.start_date %}{% translate "Start and due date" %}{% else %}{% translate "Due date" %}{% endif %}</dt>
+            <dd class="text-sm text-neutral-900">
+                {% if task.start_date %}{{ task.start_date|date:"d/m/Y" }} – {% endif %}{% if task.due_date %}{{ task.due_date|date:"d/m/Y" }}{% else %}{% translate "No date" %}{% endif %}
+            </dd>
         </div>
         <div class="min-w-0">
             <dt class="task-field-label">{% translate "Responsible" %}</dt>
