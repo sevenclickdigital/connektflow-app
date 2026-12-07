@@ -22,6 +22,7 @@ from apps.composer.services import clean_idea_tags, create_idea, update_idea
 from apps.mcp.handlers import _parse_uuid, _require_perm, _wrap_text
 from apps.mcp.protocol import INVALID_PARAMS, JsonRpcError
 from apps.mcp.tools import Tool, register_tool
+from apps.tasks import creative_formats
 from apps.tasks import services as task_services
 from apps.tasks.models import Task, TaskChecklistItem, TaskColumn
 
@@ -41,6 +42,37 @@ _POSITION = {
     "type": "integer",
     "minimum": 0,
     "description": "Place in the column, 0 being the top. Left out, the card goes to the end.",
+}
+
+
+_MARKDOWN_DESCRIPTION = {
+    "type": "string",
+    "description": (
+        "What needs to be done. Markdown, shown formatted in the task (headings, lists, bold, links, quotes, "
+        "code); the card on the board shows it as plain text."
+    ),
+}
+_CHECKLIST_ITEM = {
+    "type": "object",
+    "properties": {
+        "text": {"type": "string", "minLength": 1, "maxLength": 255},
+        "note": {
+            "type": "string",
+            "maxLength": task_services.MAX_ITEM_NOTE,
+            "description": "What the item should be, shown under its text.",
+        },
+        "accepts_file": {"type": "boolean", "description": "The item is delivered with a file."},
+        "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": creative_formats.MAX_ART_COUNT,
+            "description": "How many files, each a numbered piece. Only with accepts_file.",
+        },
+        "width": {"type": "integer", "minimum": 1, "description": "The file's width in pixels, with height."},
+        "height": {"type": "integer", "minimum": 1},
+    },
+    "required": ["text"],
+    "additionalProperties": False,
 }
 
 
@@ -96,7 +128,17 @@ def _task_summary(task) -> dict:
 
 
 def _item(item) -> dict:
-    return {"id": str(item.id), "text": item.text, "is_done": item.is_done}
+    """A checklist item. An art's ``format`` is its key in list_art_formats; ``takes_file`` says the
+    item is delivered with a file, of ``width`` × ``height`` pixels when it has a size."""
+    return {
+        "id": str(item.id),
+        "text": item.text,
+        "is_done": item.is_done,
+        "format": item.format_key or None,
+        "takes_file": item.takes_file,
+        "width": item.width,
+        "height": item.height,
+    }
 
 
 def _task_detail(task) -> dict:
@@ -191,8 +233,9 @@ register_tool(
     Tool(
         name="get_task",
         description=(
-            "One task in full: its fields, its column, its checklists with their items, and next_stages, the "
-            "moves the board offers from where it is (start, review, changes, done)."
+            "One task in full: its fields, its briefing, its column, its checklists with their items (an art "
+            "item has its format and size), and next_stages, the moves the board offers from where it is "
+            "(start, review, changes, done)."
         ),
         input_schema={
             "type": "object",
@@ -206,26 +249,105 @@ register_tool(
 )
 
 
+def _art_formats(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    return _wrap_text(
+        {
+            "networks": [
+                {
+                    "key": group["network"].key,
+                    "name": str(group["network"].label),
+                    "accounts": [account.display_label for account in group["accounts"]],
+                    "formats": [
+                        {
+                            "format": fmt.key,
+                            "name": str(fmt.label),
+                            "width": fmt.width,
+                            "height": fmt.height,
+                            "ratio": fmt.ratio_label,
+                            "media": fmt.media,
+                            "carousel": fmt.carousel,
+                        }
+                        for fmt in group["formats"]
+                    ],
+                }
+                for group in task_services.art_catalogue(context["workspace"])
+            ]
+        }
+    )
+
+
+register_tool(
+    Tool(
+        name="list_art_formats",
+        description=(
+            "The art formats a task can ask the designer for, by network, as the task board offers them: each "
+            "with the key create_task's arts take, its size in pixels, what it is made of (image, video, any) "
+            "and whether it is a carousel. Networks the brand has accounts on come first, with those accounts. "
+            "Call this before asking for arts in create_task."
+        ),
+        input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+        handler=_art_formats,
+        read_only=True,
+    )
+)
+
+
+def _arts(args: dict) -> list[dict]:
+    """``arts`` as create_task takes them. An unknown or repeated format is refused, not dropped in silence."""
+    arts = args.get("arts") or []
+    keys = [art["format"] for art in arts]
+    unknown = [key for key in keys if creative_formats.get(key) is None]
+    if unknown:
+        raise JsonRpcError(
+            INVALID_PARAMS, f"arts has formats that do not exist: {', '.join(unknown)} (see list_art_formats)"
+        )
+    if len(set(keys)) != len(keys):
+        raise JsonRpcError(INVALID_PARAMS, "arts names a format twice: ask for it once, with count")
+    if len(keys) > creative_formats.MAX_ART_ITEMS:
+        raise JsonRpcError(INVALID_PARAMS, f"arts takes at most {creative_formats.MAX_ART_ITEMS} formats")
+    return creative_formats.clean_art_items(arts)
+
+
+def _checklists(args: dict) -> list[dict]:
+    """``checklists`` as the new task window posts them: an item's quantity and size
+    belong to the file it asks for, so they are left out of one that asks for none."""
+
+    def item(raw):
+        if isinstance(raw, dict) and not raw.get("accepts_file"):
+            return {name: value for name, value in raw.items() if name in ("text", "note")}
+        return raw
+
+    return [{**spec, "items": [item(raw) for raw in spec.get("items") or []]} for spec in args.get("checklists") or []]
+
+
 def _create_task(args: dict, context: dict[str, Any]) -> dict:
     _require_perm(context, _BOARD_PERMISSION)
     workspace = context["workspace"]
     title = args["title"].strip()
     if not title:
         raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
-    priority = args.get("priority") or Task.Priority.MEDIUM
-    task = task_services.create_task(
-        workspace,
-        context["api_key"].issued_by,
-        title=title,
-        column=_task_column(context, args["column_id"]) if args.get("column_id") else None,
-        description=(args.get("description") or "").strip(),
-        priority=priority,
-        start_date=_day(args, "start_date"),
-        due_date=_day(args, "due_date"),
-        assignees=_assignees(context, args.get("assignee_ids") or []),
-        tags=args.get("tags") or [],
-        checklists=task_services.clean_checklists(args.get("checklists") or []),
-    )
+    arts = _arts(args)
+    fields: dict[str, Any] = {
+        "title": title,
+        "column": _task_column(context, args["column_id"]) if args.get("column_id") else None,
+        "description": (args.get("description") or "").strip(),
+        "briefing": (args.get("briefing") or "").strip(),
+        "priority": args.get("priority") or Task.Priority.MEDIUM,
+        "start_date": _day(args, "start_date"),
+        "due_date": _day(args, "due_date"),
+        "assignees": _assignees(context, args.get("assignee_ids") or []),
+        "tags": args.get("tags") or [],
+        "checklists": task_services.clean_checklists(_checklists(args)),
+    }
+    actor = context["api_key"].issued_by
+    if arts:
+        # The task board's own art request: a checklist per network, an item per piece.
+        task = task_services.request_arts(
+            workspace, actor, format_keys=[art["format"] for art in arts], art_items=arts, **fields
+        )
+    else:
+        task = task_services.create_task(workspace, actor, **fields)
     return _wrap_text(_task_detail(_get_task(context, str(task.id))))
 
 
@@ -234,27 +356,65 @@ register_tool(
         name="create_task",
         description=(
             "Create a task on the brand's board. Without column_id it goes to the board's first column. "
-            "The people in assignee_ids are notified."
+            "The people in assignee_ids are notified. A task that asks for arts (images or videos to post) "
+            "takes them in arts, never as plain checklist text: first ask the user which networks and "
+            "placements the content will be posted on, unless they already said, then pick the matching "
+            "formats from list_art_formats. Each format becomes an item of its network's checklist, with the "
+            "format's exact size, where the designer delivers the file. Without assignee_ids, a task with arts "
+            "goes to the brand's default designer."
         ),
         input_schema={
             "type": "object",
             "properties": {
                 "title": {"type": "string", "minLength": 1, "maxLength": 255},
-                "description": {"type": "string"},
+                "description": _MARKDOWN_DESCRIPTION,
                 "column_id": {**_UUID, "description": "A column id from list_tasks."},
                 "priority": {"type": "string", "enum": Task.Priority.values},
                 "start_date": _START_DATE,
                 "due_date": _DAY,
                 "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
                 "tags": _TAGS,
+                "briefing": {
+                    "type": "string",
+                    "description": (
+                        "How the arts should be made: what they say and show. Markdown, shown formatted in "
+                        "the task: headings, lists, bold and links help the designer read it."
+                    ),
+                },
+                "arts": {
+                    "type": "array",
+                    "description": "The arts to ask for, one entry per format.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "format": {"type": "string", "description": "A format key from list_art_formats."},
+                            "count": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": creative_formats.MAX_ART_COUNT,
+                                "description": "How many pieces: a carousel's slides, several stories. 1 when left out.",
+                            },
+                            "note": {
+                                "type": "string",
+                                "maxLength": creative_formats.MAX_ART_NOTE,
+                                "description": "What each piece shows.",
+                            },
+                        },
+                        "required": ["format"],
+                        "additionalProperties": False,
+                    },
+                },
                 "checklists": {
                     "type": "array",
-                    "description": "Named checklists, each with the text of its items.",
+                    "description": (
+                        "Named checklists of other to-dos. An item is its text, or an object when it has a "
+                        "description, a quantity or asks for a file."
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
                             "title": {"type": "string"},
-                            "items": {"type": "array", "items": {"type": "string"}},
+                            "items": {"type": "array", "items": {"anyOf": [{"type": "string"}, _CHECKLIST_ITEM]}},
                         },
                         "required": ["items"],
                         "additionalProperties": False,
@@ -305,7 +465,7 @@ register_tool(
             "properties": {
                 "task_id": _UUID,
                 "title": {"type": "string", "minLength": 1, "maxLength": 255},
-                "description": {"type": "string"},
+                "description": _MARKDOWN_DESCRIPTION,
                 "priority": {"type": "string", "enum": Task.Priority.values},
                 "start_date": _START_DATE,
                 "due_date": _DAY,

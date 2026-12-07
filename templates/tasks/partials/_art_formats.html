@@ -17,7 +17,7 @@ formats per network (the header reads the shown one's: "2 of 5"),
 ``toggleNetwork(key)`` ticks a whole network (the "Select all" box), ``formatQuery``
 the search (``formatMatches`` / ``networkMatches`` / ``anyFormatMatches``).
 Used by "Request arts" in the new task window and in the task's own (tasks/partials/_new_item_options.html).
-Expects: groups (tasks.views._art_catalogue), selected (format keys ticked); optional
+Expects: groups (tasks.services.art_catalogue), selected (format keys ticked); optional
 locked (format keys ticked and fixed: a task's arts already asked for, which don't post again).
 {% endcomment %}
 <p class="text-base font-bold text-neutral-950">{% translate "Channels and formats" %} <span class="text-red-600" aria-hidden="true">*</span></p>

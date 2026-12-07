@@ -15,6 +15,7 @@ from apps.mcp.tests.test_brands import _brand, _call, _client, _text
 from apps.mcp.tests.test_oauth_auth import _make_user_with_workspace
 from apps.members.models import WorkspaceMembership
 from apps.oauth_server.services import set_agent_brands
+from apps.tasks import services as task_services
 from apps.tasks.models import Task, TaskColumn
 
 OWNER = WorkspaceMembership.WorkspaceRole.OWNER
@@ -80,6 +81,92 @@ def test_a_task_is_created_listed_changed_and_moved(two_brands):
 
     listed = _text(_call(client, "list_tasks", _in(first))[1])
     assert [t["id"] for c in listed["columns"] if c["id"] == done["id"] for t in c["tasks"]] == [created["id"]]
+
+
+@pytest.mark.django_db
+def test_a_task_asks_for_arts_as_the_task_board_does(two_brands):
+    user, client, first, _second = two_brands
+    networks = _text(_call(client, "list_art_formats", _in(first))[1])["networks"]
+    offered = {fmt["format"]: fmt for network in networks for fmt in network["formats"]}
+    carousel = offered["ig_carousel"]
+    assert (carousel["width"], carousel["height"], carousel["ratio"]) == (1080, 1350, "4:5")
+    assert (carousel["media"], carousel["carousel"]) == ("any", True)
+    name = carousel["name"]
+
+    created = _text(
+        _call(
+            client,
+            "create_task",
+            _in(
+                first,
+                title="Launch week",
+                briefing="Purple background",
+                arts=[
+                    {"format": "fb_story"},
+                    {"format": "ig_carousel", "count": 3, "note": "One product each"},
+                ],
+                checklists=[
+                    {
+                        "title": "Extras",
+                        "items": [
+                            "Write the caption",
+                            {
+                                "text": "Logo",
+                                "note": "Vector",
+                                "accepts_file": True,
+                                "count": 2,
+                                "width": 500,
+                                "height": 500,
+                            },
+                            {"text": "Approve the copy", "note": "With the client", "count": 4, "width": 9},
+                        ],
+                    }
+                ],
+            ),
+        )[1]
+    )
+
+    assert created["briefing"] == "Purple background"
+    instagram, facebook, extras = created["checklists"]
+    assert (instagram["title"], facebook["title"], extras["title"]) == ("Instagram", "Facebook", "Extras")
+    assert [(i["text"], i["format"], i["width"], i["height"], i["takes_file"]) for i in instagram["items"]] == [
+        (f"{name} 1/3 — One product each", "ig_carousel", 1080, 1350, True),
+        (f"{name} 2/3 — One product each", "ig_carousel", 1080, 1350, True),
+        (f"{name} 3/3 — One product each", "ig_carousel", 1080, 1350, True),
+    ]
+    assert [(i["text"], i["format"], i["width"], i["height"]) for i in facebook["items"]] == [
+        (offered["fb_story"]["name"], "fb_story", 1080, 1920)
+    ]
+    assert [(i["text"], i["takes_file"], i["width"]) for i in extras["items"]] == [
+        ("Write the caption", False, None),
+        ("Logo 1/2 — Vector", True, 500),
+        ("Logo 2/2 — Vector", True, 500),
+        ("Approve the copy — With the client", False, None),
+    ]
+    # What the web window makes of the same request.
+    task = Task.objects.get(id=created["id"])
+    same = task_services.request_arts(
+        first,
+        user,
+        title="Same",
+        format_keys=["fb_story", "ig_carousel"],
+        art_items=[{"format": "ig_carousel", "count": 3, "note": "One product each"}],
+    )
+
+    def as_rows(made):
+        rows = made.checklist.exclude(format_key="")
+        return list(rows.values_list("text", "format_key", "width", "height", "checklist__title"))
+
+    assert as_rows(task) == as_rows(same)
+
+
+@pytest.mark.django_db
+def test_an_art_format_that_does_not_exist_is_refused(two_brands):
+    _user, client, first, _second = two_brands
+    for arts in ([{"format": "ig_feed"}, {"format": "nope"}], [{"format": "ig_story"}, {"format": "ig_story"}]):
+        _status, body = _call(client, "create_task", _in(first, title="Arts", arts=arts))
+        assert body["error"]["code"] == INVALID_PARAMS
+    assert not Task.objects.filter(workspace=first).exists()
 
 
 @pytest.mark.django_db

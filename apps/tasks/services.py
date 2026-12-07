@@ -1087,6 +1087,15 @@ def request_arts(
     return task
 
 
+def art_catalogue(workspace) -> list[dict]:
+    """The networks to ask arts for, by the workspace's connected accounts, with their formats."""
+    from apps.composer.services import channel_accounts
+    from apps.social_accounts.models import PlatformVisibility
+
+    visible = [value for value, _label in PlatformVisibility.visible_choices()]
+    return creative_formats.catalogue(list(channel_accounts(workspace)), visible)
+
+
 def _art_checklists(format_keys, art_items=()) -> list[dict]:
     """One checklist per network (``{"title", "items"}``), in catalogue order, with an art
     item per known format of ``format_keys``, named by the format; ``art_items`` give a

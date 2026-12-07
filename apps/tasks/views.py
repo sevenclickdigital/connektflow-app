@@ -81,7 +81,7 @@ def _render_card(request, task, *, changed=True, focus_new_item=False, focus_che
     task.post_date_input = local.strftime("%Y-%m-%dT%H:%M") if local else ""
     task.post_date_display = local.strftime("%d/%m/%Y %H:%M") if local else ""
     # Where the window's fields start from (taskEditForm in tasks/board.html).
-    groups = _art_catalogue(request.workspace)
+    groups = services.art_catalogue(request.workspace)
     channel_options = list(channel_accounts(request.workspace))
     # The window's summary, before "Edit" (tasks/partials/_task_summary.html): the arts asked
     # for by network, and the post's channels with their formats.
@@ -202,7 +202,7 @@ def window_context(request) -> dict:
     columns, the people, the networks and formats of "Request arts" and the accounts of
     "Create a post"."""
     workspace = request.workspace
-    groups = _art_catalogue(workspace)
+    groups = services.art_catalogue(workspace)
     return {
         "workspace": workspace,
         "columns": services.ensure_columns(workspace),
@@ -985,15 +985,6 @@ def _window_initial(window) -> str:
             "hidden": window["hidden"],
         }
     )
-
-
-def _art_catalogue(workspace) -> list[dict]:
-    """The networks to ask arts for, by the workspace's connected accounts, with their formats."""
-    from apps.social_accounts.models import PlatformVisibility
-
-    accounts = list(channel_accounts(workspace))
-    visible = [value for value, _label in PlatformVisibility.visible_choices()]
-    return creative_formats.catalogue(accounts, visible)
 
 
 @login_required
