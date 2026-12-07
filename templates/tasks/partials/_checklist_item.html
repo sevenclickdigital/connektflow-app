@@ -3,9 +3,10 @@
 One to-do in the task's window: the tick, the text and, for an item that takes
 a file (an art item, or one whose settings ask for a file), its size, the
 delivered file and the upload; a plain item may carry a reference image. While
-editing, its gear opens its settings (ask for a file, the file's size).
-Expects: item, task, workspace, can_edit, can_upload; optional label (the text shown,
-item.text otherwise) and in_set (a piece of a format asked for several times, under its
+editing, its title and description are typed in place (tasks/partials/_item_text.html)
+and its gear opens its settings (ask for a file, the file's size and how many).
+Expects: item, task, workspace, can_edit, can_upload, edit_name and edit_note (the item's
+title and description as they are edited: its set's, or its own text split at " — "); optional label (the text shown, item.text otherwise) and in_set (a piece of a format asked for several times, under its
 set's name and size: a bordered chip side by side with the others, its size not repeated).
 {% endcomment %}
 {% if in_set and item.takes_file and item.media_asset and item.media_asset.file %}
@@ -33,8 +34,15 @@ proportion warning under it.
 <li class="group flex items-start {% if in_set %}gap-2 rounded-lg border border-neutral-200 bg-white pl-2.5 pr-1.5 py-1.5{% else %}gap-2.5 rounded-lg px-2 py-1.5 hover:bg-neutral-50 -mx-2{% endif %}">
     {% include "tasks/partials/_checklist_tick.html" with tick_class="" %}
     <div class="flex-1 min-w-0">
+        {% if can_edit and not in_set and not item.is_art %}{% include "tasks/partials/_item_text.html" %}{% endif %}
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {% if can_edit and not in_set %}
+        {# While editing, the text gives way to its fields, above (an art keeps its name on the line). #}
+        <span class="text-sm {% if item.is_done %}text-neutral-500 line-through{% else %}text-neutral-900{% endif %}" x-show="!taskEditing">{{ item.text }}</span>
+        {% if item.is_art %}<span class="text-sm text-neutral-900" x-show="taskEditing" x-cloak>{{ edit_name }}</span>{% endif %}
+        {% else %}
         <span class="text-sm {% if item.is_done %}text-neutral-500 line-through{% else %}text-neutral-900{% endif %}">{{ label|default:item.text }}</span>
+        {% endif %}
         {% if item.width and item.height and not in_set %}<span class="task-pill task-pill--art">{{ item.width }} × {{ item.height }}</span>{% endif %}
         {% if item.takes_file %}
         {% comment %}
@@ -52,6 +60,7 @@ proportion warning under it.
         {% endif %}
         {% endif %}
         </div>
+        {% if can_edit and not in_set and item.is_art %}<div class="mt-1">{% include "tasks/partials/_item_text.html" %}</div>{% endif %}
         {% if item.takes_file %}
         {% if item.media_asset and item.media_asset.file %}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
@@ -79,34 +88,45 @@ proportion warning under it.
         {% endif %}
     </div>
     {% if can_edit %}
-    {% if not in_set %}{% include "tasks/partials/_item_count.html" with count=1 %}{% endif %}
     {% comment %}
-    The item's settings, while editing: "Ask for a file" (it then takes a delivery, as an art
-    item does) and the size that file should have (its proportions are checked on delivery).
+    The item's settings, while editing: "Ask for a file" (it then takes a delivery, as an
+    art item does) and, for an item that asks for one, the size that file should have (its
+    proportions are checked on delivery) and how many are asked for (numbered copies, shown
+    as a set, whose own "× n" then changes it: tasks/partials/_item_count.html).
     {% endcomment %}
-    <div class="relative flex-shrink-0" x-data="{ settings: false }" x-show="taskEditing" @click.outside="settings = false" @keydown.escape.stop="settings = false">
+    <div class="{% if not in_set %}relative {% endif %}flex-shrink-0" x-data="{ settings: false, asksFile: {% if item.takes_file %}true{% else %}false{% endif %} }" x-show="taskEditing" @click.outside="settings = false" @keydown.escape.stop="settings = false">
         <button type="button" class="text-neutral-500 hover:text-brand-700 cursor-pointer" @click="settings = !settings"
                 title="{% translate 'Item settings' %}" aria-label="{% translate 'Item settings' %}" :aria-expanded="settings.toString()">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         </button>
-        <form x-show="settings" x-cloak x-transition class="absolute right-0 top-full mt-1 z-30 w-64 p-3 rounded-xl bg-white shadow-lg ring-1 ring-neutral-300 space-y-3"
+        {# A piece of a set sits anywhere along its row: its settings open under it across the set (the positioned box in tasks/partials/_task_modal.html), an item's under its gear. #}
+        <form x-show="settings" x-cloak x-transition class="absolute {% if in_set %}left-3 right-3{% else %}right-0 top-full w-64{% endif %} mt-1 z-30 p-3 rounded-xl bg-white shadow-lg ring-1 ring-neutral-300 space-y-3"
               hx-post="{% url 'tasks:item_settings' workspace_id=workspace.id task_id=task.id item_id=item.id %}" hx-target="#task-modal-body">
             <label class="flex items-center justify-between gap-3 cursor-pointer">
                 <span class="text-sm font-semibold text-neutral-900">{% translate "Ask for a file" %}</span>
                 <span class="bb-toggle flex-shrink-0">
-                    <input type="checkbox" name="accepts_file" value="1" {% if item.takes_file %}checked{% endif %} {% if item.is_art %}disabled{% endif %}>
+                    <input type="checkbox" name="accepts_file" value="1" x-model="asksFile" {% if item.is_art %}disabled{% endif %}>
                     <span class="bb-toggle-track"></span>
                 </span>
             </label>
             {% if item.is_art %}<input type="hidden" name="accepts_file" value="1">{% endif %}
-            <div>
+            {# The size and the quantity are the delivered files': only an item that asks for a file has them (switched off, they are not sent and the size is cleared). #}
+            <div x-show="asksFile" class="space-y-3">
+                {% if not in_set %}
+                <label class="flex items-center justify-between gap-3">
+                    <span class="text-[12px] font-semibold text-neutral-700">{% translate "Quantity" %}</span>
+                    <input type="number" name="count" min="1" max="20" value="1" required :disabled="!asksFile" class="form-input-styled w-20 text-sm !py-1.5">
+                </label>
+                {% endif %}
+                <div>
                 <p class="text-[12px] font-semibold text-neutral-700 mb-1">{% translate "Size (px)" %}</p>
                 <div class="flex items-center gap-2">
-                    <input type="number" name="width" min="1" max="10000" value="{{ item.width|default:'' }}" placeholder="{% translate 'Width' %}"
+                    <input type="number" name="width" min="1" max="10000" value="{{ item.width|default:'' }}" placeholder="{% translate 'Width' %}" :disabled="!asksFile"
                            aria-label="{% translate 'Width' %}" class="form-input-styled w-full text-sm !py-1.5">
                     <span class="text-neutral-500" aria-hidden="true">×</span>
-                    <input type="number" name="height" min="1" max="10000" value="{{ item.height|default:'' }}" placeholder="{% translate 'Height' %}"
+                    <input type="number" name="height" min="1" max="10000" value="{{ item.height|default:'' }}" placeholder="{% translate 'Height' %}" :disabled="!asksFile"
                            aria-label="{% translate 'Height' %}" class="form-input-styled w-full text-sm !py-1.5">
+                </div>
                 </div>
             </div>
             <div class="flex justify-end gap-2">

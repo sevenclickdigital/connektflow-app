@@ -1,0 +1,20 @@
+{% load i18n %}
+{% comment %}
+An item's title and description, typed in place while the task is being edited, as in the
+new task window: saved as either changes (tasks:item_settings, posted without the gear's
+settings), for every piece of the item's set (tasks.services.describe_item). An art keeps
+its format's name, so it only takes the description.
+Expects: item (the item, or the first piece of a set), edit_name and edit_note (its title
+and description now), task, workspace.
+{% endcomment %}
+<form class="space-y-1" x-show="taskEditing" x-cloak hx-trigger="change"
+      hx-post="{% url 'tasks:item_settings' workspace_id=workspace.id task_id=task.id item_id=item.id %}" hx-target="#task-modal-body">
+    {% if not item.is_art %}
+    <input type="text" name="text" value="{{ edit_name }}" maxlength="255" required autocomplete="off" class="form-input-styled w-full text-sm !py-1 !px-2"
+           aria-label="{% translate 'Title' %}" @keydown.enter.prevent="$el.blur()">
+    {% endif %}
+    {# The description wraps over two lines and sits in from the title; it is one paragraph (Enter saves it). #}
+    <textarea name="note" rows="2" maxlength="200" autocomplete="off" class="form-input-styled block ml-4 w-[calc(100%-1rem)] text-xs !py-1 !px-2 resize-none"
+              placeholder="{% translate 'Description of the item (optional)' %}" aria-label="{% translate 'Description of the item' %}"
+              @keydown.enter.prevent="$el.blur()">{{ edit_note }}</textarea>
+</form>

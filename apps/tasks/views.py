@@ -538,9 +538,13 @@ def task_update(request, workspace_id, task_id):
     if fields:
         task.save(update_fields=[*fields, "updated_at"])
     if request.POST.get("request_art") == "1":
-        # "Request arts" in the window: the formats ticked there that the task doesn't have yet,
-        # and its reference images as they are now.
-        services.add_arts(task, [k for k in request.POST.getlist("formats") if creative_formats.get(k)])
+        # "Request arts" in the window: the formats ticked there that the task doesn't have yet
+        # (art_items: how many of each and what each shows), and its reference images as they are now.
+        services.add_arts(
+            task,
+            [k for k in request.POST.getlist("formats") if creative_formats.get(k)],
+            _json_list(request.POST.get("art_items")),
+        )
         if "references_sent" in request.POST:
             services.set_references(task, request.POST.getlist("references"))
     if "publish_at" in request.POST:
@@ -744,15 +748,22 @@ def item_delete(request, workspace_id, task_id, item_id):
 @require_permission("create_posts")
 @require_POST
 def item_settings(request, workspace_id, task_id, item_id):
-    """The item's settings (its gear, while editing): whether it asks for a file, and the
-    size that file should have."""
+    """While editing, the item's title and description (``text`` and ``note``, typed in
+    place: tasks/partials/_item_text.html) or its settings (its gear): whether it asks for a
+    file, the size that file should have and, for an item that asks for one, how many
+    (``count``: numbered copies sharing those settings)."""
     item = _item(request, task_id, item_id)
+    if "note" in request.POST:
+        services.describe_item(item, name=request.POST.get("text"), note=request.POST["note"])
+        return _render_card(request, item.task, changed=False)
     services.configure_item(
         item,
         accepts_file=request.POST.get("accepts_file") == "1",
         width=request.POST.get("width"),
         height=request.POST.get("height"),
     )
+    if "count" in request.POST:
+        services.set_item_count(item, request.POST["count"])
     return _render_card(request, item.task, changed=False)
 
 

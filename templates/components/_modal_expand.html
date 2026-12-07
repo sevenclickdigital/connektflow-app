@@ -1,0 +1,17 @@
+{% load i18n %}
+{% comment %}
+"Expand" beside a window's floating close button (.modal-close-float, styles.css): the
+window takes the whole screen, and the same place then offers to bring it back. The window's
+frame gets .is-expanded from the same state and sets its own expanded size.
+Not shown under 640px, where a window already takes the screen.
+
+Expects: state (the name of the Alpine boolean it flips).
+{% endcomment %}
+<button type="button" class="modal-expand-float" x-show="!{{ state }}" @click="{{ state }} = true"
+        title="{% translate 'Expand to full screen' %}" aria-label="{% translate 'Expand to full screen' %}">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+</button>
+<button type="button" class="modal-expand-float" x-show="{{ state }}" x-cloak @click="{{ state }} = false"
+        title="{% translate 'Back to window size' %}" aria-label="{% translate 'Back to window size' %}">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+</button>

@@ -541,6 +541,29 @@ def test_the_task_window_asks_for_more_arts_without_repeating_the_ones_it_has(wo
     assert sorted(task.checklists.values_list("title", flat=True)) == ["Facebook", "Instagram"]
 
 
+def test_more_arts_asked_in_the_task_window_take_their_count_and_note(workspace, owner):
+    task = services.request_arts(workspace, owner, title="Arts", format_keys=["ig_story"])
+
+    _client(owner).post(
+        reverse("tasks:task_update", kwargs={"workspace_id": workspace.id, "task_id": task.id}),
+        {
+            "save": "1",
+            "request_art": "1",
+            "formats": ["ig_story", "fb_story"],
+            "art_items": json.dumps(
+                [
+                    {"format": "fb_story", "count": 2, "note": "Price"},
+                    {"format": "ig_story", "count": 5, "note": "Not asked again"},
+                ]
+            ),
+        },
+    )
+
+    texts = list(task.checklist.order_by("position").values_list("text", flat=True))
+    assert len(texts) == 3 and texts[0] == "Story"
+    assert [text.split(" ", 1)[1] for text in texts[1:]] == ["1/2 — Price", "2/2 — Price"]
+
+
 def test_switching_the_post_off_in_the_task_window_clears_caption_and_channels(workspace, owner):
     instagram = _connect(workspace, "instagram", "Insta")
     task = services.create_task(

@@ -1160,10 +1160,17 @@ input.idea-title-input::placeholder {
 .modal-close-float { position: absolute; top: -14px; right: -14px; z-index: 10; width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--surface-0); color: var(--neutral-700); border: 1px solid var(--neutral-200); box-shadow: var(--shadow-lg); cursor: pointer; transition: color var(--dur-fast) ease, transform var(--dur-fast) ease; }
 .modal-close-float:hover { color: var(--brand-700); transform: scale(1.06); }
 .modal-close-float:active { transform: scale(0.96); }
+/* "Expand" (components/_modal_expand.html): the close button's twin, to its left. The two
+   sit in a row over the window, ending at its right edge. */
+.modal-expand-float { display: none; }
 @media (min-width: 640px) {
   .modal-frame { width: min(100%, calc(100vw - 96px)); }
   .modal-frame > .modal-panel { max-height: calc(100vh - 96px); }
   .modal-close-float { top: -34px; right: -38px; }
+  .modal-expand-float { position: absolute; top: -44px; right: 44px; z-index: 10; width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--surface-0); color: var(--neutral-700); border: 1px solid var(--neutral-200); box-shadow: var(--shadow-lg); cursor: pointer; transition: color var(--dur-fast) ease, transform var(--dur-fast) ease; }
+  .modal-expand-float:hover { color: var(--brand-700); transform: scale(1.06); }
+  .modal-expand-float:active { transform: scale(0.96); }
+  .modal-expand-float ~ .modal-close-float { top: -44px; right: 0; }
 }
 .modal-header { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; padding-right: 1.75rem; }
 .modal-icon { width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

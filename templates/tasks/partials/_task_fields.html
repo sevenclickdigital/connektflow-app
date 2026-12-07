@@ -21,16 +21,14 @@ fields follow the board's ``taskEditing``: disabled, and not even opened, until 
     </div>
 
     <div>
-        {# Markdown, written or pasted: "Preview" shows it formatted (tasks/partials/_markdown_tabs.html). #}
-        <div class="markdown-field-head">
-            <label class="new-item-label" for="{{ prefix }}-description">{% translate "Description" %}</label>
-            {% include "tasks/partials/_markdown_tabs.html" with field="description" field_id=prefix|add:"-description" %}
-        </div>
-        <textarea id="{{ prefix }}-description" x-ref="description" name="description" rows="6" {% if desc_limit %}maxlength="{{ desc_limit }}"{% endif %}
-                  @input="descLength = $el.value.length" x-show="!mdPreview.description"
+        <label class="new-item-label" for="{{ prefix }}-description">{% translate "Description" %}</label>
+        {# Markdown, written or pasted: formatting tools and a preview (tasks/partials/_markdown_tabs.html). Grows with its text up to 20 lines. #}
+        {% include "tasks/partials/_markdown_tabs.html" with field="description" field_id=prefix|add:"-description" %}
+        <textarea id="{{ prefix }}-description" x-ref="description" name="description" rows="4" x-init="autoGrow($el, 20)" {% if desc_limit %}maxlength="{{ desc_limit }}"{% endif %}
+                  @input="descLength = $el.value.length" @keydown="markdownFormat.shortcut($event)" x-show="!mdPreview.description"
                   placeholder="{% translate 'Say what needs to be done, references, links or notes…' %}"
-                  class="form-input-styled block w-full text-sm">{{ task.description|default:'' }}</textarea>
-        <div id="{{ prefix }}-description-preview" class="markdown-preview rich-text" x-show="mdPreview.description" x-cloak></div>
+                  class="form-input-styled block w-full text-sm resize-none">{{ task.description|default:'' }}</textarea>
+        <div class="markdown-preview rich-text" x-show="mdPreview.description" x-cloak></div>
         <p class="flex justify-between gap-3 text-xs text-neutral-500 mt-1">
             <span>{% translate "Markdown is supported." %}</span>
             {% if desc_limit %}<span class="tabular-nums"><span x-text="descLength">0</span>/{{ desc_limit }}</span>{% endif %}

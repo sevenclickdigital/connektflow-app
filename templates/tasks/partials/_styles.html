@@ -74,9 +74,12 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-reference-add { width: 80px; height: 80px; border-radius: 12px; border: 1.5px dashed var(--brand-300); background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: background .12s ease; }
     .task-reference-add:hover { background: var(--brand-50); }
     .new-item-label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
-    /* A Markdown field (description, briefing): "Write" / "Preview" beside its label, the preview in the textarea's place. */
-    .markdown-field-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-    .markdown-field-head .new-item-label { margin-bottom: 0; }
+    /* A Markdown field (description, briefing): over it "Write" / "Preview" and the formatting tools; the preview takes the textarea's place. */
+    .markdown-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 30px; margin-bottom: 6px; }
+    .markdown-tools { display: flex; align-items: center; gap: 2px; }
+    .markdown-tool { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-md); color: var(--neutral-700); cursor: pointer; }
+    .markdown-tool:hover { background: var(--neutral-100); color: var(--text-primary); }
+    .markdown-tool-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--border); }
     .markdown-tabs { display: inline-flex; flex-shrink: 0; padding: 2px; border-radius: var(--radius-md); background: var(--neutral-100); }
     .markdown-tab { padding: 3px 10px; border-radius: calc(var(--radius-md) - 2px); font-size: 12px; font-weight: 600; color: var(--neutral-600); cursor: pointer; }
     .markdown-tab.is-active { background: var(--surface-0); color: var(--text-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
@@ -134,20 +137,18 @@ Styles of the task board, its card and the art request form. Included once per p
     @media (min-width: 640px) {
         .task-modal.is-detail { max-width: min(var(--work-modal-width, 1120px), calc(100vw - 96px)); height: min(860px, calc(100vh - 96px)); }
     }
+    /* Expanded (components/_modal_expand.html): the task windows take the screen, less a band on top for their two buttons. */
+    @media (min-width: 640px) {
+        .modal-frame.is-work.is-expanded { width: 100%; max-width: none; margin-top: 40px; }
+        .modal-frame.is-expanded > .new-item-panel { height: calc(100vh - 72px); }
+        .task-modal.is-detail.is-expanded { max-width: none; height: calc(100vh - 72px); margin-block: 40px 0; }
+    }
     .task-detail { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .task-detail-split { flex: 1; min-height: 0; display: flex; }
     .task-detail-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    /* Folded (the window's default): the task's side is a strip and the checklists take the rest. */
-    .task-detail-split.is-folded .task-detail-main { flex: 0 0 72px; border-right: 1px solid var(--neutral-200); }
-    .task-detail-split.is-folded .new-item-checklists { flex: 1; width: auto; border-left: 0; }
-    .task-detail-strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0; }
-    .task-detail-strip-button { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--neutral-300); background: white; color: var(--neutral-700); cursor: pointer; }
-    .task-detail-strip-button:hover { border-color: var(--brand-300); color: var(--brand-700); background: var(--brand-50); }
     @media (max-width: 900px) {
         .task-detail-split { flex-direction: column; overflow-y: auto; }
         .task-detail-main { min-height: auto; }
-        .task-detail-split.is-folded .task-detail-main { flex: none; border-right: 0; border-bottom: 1px solid var(--neutral-200); }
-        .task-detail-strip { flex-direction: row; justify-content: center; padding: 12px; }
         .task-detail .new-item-body, .task-detail .new-item-checklists { overflow-y: visible; }
         .task-detail .new-item-checklists { width: auto; border-left: 0; border-top: 1px solid var(--neutral-200); }
     }
@@ -158,37 +159,31 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-up-busy { display: none; }
     .htmx-request .task-up-idle { display: none; }
     .htmx-request .task-up-busy { display: inline; }
-    /* The art request's channels (tasks/partials/_art_formats.html): the networks listed on the
-       left, the shown one's formats as cards in two rows on the right, scrolling sideways; side by
-       side from 640px, the list exactly as tall as the formats beside it. */
-    .art-channels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .art-channel-list { max-height: 228px; overflow-y: auto; padding: 4px; border-radius: 12px; border: 1px solid var(--neutral-200); background: white; }
-    .art-channel-list.has-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent); }
-    .art-channel { display: flex; align-items: center; gap: 8px; padding: 2px 10px 2px 2px; border-radius: 10px; }
-    .art-channel + .art-channel { margin-top: 2px; }
-    .art-channel:hover { background: var(--neutral-50); }
-    .art-channel.is-shown { background: var(--brand-50); }
-    .art-channel-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 8px; cursor: pointer; }
-    .art-channel-name:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
-    .art-channel-formats { padding: 6px 4px; }
+    /* The art request's channels (tasks/partials/_art_formats.html): the networks as a row of
+       icons, and under it the shown one's formats as cards in two rows, scrolling sideways. */
+    .art-channel-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .art-channel { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1.5px solid var(--neutral-200); background: white; cursor: pointer; transition: border-color .12s ease, background .12s ease; }
+    .art-channel:hover { border-color: var(--brand-300); }
+    /* The network's name, over its icon while the pointer rests on it. */
+    .art-channel { position: relative; }
+    .art-channel:hover::after, .art-channel:focus-visible::after { content: attr(data-name); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 20; padding: 3px 8px; border-radius: 6px; background: var(--neutral-900); color: white; font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; pointer-events: none; }
+    .art-channel.is-shown { border-color: var(--brand-500); background: var(--brand-50); }
+    .art-channel:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
     .art-format-row { overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
     .art-format-row::-webkit-scrollbar { display: none; }
+    /* A search shows the matching formats of every network: their grids side by side. */
+    .art-format-row.is-searching { display: flex; gap: 12px; }
+    .art-format-row.is-searching .art-format-grid { flex-shrink: 0; }
     /* Two rows of cards, filled column by column, scrolled sideways with the arrows. The rows
-       have a fixed height (a card with its pills on a second line), so the block, and the
-       network list beside it, keep their size whatever the network's number of formats. */
-    .art-format-grid { display: grid; grid-template-rows: repeat(2, 78px); grid-auto-flow: column; grid-auto-columns: 200px; gap: 8px 12px; align-items: stretch; }
-    @media (min-width: 640px) {
-        .art-channels { grid-template-columns: 220px minmax(0, 1fr); }
-        /* The list takes no height of its own (contain: size): the row of cards sets it, and the list scrolls. */
-        .art-channel-list { max-height: none; contain: size; }
-    }
+       have a fixed height (a card with its pills on a second line), so the block keeps its size whatever the network's number of formats. */
+    .art-format-grid { display: grid; grid-template-rows: repeat(2, 84px); grid-auto-flow: column; grid-auto-columns: 224px; gap: 8px 12px; align-items: stretch; }
     /* A format to tick: its glyph on a lilac tile, then name, size and proportion; the tick,
        top right, fills when picked. */
     .art-format { position: relative; display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--border); background: white; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease, background .12s ease; }
     .art-format:hover { border-color: var(--brand-300); box-shadow: 0 4px 14px rgba(28,25,23,.07); }
     .art-format:has(input:checked) { border-color: var(--brand-500); background: color-mix(in srgb, var(--brand-50) 60%, white); box-shadow: 0 0 0 3px rgba(124, 58, 237, .12); }
     .art-format:has(input:focus-visible) { outline: 2px solid #7C3AED; outline-offset: 2px; }
-    .art-format input { position: absolute; opacity: 0; pointer-events: none; }
+    .art-format input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
     .art-icon-box { flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--brand-50), var(--brand-100)); color: var(--brand-700); }
     .art-ratio { display: inline-flex; align-items: center; padding: 0 6px; border-radius: 9999px; font-size: 10px; font-weight: 600; line-height: 16px; background: var(--brand-50); color: var(--neutral-700); font-variant-numeric: tabular-nums; }
     .art-tick { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 9999px; border: 1.5px solid var(--neutral-400); background: white; display: flex; align-items: center; justify-content: center; color: white; }

@@ -126,7 +126,8 @@
     {% if can_edit %}{% include "tasks/partials/_new_item_modal.html" %}{% endif %}
 
     <div class="task-modal-backdrop" x-show="taskOpen" x-cloak @click.self="closeTask()">
-        <div class="task-modal is-detail" role="dialog" aria-modal="true" aria-label="{% translate 'Task' %}">
+        <div class="task-modal is-detail" :class="taskExpanded && 'is-expanded'" role="dialog" aria-modal="true" aria-label="{% translate 'Task' %}">
+            {% include "components/_modal_expand.html" with state="taskExpanded" %}
             <button type="button" @click="closeTask()" class="modal-close-float" aria-label="{% translate 'Close' %}">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -152,6 +153,7 @@ windows' tag fields open them ("open-tag-groups", "open-tag-manager").
 
 {% block extra_js %}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
+<script src="{% static 'js/markdown-format.js' %}"></script>
 <script src="{% static 'js/task-window.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
 // The task's own window (tasks/partials/_task_modal.html): its fields start
@@ -188,8 +190,8 @@ function taskBoard() {
         // The open task's window is being edited ("Edit"): its fields, its checklists'
         // own controls and "Save task" show. Here, as the window reloads on every change.
         taskEditing: false,
-        // The task's side of its window is open (else folded into a strip, the checklists wide).
-        taskSummaryOpen: false,
+        // The task's window takes the whole screen (components/_modal_expand.html); kept from one task to the next.
+        taskExpanded: false,
         openTaskId: '',
         dragId: null,
         query: '',
@@ -262,7 +264,6 @@ function taskBoard() {
             var body = document.getElementById('task-modal-body');
             body.innerHTML = '';
             this.taskEditing = false;
-            this.taskSummaryOpen = false;
             this.taskOpen = true;
             htmx.ajax('GET', urlFor(cfg.detailUrl, id), { target: '#task-modal-body', swap: 'innerHTML' });
         },

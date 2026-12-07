@@ -43,6 +43,8 @@ class CreativeFormat:
     height: int
     media: str = IMAGE
     publish_format: str | None = "default"
+    # A piece made of several images or videos swiped through: asking for it asks how many.
+    carousel: bool = False
 
     @property
     def ratio_label(self) -> str:
@@ -62,6 +64,11 @@ class CreativeFormat:
         if (w, h) in named:
             return named[(w, h)]
         return f"{self.width / self.height:.2f}:1"
+
+    @property
+    def media_label(self):
+        """What the piece is made of, as the format pickers tag it."""
+        return {IMAGE: _("Image"), VIDEO: _("Video"), ANY: _("Image or video")}[self.media]
 
     @property
     def is_publishable(self) -> bool:
@@ -99,6 +106,13 @@ FORMATS: tuple[CreativeFormat, ...] = (
     CreativeFormat("ig_ad_portrait", "instagram", _("Ad 4:5"), 1080, 1350, IMAGE, None),
     CreativeFormat("ig_ad_feed", "instagram", _("Feed ad"), 1080, 1080, IMAGE, None),
     CreativeFormat("ig_story_ad", "instagram", _("Story ad"), 1080, 1920, ANY, None),
+    CreativeFormat("ig_carousel", "instagram", _("Carousel"), 1080, 1350, ANY, carousel=True),
+    CreativeFormat("ig_carousel_square", "instagram", _("Square carousel"), 1080, 1080, ANY, carousel=True),
+    CreativeFormat("ig_feed_landscape", "instagram", _("Landscape post"), 1080, 566),
+    CreativeFormat("ig_reel_cover", "instagram", _("Reels cover"), 1080, 1920, IMAGE, None),
+    CreativeFormat("ig_highlight_cover", "instagram", _("Highlight cover"), 1080, 1920, IMAGE, None),
+    CreativeFormat("ig_carousel_ad", "instagram", _("Carousel ad"), 1080, 1080, ANY, None, carousel=True),
+    CreativeFormat("ig_reel_ad", "instagram", _("Reels ad"), 1080, 1920, VIDEO, None),
     # Facebook
     CreativeFormat("fb_post_square", "facebook", _("Square post"), 1080, 1080),
     CreativeFormat("fb_post_landscape", "facebook", _("Landscape post"), 1200, 630),
@@ -112,12 +126,17 @@ FORMATS: tuple[CreativeFormat, ...] = (
     CreativeFormat("fb_post_portrait", "facebook", _("Portrait post"), 1080, 1350),
     CreativeFormat("fb_video", "facebook", _("Video"), 1280, 720, VIDEO),
     CreativeFormat("fb_ad_landscape", "facebook", _("Landscape ad"), 1200, 628, IMAGE, None),
+    CreativeFormat("fb_carousel", "facebook", _("Carousel"), 1080, 1080, ANY, carousel=True),
+    CreativeFormat("fb_group_cover", "facebook", _("Group cover"), 1640, 856, IMAGE, None),
+    CreativeFormat("fb_reel_cover", "facebook", _("Reels cover"), 1080, 1920, IMAGE, None),
+    CreativeFormat("fb_carousel_ad", "facebook", _("Carousel ad"), 1080, 1080, ANY, None, carousel=True),
+    CreativeFormat("fb_reel_ad", "facebook", _("Reels ad"), 1080, 1920, VIDEO, None),
     # LinkedIn
     CreativeFormat("li_post_square", "linkedin", _("Square post"), 1200, 1200),
     CreativeFormat("li_post_landscape", "linkedin", _("Landscape post"), 1200, 627),
     CreativeFormat("li_cover", "linkedin", _("Page cover"), 1128, 191, IMAGE, None),
     CreativeFormat("li_video", "linkedin", _("Video"), 1920, 1080, VIDEO),
-    CreativeFormat("li_carousel", "linkedin", _("Carousel"), 1080, 1350),
+    CreativeFormat("li_carousel", "linkedin", _("Carousel"), 1080, 1350, carousel=True),
     CreativeFormat("li_background", "linkedin", _("Background photo"), 1584, 396, IMAGE, None),
     CreativeFormat("li_article_cover", "linkedin", _("Article cover"), 1920, 1080, IMAGE, None),
     CreativeFormat("li_ad_image", "linkedin", _("Single image ad"), 1200, 627, IMAGE, None),
@@ -146,7 +165,7 @@ FORMATS: tuple[CreativeFormat, ...] = (
     CreativeFormat("pin_standard", "pinterest", _("Pin"), 1000, 1500),
     CreativeFormat("pin_tall", "pinterest", _("Pin 9:16"), 1080, 1920),
     CreativeFormat("pin_ad_static", "pinterest", _("Static ad"), 1000, 1500, IMAGE, None),
-    CreativeFormat("pin_ad_carousel", "pinterest", _("Carousel ad"), 1000, 1500, IMAGE, None),
+    CreativeFormat("pin_ad_carousel", "pinterest", _("Carousel ad"), 1000, 1500, IMAGE, None, carousel=True),
     CreativeFormat("pin_ad_video", "pinterest", _("Square video ad"), 1000, 1000, VIDEO, None),
     # Google Business
     CreativeFormat("gbp_photo", "google_business", _("Photo"), 1200, 900),

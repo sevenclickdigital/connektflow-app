@@ -451,7 +451,7 @@ def test_a_format_asked_for_several_times_shows_as_one_set_in_the_task_window():
     group = rows[0]["set"]
     assert (group["note"], group["done"], len(group["entries"])) == (note, 1, 3)
     assert [entry["label"] for entry in group["entries"]] == ["1/3", "2/3", "3/3"]
-    assert rows[1] == {"item": items[3]}
+    assert rows[1] == {"item": items[3], "name": "Story", "note": "Feriado"}
 
 
 def test_a_manual_item_asked_for_several_times_becomes_numbered_copies_shown_as_one_set():
@@ -491,7 +491,7 @@ def test_a_manual_item_asked_for_several_times_becomes_numbered_copies_shown_as_
     rows = _art_runs(saved)
     assert rows[0]["set"]["label"] == "Foto da vitrine"
     assert [e["label"] for e in rows[0]["set"]["entries"]] == ["1/3", "2/3", "3/3"]
-    assert rows[1] == {"item": saved[3]}
+    assert rows[1] == {"item": saved[3], "name": "Revisar", "note": ""}
 
 
 def _preview(client, workspace, field, text):

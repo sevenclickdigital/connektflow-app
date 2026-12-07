@@ -154,15 +154,18 @@ def set_tags(task, raw) -> None:
 
 MAX_CHECKLISTS = 10
 MAX_CHECKLIST_ITEMS = 50
+MAX_ITEM_NOTE = 200
 
 
 def clean_checklists(raw) -> list[dict]:
     """Named checklists as posted (a list of ``{"title", "items"}``), trimmed and capped.
 
-    An item is its text, or ``{"text", "count", "accepts_file", "width", "height"}`` when
-    it has a count or settings (the new task window's gear; the size cleaned by
+    An item is its text, or ``{"text", "note", "count", "accepts_file", "width", "height"}``
+    when it has a note, a count or settings (the new task window's gear; the size cleaned by
     clean_item_size). A count above one becomes that many numbered items, "Text 1/3", as an
-    art asked for several times (_art_checklists), sharing the item's settings.
+    art asked for several times (_art_checklists), sharing the item's settings; a note (what
+    the item should be, up to MAX_ITEM_NOTE) ends the item's text, "Text 1/3 — note", as an
+    art's does.
     A checklist without a title keeps a numbered "Checklist N"; one without items is kept
     (the team fills it later). Anything that isn't that shape is dropped.
     """
@@ -180,22 +183,25 @@ def clean_checklists(raw) -> list[dict]:
 
 def _clean_items(raw) -> list:
     """One posted item as the items it becomes: none when blank, ``count`` numbered copies
-    when it asks for more than one (capped at creative_formats.MAX_ART_COUNT)."""
+    when it asks for more than one (capped at creative_formats.MAX_ART_COUNT), each ending
+    with the item's note when it has one."""
     item = _clean_item(raw)
     if not item:
         return []
+    note = ""
     try:
         count = int(raw.get("count", 1)) if isinstance(raw, dict) else 1
     except (TypeError, ValueError):
         count = 1
+    if isinstance(raw, dict):
+        note = " ".join(str(raw.get("note") or "").split())[:MAX_ITEM_NOTE]
     count = max(1, min(creative_formats.MAX_ART_COUNT, count))
-    if count == 1:
-        return [item]
-    text = item["text"] if isinstance(item, dict) else item
+    name = item["text"] if isinstance(item, dict) else item
     copies = []
     for number in range(1, count + 1):
-        numbered = f"{text} {number}/{count}"[:255]
-        copies.append({**item, "text": numbered} if isinstance(item, dict) else numbered)
+        base = name if count == 1 else f"{name} {number}/{count}"
+        text = (f"{base} — {note}" if note else base)[:255]
+        copies.append({**item, "text": text} if isinstance(item, dict) else text)
     return copies
 
 
@@ -250,10 +256,11 @@ _NUMBERED = re.compile(r"^(?P<name>.+) (?P<number>\d+)/(?P<total>\d+)$")
 
 def _run_key(item):
     """What makes ``item`` part of a set (_art_runs): its art format, or for a plain item the
-    name and total of a numbered copy ("Text 2/3", clean_checklists); None when neither."""
+    name and total of a numbered copy ("Text 2/3", or "Text 2/3 — note"; clean_checklists);
+    None when neither."""
     if item.format_key:
         return ("format", item.format_key)
-    match = _NUMBERED.match(item.text)
+    match = _NUMBERED.match(item.text.partition(" — ")[0])
     return ("copy", match["name"], match["total"]) if match else None
 
 
@@ -263,7 +270,8 @@ def _art_runs(items) -> list[dict]:
     post 1/6 — note", …), or numbered copies of one plain item ("Text 1/3", …), as one set,
     ``{"set": {"label", "note", "width", "height", "done", "entries": [{"item", "label"}]}}``,
     its name and note shown once and each item by its number; any other item alone,
-    ``{"item"}``. An item renamed since keeps its text."""
+    ``{"item", "name", "note"}`` (its text split at " — "). An item renamed since keeps its
+    text."""
     rows: list[dict] = []
     run: list = []
 
@@ -298,7 +306,9 @@ def _art_runs(items) -> list[dict]:
                 }
             )
         else:
-            rows.extend({"item": item} for item in run)
+            for item in run:
+                name, _sep, note = item.text.partition(" — ")
+                rows.append({"item": item, "name": name, "note": note})
         run.clear()
 
     for item in items:
@@ -337,6 +347,40 @@ def configure_item(item, *, accepts_file, width, height) -> None:
     item.save(update_fields=["accepts_file", "width", "height"])
 
 
+def _item_run(item) -> tuple[list, str, str]:
+    """The set ``item`` belongs to in its checklist (_art_runs: a format asked for several
+    times, or numbered copies "Text 1/3"; the item alone otherwise), with the name and the
+    note its items share."""
+    siblings = list(item.task.checklist.filter(checklist_id=item.checklist_id))
+    for row in _art_runs(siblings):
+        if "set" in row and any(entry["item"].pk == item.pk for entry in row["set"]["entries"]):
+            run = [entry["item"] for entry in row["set"]["entries"]]
+            return run, row["set"]["label"] or run[0].text, row["set"]["note"]
+    name, _sep, note = item.text.partition(" — ")
+    if not item.format_key and (match := _NUMBERED.match(name)):
+        name = match["name"]
+    return [item], name, note
+
+
+@transaction.atomic
+def describe_item(item, *, name=None, note=None) -> None:
+    """The item's title and description (typed in place while editing), for every item of the set it belongs to (_item_run): the
+    description ends each text, "Text 1/3 — note". None keeps what the item has; an art item
+    keeps its format's name, and so does a blank ``name``."""
+    run, old_name, old_note = _item_run(item)
+    name = " ".join(str(name or "").split())[:255]
+    note = old_note if note is None else " ".join(str(note).split())[:MAX_ITEM_NOTE]
+    renamed = bool(name) and not item.format_key and name != old_name
+    for number, piece in enumerate(run, start=1):
+        base = piece.text.partition(" — ")[0]
+        if renamed:
+            base = name if len(run) == 1 else f"{name} {number}/{len(run)}"
+        text = (f"{base} — {note}" if note else base)[:255]
+        if piece.text != text:
+            piece.text = text
+            piece.save(update_fields=["text"])
+
+
 @transaction.atomic
 def set_item_count(item, count) -> None:
     """Ask for ``count`` of ``item`` (1 to creative_formats.MAX_ART_COUNT), as the new task
@@ -349,18 +393,7 @@ def set_item_count(item, count) -> None:
     except (TypeError, ValueError):
         return
     count = max(1, min(creative_formats.MAX_ART_COUNT, count))
-    siblings = list(item.task.checklist.filter(checklist_id=item.checklist_id))
-    run, name, note = [item], item.text, ""
-    for row in _art_runs(siblings):
-        if "set" in row and any(entry["item"].pk == item.pk for entry in row["set"]["entries"]):
-            run = [entry["item"] for entry in row["set"]["entries"]]
-            name, note = row["set"]["label"] or run[0].text, row["set"]["note"]
-            break
-    else:
-        if item.format_key:
-            name, _sep, note = item.text.partition(" — ")
-        elif match := _NUMBERED.match(item.text):
-            name = match["name"]
+    run, name, note = _item_run(item)
     if count == len(run) and len(run) > 1:
         return
 
@@ -1081,11 +1114,12 @@ def _art_checklists(format_keys, art_items=()) -> list[dict]:
 
 
 @transaction.atomic
-def add_arts(task, format_keys) -> int:
+def add_arts(task, format_keys, art_items=()) -> int:
     """Ask for more arts on an existing task: the formats it doesn't have yet join the
-    checklist of their network (a new one when the task has none). Returns how many."""
+    checklist of their network (a new one when the task has none), ``art_items`` giving a
+    format's count and note as when the task is created. Returns how many."""
     have = set(task.checklist.exclude(format_key="").values_list("format_key", flat=True))
-    lists = _art_checklists([key for key in format_keys if key not in have])
+    lists = _art_checklists([key for key in format_keys if key not in have], art_items)
     added = 0
     for spec in lists:
         checklist = task.checklists.filter(title=spec["title"]).first() or add_checklist(task, spec["title"])

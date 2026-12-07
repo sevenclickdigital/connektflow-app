@@ -499,3 +499,109 @@ def test_the_task_window_shows_the_shared_fields_and_a_save_bar(workspace, owner
 
     assert 'name="save"' in body and 'id="edit-task-title"' in body
     assert "campaign" in body  # the tags start from the task (data-initial)
+
+
+def test_a_checklist_item_keeps_its_description_through_copies_and_a_new_count(workspace, owner):
+    import json
+
+    _client(owner).post(
+        _url("task_create", workspace),
+        {
+            "title": "Christmas",
+            "checklists": json.dumps(
+                [
+                    {
+                        "title": "Stories",
+                        "items": [
+                            {"text": "Cover", "note": "  Gift idea\nwith a link " + "x" * 300},
+                            {"text": "Slide", "note": "Price strip", "count": 2},
+                            {"text": "Plain", "note": ""},
+                        ],
+                    }
+                ]
+            ),
+        },
+    )
+
+    task = Task.objects.get(title="Christmas")
+    texts = [item.text for item in task.checklist.order_by("position")]
+    assert (
+        texts[0].startswith("Cover — Gift idea with a link x")
+        and len(texts[0]) == len("Cover — ") + services.MAX_ITEM_NOTE
+    )
+    assert texts[1:] == ["Slide 1/2 — Price strip", "Slide 2/2 — Price strip", "Plain"]
+    rows = services.checklist_groups(task, list(task.checklist.order_by("position")))[-1]["rows"]
+    assert rows[1]["set"]["label"] == "Slide" and rows[1]["set"]["note"] == "Price strip"
+
+    services.set_item_count(task.checklist.get(text="Slide 1/2 — Price strip"), 3)
+
+    assert [item.text for item in task.checklist.order_by("position")][1:4] == [
+        "Slide 1/3 — Price strip",
+        "Slide 2/3 — Price strip",
+        "Slide 3/3 — Price strip",
+    ]
+
+
+def test_an_items_description_and_title_are_edited_for_its_whole_set(workspace, owner):
+    task = services.create_task(workspace, owner, title="Christmas")
+    checklist = services.add_checklist(task, "Stories")
+    for text in ("Slide 1/2 — Price strip", "Slide 2/2 — Price strip", "Cover"):
+        services.add_item(task, text, checklist)
+    first, second, cover = task.checklist.order_by("position")
+    first.accepts_file = True
+    first.save(update_fields=["accepts_file"])
+    client = _client(owner)
+
+    def settings(item, data):
+        return client.post(_url("item_settings", workspace, task_id=task.id, item_id=item.id), data)
+
+    assert settings(second, {"note": "  Gift idea " + "x" * 300}).status_code == 200
+    settings(cover, {"note": "With the logo"})
+
+    texts = [item.text for item in task.checklist.order_by("position")]
+    assert texts[0].startswith("Slide 1/2 — Gift idea x") and texts[1].startswith("Slide 2/2 — Gift idea x")
+    assert texts[2] == "Cover — With the logo"
+    first.refresh_from_db()
+    assert first.accepts_file, "the description alone leaves the item's settings as they were"
+
+    settings(first, {"note": ""})
+    settings(cover, {"text": " Opening ", "note": "With the logo"})
+    settings(second, {"text": "Frame", "note": ""})
+
+    assert [item.text for item in task.checklist.order_by("position")] == [
+        "Frame 1/2",
+        "Frame 2/2",
+        "Opening — With the logo",
+    ]
+
+
+def test_an_items_description_of_another_workspace_is_out_of_reach(workspace, owner):
+    other = Workspace.objects.create(organization=Organization.objects.create(name="Other"), name="Other brand")
+    task = services.create_task(other, _user("else@example.com", other, Role.OWNER), title="Theirs")
+    item = services.add_item(task, "Cover")
+
+    response = _client(owner).post(
+        _url("item_settings", workspace, task_id=task.id, item_id=item.id), {"note": "Mine now"}
+    )
+
+    item.refresh_from_db()
+    assert response.status_code == 404 and item.text == "Cover"
+
+
+def test_an_item_that_asks_for_a_file_takes_its_quantity_in_its_settings(workspace, owner):
+    task = services.create_task(workspace, owner, title="Christmas")
+    item = services.add_item(task, "Banner — Red", services.add_checklist(task, "Site"))
+
+    response = _client(owner).post(
+        _url("item_settings", workspace, task_id=task.id, item_id=item.id),
+        {"accepts_file": "1", "width": "1200", "height": "628", "count": "3"},
+    )
+
+    assert response.status_code == 200
+    assert [
+        (piece.text, piece.accepts_file, piece.width, piece.height) for piece in task.checklist.order_by("position")
+    ] == [
+        ("Banner 1/3 — Red", True, 1200, 628),
+        ("Banner 2/3 — Red", True, 1200, 628),
+        ("Banner 3/3 — Red", True, 1200, 628),
+    ]

@@ -1,9 +1,9 @@
 {% load i18n %}
 {% comment %}
-How many of an item the task asks for, while editing: the new task window's "× n" on a
-saved item (tasks:item_count renumbers its set, adds copies or removes the last ones).
-Enter or leaving the field saves it.
-Expects: item (the item, or any piece of its set), count, task, workspace.
+How many pieces a set has, while editing, beside its name (tasks:item_count renumbers the
+set, adds copies or removes the last ones). Enter or leaving the field saves it. A single
+item's quantity is in its settings (tasks/partials/_checklist_item.html).
+Expects: item (any piece of the set), count, task, workspace.
 {% endcomment %}
 <form class="flex-shrink-0" x-show="taskEditing" x-cloak
       hx-post="{% url 'tasks:item_count' workspace_id=workspace.id task_id=task.id item_id=item.id %}" hx-target="#task-modal-body" hx-trigger="change"

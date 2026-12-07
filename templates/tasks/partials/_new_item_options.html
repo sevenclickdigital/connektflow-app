@@ -29,14 +29,16 @@ that "Create a post" was there, so switching it off clears the caption and the c
     </label>
     <fieldset class="new-item-art-body min-w-0" x-show="wantsArt" :disabled="!wantsArt" @change="recount()">
         <input type="hidden" name="request_art" value="1">
+        {# First what is asked for (each format ticked becomes an item in the window's checklists), then how to make it. #}
         <div class="mb-5">
-            <div class="markdown-field-head">
-                <label class="new-item-label" for="{{ prefix }}-briefing">{% translate "Briefing for creating the arts" %}</label>
-                {% include "tasks/partials/_markdown_tabs.html" with field="briefing" field_id=prefix|add:"-briefing" %}
-            </div>
-            <textarea id="{{ prefix }}-briefing" name="briefing" rows="6" class="form-input-styled block w-full text-sm" x-show="!mdPreview.briefing"
+        {% include "tasks/partials/_art_formats.html" %}
+        </div>
+        <div class="mb-5">
+            <label class="new-item-label" for="{{ prefix }}-briefing">{% translate "Briefing for creating the arts" %}</label>
+            {% include "tasks/partials/_markdown_tabs.html" with field="briefing" field_id=prefix|add:"-briefing" %}
+            <textarea id="{{ prefix }}-briefing" name="briefing" rows="4" x-init="autoGrow($el, 20)" class="form-input-styled block w-full text-sm resize-none" x-show="!mdPreview.briefing" @keydown="markdownFormat.shortcut($event)"
                       placeholder="{% translate 'How the arts should be made: what they say and show' %}">{{ task.briefing|default:'' }}</textarea>
-            <div id="{{ prefix }}-briefing-preview" class="markdown-preview rich-text" x-show="mdPreview.briefing" x-cloak></div>
+            <div class="markdown-preview rich-text" x-show="mdPreview.briefing" x-cloak></div>
             <p class="text-xs text-neutral-500 mt-1">{% translate "Markdown is supported." %}</p>
         </div>
         {% comment %}
@@ -64,7 +66,6 @@ that "Create a post" was there, so switching it off clears the caption and the c
                 </button>
             </div>
         </div>
-        {% include "tasks/partials/_art_formats.html" %}
     </fieldset>
 </div>
 
@@ -86,9 +87,25 @@ that "Create a post" was there, so switching it off clears the caption and the c
     <fieldset class="new-item-art-body min-w-0" x-show="wantsPost" :disabled="!wantsPost">
         <input type="hidden" name="make_post" value="1">
         <div class="mb-5">
-            <label class="new-item-label" for="{{ prefix }}-caption">{% translate "Post caption" %}</label>
-            <textarea id="{{ prefix }}-caption" name="post_caption" rows="4" class="form-input-styled block w-full text-sm"
+            {% comment %}
+            The networks publish the caption as plain text, so bold and italic swap the
+            selected letters for Unicode's bold or italic ones (markdownFormat.unicode,
+            static/js/markdown-format.js): what the field shows is what goes out.
+            {% endcomment %}
+            <div class="markdown-bar">
+                <label class="new-item-label !mb-0" for="{{ prefix }}-caption">{% translate "Post caption" %}</label>
+                <div class="markdown-tools" role="toolbar" aria-label="{% translate 'Formatting' %}" data-field="{{ prefix }}-caption">
+                    <button type="button" class="markdown-tool" @mousedown.prevent @click="markdownFormat.toolbar($el, 'unicode', 'bold')" aria-label="{% translate 'Bold' %}" title="{% translate 'Bold' %}">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 010 8H6z"/><path d="M6 12h9a4 4 0 010 8H6z"/></svg>
+                    </button>
+                    <button type="button" class="markdown-tool" @mousedown.prevent @click="markdownFormat.toolbar($el, 'unicode', 'italic')" aria-label="{% translate 'Italic' %}" title="{% translate 'Italic' %}">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
+                    </button>
+                </div>
+            </div>
+            <textarea id="{{ prefix }}-caption" name="post_caption" rows="4" class="form-input-styled block w-full text-sm" @keydown="markdownFormat.captionShortcut($event)"
                       placeholder="{% translate 'The text the post goes out with' %}">{{ task.post_caption|default:'' }}</textarea>
+            <p class="text-xs text-neutral-500 mt-1">{% translate "Bold and italic swap the letters for special ones: accented letters, hashtags, mentions and links stay as they are, and the networks' search may not find the words." %}</p>
         </div>
         {% include "partials/_channel_picker.html" with options=channel_options model="channels" toggle="toggleChannelFormat" ref="postChannelRow" %}
     </fieldset>

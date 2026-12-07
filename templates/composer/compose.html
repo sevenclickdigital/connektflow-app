@@ -623,6 +623,7 @@
                                   placeholder="{% translate 'What would you like to share?' %}"
                                   x-model="caption"
                                   @input="debouncedPreviewUpdate()"
+                                  @keydown="markdownFormat.captionShortcut($event)"
                                   rows="7">{{ form.caption.value|default:"" }}</textarea>
 
                         <!-- Media row: attached thumbnails, then the "Add" tile and Unsplash -->
@@ -670,6 +671,20 @@
                         <!-- Bottom bar: emoji, hashtag, AI assistant + char counter (the media library opens from the "Add" tile) -->
                         <div class="flex items-center justify-between px-3 py-2 border-t border-neutral-100">
                             <div class="flex items-center gap-1">
+                                {% comment %}
+                                The networks publish the caption as plain text, so bold and
+                                italic swap the selected letters for Unicode's bold or italic
+                                ones (markdownFormat.unicode, static/js/markdown-format.js).
+                                {% endcomment %}
+                                {% translate "Bold" as lbl_caption_bold %}{% translate "Italic" as lbl_caption_italic %}
+                                <button type="button" class="caption-tool" @mousedown.prevent @click="markdownFormat.unicode(document.querySelector('[name=caption]'), 'bold')"
+                                        aria-label="{{ lbl_caption_bold }}" title="{{ lbl_caption_bold }}. {% translate "Swaps the selected letters for special ones. Accented letters, hashtags, mentions and links stay as they are, and the networks' search may not find the words." %}">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 010 8H6z"/><path d="M6 12h9a4 4 0 010 8H6z"/></svg>
+                                </button>
+                                <button type="button" class="caption-tool" @mousedown.prevent @click="markdownFormat.unicode(document.querySelector('[name=caption]'), 'italic')"
+                                        aria-label="{{ lbl_caption_italic }}" title="{{ lbl_caption_italic }}. {% translate "Swaps the selected letters for special ones. Accented letters, hashtags, mentions and links stay as they are, and the networks' search may not find the words." %}">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
+                                </button>
                                 {% comment %}
                                 Emoji is plain text in the caption, so unlike the
                                 Facebook-only place and feeling pickers this one
@@ -2667,6 +2682,7 @@ function cLabel(id) {
 {{ media_items|json_script:"composer-media-items" }}
 {{ emoji_categories|json_script:"composer-emoji" }}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
+<script src="{% static 'js/markdown-format.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
 function composerApp() {
     return {

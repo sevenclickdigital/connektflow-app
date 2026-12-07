@@ -11,6 +11,34 @@
         return el ? JSON.parse(el.textContent) : fallback;
     }
 
+    // Text as a search compares it: lowercase, without accents.
+    function plainText(text) {
+        return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    // A textarea as tall as its text: from its ``rows`` up to ``maxLines`` lines, then it
+    // scrolls. Measured again when its width changes: the field is drawn hidden (a closed
+    // window, the preview in its place) and the window can be expanded.
+    window.autoGrow = function (el, maxLines) {
+        var width = 0;
+        function fit() {
+            if (!el.offsetWidth) return;
+            var style = getComputedStyle(el);
+            var frame = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+            var limit = parseFloat(style.lineHeight) * maxLines + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + frame;
+            el.style.height = 'auto';
+            var wanted = el.scrollHeight + frame;
+            el.style.height = Math.min(wanted, limit) + 'px';
+            el.style.overflowY = wanted > limit ? 'auto' : 'hidden';
+        }
+        el.addEventListener('input', fit);
+        new ResizeObserver(function () {
+            if (el.offsetWidth === width) return;
+            width = el.offsetWidth;
+            fit();
+        }).observe(el);
+    };
+
     // The art formats of the "Request arts" switch (tasks/partials/_art_formats.html):
     // the network shown, how many formats are ticked per network and the
     // checklists kept in step with them (one per network).
@@ -21,7 +49,34 @@
             counts: {},
             totals: {},
             pickedList: [],
+            // Per ticked format: how many and what each shows ({ "<format>": { count, note } }),
+            // posted as "art_items"; every ticked format has one (recount).
+            artSpecs: {},
+            // What the search field holds: while it has text, the formats of every network that
+            // match it show side by side, instead of the shown network's.
+            formatQuery: '',
             init() { this.recount(); },
+            // The search's words, lowercase and without accents (plainText).
+            formatTerms() {
+                return plainText(this.formatQuery).split(/\s+/).filter(Boolean);
+            },
+            // Whether a format (its data-search: name, network, size, proportion) has every word searched.
+            formatMatches(text) {
+                text = plainText(text);
+                return this.formatTerms().every(function (term) { return text.indexOf(term) !== -1; });
+            },
+            // Whether a network has a format the search finds (read from the format row: the network
+            // list asking is a component of its own, so $root would be the list).
+            networkMatches(network) {
+                var self = this;
+                return Array.from(this.$refs.formatRow.querySelectorAll('input[name=formats][data-network="' + network + '"]')).some(function (box) {
+                    return self.formatMatches(box.closest('label').dataset.search);
+                });
+            },
+            anyFormatMatches() {
+                var self = this;
+                return Array.from(this.$refs.formatRow.querySelectorAll('label[data-search]')).some(function (label) { return self.formatMatches(label.dataset.search); });
+            },
             recount() {
                 var totals = {};
                 this.$root.querySelectorAll('input[name=formats]').forEach(function (box) {
@@ -33,21 +88,41 @@
                 var boxes = this.$root.querySelectorAll('input[name=formats]:checked');
                 boxes.forEach(function (box) {
                     counts[box.dataset.network] = (counts[box.dataset.network] || 0) + 1;
-                    list.push({ key: box.value, network: box.dataset.network, networkLabel: box.dataset.networkLabel, label: box.dataset.label, size: box.dataset.size });
+                    // fixed: an art the task already asks for (the box is disabled), not asked again.
+                    list.push({ key: box.value, network: box.dataset.network, networkLabel: box.dataset.networkLabel, label: box.dataset.label, size: box.dataset.size, fixed: box.disabled, carousel: !!box.dataset.carousel });
                 });
                 this.counts = counts;
                 this.picked = boxes.length;
                 this.pickedList = list;
+                var specs = this.artSpecs;
+                list.forEach(function (art) {
+                    // A carousel has at least two slides.
+                    if (!specs[art.key]) specs[art.key] = { count: art.carousel ? 2 : 1, note: '' };
+                });
             },
-            // The ticked formats by network, in the order the formats are listed.
+            // The formats being asked for (ticked, not fixed) by network, in the order the formats
+            // are listed: the checklists the window shows for them as they are ticked.
             pickedGroups() {
                 var groups = [];
-                this.pickedList.forEach(function (art) {
+                this.pickedList.filter(function (art) { return !art.fixed; }).forEach(function (art) {
                     var group = groups.find(function (g) { return g.network === art.network; });
                     if (!group) { group = { network: art.network, label: art.networkLabel, items: [] }; groups.push(group); }
                     group.items.push(art);
                 });
                 return groups;
+            },
+            // How many pieces a ticked format asks for, as its tiles show them: 1 to 20, whatever is typed.
+            artPieces(key) {
+                var count = Math.floor((this.artSpecs[key] || {}).count) || 1;
+                return Math.min(Math.max(count, 1), 20);
+            },
+            // What "art_items" posts: the formats being asked for, each with its count and note.
+            artItemsJson() {
+                var specs = this.artSpecs;
+                return JSON.stringify(this.pickedList.filter(function (art) { return !art.fixed; }).map(function (art) {
+                    var spec = specs[art.key] || {};
+                    return { format: art.key, count: spec.count || 1, note: spec.note || '' };
+                }));
             },
             // A network's box: ticks all its formats, or unticks them all when all are ticked; shows it.
             // Fixed formats (a task's arts already asked for, disabled) stay as they are.
@@ -171,18 +246,16 @@
     // "From …" note, and where it posts (submitTo) with what (hidden).
     window.newItemForm = function (firstTab, el) {
         var labels = readJson('task-window-labels', {});
-        var pickerRecount = window.artPicker(firstTab).recount;
         var initial = JSON.parse((el && el.dataset.initial) || '{}');
         return Object.assign(window.taskFields(initial, 10000), window.artPicker(firstTab), {
             isOpen: false,
+            // The window takes the whole screen (components/_modal_expand.html).
+            expanded: false,
             wantsArt: !!initial.wantsArt,
             wantsPost: !!initial.wantsPost,
             note: initial.note || '',
             submitTo: initial.submitTo || '',
             hidden: Object.assign({}, initial.hidden || {}),
-            // Per ticked format: how many and what each shows ({ "<format>": { count, note } }),
-            // posted as "art_items"; every ticked format has one (recount).
-            artSpecs: {},
             checklists: [],
             nextKey: 1,
             checklistTitleLabel: labels.checklistTitle || '',
@@ -191,24 +264,6 @@
             init() {
                 this.recount();
                 if (initial.fields) this.open({ fields: initial.fields, artItems: initial.artItems });
-            },
-
-            // artPicker's count, then a count and note for each format just ticked.
-            recount() {
-                pickerRecount.call(this);
-                var specs = this.artSpecs;
-                this.pickedList.forEach(function (art) {
-                    if (!specs[art.key]) specs[art.key] = { count: 1, note: '' };
-                });
-            },
-
-            // What "art_items" posts: the ticked formats, each with its count and note.
-            artItemsJson() {
-                var specs = this.artSpecs;
-                return JSON.stringify(this.pickedList.map(function (art) {
-                    var spec = specs[art.key] || {};
-                    return { format: art.key, count: spec.count || 1, note: spec.note || '' };
-                }));
             },
 
             open(detail) {
@@ -248,6 +303,7 @@
                 this.$refs.taskForm.reset();
                 this.descLength = 0;
                 this.mdPreview = { description: false, briefing: false };
+                this.formatQuery = '';
                 this.assignees = [];
                 this.tags = [];
                 this.tagQuery = '';
@@ -286,21 +342,24 @@
                 });
             },
 
-            // An item: its text, how many (count: that many numbered items, as an art asked
-            // for several times) and its settings (the gear: ask for a file, the file's size).
+            // An item: its text, a note on what it should be and its settings (the gear: ask for a
+            // file and, when it does, the file's size and how many: count, that many numbered
+            // items, as an art asked for several times).
             addItem(list) {
                 var text = list.text.trim();
-                if (text && list.items.length < 50) list.items.push({ text: text.slice(0, 255), count: 1, accepts_file: false, width: '', height: '' });
+                if (text && list.items.length < 50) list.items.push({ text: text.slice(0, 255), note: '', count: 1, accepts_file: false, width: '', height: '' });
                 list.text = '';
             },
 
             // What the "checklists" field posts: [{ title, items }], the item typed but not added included;
-            // each item is its text, or { text, count, accepts_file, width, height } when it has a count
-            // above one or settings.
+            // each item is its text, or { text, note, count, accepts_file, width, height } when it has a
+            // note, a count above one or asks for a file.
             checklistsJson() {
                 return JSON.stringify(this.checklists.map(function (list) {
                     var items = list.items.map(function (item) {
-                        return item.count > 1 || item.accepts_file || (item.width && item.height) ? item : item.text;
+                        // The size and the quantity are the delivered files': an item that asks for none is one, with no size.
+                        if (!item.accepts_file) item = Object.assign({}, item, { count: 1, width: '', height: '' });
+                        return (item.note || '').trim() || item.count > 1 || item.accepts_file ? item : item.text;
                     });
                     if (list.text.trim()) items.push(list.text.trim().slice(0, 255));
                     return { title: list.title.trim(), items: items };
