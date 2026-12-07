@@ -70,10 +70,15 @@ def test_a_task_is_created_listed_changed_and_moved(two_brands):
     assert [item["text"] for item in created["checklists"][0]["items"]] == ["Script", "Location"]
 
     changed = _text(
-        _call(client, "update_task", _in(first, task_id=created["id"], title="Shoot the reels", due_date=None))[1]
+        _call(
+            client,
+            "update_task",
+            _in(first, task_id=created["id"], title="Shoot the reels", due_date=None, briefing="## Look\n- Warm"),
+        )[1]
     )
     assert changed["title"] == "Shoot the reels" and changed["due_date"] is None
     assert changed["priority"] == "high" and changed["description"] == "Outdoors"
+    assert changed["briefing"] == "## Look\n- Warm"
 
     done = next(column for column in columns if column["is_done"])
     moved = _text(_call(client, "move_task", _in(first, task_id=created["id"], column_id=done["id"]))[1])
@@ -167,6 +172,101 @@ def test_an_art_format_that_does_not_exist_is_refused(two_brands):
         _status, body = _call(client, "create_task", _in(first, title="Arts", arts=arts))
         assert body["error"]["code"] == INVALID_PARAMS
     assert not Task.objects.filter(workspace=first).exists()
+
+
+def _texts(task, title):
+    return [
+        item["text"] for checklist in task["checklists"] if checklist["title"] == title for item in checklist["items"]
+    ]
+
+
+@pytest.mark.django_db
+def test_a_task_s_checklists_are_edited(two_brands):
+    _user, client, first, _second = two_brands
+    created = _text(_call(client, "create_task", _in(first, title="Launch", arts=[{"format": "ig_story"}]))[1])
+    story = created["checklists"][0]["items"][0]
+
+    task = _text(
+        _call(
+            client,
+            "add_task_checklist",
+            _in(first, task_id=created["id"], title="Before", items=["Script", {"text": "Logo", "accepts_file": True}]),
+        )[1]
+    )
+    before = next(checklist for checklist in task["checklists"] if checklist["title"] == "Before")
+    script, logo = before["items"]
+    assert (script["text"], script["takes_file"], logo["takes_file"]) == ("Script", False, True)
+
+    _call(client, "update_task_checklist", _in(first, checklist_id=before["id"], title="Prepare"))
+    task = _text(_call(client, "add_task_items", _in(first, checklist_id=before["id"], items=["Location"]))[1])
+    assert _texts(task, "Prepare") == ["Script", "Logo", "Location"]
+
+    # Text and note; then a file of a size, three of them.
+    _call(client, "update_task_item", _in(first, item_id=script["id"], text="Final script", note="Two pages"))
+    task = _text(
+        _call(
+            client, "update_task_item", _in(first, item_id=logo["id"], width=500, height=500, count=3, note="Vector")
+        )[1]
+    )
+    assert _texts(task, "Prepare") == [
+        "Final script — Two pages",
+        "Logo 1/3 — Vector",
+        "Logo 2/3 — Vector",
+        "Logo 3/3 — Vector",
+        "Location",
+    ]
+    assert {(i["width"], i["height"]) for i in task["checklists"][-1]["items"] if i["takes_file"]} == {(500, 500)}
+
+    # An art: its note and how many, never its name or size.
+    task = _text(_call(client, "update_task_item", _in(first, item_id=story["id"], count=2, note="Teaser"))[1])
+    pieces = task["checklists"][0]["items"]
+    assert [p["text"] for p in pieces] == [f"{story['text']} {n}/2 — Teaser" for n in (1, 2)]
+    assert {(p["format"], p["width"], p["height"]) for p in pieces} == {("ig_story", 1080, 1920)}
+    for refused in ({"text": "Other"}, {"width": 10, "height": 10}, {"accepts_file": False}):
+        assert _call(client, "update_task_item", _in(first, item_id=story["id"], **refused))[1]["error"]["code"] == (
+            INVALID_PARAMS
+        )
+    # A quantity or a size on an item that asks for no file.
+    location = task["checklists"][-1]["items"][-1]
+    for refused in ({"count": 2}, {"width": 10, "height": 10}):
+        _status, body = _call(client, "update_task_item", _in(first, item_id=location["id"], **refused))
+        assert body["error"]["code"] == INVALID_PARAMS
+
+    # More arts: a new format joins its network's checklist; one already asked for is refused.
+    task = _text(_call(client, "add_task_arts", _in(first, task_id=created["id"], arts=[{"format": "ig_profile"}]))[1])
+    assert [i["format"] for i in task["checklists"][0]["items"]] == ["ig_story", "ig_story", "ig_profile"]
+    _status, body = _call(client, "add_task_arts", _in(first, task_id=created["id"], arts=[{"format": "ig_story"}]))
+    assert body["error"]["code"] == INVALID_PARAMS
+
+    task = _text(_call(client, "delete_task_item", _in(first, item_id=location["id"]))[1])
+    assert "Location" not in _texts(task, "Prepare")
+    task = _text(_call(client, "delete_task_checklist", _in(first, checklist_id=before["id"]))[1])
+    assert [checklist["title"] for checklist in task["checklists"]] == ["Instagram"]
+
+
+@pytest.mark.django_db
+def test_a_checklist_of_one_brand_cannot_be_edited_from_another(two_brands):
+    _user, client, first, second = two_brands
+    created = _text(
+        _call(client, "create_task", _in(first, title="Theirs", checklists=[{"title": "Steps", "items": ["One"]}]))[1]
+    )
+    checklist = created["checklists"][0]
+    item = checklist["items"][0]
+    calls = [
+        ("add_task_checklist", {"task_id": created["id"], "title": "Mine"}),
+        ("update_task_checklist", {"checklist_id": checklist["id"], "title": "Mine"}),
+        ("delete_task_checklist", {"checklist_id": checklist["id"]}),
+        ("add_task_items", {"checklist_id": checklist["id"], "items": ["Two"]}),
+        ("update_task_item", {"item_id": item["id"], "text": "Mine"}),
+        ("delete_task_item", {"item_id": item["id"]}),
+        ("add_task_arts", {"task_id": created["id"], "arts": [{"format": "ig_story"}]}),
+    ]
+    for name, arguments in calls:
+        _status, body = _call(client, name, _in(second, **arguments))
+        assert body["error"]["code"] == INVALID_PARAMS, name
+    task = Task.objects.get(id=created["id"])
+    assert list(task.checklists.values_list("title", flat=True)) == ["Steps"]
+    assert list(task.checklist.values_list("text", flat=True)) == ["One"]
 
 
 @pytest.mark.django_db

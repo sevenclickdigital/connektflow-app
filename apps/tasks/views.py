@@ -519,13 +519,11 @@ def task_update(request, workspace_id, task_id):
         task,
         title=request.POST.get("title"),
         description=request.POST.get("description"),
+        briefing=request.POST.get("briefing"),
         priority=request.POST.get("priority"),
         start_date=start_date,
         due_date=due_date,
     )
-    if "briefing" in request.POST:
-        task.briefing = request.POST["briefing"].strip()
-        fields.append("briefing")
     # "Create a post" in the window (post_sent): on, its caption and channels; off, neither.
     making_post = "post_sent" not in request.POST or request.POST.get("make_post") == "1"
     if "post_caption" in request.POST or not making_post:

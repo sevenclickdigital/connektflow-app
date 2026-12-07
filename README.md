@@ -922,9 +922,16 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `get_task` | One task with its checklists and the moves the board offers from its column | `create_posts` |
 | `list_art_formats` | The art formats a task can ask for, by network, with their sizes | `create_posts` |
 | `create_task` | Create a task (column, priority, start and due date, assignees, tags, checklists), asking for arts by format as the task board does (`arts`, `briefing`) | `create_posts` |
-| `update_task` | Change a task's title, description, priority, start and due date, assignees or tags | `create_posts` |
+| `update_task` | Change a task's title, description, arts' briefing, priority, start and due date, assignees or tags | `create_posts` |
 | `move_task` | Move a task to a column, or to another place in its own | `create_posts` |
 | `set_task_item_done` | Tick or untick one checklist item | `create_posts` |
+| `add_task_checklist` | Add a named checklist to a task, with its items | `create_posts` |
+| `update_task_checklist` | Rename a checklist | `create_posts` |
+| `delete_task_checklist` | Delete a checklist with its items | `create_posts` |
+| `add_task_items` | Add items to a checklist | `create_posts` |
+| `update_task_item` | Change an item's text, note, file settings or quantity | `create_posts` |
+| `delete_task_item` | Delete one checklist item | `create_posts` |
+| `add_task_arts` | Ask for more arts on a task, by format | `create_posts` |
 | `list_ideas` | The idea board: columns with their ideas, and the brand's tags | `create_posts` |
 | `get_idea` | One idea | `create_posts` |
 | `create_idea` | Save an idea (column, tags, target date) | `create_posts` |

@@ -234,6 +234,24 @@ def add_item(task, text, checklist=None) -> TaskChecklistItem:
     )
 
 
+def add_items(task, checklist, items) -> int:
+    """Several to-dos at the end of the task's items, in ``checklist`` (one of the task's):
+    each its text, or a dict of ``TaskChecklistItem`` fields (what clean_checklists and
+    _art_checklists make). Returns how many."""
+    top = task.checklist.aggregate(top=Max("position"))["top"]
+    start = 0 if top is None else top + 1
+    rows = TaskChecklistItem.objects.bulk_create(
+        TaskChecklistItem(
+            task=task,
+            checklist=checklist,
+            position=start + offset,
+            **(item if isinstance(item, dict) else {"text": item}),
+        )
+        for offset, item in enumerate(items)
+    )
+    return len(rows)
+
+
 def checklist_groups(task, items) -> list[dict]:
     """The task's items for its window: the untitled ones first (when there are any or no
     named checklist), then each named checklist with its own, each with how many are done.
@@ -585,7 +603,9 @@ def task_detail_queryset(workspace):
 KEEP = object()
 
 
-def apply_fields(task, *, title=None, description=None, priority=None, start_date=KEEP, due_date=KEEP) -> list[str]:
+def apply_fields(
+    task, *, title=None, description=None, briefing=None, priority=None, start_date=KEEP, due_date=KEEP
+) -> list[str]:
     """Write the task's plain fields that were given and return their names; the caller saves.
 
     A blank title and a priority that is not one are ignored, so the task
@@ -599,6 +619,9 @@ def apply_fields(task, *, title=None, description=None, priority=None, start_dat
     if description is not None:
         task.description = description.strip()
         changed.append("description")
+    if briefing is not None:
+        task.briefing = briefing.strip()
+        changed.append("briefing")
     if priority in Task.Priority.values:
         task.priority = priority
         changed.append("priority")
@@ -1132,13 +1155,7 @@ def add_arts(task, format_keys, art_items=()) -> int:
     added = 0
     for spec in lists:
         checklist = task.checklists.filter(title=spec["title"]).first() or add_checklist(task, spec["title"])
-        top = task.checklist.aggregate(top=Max("position"))["top"]
-        start = 0 if top is None else top + 1
-        TaskChecklistItem.objects.bulk_create(
-            TaskChecklistItem(task=task, checklist=checklist, position=start + offset, **item)
-            for offset, item in enumerate(spec["items"])
-        )
-        added += len(spec["items"])
+        added += add_items(task, checklist, spec["items"])
     return added
 
 

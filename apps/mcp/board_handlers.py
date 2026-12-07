@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db import transaction
 from django.utils.dateparse import parse_date
 
 from apps.composer.models import Idea, IdeaGroup
@@ -24,7 +25,7 @@ from apps.mcp.protocol import INVALID_PARAMS, JsonRpcError
 from apps.mcp.tools import Tool, register_tool
 from apps.tasks import creative_formats
 from apps.tasks import services as task_services
-from apps.tasks.models import Task, TaskChecklistItem, TaskColumn
+from apps.tasks.models import Task, TaskChecklist, TaskChecklistItem, TaskColumn
 
 _BOARD_PERMISSION = "create_posts"
 
@@ -52,25 +53,56 @@ _MARKDOWN_DESCRIPTION = {
         "code); the card on the board shows it as plain text."
     ),
 }
+_ARTS = {
+    "type": "array",
+    "description": "The arts to ask for, one entry per format.",
+    "items": {
+        "type": "object",
+        "properties": {
+            "format": {"type": "string", "description": "A format key from list_art_formats."},
+            "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": creative_formats.MAX_ART_COUNT,
+                "description": "How many pieces: a carousel's slides, several stories. 1 when left out.",
+            },
+            "note": {
+                "type": "string",
+                "maxLength": creative_formats.MAX_ART_NOTE,
+                "description": "What each piece shows.",
+            },
+        },
+        "required": ["format"],
+        "additionalProperties": False,
+    },
+}
+_MARKDOWN_BRIEFING = {
+    "type": "string",
+    "description": (
+        "The briefing for creating the arts: how they should be made, what they say and show. Markdown, shown "
+        "formatted in the task: headings, lists, bold and links help the designer read it."
+    ),
+}
+_ITEM_FIELDS: dict[str, Any] = {
+    "text": {"type": "string", "minLength": 1, "maxLength": 255},
+    "note": {
+        "type": "string",
+        "maxLength": task_services.MAX_ITEM_NOTE,
+        "description": "What the item should be, shown under its text.",
+    },
+    "accepts_file": {"type": "boolean", "description": "The item is delivered with a file."},
+    "count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": creative_formats.MAX_ART_COUNT,
+        "description": "How many files, each a numbered piece. Only with accepts_file.",
+    },
+    "width": {"type": "integer", "minimum": 1, "description": "The file's width in pixels, with height."},
+    "height": {"type": "integer", "minimum": 1},
+}
 _CHECKLIST_ITEM = {
     "type": "object",
-    "properties": {
-        "text": {"type": "string", "minLength": 1, "maxLength": 255},
-        "note": {
-            "type": "string",
-            "maxLength": task_services.MAX_ITEM_NOTE,
-            "description": "What the item should be, shown under its text.",
-        },
-        "accepts_file": {"type": "boolean", "description": "The item is delivered with a file."},
-        "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": creative_formats.MAX_ART_COUNT,
-            "description": "How many files, each a numbered piece. Only with accepts_file.",
-        },
-        "width": {"type": "integer", "minimum": 1, "description": "The file's width in pixels, with height."},
-        "height": {"type": "integer", "minimum": 1},
-    },
+    "properties": _ITEM_FIELDS,
     "required": ["text"],
     "additionalProperties": False,
 }
@@ -170,6 +202,28 @@ def _get_task(context: dict[str, Any], task_id: Any) -> Task:
     if task is None:
         raise JsonRpcError(INVALID_PARAMS, "Task not found")
     return task
+
+
+def _get_checklist(context: dict[str, Any], checklist_id: Any) -> TaskChecklist:
+    checklist = (
+        TaskChecklist.objects.select_related("task")
+        .filter(id=_parse_uuid(checklist_id, "checklist_id"), task__workspace=context["workspace"])
+        .first()
+    )
+    if checklist is None:
+        raise JsonRpcError(INVALID_PARAMS, "Checklist not found")
+    return checklist
+
+
+def _get_item(context: dict[str, Any], item_id: Any) -> TaskChecklistItem:
+    item = (
+        TaskChecklistItem.objects.select_related("task")
+        .filter(id=_parse_uuid(item_id, "item_id"), task__workspace=context["workspace"])
+        .first()
+    )
+    if item is None:
+        raise JsonRpcError(INVALID_PARAMS, "Checklist item not found")
+    return item
 
 
 def _task_column(context: dict[str, Any], column_id: Any) -> TaskColumn:
@@ -309,16 +363,19 @@ def _arts(args: dict) -> list[dict]:
     return creative_formats.clean_art_items(arts)
 
 
-def _checklists(args: dict) -> list[dict]:
-    """``checklists`` as the new task window posts them: an item's quantity and size
+def _as_posted(items: list) -> list:
+    """Checklist items as the new task window posts them: an item's quantity and size
     belong to the file it asks for, so they are left out of one that asks for none."""
+    return [
+        {name: value for name, value in raw.items() if name in ("text", "note")}
+        if isinstance(raw, dict) and not raw.get("accepts_file")
+        else raw
+        for raw in items
+    ]
 
-    def item(raw):
-        if isinstance(raw, dict) and not raw.get("accepts_file"):
-            return {name: value for name, value in raw.items() if name in ("text", "note")}
-        return raw
 
-    return [{**spec, "items": [item(raw) for raw in spec.get("items") or []]} for spec in args.get("checklists") or []]
+def _checklists(args: dict) -> list[dict]:
+    return [{**spec, "items": _as_posted(spec.get("items") or [])} for spec in args.get("checklists") or []]
 
 
 def _create_task(args: dict, context: dict[str, Any]) -> dict:
@@ -374,41 +431,14 @@ register_tool(
                 "due_date": _DAY,
                 "assignee_ids": {"type": "array", "items": _UUID, "description": "Member ids from list_tasks."},
                 "tags": _TAGS,
-                "briefing": {
-                    "type": "string",
-                    "description": (
-                        "How the arts should be made: what they say and show. Markdown, shown formatted in "
-                        "the task: headings, lists, bold and links help the designer read it."
-                    ),
-                },
-                "arts": {
-                    "type": "array",
-                    "description": "The arts to ask for, one entry per format.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "format": {"type": "string", "description": "A format key from list_art_formats."},
-                            "count": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": creative_formats.MAX_ART_COUNT,
-                                "description": "How many pieces: a carousel's slides, several stories. 1 when left out.",
-                            },
-                            "note": {
-                                "type": "string",
-                                "maxLength": creative_formats.MAX_ART_NOTE,
-                                "description": "What each piece shows.",
-                            },
-                        },
-                        "required": ["format"],
-                        "additionalProperties": False,
-                    },
-                },
+                "briefing": _MARKDOWN_BRIEFING,
+                "arts": _ARTS,
                 "checklists": {
                     "type": "array",
                     "description": (
-                        "Named checklists of other to-dos. An item is its text, or an object when it has a "
-                        "description, a quantity or asks for a file."
+                        "Named checklists of other to-dos: steps go here, never as a list in the description. "
+                        "An item is its text, or an object when it has a description, a quantity or asks for "
+                        "a file."
                     ),
                     "items": {
                         "type": "object",
@@ -440,6 +470,7 @@ def _update_task(args: dict, context: dict[str, Any]) -> dict:
         task,
         title=args.get("title"),
         description=args.get("description"),
+        briefing=args.get("briefing"),
         priority=args.get("priority"),
         start_date=_day(args, "start_date") if "start_date" in args else task_services.KEEP,
         due_date=_day(args, "due_date") if "due_date" in args else task_services.KEEP,
@@ -457,7 +488,8 @@ register_tool(
     Tool(
         name="update_task",
         description=(
-            "Change a task's fields. Only the fields sent change; tags and assignee_ids replace the whole list. "
+            "Change a task's fields, its description and its arts' briefing included (both Markdown). Only the "
+            "fields sent change; tags and assignee_ids replace the whole list. "
             "To change its column use move_task."
         ),
         input_schema={
@@ -466,6 +498,7 @@ register_tool(
                 "task_id": _UUID,
                 "title": {"type": "string", "minLength": 1, "maxLength": 255},
                 "description": _MARKDOWN_DESCRIPTION,
+                "briefing": _MARKDOWN_BRIEFING,
                 "priority": {"type": "string", "enum": Task.Priority.values},
                 "start_date": _START_DATE,
                 "due_date": _DAY,
@@ -515,13 +548,7 @@ register_tool(
 
 def _set_task_item_done(args: dict, context: dict[str, Any]) -> dict:
     _require_perm(context, _BOARD_PERMISSION)
-    item = (
-        TaskChecklistItem.objects.select_related("task")
-        .filter(id=_parse_uuid(args["item_id"], "item_id"), task__workspace=context["workspace"])
-        .first()
-    )
-    if item is None:
-        raise JsonRpcError(INVALID_PARAMS, "Checklist item not found")
+    item = _get_item(context, args["item_id"])
     if item.takes_file:
         # An art is delivered with its file, on the board: ticking it here
         # would mark as done a piece nobody uploaded.
@@ -544,6 +571,248 @@ register_tool(
             "additionalProperties": False,
         },
         handler=_set_task_item_done,
+    )
+)
+
+
+_CHECKLIST_ITEMS = {
+    "type": "array",
+    "description": "An item is its text, or an object when it has a description, a quantity or asks for a file.",
+    "items": {"anyOf": [{"type": "string"}, _CHECKLIST_ITEM]},
+}
+
+
+def _new_items(args: dict, task, checklist=None) -> list:
+    """``items`` cleaned as a new task's, refused when the checklist would pass what the board allows."""
+    items = task_services.clean_checklists([{"title": "-", "items": _as_posted(args.get("items") or [])}])[0]["items"]
+    have = checklist.items.count() if checklist is not None else 0
+    if have + len(items) > task_services.MAX_CHECKLIST_ITEMS:
+        raise JsonRpcError(INVALID_PARAMS, f"A checklist takes at most {task_services.MAX_CHECKLIST_ITEMS} items")
+    return items
+
+
+def _add_task_checklist(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    task = _get_task(context, args["task_id"])
+    title = args["title"].strip()
+    if not title:
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    if task.checklists.count() >= task_services.MAX_CHECKLISTS:
+        raise JsonRpcError(INVALID_PARAMS, f"A task takes at most {task_services.MAX_CHECKLISTS} checklists")
+    items = _new_items(args, task)
+    with transaction.atomic():
+        checklist = task_services.add_checklist(task, title)
+        task_services.add_items(task, checklist, items)
+    return _wrap_text(_task_detail(_get_task(context, str(task.id))))
+
+
+register_tool(
+    Tool(
+        name="add_task_checklist",
+        description=(
+            "Add a named checklist to a task, with its items. To-dos and steps go in a checklist, never as a "
+            "list in the task's description. For arts to deliver use add_task_arts."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "task_id": _UUID,
+                "title": {"type": "string", "minLength": 1, "maxLength": 120},
+                "items": _CHECKLIST_ITEMS,
+            },
+            "required": ["task_id", "title"],
+            "additionalProperties": False,
+        },
+        handler=_add_task_checklist,
+    )
+)
+
+
+def _update_task_checklist(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    checklist = _get_checklist(context, args["checklist_id"])
+    title = args["title"].strip()
+    if not title:
+        raise JsonRpcError(INVALID_PARAMS, "title must not be blank")
+    checklist.title = title[:120]
+    checklist.save(update_fields=["title"])
+    return _wrap_text(_task_detail(_get_task(context, str(checklist.task_id))))
+
+
+register_tool(
+    Tool(
+        name="update_task_checklist",
+        description="Rename a checklist of a task (a checklist id from get_task).",
+        input_schema={
+            "type": "object",
+            "properties": {"checklist_id": _UUID, "title": {"type": "string", "minLength": 1, "maxLength": 120}},
+            "required": ["checklist_id", "title"],
+            "additionalProperties": False,
+        },
+        handler=_update_task_checklist,
+    )
+)
+
+
+def _delete_task_checklist(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    checklist = _get_checklist(context, args["checklist_id"])
+    task_id = checklist.task_id
+    checklist.delete()
+    return _wrap_text(_task_detail(_get_task(context, str(task_id))))
+
+
+register_tool(
+    Tool(
+        name="delete_task_checklist",
+        description=(
+            "Delete a checklist of a task with all its items, ticked ones and its comments included. A file "
+            "delivered on an item stays in the media library."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"checklist_id": _UUID},
+            "required": ["checklist_id"],
+            "additionalProperties": False,
+        },
+        handler=_delete_task_checklist,
+    )
+)
+
+
+def _add_task_items(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    checklist = _get_checklist(context, args["checklist_id"])
+    task_services.add_items(checklist.task, checklist, _new_items(args, checklist.task, checklist))
+    return _wrap_text(_task_detail(_get_task(context, str(checklist.task_id))))
+
+
+register_tool(
+    Tool(
+        name="add_task_items",
+        description="Add items to the end of a checklist of a task (a checklist id from get_task).",
+        input_schema={
+            "type": "object",
+            "properties": {"checklist_id": _UUID, "items": {**_CHECKLIST_ITEMS, "minItems": 1}},
+            "required": ["checklist_id", "items"],
+            "additionalProperties": False,
+        },
+        handler=_add_task_items,
+    )
+)
+
+
+def _update_task_item(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    item = _get_item(context, args["item_id"])
+    settings = [name for name in ("accepts_file", "width", "height") if name in args]
+    # Everything is checked before anything is written.
+    if item.is_art and ("text" in args or settings):
+        raise JsonRpcError(
+            INVALID_PARAMS, "An art keeps its format's name and size: only its note and count can change"
+        )
+    if "text" in args and not args["text"].strip():
+        raise JsonRpcError(INVALID_PARAMS, "text must not be blank")
+    accepts_file = args.get("accepts_file", item.accepts_file)
+    if not (item.is_art or accepts_file) and (args.get("count", 1) > 1 or "width" in args or "height" in args):
+        raise JsonRpcError(INVALID_PARAMS, "count, width and height belong to an item that asks for a file")
+    with transaction.atomic():
+        if "text" in args or "note" in args:
+            task_services.describe_item(item, name=args.get("text"), note=args.get("note"))
+        if settings:
+            sized = accepts_file
+            task_services.configure_item(
+                item,
+                accepts_file=accepts_file,
+                width=args.get("width", item.width) if sized else None,
+                height=args.get("height", item.height) if sized else None,
+            )
+        if "count" in args:
+            task_services.set_item_count(item, args["count"])
+    return _wrap_text(_task_detail(_get_task(context, str(item.task_id))))
+
+
+register_tool(
+    Tool(
+        name="update_task_item",
+        description=(
+            "Change one item of a task's checklist (an item id from get_task): its text, its note (the "
+            "description under it), whether it asks for a file and that file's size, and how many pieces it "
+            "asks for. Only the fields sent change. An item asked for several times is a set of numbered "
+            'pieces ("Story 1/3"): text, note and count change the whole set, whichever piece is named, and '
+            "lowering count removes the last pieces. An art keeps its format's name and size."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "item_id": _UUID,
+                **_ITEM_FIELDS,
+            },
+            "required": ["item_id"],
+            "additionalProperties": False,
+        },
+        handler=_update_task_item,
+    )
+)
+
+
+def _delete_task_item(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    item = _get_item(context, args["item_id"])
+    task_id = item.task_id
+    item.delete()
+    return _wrap_text(_task_detail(_get_task(context, str(task_id))))
+
+
+register_tool(
+    Tool(
+        name="delete_task_item",
+        description=(
+            "Delete one item of a task's checklist. To ask for fewer pieces of a numbered set, lower its count "
+            "with update_task_item instead, which renumbers the ones left. A delivered file stays in the media "
+            "library."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"item_id": _UUID},
+            "required": ["item_id"],
+            "additionalProperties": False,
+        },
+        handler=_delete_task_item,
+    )
+)
+
+
+def _add_task_arts(args: dict, context: dict[str, Any]) -> dict:
+    _require_perm(context, _BOARD_PERMISSION)
+    task = _get_task(context, args["task_id"])
+    arts = _arts(args)
+    have = {item.format_key for item in task.checklist.all() if item.format_key}
+    again = [art["format"] for art in arts if art["format"] in have]
+    if again:
+        raise JsonRpcError(
+            INVALID_PARAMS,
+            f"The task already asks for {', '.join(again)}: change how many with update_task_item's count",
+        )
+    task_services.add_arts(task, [art["format"] for art in arts], arts)
+    return _wrap_text(_task_detail(_get_task(context, str(task.id))))
+
+
+register_tool(
+    Tool(
+        name="add_task_arts",
+        description=(
+            "Ask for more arts on a task that exists: each format joins its network's checklist (a new one "
+            "when the task has none), as in create_task. Ask the user where the content will be posted, "
+            "unless they already said, and pick the formats from list_art_formats."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"task_id": _UUID, "arts": {**_ARTS, "minItems": 1}},
+            "required": ["task_id", "arts"],
+            "additionalProperties": False,
+        },
+        handler=_add_task_arts,
     )
 )
 
