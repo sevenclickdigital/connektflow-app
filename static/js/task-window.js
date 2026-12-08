@@ -32,10 +32,12 @@
             el.style.overflowY = wanted > limit ? 'auto' : 'hidden';
         }
         el.addEventListener('input', fit);
+        // Fitted on the next frame: a height changed inside the observer's own
+        // callback is a resize it cannot deliver, which the browser reports as an error.
         new ResizeObserver(function () {
             if (el.offsetWidth === width) return;
             width = el.offsetWidth;
-            fit();
+            requestAnimationFrame(fit);
         }).observe(el);
     };
 
