@@ -35,7 +35,7 @@ Every issue event carries tags this project sets, and every log line the same na
 
 - `service`: `app` (the site) or `worker-<lane>` (`worker-publishing`, `worker-realtime`, `worker-inbox`, `worker-sync`, `worker-email`, `worker-general`, `worker-media`). It says which container reported.
 - `lane` and `task`: set inside a background task. `task` is the dotted task name (`apps.inbox.tasks.run_inbox_sync_cycle`), which is also the name of its `queue.task` transaction in Performance.
-- `source=browser` with `kind`: an error the user's browser reported through `static/js/error-reporter.js` — `error`, `rejection`, `resource` (a script or stylesheet failed to load), `htmx` (a swap that could not be done: target missing, swap failed) or `freeze` (the page stopped responding for 3 s or more). The page path, the script and the line are in the event's extra data.
+- `source=browser` with `kind`: an error the user's browser reported through `static/js/error-reporter.js` — `error`, `rejection`, `resource` (a script or stylesheet failed to load), `htmx` (a swap that could not be done: target missing, swap failed) or `freeze` (the page stopped responding for 3 s or more; `stack` lists the scripts that ran in that frame, longest first, with what called each). The page path, the script and the line are in the event's extra data.
 - `environment`: `production`.
 
 Three kinds of signal, in three places:

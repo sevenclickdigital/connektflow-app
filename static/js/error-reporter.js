@@ -82,16 +82,34 @@
         });
     });
 
-    if (window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf('longtask') !== -1) {
+    // What ran in a frozen frame, longest first: how long, what called it, its file and
+    // function. Only a "long-animation-frame" entry knows; a "longtask" one has no scripts.
+    function frameScripts(entry) {
+        return (entry.scripts || []).slice().sort(function (a, b) {
+            return b.duration - a.duration;
+        }).slice(0, 8);
+    }
+
+    var entryTypes = (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes) || [];
+    var frozen = ['long-animation-frame', 'longtask'].filter(function (type) {
+        return entryTypes.indexOf(type) !== -1;
+    })[0];
+    if (frozen) {
         new PerformanceObserver(function (list) {
             list.getEntries().forEach(function (entry) {
-                if (entry.duration >= FREEZE_MS) {
-                    // One message whatever the length, so freezes group together.
-                    report('freeze', 'Page stopped responding', {
-                        stack: 'Main thread blocked for ' + Math.round(entry.duration) + ' ms',
-                    });
-                }
+                if (entry.duration < FREEZE_MS) return;
+                var scripts = frameScripts(entry);
+                var lines = scripts.map(function (script) {
+                    return Math.round(script.duration) + ' ms ' + (script.invoker || script.invokerType || '')
+                        + ' ' + (script.sourceURL || '') + (script.sourceFunctionName ? ' ' + script.sourceFunctionName : '')
+                        + ' (layout ' + Math.round(script.forcedStyleAndLayoutDuration || 0) + ' ms)';
+                });
+                // One message whatever the length, so freezes group together.
+                report('freeze', 'Page stopped responding', {
+                    source: scripts.length ? scripts[0].sourceURL || '' : '',
+                    stack: ['Main thread blocked for ' + Math.round(entry.duration) + ' ms'].concat(lines).join('\n'),
+                });
             });
-        }).observe({ entryTypes: ['longtask'] });
+        }).observe({ type: frozen });
     }
 })();
