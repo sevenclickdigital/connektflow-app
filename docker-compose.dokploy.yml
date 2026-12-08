@@ -146,6 +146,19 @@ services:
       - traefik.http.routers.connektflow-websecure.priority=200
       - traefik.http.routers.connektflow-websecure.tls.certresolver=letsencrypt
       - traefik.http.routers.connektflow-websecure.service=connektflow
+      # The link-in-bio host (BIO_DOMAIN, the host of BIO_PAGE_URL). Routers of
+      # their own, so its certificate is issued apart from the site's. Unset,
+      # they repeat the site's host below its priority and never take a request.
+      - traefik.http.routers.connektflow-bio-web.rule=Host(`${BIO_DOMAIN:-${APP_DOMAIN}}`)
+      - traefik.http.routers.connektflow-bio-web.entrypoints=web
+      - traefik.http.routers.connektflow-bio-web.priority=150
+      - traefik.http.routers.connektflow-bio-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.connektflow-bio-web.service=connektflow
+      - traefik.http.routers.connektflow-bio-websecure.rule=Host(`${BIO_DOMAIN:-${APP_DOMAIN}}`)
+      - traefik.http.routers.connektflow-bio-websecure.entrypoints=websecure
+      - traefik.http.routers.connektflow-bio-websecure.priority=150
+      - traefik.http.routers.connektflow-bio-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.connektflow-bio-websecure.service=connektflow
       - traefik.http.services.connektflow.loadbalancer.server.port=8000
 
   app-standby:
@@ -163,6 +176,19 @@ services:
       - traefik.http.routers.connektflow-standby-websecure.priority=100
       - traefik.http.routers.connektflow-standby-websecure.tls.certresolver=letsencrypt
       - traefik.http.routers.connektflow-standby-websecure.service=connektflow-standby
+      # The link-in-bio host (BIO_DOMAIN, the host of BIO_PAGE_URL). Routers of
+      # their own, so its certificate is issued apart from the site's. Unset,
+      # they repeat the site's host below its priority and never take a request.
+      - traefik.http.routers.connektflow-standby-bio-web.rule=Host(`${BIO_DOMAIN:-${APP_DOMAIN}}`)
+      - traefik.http.routers.connektflow-standby-bio-web.entrypoints=web
+      - traefik.http.routers.connektflow-standby-bio-web.priority=50
+      - traefik.http.routers.connektflow-standby-bio-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.connektflow-standby-bio-web.service=connektflow-standby
+      - traefik.http.routers.connektflow-standby-bio-websecure.rule=Host(`${BIO_DOMAIN:-${APP_DOMAIN}}`)
+      - traefik.http.routers.connektflow-standby-bio-websecure.entrypoints=websecure
+      - traefik.http.routers.connektflow-standby-bio-websecure.priority=50
+      - traefik.http.routers.connektflow-standby-bio-websecure.tls.certresolver=letsencrypt
+      - traefik.http.routers.connektflow-standby-bio-websecure.service=connektflow-standby
       - traefik.http.services.connektflow-standby.loadbalancer.server.port=8000
 
   # One worker container per lane (apps/common/worker.py), so a crash, an

@@ -61,6 +61,7 @@ urlpatterns = [
     path("workspace/<uuid:workspace_id>/ads/", include("apps.ads.urls")),
     path("workspace/<uuid:workspace_id>/contacts/", include("apps.contacts.urls")),
     path("workspace/<uuid:workspace_id>/funnels/", include("apps.funnels.urls")),
+    path("workspace/<uuid:workspace_id>/bio/", include("apps.bio.urls")),
     path("workspace/<uuid:workspace_id>/inbox/", include("apps.inbox.urls")),
     path("workspace/<uuid:workspace_id>/automations/", include("apps.automations.urls")),
     path("workspace/<uuid:workspace_id>/analytics/", include("apps.analytics.urls")),
@@ -245,6 +246,12 @@ def media_urlpatterns():
 
 if settings.SERVE_MEDIA:
     urlpatterns += media_urlpatterns()
+
+# The brands' link-in-bio pages, while they have no host of their own. With
+# one (BIO_PAGE_HOST), apps.bio.host_urls serves them there and this origin,
+# where people are signed in, shows no page a customer wrote.
+if not settings.BIO_PAGE_HOST:
+    urlpatterns += [path("bio/", include("apps.bio.public_urls"))]
 
 
 # Error handlers. 400/403/404 render templates/{400,403,404}.html through

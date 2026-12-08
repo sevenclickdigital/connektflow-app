@@ -85,6 +85,7 @@ After deploying, set these environment variables in Dokploy's Environment tab:
 | `DATABASE_URL` | Yes | PostgreSQL connection string: the "Internal Connection URL" of the database created in Dokploy's Databases tab. |
 | `ALLOWED_HOSTS` | Yes | Your app's domain, e.g. `studio.example.com` |
 | `APP_URL` | Yes | Full public URL, e.g. `https://studio.example.com` |
+| `BIO_PAGE_URL` / `BIO_DOMAIN` | No | The link-in-bio pages' own domain: the origin (e.g. `https://segue.bio`) and its host name (`segue.bio`), which the compose file routes to the app. Point the domain's DNS at the server before setting them. Empty: the pages are served at `<APP_URL>/bio/<address>`. |
 | `STORAGE_BACKEND` | No | Set to `s3` for S3/R2 storage. Default: `local`, which keeps uploads on the `media_data` volume. |
 | `SERVE_MEDIA` | No | Only used with `STORAGE_BACKEND=local`. Default: `true`, so Django serves uploads at `/media/`. Those files are served **unauthenticated** — anyone with the path can fetch them. That is required in this mode: Instagram, Threads, Facebook, Pinterest, Google Business and dev.to fetch attachment URLs server-side when publishing, so `/media/` must be publicly reachable. Only the media library, avatars and workspace icons are exposed this way (`PUBLIC_MEDIA_PREFIXES` in `config/urls.py`); comment attachments go through a permission-checked view. Set to `false` only when a reverse proxy or CDN serves those prefixes on the same public path instead. |
 | `S3_ENDPOINT_URL` | If using S3 | S3-compatible endpoint URL |

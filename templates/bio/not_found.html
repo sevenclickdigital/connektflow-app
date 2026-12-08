@@ -1,0 +1,20 @@
+{% load i18n static %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{% translate "Page not found" %}</title>
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: #F3F6FA; color: #0B1B34; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: center; }
+        h1 { margin: 0 0 .5rem; font-size: 1.375rem; }
+        p { margin: 0; color: #4B5563; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>{% translate "This page does not exist" %}</h1>
+        <p>{% translate "Check the address, or ask whoever shared it for the right link." %}</p>
+    </main>
+</body>
+</html>

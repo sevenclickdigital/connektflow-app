@@ -1,0 +1,432 @@
+{% load i18n static %}<!DOCTYPE html>
+{% comment %}
+A brand's link-in-bio page, as a visitor opens it and as the editor frames it
+(`editor`). It stands alone: no app stylesheet, no library, nothing fetched
+from another origin, so it opens at once on a phone coming from a social app.
+
+The look arrives as CSS custom properties (apps.bio.themes.css_variables),
+every one built or checked on the server.
+{% endcomment %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    {% if editor %}
+    <meta name="robots" content="noindex">
+    {% else %}
+    <meta name="description" content="{{ headline|default:title }}">
+    <link rel="canonical" href="{{ public_url }}">
+    <meta property="og:type" content="profile">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ headline|default:title }}">
+    <meta property="og:url" content="{{ public_url }}">
+    {% if avatar_url %}<meta property="og:image" content="{{ avatar_url }}">{% endif %}
+    {% endif %}
+    <link rel="icon" href="{% static 'favicon/favicon.ico' %}">
+    <style>
+        :root { {{ css_variables }} }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bio-background); background-attachment: fixed; color: var(--bio-text); font-family: var(--bio-font); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+        .bio-column { width: 100%; max-width: 30rem; margin: 0 auto; padding: 2.5rem 1rem 2rem; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+        .bio-header { text-align: center; margin-bottom: 1.75rem; }
+        .bio-header.is-left { text-align: left; }
+        .bio-avatar { width: 6rem; height: 6rem; border-radius: 9999px; object-fit: cover; display: block; margin: 0 auto 1rem; box-shadow: 0 10px 24px -14px rgba(11, 27, 52, .6); }
+        .is-left > .bio-avatar { margin-left: 0; }
+        .is-square > .bio-avatar { border-radius: min(var(--bio-radius), 1.5rem); }
+        .is-small > .bio-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.5rem; }
+        .is-large > .bio-avatar { width: 8.5rem; height: 8.5rem; font-size: 2.75rem; }
+        .bio-cover { display: block; width: 100%; aspect-ratio: 5 / 2; object-fit: cover; border-radius: var(--bio-radius); margin-bottom: 1rem; box-shadow: var(--bio-shadow); }
+        .is-small > .bio-cover { aspect-ratio: 3 / 1; }
+        .is-large > .bio-cover { aspect-ratio: 16 / 9; }
+        /* The picture behind the whole page, under a veil of the page colour so the text keeps its contrast. */
+        body.has-photo::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(color-mix(in srgb, var(--bio-page) 62%, transparent), color-mix(in srgb, var(--bio-page) 90%, transparent)), var(--bio-photo) center / cover no-repeat; }
+        body.has-photo { background: var(--bio-page); }
+        .bio-actions { display: flex; align-items: center; gap: .5rem; margin: -1.25rem 0 1rem; }
+        .bio-action { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; height: 2.5rem; min-width: 2.5rem; padding: 0 .9rem; border-radius: 9999px; border: 1px solid color-mix(in srgb, var(--bio-text) 18%, transparent); background: color-mix(in srgb, var(--bio-page) 82%, var(--bio-text)); color: var(--bio-text); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+        .bio-action.is-icon { padding: 0; margin-left: auto; }
+        .bio-action svg, .bio-dialog-close svg { width: 1.125rem; height: 1.125rem; }
+        .bio-action:focus-visible, .bio-dialog button:focus-visible, .bio-dialog a:focus-visible { outline: 3px solid var(--bio-text); outline-offset: 2px; }
+        .bio-dialog { width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 0; border-radius: 1.25rem; background: var(--bio-page); color: var(--bio-text); box-shadow: 0 30px 60px -20px rgba(11, 27, 52, .6); }
+        .bio-dialog::backdrop { background: rgba(11, 27, 52, .55); }
+        .bio-dialog-head { display: flex; align-items: center; margin-bottom: 1rem; }
+        .bio-dialog-head h2 { flex: 1; margin: 0 0 0 2rem; text-align: center; font-size: 1rem; font-weight: 700; }
+        .bio-dialog-close { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 9999px; background: transparent; color: inherit; cursor: pointer; }
+        .bio-share-card { padding: 1.5rem 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--bio-text) 8%, transparent); text-align: center; }
+        .bio-share-card .bio-avatar { width: 5rem; height: 5rem; font-size: 1.625rem; margin: 0 auto .75rem; }
+        .bio-share-card strong { display: block; font-size: 1.0625rem; overflow-wrap: anywhere; }
+        .bio-share-card span { display: block; margin-top: .125rem; font-size: .8125rem; color: var(--bio-muted); overflow-wrap: anywhere; }
+        .bio-share-list { display: flex; gap: .25rem; margin: 1rem -1.25rem 0; padding: 0 1.25rem .25rem; overflow-x: auto; }
+        .bio-share-list a, .bio-share-list button { flex: 0 0 4.25rem; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .25rem 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: .6875rem; text-decoration: none; text-align: center; cursor: pointer; }
+        .bio-share-list i { width: 3rem; height: 3rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: var(--network, color-mix(in srgb, var(--bio-text) 14%, transparent)); color: #fff; }
+        .bio-share-list button i { color: var(--bio-text); }
+        .bio-share-list i svg { width: 1.375rem; height: 1.375rem; }
+        .bio-share-list a svg { fill: currentColor; stroke: none; }
+        .bio-share-list a svg[fill="none"] { fill: none; stroke: currentColor; }
+        .bio-dialog .bio-form { padding: 0; }
+        .bio-dialog-lead { margin: 0 0 .25rem; text-align: center; font-size: .875rem; color: var(--bio-muted); }
+        .bio-editing .bio-actions { pointer-events: none; }
+        .bio-header-empty { display: none; }
+        .bio-header-empty:first-child { display: block; }
+        .bio-initials { display: flex; align-items: center; justify-content: center; background: var(--bio-button); color: var(--bio-button-text); font-size: 2rem; font-weight: 700; }
+        .bio-title { margin: 0; font-size: 1.375rem; font-weight: 700; overflow-wrap: anywhere; }
+        .bio-headline { margin: .5rem 0 0; color: var(--bio-muted); font-size: .9375rem; overflow-wrap: anywhere; }
+        .bio-blocks { display: flex; flex-direction: column; gap: .875rem; flex: 1; }
+        .bio-button { display: block; width: 100%; padding: .95rem 1.25rem; border-radius: var(--bio-radius); background: var(--bio-button); color: var(--bio-button-text); border: var(--bio-border); box-shadow: var(--bio-shadow); text-align: center; text-decoration: none; font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; transition: transform .12s ease, filter .12s ease; }
+        .bio-button.is-outline { background: transparent; color: var(--bio-text); border: 2px solid var(--bio-button); }
+        .bio-button:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .bio-button:active { transform: translateY(0); }
+        .bio-button:focus-visible, .bio-social a:focus-visible { outline: 3px solid var(--bio-text); outline-offset: 2px; }
+        .bio-heading { margin: .75rem 0 0; text-align: center; font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bio-muted); overflow-wrap: anywhere; }
+        .bio-social { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+        .bio-social a { width: 2.75rem; height: 2.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: var(--network); box-shadow: 0 8px 18px -12px rgba(11, 27, 52, .7); transition: transform .12s ease; }
+        .bio-social a:hover { transform: translateY(-2px); }
+        .bio-social.is-solid a { background: var(--bio-button); color: var(--bio-button-text); }
+        .bio-social.is-plain a { background: transparent; color: var(--bio-text); box-shadow: none; }
+        {% comment %}
+        The icons are the app's shared platform glyphs, drawn there in each
+        network's colour; here they take the colour of the circle they sit in.
+        {% endcomment %}
+        .bio-social svg { width: 1.25rem; height: 1.25rem; fill: currentColor; stroke: none; }
+        .bio-social svg[fill="none"] { fill: none; stroke: currentColor; }
+        .bio-social.is-plain svg { width: 1.75rem; height: 1.75rem; }
+        .bio-footer { margin-top: 2.5rem; text-align: center; font-size: .75rem; color: var(--bio-muted); }
+        .bio-footer a { color: inherit; font-weight: 600; text-decoration: none; }
+        .bio-placeholder { border: 2px dashed color-mix(in srgb, var(--bio-text) 35%, transparent); border-radius: var(--bio-radius); padding: .9rem 1rem; text-align: center; font-size: .875rem; color: var(--bio-muted); }
+        .bio-text { margin: 0; text-align: center; font-size: .9375rem; overflow-wrap: anywhere; }
+        .bio-card { border-radius: var(--bio-radius); border: var(--bio-border); box-shadow: var(--bio-shadow); background: color-mix(in srgb, var(--bio-text) 8%, transparent); overflow: hidden; }
+        .bio-image { display: block; }
+        .bio-image img, .bio-product img { display: block; width: 100%; height: auto; }
+        .bio-gallery { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+        .bio-gallery > * { flex: 0 0 72%; scroll-snap-align: center; border-radius: var(--bio-radius); overflow: hidden; display: block; }
+        .bio-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+        .bio-embed { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--bio-radius); overflow: hidden; cursor: pointer; font: inherit; color: #fff; background: #0B1B34 center / cover no-repeat; }
+        .bio-embed.is-video { aspect-ratio: 16 / 9; }
+        .bio-embed.is-video::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .05), rgba(0, 0, 0, .55)); }
+        .bio-embed .bio-play { position: absolute; top: 50%; left: 50%; width: 4rem; height: 4rem; margin: -2rem 0 0 -2rem; border-radius: 9999px; background: rgba(255, 255, 255, .95); display: flex; align-items: center; justify-content: center; }
+        .bio-embed .bio-play svg { width: 1.5rem; height: 1.5rem; fill: #0B1B34; margin-left: .2rem; }
+        .bio-embed .bio-embed-title { position: absolute; left: 1rem; right: 1rem; bottom: .75rem; text-align: left; font-weight: 600; font-size: .9375rem; }
+        .bio-embed.is-music { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; background: var(--service); font-weight: 600; text-align: left; }
+        .bio-embed.is-music svg { width: 1.5rem; height: 1.5rem; fill: currentColor; flex-shrink: 0; }
+        .bio-frame { display: block; width: 100%; border: 0; border-radius: var(--bio-radius); }
+        .bio-frame.is-video { aspect-ratio: 16 / 9; }
+        .bio-product.is-left, .bio-product.is-right { display: flex; align-items: stretch; }
+        .bio-product.is-right { flex-direction: row-reverse; }
+        .bio-product.is-left img, .bio-product.is-right img { width: 40%; flex: none; object-fit: cover; }
+        .bio-product.is-left .bio-product-body, .bio-product.is-right .bio-product-body { flex: 1; min-width: 0; justify-content: center; text-align: left; }
+        .bio-product.is-left .bio-button, .bio-product.is-right .bio-button { text-align: center; }
+        .bio-product-body { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; text-align: center; }
+        .bio-product-name { margin: 0; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+        .bio-product-description { margin: 0; font-size: .9375rem; color: var(--bio-muted); white-space: pre-line; overflow-wrap: anywhere; }
+        .bio-product-price { margin: 0; font-size: 1.125rem; font-weight: 700; }
+        .bio-address { margin: 0 0 .625rem; text-align: center; font-size: .875rem; color: var(--bio-muted); overflow-wrap: anywhere; }
+        .bio-faq details { padding: .875rem 1rem; }
+        .bio-faq details + details { border-top: 1px solid color-mix(in srgb, var(--bio-text) 15%, transparent); }
+        .bio-faq summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+        .bio-faq p { margin: .5rem 0 0; font-size: .9375rem; color: var(--bio-muted); white-space: pre-line; overflow-wrap: anywhere; }
+        .bio-countdown { padding: 1rem; text-align: center; }
+        .bio-countdown-title { margin: 0 0 .625rem; font-weight: 600; }
+        .bio-countdown-units { display: flex; justify-content: center; gap: .625rem; }
+        .bio-countdown-units div { min-width: 3.75rem; padding: .5rem .25rem; border-radius: calc(var(--bio-radius) / 2); background: var(--bio-button); color: var(--bio-button-text); }
+        .bio-countdown-units strong { display: block; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .bio-countdown-units span { font-size: .6875rem; text-transform: uppercase; letter-spacing: .05em; }
+        .bio-posts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .375rem; }
+        .bio-posts a { display: block; border-radius: calc(var(--bio-radius) / 2); overflow: hidden; }
+        .bio-posts img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+        .bio-form { padding: 1rem; display: flex; flex-direction: column; gap: .625rem; }
+        .bio-form-title { margin: 0 0 .125rem; text-align: center; font-weight: 700; }
+        .bio-form input { width: 100%; padding: .8rem .9rem; border-radius: calc(var(--bio-radius) / 2); border: 1px solid color-mix(in srgb, var(--bio-text) 30%, transparent); background: color-mix(in srgb, var(--bio-page) 85%, var(--bio-text)); color: var(--bio-text); font: inherit; }
+        .bio-form input::placeholder { color: var(--bio-muted); }
+        .bio-form button { cursor: pointer; font: inherit; font-weight: 600; }
+        .bio-form [hidden] { display: none; }
+        .bio-form-note { margin: 0; font-size: .6875rem; text-align: center; color: var(--bio-muted); }
+        .bio-form-message { margin: 0; font-size: .875rem; text-align: center; font-weight: 600; }
+        .bio-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+        .bio-divider { border: 0; margin: .5rem 0; border-top: 1px solid color-mix(in srgb, var(--bio-text) 25%, transparent); }
+        .bio-divider.is-space { border-top-color: transparent; margin: .75rem 0; }
+        .is-hidden-block { opacity: .4; }
+        [data-bio-section] { position: relative; }
+        .bio-editing [data-bio-section] { cursor: pointer; }
+        .bio-editing [data-bio-section] * { pointer-events: none; }
+        .bio-editing [data-bio-section]:hover, .bio-editing [data-bio-section].is-selected { outline: 2px dashed #2D8CFF; outline-offset: 6px; border-radius: 6px; }
+        @media (prefers-reduced-motion: reduce) { .bio-button, .bio-social a { transition: none; } }
+    </style>
+</head>
+<body class="{% if editor %}bio-editing{% endif %}{% if page_photo %} has-photo{% endif %}"{% if page_photo %} style='--bio-photo: url("{{ page_photo }}")'{% endif %}{% if not editor %} data-base="{{ base_path }}" data-form-error="{% translate 'Could not send. Try again.' %}"{% endif %}>
+    <main class="bio-column">
+        {% if share_links or header.subscribe %}
+        <div class="bio-actions">
+            {% if header.subscribe %}
+            <button type="button" class="bio-action" data-bio-open="bio-subscribe">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                {% translate "Subscribe" context "bio" %}
+            </button>
+            {% endif %}
+            {% if share_links %}
+            <button type="button" class="bio-action is-icon" data-bio-open="bio-share" title="{% translate 'Share' %}" aria-label="{% translate 'Share' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% if header.visible or editor %}
+        <header class="bio-header is-{{ header.photo }} is-{{ header.size }} is-{{ header.align }}{% if not header.visible %} is-hidden-block{% endif %}" data-bio-section="header">
+            {% if header.photo == "cover" %}
+            {% if avatar_url %}<img class="bio-cover" src="{{ avatar_url }}" alt="">{% endif %}
+            {% elif header.photo == "circle" or header.photo == "square" %}
+            {% if avatar_url %}
+            <img class="bio-avatar" src="{{ avatar_url }}" alt="">
+            {% else %}
+            <div class="bio-avatar bio-initials" aria-hidden="true">{{ initials }}</div>
+            {% endif %}
+            {% endif %}
+            {% if header.show_title %}<h1 class="bio-title">{{ title }}</h1>{% endif %}
+            {% if headline and header.show_headline %}<p class="bio-headline">{{ headline }}</p>{% endif %}
+            {% if editor %}<div class="bio-placeholder bio-header-empty">{% translate "Top of the page: nothing to show. Change it on the panel." %}</div>{% endif %}
+        </header>
+        {% endif %}
+
+        <div class="bio-blocks">
+            {% for block in blocks %}
+            <div data-bio-section="{{ block.id }}"{% if not block.is_enabled %} class="is-hidden-block"{% endif %}>
+                {% if not block.ready %}
+                    {# Only the editor's preview gets here: visitors are not sent a block they cannot use. #}
+                    <div class="bio-placeholder">{% blocktranslate trimmed with kind=block.kind_label %}{{ kind }}: fill it in on the panel{% endblocktranslate %}</div>
+                {% elif block.type == "link" %}
+                    <a class="bio-button{% if block.style == 'outline' %} is-outline{% endif %}" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
+                {% elif block.type == "whatsapp" %}
+                    <a class="bio-button" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
+                {% elif block.type == "social" %}
+                    <nav class="bio-social{% if block.style == 'solid' %} is-solid{% elif block.style == 'plain' %} is-plain{% endif %}">
+                        {% for item in block.items %}
+                        <a href="{{ item.url }}" target="_blank" rel="noopener" title="{{ item.label }}" aria-label="{{ item.label }}" style="--network: {{ item.color }}" data-bio-click="{{ block.id }}" data-bio-network="{{ item.network }}">{% include "partials/_platform_icon.html" with platform=item.network size="md" %}</a>
+                        {% endfor %}
+                    </nav>
+                {% elif block.type == "heading" %}
+                    <h2 class="bio-heading">{{ block.text }}</h2>
+                {% elif block.type == "text" %}
+                    <p class="bio-text">{{ block.text|linebreaksbr }}</p>
+                {% elif block.type == "image" %}
+                    {% if block.url %}
+                    <a class="bio-image bio-card" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}"><img src="{{ block.image }}" alt="{{ block.alt }}" loading="lazy"></a>
+                    {% else %}
+                    <div class="bio-image bio-card"><img src="{{ block.image }}" alt="{{ block.alt }}" loading="lazy"></div>
+                    {% endif %}
+                {% elif block.type == "gallery" %}
+                    <div class="bio-gallery">
+                        {% for item in block.items %}
+                        {% if item.url %}
+                        <a href="{{ item.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}"><img src="{{ item.image }}" alt="" loading="lazy"></a>
+                        {% else %}
+                        <div><img src="{{ item.image }}" alt="" loading="lazy"></div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                {% elif block.type == "video" %}
+                    {% comment %}
+                    The player is another site's page, so it is loaded only when the visitor
+                    asks to watch. The cover comes from YouTube's image host, which sets no cookie.
+                    {% endcomment %}
+                    <button type="button" class="bio-embed is-video" style="background-image: url('https://i.ytimg.com/vi/{{ block.video_id }}/hqdefault.jpg')"
+                            data-bio-embed="https://www.youtube-nocookie.com/embed/{{ block.video_id }}?autoplay=1" data-bio-embed-kind="video" aria-label="{% translate 'Play video' %}">
+                        <span class="bio-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+                        {% if block.title %}<span class="bio-embed-title">{{ block.title }}</span>{% endif %}
+                    </button>
+                {% elif block.type == "music" %}
+                    <button type="button" class="bio-embed is-music" style="--service: {{ block.player.color }}"
+                            data-bio-embed="{{ block.player.embed }}" data-bio-embed-height="{{ block.player.height }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <span>{% blocktranslate trimmed with service=block.player.label %}Listen on {{ service }}{% endblocktranslate %}</span>
+                    </button>
+                {% elif block.type == "product" %}
+                    <div class="bio-product bio-card{% if block.image and block.photo != 'top' %} is-{{ block.photo }}{% endif %}">
+                        {% if block.image %}<img src="{{ block.image }}" alt="" loading="lazy">{% endif %}
+                        <div class="bio-product-body">
+                            <h2 class="bio-product-name">{{ block.name }}</h2>
+                            {% if block.description %}<p class="bio-product-description">{{ block.description }}</p>{% endif %}
+                            {% if block.price %}<p class="bio-product-price">{{ block.price }}</p>{% endif %}
+                            {% if block.url %}<a class="bio-button" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.button }}</a>{% endif %}
+                        </div>
+                    </div>
+                {% elif block.type == "map" %}
+                    <p class="bio-address">{{ block.address }}</p>
+                    <a class="bio-button is-outline" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
+                {% elif block.type == "faq" %}
+                    <div class="bio-faq bio-card">
+                        {% for item in block.items %}
+                        <details><summary>{{ item.question }}</summary><p>{{ item.answer }}</p></details>
+                        {% endfor %}
+                    </div>
+                {% elif block.type == "countdown" %}
+                    <div class="bio-countdown bio-card" data-bio-countdown="{{ block.ends }}">
+                        {% if block.title %}<p class="bio-countdown-title">{{ block.title }}</p>{% endif %}
+                        <div class="bio-countdown-units">
+                            <div><strong data-unit="days">--</strong><span>{% translate "days" %}</span></div>
+                            <div><strong data-unit="hours">--</strong><span>{% translate "hours" %}</span></div>
+                            <div><strong data-unit="minutes">--</strong><span>{% translate "min" %}</span></div>
+                            <div><strong data-unit="seconds">--</strong><span>{% translate "sec" %}</span></div>
+                        </div>
+                    </div>
+                {% elif block.type == "posts" %}
+                    {% if block.title %}<h2 class="bio-heading" style="margin-bottom: .75rem">{{ block.title }}</h2>{% endif %}
+                    <div class="bio-posts">
+                        {% for post in block.posts %}
+                        <a href="{{ post.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}"><img src="{{ post.image }}" alt="{{ post.caption }}" loading="lazy"></a>
+                        {% endfor %}
+                    </div>
+                {% elif block.type == "form" %}
+                    <form class="bio-form bio-card" data-bio-form="{{ block.id }}" data-success="{{ block.success }}" novalidate>
+                        <p class="bio-form-title">{{ block.title }}</p>
+                        <input type="text" name="name" maxlength="200" autocomplete="name" placeholder="{% translate 'Your name' %}" aria-label="{% translate 'Your name' %}" required>
+                        {% if block.ask != "phone" %}<input type="email" name="email" maxlength="254" autocomplete="email" placeholder="{% translate 'Your e-mail' %}" aria-label="{% translate 'Your e-mail' %}" required>{% endif %}
+                        {% if block.ask != "email" %}<input type="tel" name="phone" maxlength="30" autocomplete="tel" placeholder="{% translate 'Your phone, with area code' %}" aria-label="{% translate 'Your phone, with area code' %}" required>{% endif %}
+                        <input type="text" name="website" class="bio-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <button type="submit" class="bio-button">{{ block.button }}</button>
+                        <p class="bio-form-message" role="status" hidden></p>
+                        <p class="bio-form-note">{% blocktranslate trimmed with brand=block.brand %}By sending, you agree to be contacted by {{ brand }}.{% endblocktranslate %}</p>
+                    </form>
+                {% elif block.type == "divider" %}
+                    <hr class="bio-divider{% if block.style == 'space' %} is-space{% endif %}">
+                {% endif %}
+            </div>
+            {% empty %}
+            {% if editor %}<div class="bio-placeholder">{% translate "Your page is empty. Add the first block from the panel on the left." %}</div>{% endif %}
+            {% endfor %}
+        </div>
+
+        <footer class="bio-footer">
+            {% blocktranslate trimmed %}Made with <a href="https://connektflow.com.br" target="_blank" rel="noopener">Connekt Flow</a>{% endblocktranslate %}
+        </footer>
+    </main>
+    {% if not editor %}
+    {% if share_links %}
+    <dialog class="bio-dialog" id="bio-share" aria-labelledby="bio-share-title">
+        <div class="bio-dialog-head">
+            <h2 id="bio-share-title">{% translate "Share this page" %}</h2>
+            <button type="button" class="bio-dialog-close" data-bio-close aria-label="{% translate 'Close' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="bio-share-card">
+            {% if avatar_url %}<img class="bio-avatar" src="{{ avatar_url }}" alt="">{% else %}<div class="bio-avatar bio-initials" aria-hidden="true">{{ initials }}</div>{% endif %}
+            <strong>{{ title }}</strong>
+            <span>{{ share_address }}</span>
+        </div>
+        <div class="bio-share-list">
+            <button type="button" data-bio-copy="{{ public_url }}" data-copied="{% translate 'Copied' %}">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></i>
+                <span>{% translate "Copy link" %}</span>
+            </button>
+            {% for item in share_links %}
+            <a href="{{ item.url }}" target="_blank" rel="noopener" style="--network: {{ item.color }}"><i>{% include "partials/_platform_icon.html" with platform=item.network size="md" %}</i><span>{{ item.label }}</span></a>
+            {% endfor %}
+            <button type="button" data-bio-native-share="{{ public_url }}" data-title="{{ title }}" hidden>
+                <i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></i>
+                <span>{% translate "More" %}</span>
+            </button>
+        </div>
+    </dialog>
+    {% endif %}
+    {% if header.subscribe %}
+    <dialog class="bio-dialog" id="bio-subscribe" aria-labelledby="bio-subscribe-title">
+        <div class="bio-dialog-head">
+            <h2 id="bio-subscribe-title">{% translate "Subscribe" context "bio" %}</h2>
+            <button type="button" class="bio-dialog-close" data-bio-close aria-label="{% translate 'Close' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <form class="bio-form" data-bio-form data-bio-action="/subscribe" data-success="{% translate 'Done! You are subscribed.' %}" novalidate>
+            <p class="bio-dialog-lead">{% blocktranslate trimmed with brand=title %}Leave your name and e-mail to hear from {{ brand }}.{% endblocktranslate %}</p>
+            <input type="text" name="name" maxlength="200" autocomplete="name" placeholder="{% translate 'Your name' %}" aria-label="{% translate 'Your name' %}" required>
+            <input type="email" name="email" maxlength="254" autocomplete="email" placeholder="{% translate 'Your e-mail' %}" aria-label="{% translate 'Your e-mail' %}" required>
+            <input type="text" name="website" class="bio-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" class="bio-button">{% translate "Subscribe" context "bio" %}</button>
+            <p class="bio-form-message" role="status" hidden></p>
+            <p class="bio-form-note">{% blocktranslate trimmed with brand=title %}By sending, you agree to be contacted by {{ brand }}.{% endblocktranslate %}</p>
+        </form>
+    </dialog>
+    {% endif %}
+    <script nonce="{{ request.csp_nonce }}">
+    (function () {
+        var base = document.body.dataset.base;
+
+        document.addEventListener('click', function (event) {
+            var link = event.target.closest('[data-bio-click]');
+            if (link) {
+                var data = new URLSearchParams({ block: link.dataset.bioClick, network: link.dataset.bioNetwork || '' });
+                if (!(navigator.sendBeacon && navigator.sendBeacon(base + '/click', data))) {
+                    fetch(base + '/click', { method: 'POST', body: data, keepalive: true }).catch(function () {});
+                }
+            }
+            var cover = event.target.closest('[data-bio-embed]');
+            if (cover) {
+                var frame = document.createElement('iframe');
+                frame.src = cover.dataset.bioEmbed;
+                frame.className = 'bio-frame' + (cover.dataset.bioEmbedKind === 'video' ? ' is-video' : '');
+                if (cover.dataset.bioEmbedHeight) frame.height = cover.dataset.bioEmbedHeight;
+                frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+                frame.loading = 'lazy';
+                cover.replaceWith(frame);
+            }
+        });
+
+        // The share and subscribe windows: opened by their button, closed by theirs or a click outside.
+        document.addEventListener('click', function (event) {
+            var opener = event.target.closest('[data-bio-open]');
+            if (opener) document.getElementById(opener.dataset.bioOpen).showModal();
+            var dialog = event.target.closest('dialog');
+            if (dialog && (event.target === dialog || event.target.closest('[data-bio-close]'))) dialog.close();
+            var copy = event.target.closest('[data-bio-copy]');
+            if (copy && navigator.clipboard) {
+                navigator.clipboard.writeText(copy.dataset.bioCopy).then(function () {
+                    var label = copy.querySelector('span');
+                    var before = label.textContent;
+                    label.textContent = copy.dataset.copied;
+                    setTimeout(function () { label.textContent = before; }, 2000);
+                });
+            }
+            var more = event.target.closest('[data-bio-native-share]');
+            if (more) navigator.share({ title: more.dataset.title, url: more.dataset.bioNativeShare }).catch(function () {});
+        });
+        if (navigator.share) {
+            document.querySelectorAll('[data-bio-native-share]').forEach(function (button) { button.hidden = false; });
+        }
+
+        document.querySelectorAll('[data-bio-countdown]').forEach(function (box) {
+            var ends = Number(box.dataset.bioCountdown);
+            function pad(value) { return String(value).padStart(2, '0'); }
+            function tick() {
+                var left = Math.max(0, Math.floor((ends - Date.now()) / 1000));
+                box.querySelector('[data-unit=days]').textContent = pad(Math.floor(left / 86400));
+                box.querySelector('[data-unit=hours]').textContent = pad(Math.floor(left % 86400 / 3600));
+                box.querySelector('[data-unit=minutes]').textContent = pad(Math.floor(left % 3600 / 60));
+                box.querySelector('[data-unit=seconds]').textContent = pad(left % 60);
+            }
+            tick();
+            setInterval(tick, 1000);
+        });
+
+        document.querySelectorAll('[data-bio-form]').forEach(function (form) {
+            var message = form.querySelector('.bio-form-message');
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                var data = new URLSearchParams(new FormData(form));
+                if (form.dataset.bioForm) data.set('block', form.dataset.bioForm);
+                var button = form.querySelector('button');
+                button.disabled = true;
+                fetch(base + (form.dataset.bioAction || '/contact'), { method: 'POST', body: data }).then(function (response) {
+                    return response.json().catch(function () { return {}; }).then(function (body) {
+                        if (!response.ok) throw new Error(body.error || '');
+                        form.querySelectorAll('input, button, .bio-form-note').forEach(function (el) { el.hidden = true; });
+                        message.textContent = form.dataset.success;
+                        message.hidden = false;
+                    });
+                }).catch(function (error) {
+                    button.disabled = false;
+                    message.textContent = error.message || document.body.dataset.formError;
+                    message.hidden = false;
+                });
+            });
+        });
+    })();
+    </script>
+    {% endif %}
+</body>
+</html>

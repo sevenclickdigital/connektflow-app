@@ -34,6 +34,16 @@ DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 APP_URL = env("APP_URL")
 
+# Where the brands' link-in-bio pages are public (apps.bio): "<BIO_PAGE_URL>/<address>".
+# Left unset, they live under the app's own address, at /bio/. Set to an origin
+# of its own (https://segue.bio), that host serves nothing but those pages
+# (BioHostMiddleware) and the app's host stops serving them.
+BIO_PAGE_URL = env("BIO_PAGE_URL", default="").rstrip("/") or f"{APP_URL.rstrip('/')}/bio"
+_bio_host = (urlparse(BIO_PAGE_URL).hostname or "").lower()
+BIO_PAGE_HOST = "" if _bio_host == (urlparse(APP_URL).hostname or "").lower() else _bio_host
+if BIO_PAGE_HOST and BIO_PAGE_HOST not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, BIO_PAGE_HOST]
+
 # Application definition
 
 DJANGO_APPS = [
@@ -80,6 +90,7 @@ LOCAL_APPS = [
     "apps.ads",
     "apps.contacts",
     "apps.funnels",
+    "apps.bio",
     "apps.publisher",
     "apps.notifications",
     "apps.email_center",
@@ -107,6 +118,9 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
+    # First: on the link-in-bio host it swaps the URL map, so nothing below
+    # reads an app route out of a visitor's address.
+    "apps.bio.middleware.BioHostMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

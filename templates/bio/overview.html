@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Link in bio" %} - {{ workspace.name }} - Connekt Flow{% endblock %}
+
+{% block content %}
+{% comment %}
+Where "Link in bio" opens (apps.bio.views.overview): the page's numbers for a
+period, its address and publishing, and the way into the editor (bio:editor).
+State and the chart: `bioOverview` in static/js/bio-editor.js.
+{% endcomment %}
+<div x-data="bioOverview">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title flex items-center gap-3 flex-wrap">
+                {% translate "Link in bio" %}
+                <span class="pill" :class="page.is_published ? 'pill-success' : 'pill-neutral'">
+                    <i class="w-1.5 h-1.5 rounded-full"></i>
+                    <span x-show="page.is_published">{% translate "Published" context "page" %}</span>
+                    <span x-show="!page.is_published" x-cloak>{% translate "Not published" context "page" %}</span>
+                </span>
+            </h1>
+            <p class="page-description">{% translate "One page with your links for the bio of your social profiles: see who visits it and what they click." %}</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <a class="btn-outline" :href="page.public_url" target="_blank" rel="noopener" x-show="page.is_published" x-cloak>{% translate "Open page" %}</a>
+            <a class="btn-brand" href="{% url 'bio:editor' workspace_id=workspace.id %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                {% translate "Edit page" %}
+            </a>
+        </div>
+    </div>
+
+    {% if not has_blocks %}
+    <div class="alert-info mb-4">{% translate "Your page has no blocks yet. Open the editor to add your first links." %}</div>
+    {% endif %}
+
+    {# The link to share and whether the page is public; the address itself is changed in the dialog below. #}
+    <section class="a-card p-5 mb-6">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center">
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Link to share" %}</div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <code class="flex-1 min-w-[12rem] truncate rounded-lg bg-[var(--surface-1)] px-3 py-2.5 text-sm text-neutral-950" x-text="page.public_url"></code>
+                    <button type="button" class="btn-outline" @click="copy()">
+                        <span x-show="!copied">{% translate "Copy" %}</span>
+                        <span x-show="copied" x-cloak>{% translate "Copied" %}</span>
+                    </button>
+                    <button type="button" class="btn-ghost" @click="openLink()">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                        {% translate "Edit link" %}
+                    </button>
+                </div>
+                <p class="text-xs mt-1.5 text-neutral-600">{% translate "Put this link in the bio of your social profiles." %}</p>
+            </div>
+            <div class="lg:w-80 lg:pl-5 lg:border-l border-neutral-300">
+                <div class="flex items-center gap-3">
+                    <div class="flex-1">
+                        <div class="text-sm font-semibold text-neutral-950">{% translate "Page published" %}</div>
+                        <div class="text-xs text-neutral-600">{% translate "While it is off, the address shows a page-not-found notice." %}</div>
+                    </div>
+                    <button type="button" role="switch" :aria-checked="page.is_published" aria-label="{% translate 'Page published' %}"
+                            class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0" :class="page.is_published ? 'bg-brand-700' : 'bg-neutral-300'" @click="publish(!page.is_published)">
+                        <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.is_published ? 'translate-x-4' : ''"></span>
+                    </button>
+                </div>
+                <p class="text-xs mt-1.5 text-[var(--error-700)]" x-show="publishError" x-cloak x-text="publishError"></p>
+            </div>
+        </div>
+    </section>
+
+    {# The page's address, opened by "Edit link" #}
+    <div x-show="editingLink" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bio-link-title"
+         x-transition.opacity @keydown.escape.window="editingLink = false">
+        <div class="modal-panel" @click.outside="editingLink = false">
+            <button type="button" class="modal-close" @click="editingLink = false" aria-label="{% translate 'Close' %}">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="modal-header">
+                <div class="modal-icon is-brand">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="modal-title" id="bio-link-title">{% translate "Edit link" %}</div>
+                </div>
+            </div>
+            <form class="modal-body" @submit.prevent="saveSlug()">
+                <div>
+                    <label for="bio-slug" class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Your page's address" %}</label>
+                    <div class="flex items-stretch rounded-lg border border-neutral-300 overflow-hidden focus-within:border-brand-700">
+                        <span class="px-2.5 inline-flex items-center text-sm text-neutral-600 bg-[var(--surface-1)] border-r border-neutral-300 whitespace-nowrap">{{ address_prefix }}</span>
+                        <input id="bio-slug" type="text" class="flex-1 min-w-0 px-2.5 py-2 text-sm outline-none" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"
+                               x-ref="slug" x-model="slugDraft" @input="slugDraft = slugDraft.toLowerCase().replace(/\s+/g, '-'); slugError = ''">
+                    </div>
+                    <p class="text-xs mt-1.5 text-[var(--error-700)]" x-show="slugError" x-text="slugError"></p>
+                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "Letters, numbers, hyphens and underscores. If you change it, the old address stops working." %}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-ghost" @click="editingLink = false">{% translate "Cancel" %}</button>
+                    <button type="submit" class="btn-brand" :disabled="busy || slugDraft === page.slug">{% translate "Save address" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# The numbers of a period #}
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <h2 class="section-title mb-0">{% translate "Statistics" %}</h2>
+        <div class="inline-flex rounded-lg border border-neutral-300 p-0.5 bg-white" role="group" aria-label="{% translate 'Period' %}">
+            {% for period in periods %}
+            <a href="?days={{ period }}" class="px-3 py-1 text-xs font-medium rounded-md {% if period == numbers.days %}bg-brand-700 text-white{% else %}text-neutral-600{% endif %}" {% if period == numbers.days %}aria-current="true"{% endif %}>{% blocktranslate trimmed %}{{ period }} days{% endblocktranslate %}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div class="a-card p-4">
+            <div class="text-xs font-medium text-neutral-600">{% translate "Visits" %}</div>
+            <div class="text-2xl font-semibold text-neutral-950 mt-1">{{ numbers.views }}</div>
+            <div class="text-xs text-neutral-600 mt-1">{% translate "Times the page was opened" %}</div>
+        </div>
+        <div class="a-card p-4">
+            <div class="text-xs font-medium text-neutral-600">{% translate "Visitors" %}</div>
+            <div class="text-2xl font-semibold text-neutral-950 mt-1">{{ numbers.visitors }}</div>
+            <div class="text-xs text-neutral-600 mt-1">{% translate "Different people, counted once a day" %}</div>
+        </div>
+        <div class="a-card p-4">
+            <div class="text-xs font-medium text-neutral-600">{% translate "Clicks" %}</div>
+            <div class="text-2xl font-semibold text-neutral-950 mt-1">{{ numbers.clicks }}</div>
+            <div class="text-xs text-neutral-600 mt-1">{% translate "On the page's buttons and links" %}</div>
+        </div>
+        <div class="a-card p-4">
+            <div class="text-xs font-medium text-neutral-600">{% translate "Click rate" %}</div>
+            <div class="text-2xl font-semibold text-neutral-950 mt-1">{{ numbers.click_rate }}%</div>
+            <div class="text-xs text-neutral-600 mt-1">{% translate "Clicks for every 100 visits" %}</div>
+        </div>
+    </div>
+
+    <section class="a-card p-5 mb-4">
+        <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+            <h3 class="text-base font-semibold text-neutral-950">{% translate "Visits and clicks per day" %}</h3>
+            <div class="flex items-center gap-4 text-xs text-neutral-700">
+                <span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-brand-700"></i>{% translate "Visits" %}</span>
+                <span class="inline-flex items-center gap-1.5"><i class="w-2 h-2 rounded-full bg-brand-400"></i>{% translate "Clicks" %}</span>
+            </div>
+        </div>
+        {% if numbers.views or numbers.clicks %}
+        <div class="relative w-full h-64">
+            <canvas x-ref="chart" class="absolute inset-0 w-full h-full" role="img" aria-label="{% translate 'Visits and clicks per day' %}"></canvas>
+        </div>
+        {% else %}
+        <div class="rounded-xl border border-neutral-300 py-10 px-4 text-center">
+            <p class="text-sm font-medium text-neutral-950">{% translate "No visits in this period yet." %}</p>
+            <p class="text-xs text-neutral-600 mt-1" x-show="page.is_published">{% translate "Put the link in the bio of your social profiles to start receiving visits." %}</p>
+            <p class="text-xs text-neutral-600 mt-1" x-show="!page.is_published" x-cloak>{% translate "Publish the page so people can open it." %}</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-3">
+        <section class="a-card p-5 lg:col-span-2">
+            <h3 class="text-base font-semibold text-neutral-950">{% translate "Clicks per block" %}</h3>
+            <p class="text-xs text-neutral-600 mt-1 mb-4">{% translate "The buttons and links of your page, the most clicked first." %}</p>
+            {% for row in numbers.blocks %}
+            <div class="py-2.5 {% if not forloop.first %}border-t border-neutral-100{% endif %}">
+                <div class="flex items-baseline gap-3">
+                    <div class="flex-1 min-w-0">
+                        <span class="text-sm font-medium text-neutral-950 break-words">{{ row.title }}</span>
+                        {% if row.kind and row.kind != row.title %}<span class="text-xs text-neutral-600"> · {{ row.kind }}</span>{% endif %}
+                        {% if not row.is_enabled %}<span class="pill pill-neutral ml-1">{% translate "Hidden" context "block" %}</span>{% endif %}
+                    </div>
+                    <div class="text-sm font-semibold text-neutral-950 whitespace-nowrap">{{ row.clicks }}</div>
+                    <div class="w-10 text-right text-xs text-neutral-600">{{ row.share }}%</div>
+                </div>
+                <div class="mt-1.5 h-1.5 rounded-full bg-[var(--surface-2)] overflow-hidden" aria-hidden="true">
+                    <div class="h-full rounded-full bg-brand-700" style="width: {{ row.share }}%"></div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-sm text-neutral-600">{% translate "The page has no button or link to count yet." %}</p>
+            {% endfor %}
+        </section>
+
+        <section class="a-card p-5">
+            <h3 class="text-base font-semibold text-neutral-950">{% translate "Social networks" %}</h3>
+            <p class="text-xs text-neutral-600 mt-1 mb-4">{% translate "Which network icon people click." %}</p>
+            {% for network in numbers.networks %}
+            <div class="flex items-center gap-2.5 py-2 {% if not forloop.first %}border-t border-neutral-100{% endif %}">
+                <i class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background: {{ network.color }}"></i>
+                <span class="flex-1 text-sm text-neutral-950">{{ network.label }}</span>
+                <span class="text-sm font-semibold text-neutral-950">{{ network.clicks }}</span>
+            </div>
+            {% empty %}
+            <p class="text-sm text-neutral-600">{% translate "No click on a network icon in this period." %}</p>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+
+{{ bio_address|json_script:"bio-address" }}
+{{ bio_labels|json_script:"bio-labels" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/bio-editor.js' %}"></script>
+{% endblock %}
