@@ -2428,6 +2428,10 @@ def media_picker(request, workspace_id, post_id=None, target=""):
         "post": post,
         "picker_mode": True,
         "picker_target": target,
+        # Free photos from Unsplash, stored in the gallery from this window.
+        "stock_photos": bool(settings.UNSPLASH_ACCESS_KEY)
+        and target != "audio"
+        and request.workspace_membership.effective_permissions.get("upload_media", False),
         "file_types": file_types,
         "accepted_file_types": accepted_file_types,
         **filters,
@@ -2861,6 +2865,11 @@ def unsplash_import(request, workspace_id, post_id=None):
     Mirrors upload_media: attaches to the post when post_id is given, else
     queues in the pending-media session. Hits each photo's download_location
     first, as Unsplash's guidelines require when a photo is actually used.
+
+    With ``gallery`` in the body the photos are only stored in the gallery (in
+    the brand's folder ``folder_id``, when given) and described back: the
+    gallery window asks for that, and the page it serves decides what to do
+    with them.
     """
     workspace = _get_workspace(request, workspace_id)
 
@@ -2870,7 +2879,9 @@ def unsplash_import(request, workspace_id, post_id=None):
     try:
         payload = json.loads(request.body)
         photos = payload["photos"]
-    except (json.JSONDecodeError, KeyError, TypeError):
+        to_gallery = payload.get("gallery") is True
+        folder_id = payload.get("folder_id")
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
         return JsonResponse({"error": "Invalid request body"}, status=400)
 
     if not isinstance(photos, list) or not photos:
@@ -2882,8 +2893,12 @@ def unsplash_import(request, workspace_id, post_id=None):
 
     from django.core.files.base import ContentFile
 
-    from apps.media_library.models import MediaAsset
+    from apps.media_library.models import MediaAsset, MediaFolder
     from apps.media_library.quotas import enforce_upload_quotas
+
+    folder = None
+    if to_gallery and _is_valid_uuid(folder_id):
+        folder = MediaFolder.objects.filter(workspace=workspace, id=folder_id).first()
 
     post = None
     if post_id:
@@ -2982,8 +2997,11 @@ def unsplash_import(request, workspace_id, post_id=None):
                 author_name=_as_str(photo.get("photographer"))[:255],
                 author_url=_unsplash_page(photo.get("photographer_url")),
                 alt_text=_as_str(photo.get("alt")),
+                folder=folder,
             )
             new_assets.append(asset)
+            if to_gallery:
+                continue
             attachment = _attach_asset_for_composer(request, workspace, asset, post)
             if attachment is not None:
                 attachments.append(attachment)
@@ -2992,6 +3010,9 @@ def unsplash_import(request, workspace_id, post_id=None):
         if quota_error is not None:
             return _quota_error_response(quota_error)
         return JsonResponse({"error": _("Could not import the selected photos.")}, status=502)
+
+    if to_gallery:
+        return JsonResponse({"assets": [_idea_asset_payload(asset) for asset in new_assets], "failed": failed})
 
     if post is not None:
         html = render_to_string(

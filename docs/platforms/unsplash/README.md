@@ -2,7 +2,7 @@
 
 Estado registrado em 27 de novembro de 2026, pelo checklist do dono do projeto.
 
-O Unsplash alimenta a busca de fotos no composer. A chave fica em `UNSPLASH_ACCESS_KEY`. O pedido em andamento é o **limite de produção** (1.000 buscas por hora), no lugar do limite de demonstração.
+O Unsplash alimenta a busca de fotos no composer e o botão "Imagens gratuitas" da janela da galeria (composer, ideias e link da bio), com o mesmo crédito e o mesmo registro de download. A chave fica em `UNSPLASH_ACCESS_KEY`. O pedido em andamento é o **limite de produção** (1.000 buscas por hora), no lugar do limite de demonstração.
 
 ## Já concluído
 

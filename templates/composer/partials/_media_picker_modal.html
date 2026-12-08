@@ -56,6 +56,15 @@ each time it is shown, for a page that adds files to the gallery outside it).
                 </button>
                 </div>
                 {% endif %}
+                {% comment %}
+                Free photos (Unsplash). The picker loaded below says when it offers them
+                (picker-stock-offered) and opens their search on picker-stock.
+                {% endcomment %}
+                <button type="button" class="btn-soft" x-data="{ offered: false }" x-show="offered" x-cloak
+                        @picker-stock-offered.window="offered = true" @click="window.dispatchEvent(new CustomEvent('picker-stock'))">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    {% translate "Free images" %}
+                </button>
                 <button type="button" class="btn-brand" @click="window.dispatchEvent(new CustomEvent('picker-upload'))">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m-4-8l4-4 4 4"/></svg>
                     {% translate "Upload" %}

@@ -254,6 +254,39 @@ class UnsplashImportTests(ComposerTestCase):
         response = self._post([_unsplash_photo()])
         self.assertEqual(response.status_code, 503)
 
+    def _to_gallery(self, **extra):
+        patcher, _client = self._patch_client(**self._ok_photo_mocks())
+        with patcher:
+            return self.client.post(
+                self.url,
+                data=json.dumps({"photos": [_unsplash_photo()], "gallery": True, **extra}),
+                content_type="application/json",
+            )
+
+    def test_gallery_path_stores_the_photo_in_the_folder_and_attaches_nothing(self):
+        from apps.media_library.models import MediaFolder
+
+        folder = MediaFolder.objects.create(organization=self.org, workspace=self.workspace, name="Link da bio")
+        response = self._to_gallery(folder_id=str(folder.id))
+        self.assertEqual(response.status_code, 200)
+
+        asset = MediaAsset.objects.get(workspace=self.workspace)
+        self.assertEqual(asset.folder, folder)
+        self.assertEqual(asset.author_name, "Brigitte Tohm")
+        self.assertIsNone(self.client.session.get(f"pending_media_{self.workspace.id}"))
+        self.assertEqual(response.json()["assets"][0]["asset_id"], str(asset.id))
+        self.assertNotIn("html", response.json())
+
+    def test_gallery_path_ignores_another_brands_folder(self):
+        from apps.media_library.models import MediaFolder
+
+        other = Workspace.objects.create(organization=self.org, name="Other")
+        foreign = MediaFolder.objects.create(organization=self.org, workspace=other, name="Theirs")
+        response = self._to_gallery(folder_id=str(foreign.id))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(MediaAsset.objects.get(workspace=self.workspace).folder)
+        self.assertFalse(MediaAsset.objects.filter(folder=foreign).exists())
+
     def test_pending_path_creates_asset_and_session_entry(self):
         patcher, _client = self._patch_client(**self._ok_photo_mocks())
         with patcher:
