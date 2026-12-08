@@ -272,6 +272,11 @@
                     if (/^#[0-9A-Fa-f]{6}$/.test(value)) this.saveTheme(key, value.toUpperCase());
                 },
 
+                // A field offered only while another one holds a value (the second color of a gradient).
+                fieldShown: function (block, field) {
+                    return !field.when || block.settings[field.when.key] === field.when.value;
+                },
+
                 setField: function (block, field, value) {
                     var patch = {};
                     patch[field.key] = value;
@@ -329,7 +334,8 @@
 
                 /* ----- picture ----- */
 
-                // Opens the gallery for the page's picture ({ avatar: true }) or a block's ({ block, item }).
+                // Opens the gallery for the page's picture ({ avatar: true }) or a block's
+                // ({ block, item }, where item names the block's place for it or a gallery picture).
                 choosePicture: function (target) {
                     this.pictureFor = target;
                     this.showMediaPicker = true;
@@ -404,14 +410,17 @@
                 // What the server keeps for the block after a picture changed: its files and where to see them.
                 pictured: function (block, saved) {
                     block.images = saved.images;
-                    if ('image' in saved.settings) block.settings.image = saved.settings.image;
+                    this.kind(block).fields.forEach(function (field) {
+                        if (field.kind === 'picture') block.settings[field.key] = saved.settings[field.key];
+                    });
                     if (this.kind(block).items === 'gallery') block.settings.items = saved.settings.items;
                 },
 
-                removeImage: function (block) {
+                removeImage: function (block, place) {
                     var self = this;
                     var form = new FormData();
                     form.append('remove', '1');
+                    form.append('item', place);
                     this.now(send(config.urls.blocks + block.id + '/image/', form), function (data) { self.pictured(block, data.block); });
                 },
 

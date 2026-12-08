@@ -86,6 +86,8 @@ def _block_types() -> list[dict]:
                 name: str(field[name]) for name in ("key", "kind", "label", "placeholder", "help") if field.get(name)
             }
             entry["limit"] = field.get("limit", 0)
+            entry["min"], entry["max"], entry["unit"] = field.get("min", 0), field.get("max", 0), field.get("unit", "")
+            entry["when"] = dict(zip(("key", "value"), field["when"], strict=True)) if field.get("when") else None
             entry["optional"] = bool(field.get("optional"))
             entry["options"] = [{"key": option, "label": str(label)} for option, label in field.get("options", [])]
             fields.append(entry)
@@ -95,7 +97,6 @@ def _block_types() -> list[dict]:
                 "label": str(spec["label"]),
                 "hint": str(spec["hint"]),
                 "clicks": bool(spec.get("clicks")),
-                "image": bool(spec.get("image")),
                 "items": spec.get("items", ""),
                 "fields": fields,
             }
@@ -367,7 +368,7 @@ def block_update(request, workspace_id, block_id):
 @require_permission(EDIT_PERMISSION)
 @require_POST
 def block_image(request, workspace_id, block_id):
-    """Show files of the gallery in a block (``item`` names the gallery picture to replace), or remove its picture."""
+    """Show files of the gallery in a block (``item`` names the place, or the gallery picture to replace), or remove a picture."""
     page = _page(request, workspace_id)
     block = _block(page, block_id)
     asset_ids = request.POST.getlist("asset")
@@ -375,7 +376,7 @@ def block_image(request, workspace_id, block_id):
         if asset_ids:
             services.set_block_images(block, asset_ids, item_id=request.POST.get("item", ""))
         elif request.POST.get("remove") == "1":
-            services.remove_block_image(block)
+            services.remove_block_image(block, request.POST.get("item", ""))
         else:
             raise services.BioError(_("Choose an image from the gallery."))
     except services.BioError as error:

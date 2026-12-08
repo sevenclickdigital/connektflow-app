@@ -57,6 +57,7 @@ class BioBlock(models.Model):
         HEADING = "heading", "Heading"
         TEXT = "text", "Text"
         IMAGE = "image", "Image"
+        FEATURE = "feature", "Feature"
         GALLERY = "gallery", "Gallery"
         VIDEO = "video", "Video"
         MUSIC = "music", "Music"

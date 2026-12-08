@@ -137,6 +137,18 @@ every one built or checked on the server.
         .bio-image { display: block; }
         .bio-image img, .bio-product img { display: block; width: 100%; height: auto; }
         .bio-gallery { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .25rem; -webkit-overflow-scrolling: touch; }
+        .bio-feature { position: relative; display: flex; align-items: center; min-height: 9rem; margin-top: max(var(--feature-photo-rise), var(--feature-badge-rise)); padding: 1.1rem 1.25rem; border-radius: var(--feature-radius); background: var(--feature-fill); color: var(--feature-text); box-shadow: var(--bio-shadow); text-decoration: none; --feature-radius: 1.5rem; }
+        .bio-feature.is-straight { --feature-radius: 0px; }
+        .bio-feature-photo { position: absolute; inset: calc(-1 * var(--feature-photo-rise)) 0 0; clip-path: inset(0 round 0 0 var(--feature-radius) var(--feature-radius)); }
+        .bio-feature-photo img { position: absolute; bottom: 0; left: var(--feature-photo-x); transform: translateX(calc(-1 * var(--feature-photo-x))); height: var(--feature-photo); width: auto; max-width: 62%; object-fit: contain; object-position: bottom; }
+        .bio-feature-text { position: relative; flex: 1; min-width: 0; }
+        .bio-feature.has-photo-left .bio-feature-text { padding-left: 44%; }
+        .bio-feature.has-photo-right .bio-feature-text { padding-right: 44%; }
+        .bio-feature-title { display: block; font-family: var(--bio-title-font); font-size: 1.375rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+        .bio-feature-description { display: block; margin-top: .4rem; font-size: .875rem; opacity: .92; white-space: pre-line; overflow-wrap: anywhere; }
+        .bio-feature-badge { position: absolute; top: 0; left: .75rem; right: .75rem; height: 0; }
+        .bio-feature-badge img { position: absolute; top: 0; left: var(--feature-badge-x); transform: translate(calc(-1 * var(--feature-badge-x)), -35%); width: var(--feature-badge); height: auto; }
+        .bio-feature:focus-visible { outline: 3px solid var(--bio-text); outline-offset: 2px; }
         .bio-gallery > * { flex: 0 0 72%; scroll-snap-align: center; border-radius: var(--bio-radius); overflow: hidden; display: block; }
         .bio-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
         .bio-embed { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--bio-radius); overflow: hidden; cursor: pointer; font: inherit; color: #fff; background: #0B1B34 center / cover no-repeat; }
@@ -256,6 +268,15 @@ every one built or checked on the server.
                     {% else %}
                     <div class="bio-image bio-card"><img src="{{ block.image }}" alt="{{ block.alt }}" loading="lazy"></div>
                     {% endif %}
+                {% elif block.type == "feature" %}
+                    <{% if block.url %}a href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}"{% else %}div{% endif %} class="bio-feature is-{{ block.corners }}{% if block.photo_side %} has-photo-{{ block.photo_side }}{% endif %}" style="{{ block.style }}">
+                        {% if block.image %}<span class="bio-feature-photo"><img src="{{ block.image }}" alt="" loading="lazy"></span>{% endif %}
+                        <span class="bio-feature-text">
+                            {% if block.title %}<span class="bio-feature-title">{{ block.title }}</span>{% endif %}
+                            {% if block.description %}<span class="bio-feature-description">{{ block.description }}</span>{% endif %}
+                        </span>
+                        {% if block.badge %}<span class="bio-feature-badge"><img src="{{ block.badge }}" alt="" loading="lazy"></span>{% endif %}
+                    </{% if block.url %}a{% else %}div{% endif %}>
                 {% elif block.type == "gallery" %}
                     <div class="bio-gallery">
                         {% for item in block.items %}

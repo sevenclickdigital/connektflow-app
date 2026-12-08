@@ -272,10 +272,9 @@ def set_block_images(block: BioBlock, asset_ids, *, item_id: str = "") -> None:
     block.save()
 
 
-def remove_block_image(block: BioBlock) -> None:
-    if BLOCK_TYPES[block.type].get("image"):
-        block.settings = {**block.settings, "image": ""}
-        block.save()
+def remove_block_image(block: BioBlock, place: str = "") -> None:
+    block.settings = block_kinds.without_image(block.type, block.settings, place)
+    block.save()
 
 
 def reorder_blocks(page: BioPage, ids) -> None:
@@ -456,6 +455,20 @@ def _block_entry(
     elif kind == "image":
         entry.update(image=picture_urls.get(config["image"], ""), alt=config["alt"], url=normalize_url(config["url"]))
         entry["ready"] = bool(entry["image"])
+    elif kind == "feature":
+        photo, badge = picture_urls.get(config["image"], ""), picture_urls.get(config["badge"], "")
+        entry.update(
+            title=config["title"],
+            description=config["description"],
+            url=normalize_url(config["url"]),
+            image=photo,
+            badge=badge,
+            corners=config["corners"],
+            # The text keeps to the side the main picture leaves free.
+            photo_side=("right" if int(config["photo_x"] or 0) > 50 else "left") if photo else "",
+            style=block_kinds.feature_style(config, photo=bool(photo), badge=bool(badge)),
+        )
+        entry["ready"] = bool(entry["title"] or photo)
     elif kind == "gallery":
         items = [
             {"id": item["id"], "image": picture_urls.get(item.get("image"), ""), "url": normalize_url(item.get("url"))}

@@ -1,7 +1,7 @@
 """The kinds of block a bio page is built from: what each one holds and what it may hold.
 
 One table (``BLOCK_TYPES``) says, per kind, its name in the editor and its
-fields. The editor draws its form from it and ``clean_settings`` checks a save
+fields, in the order the editor shows them. The editor draws its form from it and ``clean_settings`` checks a save
 against it, so a new simple block is one more entry here plus its markup in
 ``bio/public.html``.
 """
@@ -15,7 +15,9 @@ from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext_lazy, pgettext_lazy
+
+from apps.common.validators import is_valid_hex_color
 
 MAX_SOCIAL_ITEMS = 12
 MAX_FAQ_ITEMS = 10
@@ -184,6 +186,19 @@ def _choice(key, label, options, **extra):
     return {"key": key, "kind": "choice", "label": label, "options": options, **extra}
 
 
+def _color(key, label, default, **extra):
+    return {"key": key, "kind": "color", "label": label, "default": default, **extra}
+
+
+def _range(key, label, least, most, default, **extra):
+    return {"key": key, "kind": "range", "label": label, "min": least, "max": most, "default": default, **extra}
+
+
+def _picture(key="image", label=None, **extra):
+    """A place for one gallery file. It is filled by :func:`with_images`, never by a save of the fields."""
+    return {"key": key, "kind": "picture", "label": label or gettext_lazy("Picture"), **extra}
+
+
 # A way a button calls for the tap, for the one the brand wants pressed most.
 _HIGHLIGHT = _choice(
     "highlight",
@@ -196,9 +211,9 @@ _HIGHLIGHT = _choice(
     ],
 )
 
-# ``fields`` are the simple values of a block. ``items`` names the list a block
-# keeps beside them, ``image`` says it holds one picture, ``clicks`` that its
-# links are counted.
+# ``fields`` are the values of a block. ``items`` names the list a block keeps
+# beside them and ``clicks`` says its links are counted. A field with ``when``
+# (another field's key and value) is offered only while that one holds.
 BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "link": {
         "label": gettext_lazy("Button / link"),
@@ -249,10 +264,39 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
         "label": gettext_lazy("Image / banner"),
         "hint": gettext_lazy("A picture, with a link if you want"),
         "clicks": True,
-        "image": True,
         "fields": [
             _text("alt", gettext_lazy("What the image shows"), 120, help=gettext_lazy("Read aloud to people who cannot see the image.")),
             _url("url", gettext_lazy("Link when clicked"), optional=True),
+            _picture(),
+        ],
+    },
+    "feature": {
+        "label": gettext_lazy("Highlight card"),
+        "hint": gettext_lazy("A colored card with a cut-out picture, a title and a seal"),
+        "clicks": True,
+        "fields": [
+            _text("title", gettext_lazy("Title"), 60, placeholder=gettext_lazy("E.g.: Strategic consulting")),
+            _area("description", gettext_lazy("Description"), 160, optional=True),
+            _url("url", gettext_lazy("Link when clicked"), optional=True),
+            _choice("fill", gettext_lazy("Card color"), [("solid", gettext_lazy("Solid color")), ("gradient", gettext_lazy("Gradient"))]),
+            _color("color", gettext_lazy("Color"), "#1F4FA0"),
+            _color("color_end", gettext_lazy("Second color"), "#0B1B34", when=("fill", "gradient")),
+            _color("text_color", gettext_lazy("Text color"), "#FFFFFF"),
+            _choice("corners", gettext_lazy("Corners"), [("round", pgettext_lazy("card corners", "Rounded")), ("straight", pgettext_lazy("card corners", "Straight"))]),
+            _picture("image", gettext_lazy("Main picture"), help=gettext_lazy("A picture without background (PNG) looks best.")),
+            _range("photo_x", gettext_lazy("Main picture: left to right"), 0, 100, 0, unit="%"),
+            _range(
+                "photo_size",
+                gettext_lazy("Main picture: size"),
+                40,
+                160,
+                110,
+                unit="%",
+                help=gettext_lazy("Above 100% the picture rises out of the card."),
+            ),
+            _picture("badge", gettext_lazy("Complementary picture"), help=gettext_lazy("A seal or an icon on the top edge of the card.")),
+            _range("badge_x", gettext_lazy("Complementary picture: left to right"), 0, 100, 100, unit="%"),
+            _range("badge_size", gettext_lazy("Complementary picture: size"), 24, 120, 56, unit="px"),
         ],
     },
     "gallery": {
@@ -288,7 +332,6 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
         "label": gettext_lazy("Product / offer"),
         "hint": gettext_lazy("Picture, name, description, price and button"),
         "clicks": True,
-        "image": True,
         "fields": [
             _text("name", gettext_lazy("Name"), 80),
             _area("description", gettext_lazy("Description"), 300, optional=True),
@@ -300,6 +343,7 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
                 gettext_lazy("Picture position"),
                 [("top", gettext_lazy("Top")), ("left", gettext_lazy("Left")), ("right", gettext_lazy("Right"))],
             ),
+            _picture(),
         ],
     },
     "map": {
@@ -362,6 +406,11 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
 }  # fmt: skip
 
 
+def picture_keys(block_type: str) -> list[str]:
+    """The places for a picture a kind of block has, in the editor's order."""
+    return [field["key"] for field in BLOCK_TYPES.get(block_type, {}).get("fields", []) if field["kind"] == "picture"]
+
+
 def default_settings(block_type: str) -> dict:
     spec = BLOCK_TYPES[block_type]
     defaults: dict[str, Any] = {}
@@ -369,18 +418,26 @@ def default_settings(block_type: str) -> dict:
         if field["kind"] == "choice":
             defaults[field["key"]] = field.get("default") or field["options"][0][0]
         else:
-            defaults[field["key"]] = ""
+            defaults[field["key"]] = field.get("default", "")
     if spec.get("items"):
         defaults["items"] = []
-    if spec.get("image"):
-        defaults["image"] = ""
     return defaults
 
 
 def _clean_field(field: dict, raw) -> Any:
     """The value to store for one field, or ``None`` to leave it as it is."""
     kind = field["kind"]
+    if kind == "picture":
+        return None
+    if kind == "range":
+        try:
+            number = int(raw)
+        except (TypeError, ValueError):
+            return None
+        return number if field["min"] <= number <= field["max"] and not isinstance(raw, bool) else None
     value = str(raw or "").strip()
+    if kind == "color":
+        return value.upper() if is_valid_hex_color(value) else None
     if kind == "choice":
         return value if value in [option for option, _label in field["options"]] else None
     if kind == "datetime":
@@ -440,7 +497,7 @@ def _clean_items(kind: str, raw: list, current: list) -> list:
 def clean_settings(block_type: str, patch, current: dict | None = None) -> dict:
     """``current`` with ``patch`` applied, holding only what the block type keeps.
 
-    A picture is never part of a patch: ``image`` keys are set by
+    A picture is never part of a patch: picture fields are set by
     :func:`with_images` alone, from gallery files checked against the brand, so
     a save cannot point a block at a file of another brand.
     """
@@ -466,9 +523,7 @@ def clean_settings(block_type: str, patch, current: dict | None = None) -> dict:
 def image_ids(block_type: str, settings: dict) -> set[str]:
     """The gallery files (``MediaAsset`` ids) a block's settings point at."""
     spec = BLOCK_TYPES.get(block_type, {})
-    ids = set()
-    if spec.get("image") and settings.get("image"):
-        ids.add(str(settings["image"]))
+    ids = {str(settings[key]) for key in picture_keys(block_type) if settings.get(key)}
     if spec.get("items") == "gallery":
         ids.update(str(item["image"]) for item in settings.get("items", []) if item.get("image"))
     return ids
@@ -477,16 +532,18 @@ def image_ids(block_type: str, settings: dict) -> set[str]:
 def with_images(block_type: str, settings: dict, asset_ids: list[str], *, item_id: str = "") -> dict:
     """``settings`` showing the gallery files ``asset_ids``, which the caller has checked.
 
-    A block with one picture takes the first. A picture gallery replaces the
+    A block with places for pictures puts the first in the place ``item_id``
+    names (its first place when none is named). A picture gallery replaces the
     picture ``item_id`` names with the first, or else adds them all.
     """
     spec = BLOCK_TYPES[block_type]
     gallery = spec.get("items") == "gallery"
-    if not (spec.get("image") or gallery) or not asset_ids:
+    places = picture_keys(block_type)
+    if not (places or gallery) or not asset_ids or (places and item_id and item_id not in places):
         raise BioError(_("This block has no picture."))
     settings_now = {**default_settings(block_type), **settings}
     if not gallery:
-        settings_now["image"] = asset_ids[0]
+        settings_now[item_id or places[0]] = asset_ids[0]
         return settings_now
 
     items = [dict(item) for item in settings_now["items"]]
@@ -499,3 +556,52 @@ def with_images(block_type: str, settings: dict, asset_ids: list[str], *, item_i
         items.extend({"id": uuid.uuid4().hex[:12], "image": asset_id, "url": ""} for asset_id in asset_ids)
     settings_now["items"] = items
     return settings_now
+
+
+def without_image(block_type: str, settings: dict, place: str = "") -> dict:
+    """``settings`` with the picture of ``place`` taken away (the block's first place when none is named)."""
+    places = picture_keys(block_type)
+    if not places or (place and place not in places):
+        return settings
+    return {**settings, place or places[0]: ""}
+
+
+# ---------------------------------------------------------------------------
+# The highlight card
+# ---------------------------------------------------------------------------
+
+# The card's least height, which its pictures are measured against.
+FEATURE_HEIGHT_REM = 9
+# How much of the complementary picture stands above the card's top edge.
+FEATURE_BADGE_ABOVE = 0.35
+
+
+def feature_style(config: dict, *, photo: bool, badge: bool) -> str:
+    """The highlight card's colors and the place of its pictures, as CSS variables.
+
+    Every value is read again against the block's own fields, so what reaches
+    the page's ``style`` is a color or a number and nothing else.
+    """
+    fields = {field["key"]: field for field in BLOCK_TYPES["feature"]["fields"]}
+
+    def value(key):
+        cleaned = _clean_field(fields[key], config.get(key))
+        return fields[key]["default"] if cleaned is None else cleaned
+
+    color = value("color")
+    fill = f"linear-gradient(135deg, {color}, {value('color_end')})" if config.get("fill") == "gradient" else color
+    photo_height = FEATURE_HEIGHT_REM * value("photo_size") / 100
+    photo_rise = max(0.0, photo_height - FEATURE_HEIGHT_REM) if photo else 0.0
+    badge_rise = value("badge_size") * FEATURE_BADGE_ABOVE if badge else 0.0
+    return "; ".join(
+        [
+            f"--feature-fill: {fill}",
+            f"--feature-text: {value('text_color')}",
+            f"--feature-photo-x: {value('photo_x')}%",
+            f"--feature-photo: {photo_height:.2f}rem",
+            f"--feature-photo-rise: {photo_rise:.2f}rem",
+            f"--feature-badge-x: {value('badge_x')}%",
+            f"--feature-badge: {value('badge_size')}px",
+            f"--feature-badge-rise: {badge_rise:.1f}px",
+        ]
+    )

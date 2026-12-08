@@ -663,7 +663,7 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                             </div>
 
                             <template x-for="field in kind(current).fields" :key="current.id + ':' + field.key">
-                                <div>
+                                <div x-show="fieldShown(current, field)">
                                     <label class="block text-sm font-semibold text-neutral-950 mb-2" :for="'bio-' + field.key + '-' + current.id">
                                         <span x-text="field.label"></span><span x-show="field.optional" class="font-normal text-neutral-500"> ({% translate "optional" %})</span>
                                     </label>
@@ -678,36 +678,44 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                                     <template x-if="field.kind === 'textarea'">
                                         <textarea class="form-input-styled w-full" rows="3" :id="'bio-' + field.key + '-' + current.id" :maxlength="field.limit" :placeholder="field.placeholder" :value="current.settings[field.key]" @input="setField(current, field, $event.target.value)"></textarea>
                                     </template>
-                                    <template x-if="field.kind !== 'choice' && field.kind !== 'textarea'">
+                                    <template x-if="field.kind === 'color'">
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer flex-shrink-0" :id="'bio-' + field.key + '-' + current.id" :value="current.settings[field.key]" @input="setField(current, field, $event.target.value.toUpperCase())">
+                                            <span class="text-xs text-neutral-600 uppercase" x-text="current.settings[field.key]"></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="field.kind === 'range'">
+                                        <div class="flex items-center gap-3">
+                                            <input type="range" class="flex-1 min-w-0 accent-[var(--brand-700)]" :id="'bio-' + field.key + '-' + current.id" :min="field.min" :max="field.max" :value="current.settings[field.key]" @input="setField(current, field, Number($event.target.value))">
+                                            <span class="w-14 text-right text-xs text-neutral-600 tabular-nums"><span x-text="current.settings[field.key]"></span><span x-text="field.unit"></span></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="field.kind === 'picture'">
+                                        <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                            <img x-show="current.images[current.settings[field.key]]" :src="current.images[current.settings[field.key]]" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0">
+                                            <span x-show="!current.images[current.settings[field.key]]" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                            </span>
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-1.5">
+                                                    <button type="button" class="btn-outline !px-3 !py-2 !text-xs" :id="'bio-' + field.key + '-' + current.id" @click="choosePicture({ block: current, item: field.key })">
+                                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                                        <span x-show="!current.settings[field.key]">{% translate "Send picture" %}</span>
+                                                        <span x-show="current.settings[field.key]" x-cloak>{% translate "Change picture" %}</span>
+                                                    </button>
+                                                    <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                            x-show="current.settings[field.key]" title="{% translate 'Remove picture' %}" aria-label="{% translate 'Remove picture' %}" @click="removeImage(current, field.key)">
+                                                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                                    </button>
+                                                </div>
+                                                <p class="text-xs mt-1.5 text-neutral-600">{{ picture_help }}</p>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template x-if="['choice', 'textarea', 'color', 'range', 'picture'].indexOf(field.kind) === -1">
                                         <input class="form-input-styled w-full" autocapitalize="none" :type="field.kind === 'datetime' ? 'datetime-local' : 'text'" :id="'bio-' + field.key + '-' + current.id" :maxlength="field.limit || null" :placeholder="field.placeholder" :value="current.settings[field.key]" @input="setField(current, field, $event.target.value)">
                                     </template>
                                     <p class="text-xs mt-1.5 text-neutral-600" x-show="field.help" x-text="field.help"></p>
-                                </div>
-                            </template>
-
-                            <template x-if="kind(current).image">
-                                <div>
-                                    <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Picture" %}</div>
-                                    <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
-                                        <img x-show="current.images[current.settings.image]" :src="current.images[current.settings.image]" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0">
-                                        <span x-show="!current.images[current.settings.image]" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
-                                            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                                        </span>
-                                        <div class="flex-1 min-w-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ block: current, item: '' })">
-                                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                                    <span x-show="!current.settings.image">{% translate "Send picture" %}</span>
-                                                    <span x-show="current.settings.image" x-cloak>{% translate "Change picture" %}</span>
-                                                </button>
-                                                <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
-                                                        x-show="current.settings.image" title="{% translate 'Remove picture' %}" aria-label="{% translate 'Remove picture' %}" @click="removeImage(current)">
-                                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
-                                                </button>
-                                            </div>
-                                            <p class="text-xs mt-1.5 text-neutral-600">{{ picture_help }}</p>
-                                        </div>
-                                    </div>
                                 </div>
                             </template>
 

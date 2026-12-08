@@ -1006,3 +1006,45 @@ class TestMapBlock:
             response.headers.get("Content-Security-Policy") or response.headers["Content-Security-Policy-Report-Only"]
         )
         assert "https://www.google.com" in policy
+
+
+@pytest.mark.django_db
+class TestHighlightCard:
+    def test_only_colors_and_numbers_within_the_limits_reach_the_page(self, client, owner, workspace, published):
+        block = services.add_block(published, "feature", {"title": "Consultoria"})
+        patch = {
+            "fill": "gradient",
+            "color": "#00aa55",
+            "color_end": "red; background: url(x)",
+            "text_color": "#111111",
+            "photo_x": 400,
+            "badge_size": "80",
+            "corners": "straight",
+        }
+        assert _post(owner, "block_update", workspace, {"settings": patch}, block_id=block.id).status_code == 200
+        block.refresh_from_db()
+        assert block.settings["color"] == "#00AA55"
+        assert block.settings["color_end"] == "#0B1B34"
+        assert block.settings["photo_x"] == 0
+        assert block.settings["badge_size"] == 80
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            body = client.get(f"/bio/{published.slug}").content.decode()
+        assert "--feature-fill: linear-gradient(135deg, #00AA55, #0B1B34)" in body
+        assert 'class="bio-feature is-straight"' in body
+        assert "url(x)" not in body
+
+    def test_each_picture_goes_to_its_own_place(self, owner, workspace, published):
+        block = services.add_block(published, "feature", {"title": "Consultoria"})
+        photo, seal = _asset(workspace, name="pessoa.png"), _asset(workspace, name="selo.png")
+        assert _pick(owner, workspace, block, photo).status_code == 200
+        assert _pick(owner, workspace, block, seal, item="badge").status_code == 200
+        block.refresh_from_db()
+        assert (block.settings["image"], block.settings["badge"]) == (str(photo.id), str(seal.id))
+        entry = next(item for item in services.render_context(published)["blocks"] if item["id"] == str(block.id))
+        assert entry["image"] and entry["badge"] and entry["photo_side"] == "left"
+
+        assert _pick(owner, workspace, block, seal, item="color").status_code == 400
+        url = reverse("bio:block_image", kwargs={"workspace_id": workspace.id, "block_id": block.id})
+        assert owner.post(url, data={"remove": "1", "item": "badge"}).status_code == 200
+        block.refresh_from_db()
+        assert (block.settings["image"], block.settings["badge"]) == (str(photo.id), "")

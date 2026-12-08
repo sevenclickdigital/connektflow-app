@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 21:44+0000\n"
+"POT-Creation-Date: 2026-12-08 22:12+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -81,8 +81,8 @@ msgstr "Informe um CEP com 8 dígitos, como 01310-100."
 msgid "Required to complete the address."
 msgstr "Obrigatório para completar o endereço."
 
-#: apps/accounts/forms.py:167 templates/bio/public.html:327
-#: templates/bio/public.html:383
+#: apps/accounts/forms.py:167 templates/bio/public.html:348
+#: templates/bio/public.html:404
 msgid "Your name"
 msgstr "Seu nome"
 
@@ -363,8 +363,8 @@ msgstr "Texto principal"
 msgid "Headline"
 msgstr "Título"
 
-#: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:294
-#: apps/composer/forms.py:253
+#: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:279
+#: apps/bio/blocks.py:337 apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:45
 #: apps/social_accounts/models.py:676 apps/social_accounts/models.py:684
 #: templates/automations/flow_builder.html:1871 templates/bio/editor.html:513
@@ -1515,7 +1515,7 @@ msgstr "Mensal, em cada pagamento"
 msgid "Once per account"
 msgstr "Uma vez por conta"
 
-#: apps/affiliates/models.py:103 apps/bio/blocks.py:209
+#: apps/affiliates/models.py:103 apps/bio/blocks.py:224
 #: templates/email_center/partials/_editor.html:72
 #: templates/tasks/partials/_markdown_tabs.html:40
 msgid "Link"
@@ -1852,7 +1852,7 @@ msgstr "Vídeo"
 msgid "Single image"
 msgstr "Imagem única"
 
-#: apps/analytics/services.py:824 apps/bio/blocks.py:244 apps/bio/blocks.py:246
+#: apps/analytics/services.py:824 apps/bio/blocks.py:259 apps/bio/blocks.py:261
 #: apps/composer/forms.py:286 apps/composer/idea_icons.py:61
 #: templates/bio/editor.html:354
 #: templates/composer/partials/template_gallery.html:186
@@ -3073,24 +3073,24 @@ msgstr ""
 msgid "%(email)s can sign in again."
 msgstr "%(email)s pode entrar novamente."
 
-#: apps/bio/blocks.py:32 apps/bio/blocks.py:35 apps/bio/blocks.py:38
-#: apps/bio/blocks.py:39 apps/bio/blocks.py:41
+#: apps/bio/blocks.py:34 apps/bio/blocks.py:37 apps/bio/blocks.py:40
+#: apps/bio/blocks.py:41 apps/bio/blocks.py:43
 msgid "@mybrand"
 msgstr "@minhamarca"
 
-#: apps/bio/blocks.py:34 apps/bio/blocks.py:40
+#: apps/bio/blocks.py:36 apps/bio/blocks.py:42
 msgid "mybrand"
 msgstr "minhamarca"
 
-#: apps/bio/blocks.py:36
+#: apps/bio/blocks.py:38
 msgid "@mychannel"
 msgstr "@meucanal"
 
-#: apps/bio/blocks.py:37
+#: apps/bio/blocks.py:39
 msgid "my-company"
 msgstr "minha-empresa"
 
-#: apps/bio/blocks.py:42 apps/bio/blocks.py:351
+#: apps/bio/blocks.py:44 apps/bio/blocks.py:395
 #: templates/accounts/staff_team.html:26
 #: templates/billing/staff_account.html:235
 #: templates/billing/staff_console.html:58
@@ -3099,121 +3099,126 @@ msgstr "minha-empresa"
 msgid "E-mail"
 msgstr "E-mail"
 
-#: apps/bio/blocks.py:42
+#: apps/bio/blocks.py:44
 msgid "contact@mybrand.com"
 msgstr "contato@minhamarca.com.br"
 
-#: apps/bio/blocks.py:190 apps/composer/idea_icons.py:86
+#: apps/bio/blocks.py:199 templates/bio/editor.html:486
+msgid "Picture"
+msgstr "Foto"
+
+#: apps/bio/blocks.py:205 apps/composer/idea_icons.py:86
 msgid "Highlight"
 msgstr "Destaque"
 
-#: apps/bio/blocks.py:192 templates/composer/compose.html:1049
+#: apps/bio/blocks.py:207 templates/composer/compose.html:1049
 msgid "None"
 msgstr "Nenhum"
 
-#: apps/bio/blocks.py:193
+#: apps/bio/blocks.py:208
 msgid "Pulse"
 msgstr "Pulsar"
 
-#: apps/bio/blocks.py:194
+#: apps/bio/blocks.py:209
 msgid "Shake"
 msgstr "Balançar"
 
-#: apps/bio/blocks.py:195
+#: apps/bio/blocks.py:210
 msgid "Shine"
 msgstr "Brilho"
 
-#: apps/bio/blocks.py:204
+#: apps/bio/blocks.py:219
 msgid "Button / link"
 msgstr "Botão / link"
 
-#: apps/bio/blocks.py:205
+#: apps/bio/blocks.py:220
 msgid "A button that opens a link"
 msgstr "Um botão que abre um link"
 
-#: apps/bio/blocks.py:208 apps/bio/blocks.py:219 apps/bio/blocks.py:297
-#: apps/bio/blocks.py:311 apps/bio/blocks.py:353
+#: apps/bio/blocks.py:223 apps/bio/blocks.py:234 apps/bio/blocks.py:340
+#: apps/bio/blocks.py:355 apps/bio/blocks.py:397
 msgid "Button text"
 msgstr "Texto do botão"
 
-#: apps/bio/blocks.py:208
+#: apps/bio/blocks.py:223
 msgid "E.g.: See the catalog"
 msgstr "Ex.: Ver catálogo"
 
-#: apps/bio/blocks.py:210 apps/bio/blocks.py:360
+#: apps/bio/blocks.py:225 apps/bio/blocks.py:404
 msgid "Style"
 msgstr "Estilo"
 
-#: apps/bio/blocks.py:210
+#: apps/bio/blocks.py:225
 msgid "Filled"
 msgstr "Preenchido"
 
-#: apps/bio/blocks.py:210
+#: apps/bio/blocks.py:225
 msgid "Outline"
 msgstr "Contorno"
 
-#: apps/bio/blocks.py:215
+#: apps/bio/blocks.py:230
 msgid "WhatsApp button"
 msgstr "Botão de WhatsApp"
 
-#: apps/bio/blocks.py:216
+#: apps/bio/blocks.py:231
 msgid "Opens a chat with a ready message"
 msgstr "Abre a conversa com uma mensagem pronta"
 
-#: apps/bio/blocks.py:219 apps/bio/services.py:439
+#: apps/bio/blocks.py:234 apps/bio/services.py:438
 msgid "Chat on WhatsApp"
 msgstr "Chamar no WhatsApp"
 
-#: apps/bio/blocks.py:220
+#: apps/bio/blocks.py:235
 msgid "Number with country and area code"
 msgstr "Número com código do país e DDD"
 
-#: apps/bio/blocks.py:221
+#: apps/bio/blocks.py:236
 msgid "Ready message"
 msgstr "Mensagem pronta"
 
-#: apps/bio/blocks.py:221
+#: apps/bio/blocks.py:236
 msgid "Hi! I came from your bio link."
 msgstr "Olá! Vim pelo seu link da bio."
 
-#: apps/bio/blocks.py:226 apps/social_accounts/catalog.py:13
+#: apps/bio/blocks.py:241 apps/social_accounts/catalog.py:13
 #: templates/bio/overview.html:185
 #: templates/social_accounts/staff_platforms.html:24
 msgid "Social networks"
 msgstr "Redes sociais"
 
-#: apps/bio/blocks.py:227
+#: apps/bio/blocks.py:242
 msgid "Icons of your profiles"
 msgstr "Ícones dos seus perfis"
 
-#: apps/bio/blocks.py:233
+#: apps/bio/blocks.py:248
 msgid "Icon format"
 msgstr "Formato dos ícones"
 
-#: apps/bio/blocks.py:234
+#: apps/bio/blocks.py:249
 msgid "Network color"
 msgstr "Cor da rede"
 
-#: apps/bio/blocks.py:234
+#: apps/bio/blocks.py:249
 msgid "Single color"
 msgstr "Cor única"
 
-#: apps/bio/blocks.py:234
+#: apps/bio/blocks.py:249
 msgid "Icon only"
 msgstr "Só o ícone"
 
-#: apps/bio/blocks.py:239
+#: apps/bio/blocks.py:254
 msgid "Section title"
 msgstr "Título de seção"
 
-#: apps/bio/blocks.py:240
+#: apps/bio/blocks.py:255
 msgid "Separates groups of blocks"
 msgstr "Separa grupos de blocos"
 
-#: apps/bio/blocks.py:241 apps/bio/blocks.py:270 apps/bio/blocks.py:330
-#: apps/bio/blocks.py:339 apps/bio/blocks.py:347 apps/composer/forms.py:252
-#: apps/social_accounts/models.py:722 templates/bio/editor.html:342
-#: templates/composer/compose.html:597 templates/composer/compose.html:2521
+#: apps/bio/blocks.py:256 apps/bio/blocks.py:278 apps/bio/blocks.py:314
+#: apps/bio/blocks.py:374 apps/bio/blocks.py:383 apps/bio/blocks.py:391
+#: apps/composer/forms.py:252 apps/social_accounts/models.py:722
+#: templates/bio/editor.html:342 templates/composer/compose.html:597
+#: templates/composer/compose.html:2521
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -3229,35 +3234,124 @@ msgstr "Separa grupos de blocos"
 msgid "Title"
 msgstr "Título"
 
-#: apps/bio/blocks.py:241
+#: apps/bio/blocks.py:256
 msgid "E.g.: Our products"
 msgstr "Ex.: Nossos produtos"
 
-#: apps/bio/blocks.py:245
+#: apps/bio/blocks.py:260
 msgid "A paragraph: opening hours, a notice"
 msgstr "Um parágrafo: horário de atendimento, um aviso"
 
-#: apps/bio/blocks.py:249
+#: apps/bio/blocks.py:264
 msgid "Image / banner"
 msgstr "Imagem / banner"
 
-#: apps/bio/blocks.py:250
+#: apps/bio/blocks.py:265
 msgid "A picture, with a link if you want"
 msgstr "Uma imagem, com link se você quiser"
 
-#: apps/bio/blocks.py:254
+#: apps/bio/blocks.py:268
 msgid "What the image shows"
 msgstr "O que a imagem mostra"
 
-#: apps/bio/blocks.py:254
+#: apps/bio/blocks.py:268
 msgid "Read aloud to people who cannot see the image."
 msgstr "Lido em voz alta para quem não enxerga a imagem."
 
-#: apps/bio/blocks.py:255
+#: apps/bio/blocks.py:269 apps/bio/blocks.py:280
 msgid "Link when clicked"
 msgstr "Link ao clicar"
 
-#: apps/bio/blocks.py:259 apps/onboarding/models.py:131 templates/base.html:671
+#: apps/bio/blocks.py:274
+msgid "Highlight card"
+msgstr "Card de destaque"
+
+#: apps/bio/blocks.py:275
+msgid "A colored card with a cut-out picture, a title and a seal"
+msgstr "Um card colorido com foto recortada, título e selo"
+
+#: apps/bio/blocks.py:278
+msgid "E.g.: Strategic consulting"
+msgstr "Ex.: Consultoria estratégica"
+
+#: apps/bio/blocks.py:281
+msgid "Card color"
+msgstr "Cor do card"
+
+#: apps/bio/blocks.py:281
+msgid "Solid color"
+msgstr "Cor sólida"
+
+#: apps/bio/blocks.py:281 apps/bio/themes.py:97 templates/bio/editor.html:190
+msgid "Gradient"
+msgstr "Degradê"
+
+#: apps/bio/blocks.py:282 apps/bio/themes.py:96 templates/bio/editor.html:186
+#: templates/bio/editor.html:199 templates/calendar/partials/event_form.html:95
+#: templates/composer/categories.html:41
+#: templates/funnels/partials/_stage_fields.html:9
+msgid "Color"
+msgstr "Cor"
+
+#: apps/bio/blocks.py:283
+msgid "Second color"
+msgstr "Segunda cor"
+
+#: apps/bio/blocks.py:284
+msgid "Text color"
+msgstr "Cor do texto"
+
+#: apps/bio/blocks.py:285
+msgid "Corners"
+msgstr "Cantos"
+
+#: apps/bio/blocks.py:285
+msgctxt "card corners"
+msgid "Rounded"
+msgstr "Arredondados"
+
+#: apps/bio/blocks.py:285
+msgctxt "card corners"
+msgid "Straight"
+msgstr "Retos"
+
+#: apps/bio/blocks.py:286
+msgid "Main picture"
+msgstr "Foto principal"
+
+#: apps/bio/blocks.py:286
+msgid "A picture without background (PNG) looks best."
+msgstr "Uma foto sem fundo (PNG) fica melhor."
+
+#: apps/bio/blocks.py:287
+msgid "Main picture: left to right"
+msgstr "Foto principal: da esquerda para a direita"
+
+#: apps/bio/blocks.py:290
+msgid "Main picture: size"
+msgstr "Foto principal: tamanho"
+
+#: apps/bio/blocks.py:295
+msgid "Above 100% the picture rises out of the card."
+msgstr "Acima de 100% a foto sobe para fora do card."
+
+#: apps/bio/blocks.py:297
+msgid "Complementary picture"
+msgstr "Imagem complementar"
+
+#: apps/bio/blocks.py:297
+msgid "A seal or an icon on the top edge of the card."
+msgstr "Um selo ou ícone na borda de cima do card."
+
+#: apps/bio/blocks.py:298
+msgid "Complementary picture: left to right"
+msgstr "Imagem complementar: da esquerda para a direita"
+
+#: apps/bio/blocks.py:299
+msgid "Complementary picture: size"
+msgstr "Imagem complementar: tamanho"
+
+#: apps/bio/blocks.py:303 apps/onboarding/models.py:131 templates/base.html:671
 #: templates/composer/partials/_media_picker_modal.html:52
 #: templates/composer/partials/media_picker.html:334
 #: templates/media_library/library_index.html:12
@@ -3265,35 +3359,35 @@ msgstr "Link ao clicar"
 msgid "Gallery"
 msgstr "Galeria"
 
-#: apps/bio/blocks.py:260
+#: apps/bio/blocks.py:304
 msgid "Several pictures side by side"
 msgstr "Várias imagens lado a lado"
 
-#: apps/bio/blocks.py:266 templates/onboarding/staff_tutorial_edit.html:26
+#: apps/bio/blocks.py:310 templates/onboarding/staff_tutorial_edit.html:26
 msgid "YouTube video"
 msgstr "Vídeo do YouTube"
 
-#: apps/bio/blocks.py:267
+#: apps/bio/blocks.py:311
 msgid "Plays on the page itself"
 msgstr "Toca na própria página"
 
-#: apps/bio/blocks.py:269
+#: apps/bio/blocks.py:313
 msgid "Video link"
 msgstr "Link do vídeo"
 
-#: apps/bio/blocks.py:274
+#: apps/bio/blocks.py:318
 msgid "Music"
 msgstr "Música"
 
-#: apps/bio/blocks.py:275
+#: apps/bio/blocks.py:319
 msgid "Spotify or Deezer player"
 msgstr "Player do Spotify ou do Deezer"
 
-#: apps/bio/blocks.py:280
+#: apps/bio/blocks.py:324
 msgid "Spotify or Deezer link"
 msgstr "Link do Spotify ou do Deezer"
 
-#: apps/bio/blocks.py:283
+#: apps/bio/blocks.py:327
 msgid ""
 "A song, album, playlist, artist or podcast. In the app, use Share and copy "
 "the link."
@@ -3301,15 +3395,15 @@ msgstr ""
 "Uma música, álbum, playlist, artista ou podcast. No aplicativo, use "
 "Compartilhar e copie o link."
 
-#: apps/bio/blocks.py:288
+#: apps/bio/blocks.py:332
 msgid "Product / offer"
 msgstr "Produto / oferta"
 
-#: apps/bio/blocks.py:289
+#: apps/bio/blocks.py:333
 msgid "Picture, name, description, price and button"
 msgstr "Foto, nome, descrição, preço e botão"
 
-#: apps/bio/blocks.py:293 apps/social_accounts/whatsapp_templates.py:49
+#: apps/bio/blocks.py:336 apps/social_accounts/whatsapp_templates.py:49
 #: templates/accounts/staff_team.html:30
 #: templates/ads/partials/_campaign_edit_modal.html:27
 #: templates/affiliates/_affiliate_fields.html:11
@@ -3327,144 +3421,144 @@ msgstr "Foto, nome, descrição, preço e botão"
 msgid "Name"
 msgstr "Nome"
 
-#: apps/bio/blocks.py:295 templates/billing/checkout.html:163
+#: apps/bio/blocks.py:338 templates/billing/checkout.html:163
 msgid "Price"
 msgstr "Valor"
 
-#: apps/bio/blocks.py:296
+#: apps/bio/blocks.py:339
 msgid "Link to buy"
 msgstr "Link para comprar"
 
-#: apps/bio/blocks.py:297 apps/bio/services.py:479
+#: apps/bio/blocks.py:340 apps/bio/services.py:492
 msgid "Buy"
 msgstr "Comprar"
 
-#: apps/bio/blocks.py:300 templates/bio/editor.html:537
+#: apps/bio/blocks.py:343 templates/bio/editor.html:537
 msgid "Picture position"
 msgstr "Posição da foto"
 
-#: apps/bio/blocks.py:301 apps/bio/themes.py:116
+#: apps/bio/blocks.py:344 apps/bio/themes.py:116
 msgid "Top"
 msgstr "Em cima"
 
-#: apps/bio/blocks.py:301 apps/bio/themes.py:118 apps/bio/themes.py:301
+#: apps/bio/blocks.py:344 apps/bio/themes.py:118 apps/bio/themes.py:301
 msgid "Left"
 msgstr "Esquerda"
 
-#: apps/bio/blocks.py:301 apps/bio/themes.py:120 apps/bio/themes.py:301
+#: apps/bio/blocks.py:344 apps/bio/themes.py:120 apps/bio/themes.py:301
 msgid "Right"
 msgstr "Direita"
 
-#: apps/bio/blocks.py:306
+#: apps/bio/blocks.py:350
 msgid "Address / map"
 msgstr "Endereço / mapa"
 
-#: apps/bio/blocks.py:307
+#: apps/bio/blocks.py:351
 msgid "Your address with directions"
 msgstr "Seu endereço com o caminho até lá"
 
-#: apps/bio/blocks.py:310 apps/contacts/forms.py:109
+#: apps/bio/blocks.py:354 apps/contacts/forms.py:109
 #: apps/contacts/services.py:566 templates/accounts/settings.html:83
 #: templates/emails/base.html:141 templates/emails/base.txt:16
 msgid "Address"
 msgstr "Endereço"
 
-#: apps/bio/blocks.py:310
+#: apps/bio/blocks.py:354
 msgid "Street, number, city"
 msgstr "Rua, número, cidade"
 
-#: apps/bio/blocks.py:311 apps/bio/services.py:488
+#: apps/bio/blocks.py:355 apps/bio/services.py:501
 msgid "How to get there"
 msgstr "Como chegar"
 
-#: apps/bio/blocks.py:314 templates/bio/public.html:298
+#: apps/bio/blocks.py:358 templates/bio/public.html:319
 msgid "Map"
 msgstr "Mapa"
 
-#: apps/bio/blocks.py:315
+#: apps/bio/blocks.py:359
 msgid "Only the button"
 msgstr "Só o botão"
 
-#: apps/bio/blocks.py:315
+#: apps/bio/blocks.py:359
 msgid "Map on the page"
 msgstr "Mapa na página"
 
-#: apps/bio/blocks.py:316
+#: apps/bio/blocks.py:360
 msgid "The map is Google's own and loads with the page, without any key."
 msgstr ""
 "O mapa é o do próprio Google e carrega junto com a página, sem precisar de "
 "chave."
 
-#: apps/bio/blocks.py:321 templates/layouts/admin_shell.html:62
+#: apps/bio/blocks.py:365 templates/layouts/admin_shell.html:62
 #: templates/support/staff_faq_edit.html:12
 #: templates/support/staff_faq_list.html:7
 #: templates/support/staff_faq_list.html:12
 msgid "Frequent questions"
 msgstr "Dúvidas frequentes"
 
-#: apps/bio/blocks.py:322
+#: apps/bio/blocks.py:366
 msgid "Questions that open and close"
 msgstr "Perguntas que abrem e fecham"
 
-#: apps/bio/blocks.py:327
+#: apps/bio/blocks.py:371
 msgid "Countdown"
 msgstr "Contagem regressiva"
 
-#: apps/bio/blocks.py:328
+#: apps/bio/blocks.py:372
 msgid "Time left until a date"
 msgstr "Tempo que falta até uma data"
 
-#: apps/bio/blocks.py:330
+#: apps/bio/blocks.py:374
 msgid "E.g.: The sale ends in"
 msgstr "Ex.: A promoção termina em"
 
-#: apps/bio/blocks.py:331 templates/calendar/partials/_list_table.html:14
+#: apps/bio/blocks.py:375 templates/calendar/partials/_list_table.html:14
 msgid "Date and time"
 msgstr "Data e hora"
 
-#: apps/bio/blocks.py:331
+#: apps/bio/blocks.py:375
 msgid "In the brand's time zone. After that moment the block leaves the page."
 msgstr "No fuso horário da marca. Depois desse momento, o bloco sai da página."
 
-#: apps/bio/blocks.py:335 apps/bio/layouts.py:42
+#: apps/bio/blocks.py:379 apps/bio/layouts.py:42
 msgid "Latest posts"
 msgstr "Últimas publicações"
 
-#: apps/bio/blocks.py:336
+#: apps/bio/blocks.py:380
 msgid "What you published through Connekt Flow"
 msgstr "O que você publicou pelo Connekt Flow"
 
-#: apps/bio/blocks.py:340
+#: apps/bio/blocks.py:384
 msgid "How many"
 msgstr "Quantas"
 
-#: apps/bio/blocks.py:344
+#: apps/bio/blocks.py:388
 msgid "Contact form"
 msgstr "Formulário de contato"
 
-#: apps/bio/blocks.py:345
+#: apps/bio/blocks.py:389
 msgid "Who fills it in becomes a contact"
 msgstr "Quem preenche vira um contato"
 
-#: apps/bio/blocks.py:347 apps/bio/services.py:506
+#: apps/bio/blocks.py:391 apps/bio/services.py:519
 msgid "Leave your contact"
 msgstr "Deixe seu contato"
 
-#: apps/bio/blocks.py:350
+#: apps/bio/blocks.py:394
 msgid "What to ask besides the name"
 msgstr "O que pedir além do nome"
 
-#: apps/bio/blocks.py:351
+#: apps/bio/blocks.py:395
 msgid "E-mail and phone"
 msgstr "E-mail e telefone"
 
-#: apps/bio/blocks.py:351 apps/contacts/models.py:37
+#: apps/bio/blocks.py:395 apps/contacts/models.py:37
 #: apps/social_accounts/google_business_profile.py:51
 #: templates/billing/partials/_staff_account_details.html:43
 msgid "Phone"
 msgstr "Telefone"
 
-#: apps/bio/blocks.py:353 apps/bio/services.py:508
+#: apps/bio/blocks.py:397 apps/bio/services.py:521
 #: templates/automations/flow_builder.html:1496
 #: templates/composer/partials/_preview_post.html:270
 #: templates/inbox/partials/_draft_reply_item.html:30
@@ -3475,43 +3569,43 @@ msgstr "Telefone"
 msgid "Send"
 msgstr "Enviar"
 
-#: apps/bio/blocks.py:354
+#: apps/bio/blocks.py:398
 msgid "Message after sending"
 msgstr "Mensagem depois do envio"
 
-#: apps/bio/blocks.py:354 apps/bio/services.py:509
+#: apps/bio/blocks.py:398 apps/bio/services.py:522
 msgid "Thank you! We will be in touch soon."
 msgstr "Obrigado! Entraremos em contato em breve."
 
-#: apps/bio/blocks.py:358
+#: apps/bio/blocks.py:402
 msgid "Divider"
 msgstr "Divisor"
 
-#: apps/bio/blocks.py:359
+#: apps/bio/blocks.py:403
 msgid "A line or a space between blocks"
 msgstr "Uma linha ou um espaço entre blocos"
 
-#: apps/bio/blocks.py:360
+#: apps/bio/blocks.py:404
 msgid "Line"
 msgstr "Linha"
 
-#: apps/bio/blocks.py:360
+#: apps/bio/blocks.py:404
 msgid "Space"
 msgstr "Espaço"
 
-#: apps/bio/blocks.py:392
+#: apps/bio/blocks.py:449
 msgid "This date is not valid."
 msgstr "Esta data não é válida."
 
-#: apps/bio/blocks.py:397 apps/bio/blocks.py:435
+#: apps/bio/blocks.py:454 apps/bio/blocks.py:492
 msgid "This link is not valid. Use an address like https://example.com."
 msgstr "Este link não é válido. Use um endereço como https://exemplo.com."
 
-#: apps/bio/blocks.py:400
+#: apps/bio/blocks.py:457
 msgid "This is not a YouTube video link."
 msgstr "Este não é um link de vídeo do YouTube."
 
-#: apps/bio/blocks.py:402
+#: apps/bio/blocks.py:459
 msgid ""
 "Use the link of a song, album, playlist, artist or podcast on Spotify or "
 "Deezer."
@@ -3519,11 +3613,11 @@ msgstr ""
 "Use o link de uma música, álbum, playlist, artista ou podcast do Spotify ou "
 "do Deezer."
 
-#: apps/bio/blocks.py:486
+#: apps/bio/blocks.py:543
 msgid "This block has no picture."
 msgstr "Este bloco não tem imagem."
 
-#: apps/bio/blocks.py:498
+#: apps/bio/blocks.py:555
 #, python-format
 msgid "The gallery reached the limit of %(max)d pictures."
 msgstr "A galeria chegou ao limite de %(max)d imagens."
@@ -3631,7 +3725,7 @@ msgstr ""
 msgid "This address is reserved. Choose another one."
 msgstr "Este endereço é reservado. Escolha outro."
 
-#: apps/bio/services.py:98 apps/bio/views.py:320
+#: apps/bio/services.py:98 apps/bio/views.py:321
 msgid "This address is already in use. Choose another one."
 msgstr "Este endereço já está em uso. Escolha outro."
 
@@ -3643,7 +3737,7 @@ msgstr "Não foi possível criar a página. Tente novamente."
 msgid "Unknown kind of block."
 msgstr "Tipo de bloco desconhecido."
 
-#: apps/bio/services.py:141 apps/bio/services.py:310
+#: apps/bio/services.py:141 apps/bio/services.py:309
 #, python-format
 msgid "The page reached the limit of %(max)d blocks."
 msgstr "A página chegou ao limite de %(max)d blocos."
@@ -3655,31 +3749,31 @@ msgid "Link in bio"
 msgstr "Link da bio"
 
 #: apps/bio/services.py:212 apps/bio/services.py:228 apps/bio/services.py:239
-#: apps/bio/services.py:270 apps/bio/views.py:332 apps/bio/views.py:380
+#: apps/bio/services.py:270 apps/bio/views.py:333 apps/bio/views.py:381
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da galeria."
 
-#: apps/bio/services.py:287
+#: apps/bio/services.py:286
 msgid "The page changed in another window. Reload to see it."
 msgstr "A página mudou em outra janela. Recarregue para ver."
 
-#: apps/bio/services.py:306 apps/bio/views.py:301
+#: apps/bio/services.py:305 apps/bio/views.py:302
 msgid "Unknown template."
 msgstr "Modelo desconhecido."
 
-#: apps/bio/services.py:612
+#: apps/bio/services.py:625
 msgid "Tell us your name."
 msgstr "Informe seu nome."
 
-#: apps/bio/services.py:619
+#: apps/bio/services.py:632
 msgid "Enter a valid e-mail."
 msgstr "Informe um e-mail válido."
 
-#: apps/bio/services.py:624
+#: apps/bio/services.py:637
 msgid "Enter a valid phone, with the area code."
 msgstr "Informe um telefone válido, com DDD."
 
-#: apps/bio/services.py:731
+#: apps/bio/services.py:744
 msgid "Blocks removed from the page"
 msgstr "Blocos removidos da página"
 
@@ -3751,17 +3845,6 @@ msgstr "Deslizar da lateral"
 #: apps/bio/themes.py:91
 msgid "Grow"
 msgstr "Ampliar"
-
-#: apps/bio/themes.py:96 templates/bio/editor.html:186
-#: templates/bio/editor.html:199 templates/calendar/partials/event_form.html:95
-#: templates/composer/categories.html:41
-#: templates/funnels/partials/_stage_fields.html:9
-msgid "Color"
-msgstr "Cor"
-
-#: apps/bio/themes.py:97 templates/bio/editor.html:190
-msgid "Gradient"
-msgstr "Degradê"
 
 #: apps/bio/themes.py:98
 msgid "Circular gradient"
@@ -3916,33 +3999,33 @@ msgstr "Ao lado da foto"
 msgid "The request could not be read."
 msgstr "Não foi possível ler o pedido."
 
-#: apps/bio/views.py:170 apps/bio/views.py:259
+#: apps/bio/views.py:171 apps/bio/views.py:260
 msgid "Could not save. Try again."
 msgstr "Não foi possível salvar. Tente novamente."
 
-#: apps/bio/views.py:170 templates/affiliates/staff_affiliates.html:61
+#: apps/bio/views.py:171 templates/affiliates/staff_affiliates.html:61
 #: templates/bio/overview.html:118 templates/bio/overview.html:143
 msgid "Visits"
 msgstr "Visitas"
 
-#: apps/bio/views.py:170 templates/bio/overview.html:128
+#: apps/bio/views.py:171 templates/bio/overview.html:128
 #: templates/bio/overview.html:144
 msgid "Clicks"
 msgstr "Cliques"
 
-#: apps/bio/views.py:257
+#: apps/bio/views.py:258
 msgid "Saving..."
 msgstr "Salvando..."
 
-#: apps/bio/views.py:258 templates/intelligence/_billing_contact_saved.html:10
+#: apps/bio/views.py:259 templates/intelligence/_billing_contact_saved.html:10
 msgid "Saved"
 msgstr "Salvo"
 
-#: apps/bio/views.py:260
+#: apps/bio/views.py:261
 msgid "Remove this block from your page?"
 msgstr "Remover este bloco da sua página?"
 
-#: apps/bio/views.py:261
+#: apps/bio/views.py:262
 msgid "Apply this look?"
 msgstr "Aplicar este visual?"
 
@@ -5599,7 +5682,7 @@ msgid "How-to"
 msgstr "Tutorial"
 
 #: apps/composer/builtin_templates.py:17 apps/composer/idea_icons.py:67
-#: apps/composer/models.py:1142 templates/bio/editor.html:720
+#: apps/composer/models.py:1142 templates/bio/editor.html:728
 #: templates/support/staff_faq_edit.html:35
 msgid "Question"
 msgstr "Pergunta"
@@ -11422,8 +11505,8 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/automations/flow_builder.html:899
 #: templates/automations/flow_builder.html:1098
 #: templates/billing/checkout.html:233 templates/bio/editor.html:107
-#: templates/bio/editor.html:662 templates/bio/editor.html:723
-#: templates/bio/editor.html:743
+#: templates/bio/editor.html:662 templates/bio/editor.html:731
+#: templates/bio/editor.html:751
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
 #: templates/composer/compose.html:1294
@@ -12400,7 +12483,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/base.html:1234 templates/base.html:1291
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
 #: templates/billing/partials/_staff_brand_courtesy_form.html:31
-#: templates/billing/staff_console.html:397 templates/bio/editor.html:837
+#: templates/billing/staff_console.html:397 templates/bio/editor.html:845
 #: templates/bio/overview.html:99 templates/calendar/calendar.html:576
 #: templates/calendar/partials/_delete_post_modal.html:56
 #: templates/calendar/partials/_post_card.html:54
@@ -12838,7 +12921,7 @@ msgstr "Copiar"
 #: templates/billing/_pix_qr_code.html:32
 #: templates/billing/staff_account.html:38
 #: templates/billing/staff_console.html:363 templates/bio/overview.html:47
-#: templates/bio/public.html:361
+#: templates/bio/public.html:382
 #: templates/calendar/partials/_post_card.html:117
 #: templates/composer/manual_publish.html:46
 msgid "Copied"
@@ -13695,9 +13778,9 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/automations/flow_builder.html:1812
 #: templates/automations/flow_builder.html:2034
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
-#: templates/billing/staff_console.html:347 templates/bio/editor.html:810
-#: templates/bio/overview.html:76 templates/bio/public.html:353
-#: templates/bio/public.html:379
+#: templates/billing/staff_console.html:347 templates/bio/editor.html:818
+#: templates/bio/overview.html:76 templates/bio/public.html:374
+#: templates/bio/public.html:400
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -16932,7 +17015,7 @@ msgstr "minutos"
 
 #: templates/automations/flow_builder.html:946
 #: templates/automations/flow_builder.html:1078
-#: templates/automations/flow_builder.html:1963 templates/bio/public.html:312
+#: templates/automations/flow_builder.html:1963 templates/bio/public.html:333
 msgid "hours"
 msgstr "horas"
 
@@ -18693,7 +18776,7 @@ msgid "Engage"
 msgstr "Engajar"
 
 #: templates/base.html:668 templates/billing/checkout.html:709
-#: templates/bio/public.html:370
+#: templates/bio/public.html:391
 msgid "More"
 msgstr "Mais"
 
@@ -21065,7 +21148,7 @@ msgstr ""
 msgid "One per account and per CPF/CNPJ. 0 offers no trial."
 msgstr "Um por conta e por CPF/CNPJ. Com 0, não há teste grátis."
 
-#: templates/billing/staff_plans.html:276 templates/bio/public.html:311
+#: templates/billing/staff_plans.html:276 templates/bio/public.html:332
 msgid "days"
 msgstr "dias"
 
@@ -21957,19 +22040,15 @@ msgstr "Margem lateral"
 msgid "Off, the page starts at the first block."
 msgstr "Desligado, a página começa no primeiro bloco."
 
-#: templates/bio/editor.html:486 templates/bio/editor.html:690
-msgid "Picture"
-msgstr "Foto"
-
-#: templates/bio/editor.html:496 templates/bio/editor.html:700
+#: templates/bio/editor.html:496 templates/bio/editor.html:703
 msgid "Send picture"
 msgstr "Enviar foto"
 
-#: templates/bio/editor.html:497 templates/bio/editor.html:701
+#: templates/bio/editor.html:497 templates/bio/editor.html:704
 msgid "Change picture"
 msgstr "Trocar foto"
 
-#: templates/bio/editor.html:500 templates/bio/editor.html:704
+#: templates/bio/editor.html:500 templates/bio/editor.html:707
 msgid "Remove picture"
 msgstr "Remover foto"
 
@@ -22092,44 +22171,44 @@ msgstr "Visível · ocultar"
 msgid "Hidden · show"
 msgstr "Oculto · mostrar"
 
-#: templates/bio/editor.html:716
+#: templates/bio/editor.html:724
 msgid "No question added yet."
 msgstr "Nenhuma pergunta adicionada ainda."
 
-#: templates/bio/editor.html:721 templates/bio/editor.html:741
-#: templates/bio/editor.html:773
+#: templates/bio/editor.html:729 templates/bio/editor.html:749
+#: templates/bio/editor.html:781
 #: templates/funnels/partials/_settings_list.html:38
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/bio/editor.html:722 templates/bio/editor.html:742
-#: templates/bio/editor.html:774
+#: templates/bio/editor.html:730 templates/bio/editor.html:750
+#: templates/bio/editor.html:782
 #: templates/funnels/partials/_settings_list.html:44
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/bio/editor.html:725
+#: templates/bio/editor.html:733
 msgctxt "faq"
 msgid "Answer"
 msgstr "Resposta"
 
-#: templates/bio/editor.html:728
+#: templates/bio/editor.html:736
 msgid "Add question"
 msgstr "Adicionar pergunta"
 
-#: templates/bio/editor.html:734
+#: templates/bio/editor.html:742
 msgid "No picture added yet."
 msgstr "Nenhuma imagem adicionada ainda."
 
-#: templates/bio/editor.html:739
+#: templates/bio/editor.html:747
 msgid "Link when clicked (optional)"
 msgstr "Link ao clicar (opcional)"
 
-#: templates/bio/editor.html:755
+#: templates/bio/editor.html:763
 msgid "Add picture"
 msgstr "Adicionar imagem"
 
-#: templates/bio/editor.html:765
+#: templates/bio/editor.html:773
 msgid ""
 "Choose the networks to show and set their order with the arrows. You can "
 "type the @ or the full link."
@@ -22137,27 +22216,27 @@ msgstr ""
 "Escolha as redes que quiser mostrar e ajuste a ordem com as setas. Pode usar "
 "o @ ou o link completo."
 
-#: templates/bio/editor.html:766
+#: templates/bio/editor.html:774
 msgid "No network added yet."
 msgstr "Nenhuma rede adicionada ainda."
 
-#: templates/bio/editor.html:775
+#: templates/bio/editor.html:783
 msgid "Remove network"
 msgstr "Remover rede"
 
-#: templates/bio/editor.html:781 templates/bio/editor.html:782
+#: templates/bio/editor.html:789 templates/bio/editor.html:790
 msgid "Add network"
 msgstr "Adicionar rede"
 
-#: templates/bio/editor.html:797
+#: templates/bio/editor.html:805
 msgid "Page preview"
 msgstr "Prévia da página"
 
-#: templates/bio/editor.html:813
+#: templates/bio/editor.html:821
 msgid "Add a block"
 msgstr "Adicionar um bloco"
 
-#: templates/bio/editor.html:814
+#: templates/bio/editor.html:822
 msgid ""
 "Choose what goes on your page. It enters at the end and you can move it "
 "afterwards."
@@ -22165,11 +22244,11 @@ msgstr ""
 "Escolha o que entra na sua página. O bloco vai para o final e você pode "
 "mudar a posição depois."
 
-#: templates/bio/editor.html:833
+#: templates/bio/editor.html:841
 msgid "Keep the blocks your page already has?"
 msgstr "Manter os blocos que a página já tem?"
 
-#: templates/bio/editor.html:835
+#: templates/bio/editor.html:843
 msgid ""
 "Keep them and the new blocks come after. Replace them and the page starts "
 "over from this structure: the current blocks are deleted and cannot be "
@@ -22179,11 +22258,11 @@ msgstr ""
 "recomeça a partir desta estrutura: os blocos atuais são excluídos e não "
 "podem ser recuperados."
 
-#: templates/bio/editor.html:838
+#: templates/bio/editor.html:846
 msgid "Replace them"
 msgstr "Substituir"
 
-#: templates/bio/editor.html:839
+#: templates/bio/editor.html:847
 msgid "Keep them"
 msgstr "Manter"
 
@@ -22328,65 +22407,65 @@ msgstr "Em qual ícone de rede as pessoas clicam."
 msgid "No click on a network icon in this period."
 msgstr "Nenhum clique em ícone de rede neste período."
 
-#: templates/bio/public.html:196
+#: templates/bio/public.html:208
 msgid "Could not send. Try again."
 msgstr "Não foi possível enviar. Tente novamente."
 
-#: templates/bio/public.html:203 templates/bio/public.html:378
-#: templates/bio/public.html:386
+#: templates/bio/public.html:215 templates/bio/public.html:399
+#: templates/bio/public.html:407
 msgctxt "bio"
 msgid "Subscribe"
 msgstr "Inscrever-se"
 
-#: templates/bio/public.html:207
+#: templates/bio/public.html:219
 #: templates/composer/partials/_preview_post.html:197
 msgid "Share"
 msgstr "Compartilhar"
 
-#: templates/bio/public.html:230
+#: templates/bio/public.html:242
 msgid "Top of the page: nothing to show. Change it on the panel."
 msgstr "Topo da página: nada para mostrar. Altere no painel."
 
-#: templates/bio/public.html:239
+#: templates/bio/public.html:251
 #, python-format
 msgid "%(kind)s: fill it in on the panel"
 msgstr "%(kind)s: preencha no painel"
 
-#: templates/bio/public.html:277
+#: templates/bio/public.html:298
 msgid "Play video"
 msgstr "Reproduzir vídeo"
 
-#: templates/bio/public.html:285
+#: templates/bio/public.html:306
 #, python-format
 msgid "Listen on %(service)s"
 msgstr "Ouvir no %(service)s"
 
-#: templates/bio/public.html:313
+#: templates/bio/public.html:334
 msgid "min"
 msgstr "min"
 
-#: templates/bio/public.html:314
+#: templates/bio/public.html:335
 msgid "sec"
 msgstr "s"
 
-#: templates/bio/public.html:328 templates/bio/public.html:384
+#: templates/bio/public.html:349 templates/bio/public.html:405
 msgid "Your e-mail"
 msgstr "Seu e-mail"
 
-#: templates/bio/public.html:329
+#: templates/bio/public.html:350
 msgid "Your phone, with area code"
 msgstr "Seu telefone, com DDD"
 
-#: templates/bio/public.html:333 templates/bio/public.html:388
+#: templates/bio/public.html:354 templates/bio/public.html:409
 #, python-format
 msgid "By sending, you agree to be contacted by %(brand)s."
 msgstr "Ao enviar, você aceita ser contatado por %(brand)s."
 
-#: templates/bio/public.html:340
+#: templates/bio/public.html:361
 msgid "Your page is empty. Add the first block from the panel on the left."
 msgstr "Sua página está vazia. Adicione o primeiro bloco no painel à esquerda."
 
-#: templates/bio/public.html:345
+#: templates/bio/public.html:366
 msgid ""
 "Made with <a href=\"https://connektflow.com.br\" target=\"_blank\" "
 "rel=\"noopener\">Connekt Flow</a>"
@@ -22394,19 +22473,19 @@ msgstr ""
 "Feito com <a href=\"https://connektflow.com.br\" target=\"_blank\" "
 "rel=\"noopener\">Connekt Flow</a>"
 
-#: templates/bio/public.html:352
+#: templates/bio/public.html:373
 msgid "Share this page"
 msgstr "Compartilhar esta página"
 
-#: templates/bio/public.html:363
+#: templates/bio/public.html:384
 msgid "Copy link"
 msgstr "Copiar link"
 
-#: templates/bio/public.html:381
+#: templates/bio/public.html:402
 msgid "Done! You are subscribed."
 msgstr "Pronto! Sua inscrição foi feita."
 
-#: templates/bio/public.html:382
+#: templates/bio/public.html:403
 #, python-format
 msgid "Leave your name and e-mail to hear from %(brand)s."
 msgstr "Deixe seu nome e e-mail para receber novidades de %(brand)s."
