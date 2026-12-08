@@ -11,29 +11,38 @@ every one built or checked on the server.
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ title }}</title>
+    <title>{{ seo.title }}</title>
     {% if editor %}
     <meta name="robots" content="noindex">
     {% else %}
-    <meta name="description" content="{{ headline|default:title }}">
+    <meta name="description" content="{{ seo.description }}">
     <link rel="canonical" href="{{ public_url }}">
     <meta property="og:type" content="profile">
-    <meta property="og:title" content="{{ title }}">
-    <meta property="og:description" content="{{ headline|default:title }}">
+    <meta property="og:title" content="{{ seo.title }}">
+    <meta property="og:description" content="{{ seo.description }}">
     <meta property="og:url" content="{{ public_url }}">
-    {% if avatar_url %}<meta property="og:image" content="{{ avatar_url }}">{% endif %}
+    {% if seo.image_url %}<meta property="og:image" content="{{ seo.image_url }}">{% endif %}
     {% endif %}
-    <link rel="icon" href="{% static 'favicon/favicon.ico' %}">
+    <link rel="icon" href="{% if seo.favicon_url %}{{ seo.favicon_url }}{% else %}{% static 'favicon/favicon.ico' %}{% endif %}">
     <style>
-        :root { {{ css_variables }} }
+        {% for face in font_faces %}@font-face { font-family: '{{ face.family }}'; font-style: normal; font-weight: {{ face.weight }}; font-display: swap; src: url("{% static face.path %}") format("woff2"); }
+        {% endfor %}:root { {{ css_variables }} }
         *, *::before, *::after { box-sizing: border-box; }
         html { -webkit-text-size-adjust: 100%; }
         body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bio-background); background-attachment: fixed; color: var(--bio-text); font-family: var(--bio-font); line-height: 1.45; -webkit-font-smoothing: antialiased; }
-        .bio-column { width: 100%; max-width: 30rem; margin: 0 auto; padding: 2.5rem 1rem 2rem; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+        .bio-column { width: 100%; max-width: 30rem; margin: 0 auto; padding: var(--bio-top) var(--bio-side) 2rem; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
         .bio-header { text-align: center; margin-bottom: 1.75rem; }
-        .bio-header.is-left { text-align: left; }
+        .bio-header.text-left { text-align: left; }
+        .bio-header.text-right { text-align: right; }
         .bio-avatar { width: 6rem; height: 6rem; border-radius: 9999px; object-fit: cover; display: block; margin: 0 auto 1rem; box-shadow: 0 10px 24px -14px rgba(11, 27, 52, .6); }
         .is-left > .bio-avatar { margin-left: 0; }
+        .is-right > .bio-avatar { margin-right: 0; }
+        .bio-header.has-side-text { display: flex; align-items: center; gap: 1rem; }
+        .bio-header.has-side-text.is-center { justify-content: center; }
+        .bio-header.has-side-text.is-right { flex-direction: row-reverse; }
+        .has-side-text > .bio-avatar { margin: 0; flex: none; }
+        .has-side-text > .bio-header-text { min-width: 0; }
+        .has-side-text:not(.is-center) > .bio-header-text { flex: 1; }
         .is-square > .bio-avatar { border-radius: min(var(--bio-radius), 1.5rem); }
         .is-small > .bio-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.5rem; }
         .is-large > .bio-avatar { width: 8.5rem; height: 8.5rem; font-size: 2.75rem; }
@@ -43,6 +52,33 @@ every one built or checked on the server.
         /* The picture behind the whole page, under a veil of the page colour so the text keeps its contrast. */
         body.has-photo::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(color-mix(in srgb, var(--bio-page) 62%, transparent), color-mix(in srgb, var(--bio-page) 90%, transparent)), var(--bio-photo) center / cover no-repeat; }
         body.has-photo { background: var(--bio-page); }
+        /* The background picture out of focus: drawn on a layer of its own, wider than the screen so its soft edges stay outside. */
+        body.has-image_blur::before { content: ""; position: fixed; inset: -5rem; z-index: -1; background: var(--bio-background); filter: blur(var(--bio-image-blur)); }
+        body.has-image_blur { background: var(--bio-page); }
+        /* Glass: buttons and cards become a clear film over the background, which shows through out of focus. */
+        body.has-glass .bio-button, body.has-glass .bio-button:not(.is-outline), body.has-glass .bio-card { background: linear-gradient(135deg, var(--bio-glass-top), var(--bio-glass-bottom)), color-mix(in srgb, var(--bio-button) 16%, transparent); color: var(--bio-text); border: 1px solid var(--bio-glass-edge); box-shadow: inset 0 1px 0 var(--bio-glass-shine), 0 12px 28px -16px var(--bio-glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); }
+        /* The blocks arrive one after the other. Not in the editor, where the page is redrawn at every change. */
+        @media (prefers-reduced-motion: no-preference) {
+            body.has-motion:not(.bio-editing) .bio-blocks > * { animation: bio-arrive .45s ease-out both; }
+            body.has-motion:not(.bio-editing) .bio-blocks > :nth-child(2) { animation-delay: .06s; }
+            body.has-motion:not(.bio-editing) .bio-blocks > :nth-child(3) { animation-delay: .12s; }
+            body.has-motion:not(.bio-editing) .bio-blocks > :nth-child(4) { animation-delay: .18s; }
+            body.has-motion:not(.bio-editing) .bio-blocks > :nth-child(n + 5) { animation-delay: .24s; }
+            body.has-motion-fade:not(.bio-editing) .bio-blocks > * { animation-name: bio-fade; }
+            body.has-motion-slide:not(.bio-editing) .bio-blocks > * { animation-name: bio-slide; }
+            body.has-motion-zoom:not(.bio-editing) .bio-blocks > * { animation-name: bio-zoom; }
+            @keyframes bio-arrive { from { opacity: 0; transform: translateY(.75rem); } }
+            @keyframes bio-fade { from { opacity: 0; } }
+            @keyframes bio-slide { from { opacity: 0; transform: translateX(-1.5rem); } }
+            @keyframes bio-zoom { from { opacity: 0; transform: scale(.92); } }
+            .bio-button.is-pulse { animation: bio-pulse 1.8s ease-in-out infinite; }
+            .bio-button.is-shake { animation: bio-shake 3s ease-in-out infinite; }
+            .bio-button.is-shine { position: relative; overflow: hidden; }
+            .bio-button.is-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-100%); animation: bio-shine 3s ease-in-out infinite; }
+            @keyframes bio-pulse { 50% { transform: scale(1.035); } }
+            @keyframes bio-shake { 0%, 20%, 100% { transform: rotate(0); } 4%, 12% { transform: rotate(-1.5deg); } 8%, 16% { transform: rotate(1.5deg); } }
+            @keyframes bio-shine { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        }
         .bio-actions { display: flex; align-items: center; gap: .5rem; margin: -1.25rem 0 1rem; }
         .bio-action { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; height: 2.5rem; min-width: 2.5rem; padding: 0 .9rem; border-radius: 9999px; border: 1px solid color-mix(in srgb, var(--bio-text) 18%, transparent); background: color-mix(in srgb, var(--bio-page) 82%, var(--bio-text)); color: var(--bio-text); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
         .bio-action.is-icon { padding: 0; margin-left: auto; }
@@ -70,12 +106,14 @@ every one built or checked on the server.
         .bio-header-empty { display: none; }
         .bio-header-empty:first-child { display: block; }
         .bio-initials { display: flex; align-items: center; justify-content: center; background: var(--bio-button); color: var(--bio-button-text); font-size: 2rem; font-weight: 700; }
-        .bio-title { margin: 0; font-size: 1.375rem; font-weight: 700; overflow-wrap: anywhere; }
+        .bio-title { margin: 0; font-family: var(--bio-title-font); font-size: 1.375rem; font-weight: 700; overflow-wrap: anywhere; }
         .bio-headline { margin: .5rem 0 0; color: var(--bio-muted); font-size: .9375rem; overflow-wrap: anywhere; }
-        .bio-blocks { display: flex; flex-direction: column; gap: .875rem; flex: 1; }
+        .bio-blocks { display: flex; flex-direction: column; gap: var(--bio-gap); flex: 1; }
         .bio-button { display: block; width: 100%; padding: .95rem 1.25rem; border-radius: var(--bio-radius); background: var(--bio-button); color: var(--bio-button-text); border: var(--bio-border); box-shadow: var(--bio-shadow); text-align: center; text-decoration: none; font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; transition: transform .12s ease, filter .12s ease; }
         .bio-button.is-outline { background: transparent; color: var(--bio-text); border: 2px solid var(--bio-button); }
         .bio-button:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        body.has-press .bio-button:active, body.has-press .bio-social a:active { transform: scale(.96); filter: brightness(.96); animation: none; }
+        .bio-header.has-ring > .bio-avatar { box-shadow: 0 0 0 3px var(--bio-page), 0 0 0 6px var(--bio-button); }
         .bio-button:active { transform: translateY(0); }
         .bio-button:focus-visible, .bio-social a:focus-visible { outline: 3px solid var(--bio-text); outline-offset: 2px; }
         .bio-heading { margin: .75rem 0 0; text-align: center; font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--bio-muted); overflow-wrap: anywhere; }
@@ -111,6 +149,7 @@ every one built or checked on the server.
         .bio-embed.is-music svg { width: 1.5rem; height: 1.5rem; fill: currentColor; flex-shrink: 0; }
         .bio-frame { display: block; width: 100%; border: 0; border-radius: var(--bio-radius); }
         .bio-frame.is-video { aspect-ratio: 16 / 9; }
+        .bio-frame.is-map { margin-bottom: .625rem; }
         .bio-product.is-left, .bio-product.is-right { display: flex; align-items: stretch; }
         .bio-product.is-right { flex-direction: row-reverse; }
         .bio-product.is-left img, .bio-product.is-right img { width: 40%; flex: none; object-fit: cover; }
@@ -153,7 +192,7 @@ every one built or checked on the server.
         @media (prefers-reduced-motion: reduce) { .bio-button, .bio-social a { transition: none; } }
     </style>
 </head>
-<body class="{% if editor %}bio-editing{% endif %}{% if page_photo %} has-photo{% endif %}"{% if page_photo %} style='--bio-photo: url("{{ page_photo }}")'{% endif %}{% if not editor %} data-base="{{ base_path }}" data-form-error="{% translate 'Could not send. Try again.' %}"{% endif %}>
+<body class="{% if editor %}bio-editing{% endif %}{% if page_photo %} has-photo{% endif %}{% for effect in effects %} has-{{ effect }}{% endfor %}"{% if page_photo %} style='--bio-photo: url("{{ page_photo }}")'{% endif %}{% if not editor %} data-base="{{ base_path }}" data-form-error="{% translate 'Could not send. Try again.' %}"{% endif %}>
     <main class="bio-column">
         {% if share_links or header.subscribe %}
         <div class="bio-actions">
@@ -171,7 +210,7 @@ every one built or checked on the server.
         </div>
         {% endif %}
         {% if header.visible or editor %}
-        <header class="bio-header is-{{ header.photo }} is-{{ header.size }} is-{{ header.align }}{% if not header.visible %} is-hidden-block{% endif %}" data-bio-section="header">
+        <header class="bio-header is-{{ header.photo }} is-{{ header.size }} is-{{ header.align }} text-{{ header.text_align }}{% if header.text_place == "beside" %}{% if header.photo == "circle" or header.photo == "square" %} has-side-text{% endif %}{% endif %}{% if header.ring %} has-ring{% endif %}{% if not header.visible %} is-hidden-block{% endif %}" data-bio-section="header">
             {% if header.photo == "cover" %}
             {% if avatar_url %}<img class="bio-cover" src="{{ avatar_url }}" alt="">{% endif %}
             {% elif header.photo == "circle" or header.photo == "square" %}
@@ -181,8 +220,12 @@ every one built or checked on the server.
             <div class="bio-avatar bio-initials" aria-hidden="true">{{ initials }}</div>
             {% endif %}
             {% endif %}
-            {% if header.show_title %}<h1 class="bio-title">{{ title }}</h1>{% endif %}
-            {% if headline and header.show_headline %}<p class="bio-headline">{{ headline }}</p>{% endif %}
+            {% if header.show_title or headline and header.show_headline %}
+            <div class="bio-header-text">
+                {% if header.show_title %}<h1 class="bio-title">{{ title }}</h1>{% endif %}
+                {% if headline and header.show_headline %}<p class="bio-headline">{{ headline }}</p>{% endif %}
+            </div>
+            {% endif %}
             {% if editor %}<div class="bio-placeholder bio-header-empty">{% translate "Top of the page: nothing to show. Change it on the panel." %}</div>{% endif %}
         </header>
         {% endif %}
@@ -194,9 +237,9 @@ every one built or checked on the server.
                     {# Only the editor's preview gets here: visitors are not sent a block they cannot use. #}
                     <div class="bio-placeholder">{% blocktranslate trimmed with kind=block.kind_label %}{{ kind }}: fill it in on the panel{% endblocktranslate %}</div>
                 {% elif block.type == "link" %}
-                    <a class="bio-button{% if block.style == 'outline' %} is-outline{% endif %}" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
+                    <a class="bio-button{% if block.style == 'outline' %} is-outline{% endif %}{% if block.highlight != 'none' %} is-{{ block.highlight }}{% endif %}" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
                 {% elif block.type == "whatsapp" %}
-                    <a class="bio-button" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
+                    <a class="bio-button{% if block.highlight != 'none' %} is-{{ block.highlight }}{% endif %}" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
                 {% elif block.type == "social" %}
                     <nav class="bio-social{% if block.style == 'solid' %} is-solid{% elif block.style == 'plain' %} is-plain{% endif %}">
                         {% for item in block.items %}
@@ -250,6 +293,7 @@ every one built or checked on the server.
                         </div>
                     </div>
                 {% elif block.type == "map" %}
+                    {% if block.embed %}<iframe class="bio-frame is-map" src="{{ block.embed }}" height="220" loading="lazy" referrerpolicy="no-referrer" title="{% translate 'Map' %}"></iframe>{% endif %}
                     <p class="bio-address">{{ block.address }}</p>
                     <a class="bio-button is-outline" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
                 {% elif block.type == "faq" %}

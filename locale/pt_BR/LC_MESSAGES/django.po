@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 17:41+0000\n"
+"POT-Creation-Date: 2026-12-08 21:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -21,7 +21,7 @@ msgstr ""
 #: apps/accounts/forms.py:12 apps/common/templatetags/common_extras.py:104
 #: templates/automations/flow_builder.html:1992
 #: templates/calendar/partials/_select_checkbox.html:11
-#: templates/composer/partials/media_picker.html:370
+#: templates/composer/partials/media_picker.html:444
 #: templates/inbox/partials/_message_row.html:33
 msgid "Select"
 msgstr "Selecionar"
@@ -69,6 +69,7 @@ msgstr "Bairro"
 
 #: apps/accounts/forms.py:89 apps/contacts/forms.py:110
 #: apps/contacts/services.py:567
+#: templates/composer/partials/media_picker.html:343
 msgid "City"
 msgstr "Cidade"
 
@@ -80,8 +81,8 @@ msgstr "Informe um CEP com 8 dígitos, como 01310-100."
 msgid "Required to complete the address."
 msgstr "Obrigatório para completar o endereço."
 
-#: apps/accounts/forms.py:167 templates/bio/public.html:281
-#: templates/bio/public.html:337
+#: apps/accounts/forms.py:167 templates/bio/public.html:327
+#: templates/bio/public.html:383
 msgid "Your name"
 msgstr "Seu nome"
 
@@ -343,9 +344,10 @@ msgid "At most %(count)s interests."
 msgstr "No máximo %(count)s interesses."
 
 #: apps/ads/forms.py:149 apps/ads/forms.py:156 apps/ads/forms.py:588
-#: apps/composer/idea_icons.py:57 apps/media_library/models.py:93
-#: apps/tasks/creative_formats.py:71
-#: templates/automations/flow_builder.html:810
+#: apps/bio/themes.py:99 apps/composer/idea_icons.py:57
+#: apps/media_library/models.py:93 apps/tasks/creative_formats.py:71
+#: templates/automations/flow_builder.html:810 templates/bio/editor.html:194
+#: templates/bio/editor.html:605
 msgid "Image"
 msgstr "Imagem"
 
@@ -361,12 +363,12 @@ msgstr "Texto principal"
 msgid "Headline"
 msgstr "Título"
 
-#: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:274
+#: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:294
 #: apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:45
 #: apps/social_accounts/models.py:676 apps/social_accounts/models.py:684
-#: templates/automations/flow_builder.html:1871 templates/bio/editor.html:259
-#: templates/composer/create_landing.html:430
+#: templates/automations/flow_builder.html:1871 templates/bio/editor.html:513
+#: templates/bio/editor.html:602 templates/composer/create_landing.html:430
 #: templates/composer/create_landing.html:615
 #: templates/composer/partials/_pinterest_pin.html:21
 #: templates/composer/partials/template_gallery.html:138
@@ -1513,7 +1515,7 @@ msgstr "Mensal, em cada pagamento"
 msgid "Once per account"
 msgstr "Uma vez por conta"
 
-#: apps/affiliates/models.py:103 apps/bio/blocks.py:191
+#: apps/affiliates/models.py:103 apps/bio/blocks.py:209
 #: templates/email_center/partials/_editor.html:72
 #: templates/tasks/partials/_markdown_tabs.html:40
 msgid "Link"
@@ -1822,7 +1824,7 @@ msgstr ""
 "não informados por %(platform)s: %(listed)s."
 
 #: apps/analytics/services.py:511 apps/composer/views.py:907
-#: apps/composer/views.py:916 apps/composer/views.py:5471
+#: apps/composer/views.py:916 apps/composer/views.py:5492
 #: templates/composer/compose.html:1677
 msgid "and"
 msgstr "e"
@@ -1850,8 +1852,9 @@ msgstr "Vídeo"
 msgid "Single image"
 msgstr "Imagem única"
 
-#: apps/analytics/services.py:824 apps/bio/blocks.py:224 apps/bio/blocks.py:226
+#: apps/analytics/services.py:824 apps/bio/blocks.py:244 apps/bio/blocks.py:246
 #: apps/composer/forms.py:286 apps/composer/idea_icons.py:61
+#: templates/bio/editor.html:354
 #: templates/composer/partials/template_gallery.html:186
 msgid "Text"
 msgstr "Texto"
@@ -1933,7 +1936,7 @@ msgstr "Publicado parcialmente"
 #: apps/composer/models.py:1042 apps/inbox/models.py:249
 #: apps/notifications/models.py:44
 #: templates/calendar/partials/publish_calendar_shell.html:104
-#: templates/composer/partials/media_picker.html:259
+#: templates/composer/partials/media_picker.html:261
 #: templates/inbox/partials/_draft_reply_item.html:6
 #: templates/media_library/library_index.html:286
 msgid "Failed"
@@ -3087,7 +3090,7 @@ msgstr "@meucanal"
 msgid "my-company"
 msgstr "minha-empresa"
 
-#: apps/bio/blocks.py:42 apps/bio/blocks.py:325
+#: apps/bio/blocks.py:42 apps/bio/blocks.py:351
 #: templates/accounts/staff_team.html:26
 #: templates/billing/staff_account.html:235
 #: templates/billing/staff_console.html:58
@@ -3100,97 +3103,117 @@ msgstr "E-mail"
 msgid "contact@mybrand.com"
 msgstr "contato@minhamarca.com.br"
 
-#: apps/bio/blocks.py:186
+#: apps/bio/blocks.py:190 apps/composer/idea_icons.py:86
+msgid "Highlight"
+msgstr "Destaque"
+
+#: apps/bio/blocks.py:192 templates/composer/compose.html:1049
+msgid "None"
+msgstr "Nenhum"
+
+#: apps/bio/blocks.py:193
+msgid "Pulse"
+msgstr "Pulsar"
+
+#: apps/bio/blocks.py:194
+msgid "Shake"
+msgstr "Balançar"
+
+#: apps/bio/blocks.py:195
+msgid "Shine"
+msgstr "Brilho"
+
+#: apps/bio/blocks.py:204
 msgid "Button / link"
 msgstr "Botão / link"
 
-#: apps/bio/blocks.py:187
+#: apps/bio/blocks.py:205
 msgid "A button that opens a link"
 msgstr "Um botão que abre um link"
 
-#: apps/bio/blocks.py:190 apps/bio/blocks.py:200 apps/bio/blocks.py:277
-#: apps/bio/blocks.py:291 apps/bio/blocks.py:327
+#: apps/bio/blocks.py:208 apps/bio/blocks.py:219 apps/bio/blocks.py:297
+#: apps/bio/blocks.py:311 apps/bio/blocks.py:353
 msgid "Button text"
 msgstr "Texto do botão"
 
-#: apps/bio/blocks.py:190
+#: apps/bio/blocks.py:208
 msgid "E.g.: See the catalog"
 msgstr "Ex.: Ver catálogo"
 
-#: apps/bio/blocks.py:192 apps/bio/blocks.py:334
+#: apps/bio/blocks.py:210 apps/bio/blocks.py:360
 msgid "Style"
 msgstr "Estilo"
 
-#: apps/bio/blocks.py:192
+#: apps/bio/blocks.py:210
 msgid "Filled"
 msgstr "Preenchido"
 
-#: apps/bio/blocks.py:192
+#: apps/bio/blocks.py:210
 msgid "Outline"
 msgstr "Contorno"
 
-#: apps/bio/blocks.py:196
+#: apps/bio/blocks.py:215
 msgid "WhatsApp button"
 msgstr "Botão de WhatsApp"
 
-#: apps/bio/blocks.py:197
+#: apps/bio/blocks.py:216
 msgid "Opens a chat with a ready message"
 msgstr "Abre a conversa com uma mensagem pronta"
 
-#: apps/bio/blocks.py:200 apps/bio/services.py:377
+#: apps/bio/blocks.py:219 apps/bio/services.py:439
 msgid "Chat on WhatsApp"
 msgstr "Chamar no WhatsApp"
 
-#: apps/bio/blocks.py:201
+#: apps/bio/blocks.py:220
 msgid "Number with country and area code"
 msgstr "Número com código do país e DDD"
 
-#: apps/bio/blocks.py:202
+#: apps/bio/blocks.py:221
 msgid "Ready message"
 msgstr "Mensagem pronta"
 
-#: apps/bio/blocks.py:202
+#: apps/bio/blocks.py:221
 msgid "Hi! I came from your bio link."
 msgstr "Olá! Vim pelo seu link da bio."
 
-#: apps/bio/blocks.py:206 apps/social_accounts/catalog.py:13
+#: apps/bio/blocks.py:226 apps/social_accounts/catalog.py:13
 #: templates/bio/overview.html:185
 #: templates/social_accounts/staff_platforms.html:24
 msgid "Social networks"
 msgstr "Redes sociais"
 
-#: apps/bio/blocks.py:207
+#: apps/bio/blocks.py:227
 msgid "Icons of your profiles"
 msgstr "Ícones dos seus perfis"
 
-#: apps/bio/blocks.py:213
+#: apps/bio/blocks.py:233
 msgid "Icon format"
 msgstr "Formato dos ícones"
 
-#: apps/bio/blocks.py:214
+#: apps/bio/blocks.py:234
 msgid "Network color"
 msgstr "Cor da rede"
 
-#: apps/bio/blocks.py:214
+#: apps/bio/blocks.py:234
 msgid "Single color"
 msgstr "Cor única"
 
-#: apps/bio/blocks.py:214
+#: apps/bio/blocks.py:234
 msgid "Icon only"
 msgstr "Só o ícone"
 
-#: apps/bio/blocks.py:219
+#: apps/bio/blocks.py:239
 msgid "Section title"
 msgstr "Título de seção"
 
-#: apps/bio/blocks.py:220
+#: apps/bio/blocks.py:240
 msgid "Separates groups of blocks"
 msgstr "Separa grupos de blocos"
 
-#: apps/bio/blocks.py:221 apps/bio/blocks.py:250 apps/bio/blocks.py:304
-#: apps/bio/blocks.py:313 apps/bio/blocks.py:321 apps/composer/forms.py:252
-#: apps/social_accounts/models.py:722 templates/composer/compose.html:597
-#: templates/composer/compose.html:2521
+#: apps/bio/blocks.py:241 apps/bio/blocks.py:270 apps/bio/blocks.py:330
+#: apps/bio/blocks.py:339 apps/bio/blocks.py:347 apps/composer/forms.py:252
+#: apps/social_accounts/models.py:722 templates/bio/editor.html:342
+#: templates/composer/compose.html:597 templates/composer/compose.html:2521
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -3206,70 +3229,71 @@ msgstr "Separa grupos de blocos"
 msgid "Title"
 msgstr "Título"
 
-#: apps/bio/blocks.py:221
+#: apps/bio/blocks.py:241
 msgid "E.g.: Our products"
 msgstr "Ex.: Nossos produtos"
 
-#: apps/bio/blocks.py:225
+#: apps/bio/blocks.py:245
 msgid "A paragraph: opening hours, a notice"
 msgstr "Um parágrafo: horário de atendimento, um aviso"
 
-#: apps/bio/blocks.py:229
+#: apps/bio/blocks.py:249
 msgid "Image / banner"
 msgstr "Imagem / banner"
 
-#: apps/bio/blocks.py:230
+#: apps/bio/blocks.py:250
 msgid "A picture, with a link if you want"
 msgstr "Uma imagem, com link se você quiser"
 
-#: apps/bio/blocks.py:234
+#: apps/bio/blocks.py:254
 msgid "What the image shows"
 msgstr "O que a imagem mostra"
 
-#: apps/bio/blocks.py:234
+#: apps/bio/blocks.py:254
 msgid "Read aloud to people who cannot see the image."
 msgstr "Lido em voz alta para quem não enxerga a imagem."
 
-#: apps/bio/blocks.py:235
+#: apps/bio/blocks.py:255
 msgid "Link when clicked"
 msgstr "Link ao clicar"
 
-#: apps/bio/blocks.py:239 apps/onboarding/models.py:131 templates/base.html:671
+#: apps/bio/blocks.py:259 apps/onboarding/models.py:131 templates/base.html:671
 #: templates/composer/partials/_media_picker_modal.html:52
+#: templates/composer/partials/media_picker.html:334
 #: templates/media_library/library_index.html:12
 #: templates/media_library/library_index.html:26
 msgid "Gallery"
 msgstr "Galeria"
 
-#: apps/bio/blocks.py:240
+#: apps/bio/blocks.py:260
 msgid "Several pictures side by side"
 msgstr "Várias imagens lado a lado"
 
-#: apps/bio/blocks.py:246 templates/onboarding/staff_tutorial_edit.html:26
+#: apps/bio/blocks.py:266 templates/onboarding/staff_tutorial_edit.html:26
 msgid "YouTube video"
 msgstr "Vídeo do YouTube"
 
-#: apps/bio/blocks.py:247
+#: apps/bio/blocks.py:267
 msgid "Plays on the page itself"
 msgstr "Toca na própria página"
 
-#: apps/bio/blocks.py:249
+#: apps/bio/blocks.py:269
 msgid "Video link"
 msgstr "Link do vídeo"
 
-#: apps/bio/blocks.py:254
+#: apps/bio/blocks.py:274
 msgid "Music"
 msgstr "Música"
 
-#: apps/bio/blocks.py:255
+#: apps/bio/blocks.py:275
 msgid "Spotify or Deezer player"
 msgstr "Player do Spotify ou do Deezer"
 
-#: apps/bio/blocks.py:260
+#: apps/bio/blocks.py:280
 msgid "Spotify or Deezer link"
 msgstr "Link do Spotify ou do Deezer"
 
-#: apps/bio/blocks.py:263
+#: apps/bio/blocks.py:283
 msgid ""
 "A song, album, playlist, artist or podcast. In the app, use Share and copy "
 "the link."
@@ -3277,15 +3301,15 @@ msgstr ""
 "Uma música, álbum, playlist, artista ou podcast. No aplicativo, use "
 "Compartilhar e copie o link."
 
-#: apps/bio/blocks.py:268
+#: apps/bio/blocks.py:288
 msgid "Product / offer"
 msgstr "Produto / oferta"
 
-#: apps/bio/blocks.py:269
+#: apps/bio/blocks.py:289
 msgid "Picture, name, description, price and button"
 msgstr "Foto, nome, descrição, preço e botão"
 
-#: apps/bio/blocks.py:273 apps/social_accounts/whatsapp_templates.py:49
+#: apps/bio/blocks.py:293 apps/social_accounts/whatsapp_templates.py:49
 #: templates/accounts/staff_team.html:30
 #: templates/ads/partials/_campaign_edit_modal.html:27
 #: templates/affiliates/_affiliate_fields.html:11
@@ -3295,7 +3319,7 @@ msgstr "Foto, nome, descrição, preço e botão"
 #: templates/billing/partials/_staff_account_details.html:41
 #: templates/billing/staff_account.html:234
 #: templates/billing/staff_console.html:57
-#: templates/billing/staff_console.html:379 templates/bio/editor.html:255
+#: templates/billing/staff_console.html:379 templates/bio/editor.html:509
 #: templates/composer/categories.html:37
 #: templates/media_library/_asset_grid.html:44
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:18
@@ -3303,126 +3327,144 @@ msgstr "Foto, nome, descrição, preço e botão"
 msgid "Name"
 msgstr "Nome"
 
-#: apps/bio/blocks.py:275 templates/billing/checkout.html:163
+#: apps/bio/blocks.py:295 templates/billing/checkout.html:163
 msgid "Price"
 msgstr "Valor"
 
-#: apps/bio/blocks.py:276
+#: apps/bio/blocks.py:296
 msgid "Link to buy"
 msgstr "Link para comprar"
 
-#: apps/bio/blocks.py:277 apps/bio/services.py:416
+#: apps/bio/blocks.py:297 apps/bio/services.py:479
 msgid "Buy"
 msgstr "Comprar"
 
-#: apps/bio/blocks.py:280
+#: apps/bio/blocks.py:300 templates/bio/editor.html:537
 msgid "Picture position"
 msgstr "Posição da foto"
 
-#: apps/bio/blocks.py:281
+#: apps/bio/blocks.py:301 apps/bio/themes.py:116
 msgid "Top"
 msgstr "Em cima"
 
-#: apps/bio/blocks.py:281 apps/bio/themes.py:136
+#: apps/bio/blocks.py:301 apps/bio/themes.py:118 apps/bio/themes.py:301
 msgid "Left"
 msgstr "Esquerda"
 
-#: apps/bio/blocks.py:281
+#: apps/bio/blocks.py:301 apps/bio/themes.py:120 apps/bio/themes.py:301
 msgid "Right"
 msgstr "Direita"
 
-#: apps/bio/blocks.py:286
+#: apps/bio/blocks.py:306
 msgid "Address / map"
 msgstr "Endereço / mapa"
 
-#: apps/bio/blocks.py:287
+#: apps/bio/blocks.py:307
 msgid "Your address with directions"
 msgstr "Seu endereço com o caminho até lá"
 
-#: apps/bio/blocks.py:290 apps/contacts/forms.py:109
+#: apps/bio/blocks.py:310 apps/contacts/forms.py:109
 #: apps/contacts/services.py:566 templates/accounts/settings.html:83
 #: templates/emails/base.html:141 templates/emails/base.txt:16
 msgid "Address"
 msgstr "Endereço"
 
-#: apps/bio/blocks.py:290
+#: apps/bio/blocks.py:310
 msgid "Street, number, city"
 msgstr "Rua, número, cidade"
 
-#: apps/bio/blocks.py:291 apps/bio/services.py:424
+#: apps/bio/blocks.py:311 apps/bio/services.py:488
 msgid "How to get there"
 msgstr "Como chegar"
 
-#: apps/bio/blocks.py:295 templates/layouts/admin_shell.html:62
+#: apps/bio/blocks.py:314 templates/bio/public.html:298
+msgid "Map"
+msgstr "Mapa"
+
+#: apps/bio/blocks.py:315
+msgid "Only the button"
+msgstr "Só o botão"
+
+#: apps/bio/blocks.py:315
+msgid "Map on the page"
+msgstr "Mapa na página"
+
+#: apps/bio/blocks.py:316
+msgid "The map is Google's own and loads with the page, without any key."
+msgstr ""
+"O mapa é o do próprio Google e carrega junto com a página, sem precisar de "
+"chave."
+
+#: apps/bio/blocks.py:321 templates/layouts/admin_shell.html:62
 #: templates/support/staff_faq_edit.html:12
 #: templates/support/staff_faq_list.html:7
 #: templates/support/staff_faq_list.html:12
 msgid "Frequent questions"
 msgstr "Dúvidas frequentes"
 
-#: apps/bio/blocks.py:296
+#: apps/bio/blocks.py:322
 msgid "Questions that open and close"
 msgstr "Perguntas que abrem e fecham"
 
-#: apps/bio/blocks.py:301
+#: apps/bio/blocks.py:327
 msgid "Countdown"
 msgstr "Contagem regressiva"
 
-#: apps/bio/blocks.py:302
+#: apps/bio/blocks.py:328
 msgid "Time left until a date"
 msgstr "Tempo que falta até uma data"
 
-#: apps/bio/blocks.py:304
+#: apps/bio/blocks.py:330
 msgid "E.g.: The sale ends in"
 msgstr "Ex.: A promoção termina em"
 
-#: apps/bio/blocks.py:305 templates/calendar/partials/_list_table.html:14
+#: apps/bio/blocks.py:331 templates/calendar/partials/_list_table.html:14
 msgid "Date and time"
 msgstr "Data e hora"
 
-#: apps/bio/blocks.py:305
+#: apps/bio/blocks.py:331
 msgid "In the brand's time zone. After that moment the block leaves the page."
 msgstr "No fuso horário da marca. Depois desse momento, o bloco sai da página."
 
-#: apps/bio/blocks.py:309 apps/bio/layouts.py:42
+#: apps/bio/blocks.py:335 apps/bio/layouts.py:42
 msgid "Latest posts"
 msgstr "Últimas publicações"
 
-#: apps/bio/blocks.py:310
+#: apps/bio/blocks.py:336
 msgid "What you published through Connekt Flow"
 msgstr "O que você publicou pelo Connekt Flow"
 
-#: apps/bio/blocks.py:314
+#: apps/bio/blocks.py:340
 msgid "How many"
 msgstr "Quantas"
 
-#: apps/bio/blocks.py:318
+#: apps/bio/blocks.py:344
 msgid "Contact form"
 msgstr "Formulário de contato"
 
-#: apps/bio/blocks.py:319
+#: apps/bio/blocks.py:345
 msgid "Who fills it in becomes a contact"
 msgstr "Quem preenche vira um contato"
 
-#: apps/bio/blocks.py:321 apps/bio/services.py:442
+#: apps/bio/blocks.py:347 apps/bio/services.py:506
 msgid "Leave your contact"
 msgstr "Deixe seu contato"
 
-#: apps/bio/blocks.py:324
+#: apps/bio/blocks.py:350
 msgid "What to ask besides the name"
 msgstr "O que pedir além do nome"
 
-#: apps/bio/blocks.py:325
+#: apps/bio/blocks.py:351
 msgid "E-mail and phone"
 msgstr "E-mail e telefone"
 
-#: apps/bio/blocks.py:325 apps/contacts/models.py:37
+#: apps/bio/blocks.py:351 apps/contacts/models.py:37
 #: apps/social_accounts/google_business_profile.py:51
 #: templates/billing/partials/_staff_account_details.html:43
 msgid "Phone"
 msgstr "Telefone"
 
-#: apps/bio/blocks.py:327 apps/bio/services.py:444
+#: apps/bio/blocks.py:353 apps/bio/services.py:508
 #: templates/automations/flow_builder.html:1496
 #: templates/composer/partials/_preview_post.html:270
 #: templates/inbox/partials/_draft_reply_item.html:30
@@ -3433,43 +3475,43 @@ msgstr "Telefone"
 msgid "Send"
 msgstr "Enviar"
 
-#: apps/bio/blocks.py:328
+#: apps/bio/blocks.py:354
 msgid "Message after sending"
 msgstr "Mensagem depois do envio"
 
-#: apps/bio/blocks.py:328 apps/bio/services.py:445
+#: apps/bio/blocks.py:354 apps/bio/services.py:509
 msgid "Thank you! We will be in touch soon."
 msgstr "Obrigado! Entraremos em contato em breve."
 
-#: apps/bio/blocks.py:332
+#: apps/bio/blocks.py:358
 msgid "Divider"
 msgstr "Divisor"
 
-#: apps/bio/blocks.py:333
+#: apps/bio/blocks.py:359
 msgid "A line or a space between blocks"
 msgstr "Uma linha ou um espaço entre blocos"
 
-#: apps/bio/blocks.py:334
+#: apps/bio/blocks.py:360
 msgid "Line"
 msgstr "Linha"
 
-#: apps/bio/blocks.py:334
+#: apps/bio/blocks.py:360
 msgid "Space"
 msgstr "Espaço"
 
-#: apps/bio/blocks.py:366
+#: apps/bio/blocks.py:392
 msgid "This date is not valid."
 msgstr "Esta data não é válida."
 
-#: apps/bio/blocks.py:371 apps/bio/blocks.py:409
+#: apps/bio/blocks.py:397 apps/bio/blocks.py:435
 msgid "This link is not valid. Use an address like https://example.com."
 msgstr "Este link não é válido. Use um endereço como https://exemplo.com."
 
-#: apps/bio/blocks.py:374
+#: apps/bio/blocks.py:400
 msgid "This is not a YouTube video link."
 msgstr "Este não é um link de vídeo do YouTube."
 
-#: apps/bio/blocks.py:376
+#: apps/bio/blocks.py:402
 msgid ""
 "Use the link of a song, album, playlist, artist or podcast on Spotify or "
 "Deezer."
@@ -3477,11 +3519,11 @@ msgstr ""
 "Use o link de uma música, álbum, playlist, artista ou podcast do Spotify ou "
 "do Deezer."
 
-#: apps/bio/blocks.py:460
+#: apps/bio/blocks.py:486
 msgid "This block has no picture."
 msgstr "Este bloco não tem imagem."
 
-#: apps/bio/blocks.py:472
+#: apps/bio/blocks.py:498
 #, python-format
 msgid "The gallery reached the limit of %(max)d pictures."
 msgstr "A galeria chegou ao limite de %(max)d imagens."
@@ -3589,7 +3631,7 @@ msgstr ""
 msgid "This address is reserved. Choose another one."
 msgstr "Este endereço é reservado. Escolha outro."
 
-#: apps/bio/services.py:98 apps/bio/views.py:285
+#: apps/bio/services.py:98 apps/bio/views.py:320
 msgid "This address is already in use. Choose another one."
 msgstr "Este endereço já está em uso. Escolha outro."
 
@@ -3601,7 +3643,7 @@ msgstr "Não foi possível criar a página. Tente novamente."
 msgid "Unknown kind of block."
 msgstr "Tipo de bloco desconhecido."
 
-#: apps/bio/services.py:141 apps/bio/services.py:255
+#: apps/bio/services.py:141 apps/bio/services.py:310
 #, python-format
 msgid "The page reached the limit of %(max)d blocks."
 msgstr "A página chegou ao limite de %(max)d blocos."
@@ -3612,197 +3654,297 @@ msgstr "A página chegou ao limite de %(max)d blocos."
 msgid "Link in bio"
 msgstr "Link da bio"
 
-#: apps/bio/services.py:209 apps/bio/services.py:219 apps/bio/views.py:297
-#: apps/bio/views.py:345
+#: apps/bio/services.py:212 apps/bio/services.py:228 apps/bio/services.py:239
+#: apps/bio/services.py:270 apps/bio/views.py:332 apps/bio/views.py:380
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da galeria."
 
-#: apps/bio/services.py:236
+#: apps/bio/services.py:287
 msgid "The page changed in another window. Reload to see it."
 msgstr "A página mudou em outra janela. Recarregue para ver."
 
-#: apps/bio/services.py:252 apps/bio/views.py:268
+#: apps/bio/services.py:306 apps/bio/views.py:301
 msgid "Unknown template."
 msgstr "Modelo desconhecido."
 
-#: apps/bio/services.py:530
+#: apps/bio/services.py:612
 msgid "Tell us your name."
 msgstr "Informe seu nome."
 
-#: apps/bio/services.py:537
+#: apps/bio/services.py:619
 msgid "Enter a valid e-mail."
 msgstr "Informe um e-mail válido."
 
-#: apps/bio/services.py:542
+#: apps/bio/services.py:624
 msgid "Enter a valid phone, with the area code."
 msgstr "Informe um telefone válido, com DDD."
 
-#: apps/bio/services.py:649
+#: apps/bio/services.py:731
 msgid "Blocks removed from the page"
 msgstr "Blocos removidos da página"
 
-#: apps/bio/themes.py:15
+#: apps/bio/themes.py:19
+msgid "From the device"
+msgstr "Do aparelho"
+
+#: apps/bio/themes.py:20
+msgid "Straight"
+msgstr "Retas"
+
+#: apps/bio/themes.py:21
+msgid "With serif"
+msgstr "Com serifa"
+
+#: apps/bio/themes.py:22
+msgctxt "font kind"
+msgid "Headline"
+msgstr "Para títulos"
+
+#: apps/bio/themes.py:23
+msgid "Handwritten"
+msgstr "Cursivas"
+
+#: apps/bio/themes.py:36
 msgid "Sans serif"
 msgstr "Sem serifa"
 
-#: apps/bio/themes.py:19
+#: apps/bio/themes.py:38
 msgid "Rounded"
 msgstr "Arredondada"
 
-#: apps/bio/themes.py:23
+#: apps/bio/themes.py:42
 msgid "Serif"
 msgstr "Com serifa"
 
-#: apps/bio/themes.py:27
+#: apps/bio/themes.py:44
 msgid "Monospace"
 msgstr "Monoespaçada"
 
-#: apps/bio/themes.py:33
+#: apps/bio/themes.py:69
 msgid "Flat"
 msgstr "Plano"
 
-#: apps/bio/themes.py:34
+#: apps/bio/themes.py:70
 msgid "Soft"
 msgstr "Suave"
 
-#: apps/bio/themes.py:35
+#: apps/bio/themes.py:71
 msgid "Outlined"
 msgstr "Contornado"
 
-#: apps/bio/themes.py:36
+#: apps/bio/themes.py:72
 msgid "Hard shadow"
 msgstr "Sombra marcada"
 
-#: apps/bio/themes.py:65
+#: apps/bio/themes.py:91
+msgid "Rise"
+msgstr "Subir"
+
+#: apps/bio/themes.py:91
+msgid "Fade in"
+msgstr "Surgir"
+
+#: apps/bio/themes.py:91
+msgid "Slide from the side"
+msgstr "Deslizar da lateral"
+
+#: apps/bio/themes.py:91
+msgid "Grow"
+msgstr "Ampliar"
+
+#: apps/bio/themes.py:96 templates/bio/editor.html:186
+#: templates/bio/editor.html:199 templates/calendar/partials/event_form.html:95
+#: templates/composer/categories.html:41
+#: templates/funnels/partials/_stage_fields.html:9
+msgid "Color"
+msgstr "Cor"
+
+#: apps/bio/themes.py:97 templates/bio/editor.html:190
+msgid "Gradient"
+msgstr "Degradê"
+
+#: apps/bio/themes.py:98
+msgid "Circular gradient"
+msgstr "Degradê circular"
+
+#: apps/bio/themes.py:115
+msgid "Top left"
+msgstr "Em cima à esquerda"
+
+#: apps/bio/themes.py:117
+msgid "Top right"
+msgstr "Em cima à direita"
+
+#: apps/bio/themes.py:119
+msgid "Center"
+msgstr "Centro"
+
+#: apps/bio/themes.py:121
+msgid "Bottom left"
+msgstr "Embaixo à esquerda"
+
+#: apps/bio/themes.py:122
+msgid "Bottom"
+msgstr "Embaixo"
+
+#: apps/bio/themes.py:123
+msgid "Bottom right"
+msgstr "Embaixo à direita"
+
+#: apps/bio/themes.py:127
+msgctxt "background image"
+msgid "Fill"
+msgstr "Preencher"
+
+#: apps/bio/themes.py:128
+msgctxt "background image"
+msgid "Whole"
+msgstr "Inteira"
+
+#: apps/bio/themes.py:129
+msgctxt "background image"
+msgid "Repeat"
+msgstr "Repetir"
+
+#: apps/bio/themes.py:130
+msgctxt "background image"
+msgid "Custom"
+msgstr "Medida"
+
+#: apps/bio/themes.py:230
 msgid "Classic"
 msgstr "Clássico"
 
-#: apps/bio/themes.py:66
+#: apps/bio/themes.py:231
 msgid "Air"
 msgstr "Ar"
 
-#: apps/bio/themes.py:67
+#: apps/bio/themes.py:232
 msgid "Midnight"
 msgstr "Meia-noite"
 
-#: apps/bio/themes.py:69
+#: apps/bio/themes.py:234
 msgid "Aurora"
 msgstr "Aurora"
 
-#: apps/bio/themes.py:78 templates/bio/editor.html:74
+#: apps/bio/themes.py:243 templates/bio/editor.html:74
 msgid "Blocks"
 msgstr "Blocos"
 
-#: apps/bio/themes.py:80
+#: apps/bio/themes.py:245
 msgid "Grid"
 msgstr "Grade"
 
-#: apps/bio/themes.py:90
+#: apps/bio/themes.py:255
 msgid "Breeze"
 msgstr "Brisa"
 
-#: apps/bio/themes.py:98
+#: apps/bio/themes.py:263
 msgid "Mineral"
 msgstr "Mineral"
 
-#: apps/bio/themes.py:99
+#: apps/bio/themes.py:264
 msgid "Forest"
 msgstr "Bosque"
 
-#: apps/bio/themes.py:101
+#: apps/bio/themes.py:266
 msgid "Neon"
 msgstr "Neon"
 
-#: apps/bio/themes.py:109
+#: apps/bio/themes.py:274
 msgid "Coral"
 msgstr "Coral"
 
-#: apps/bio/themes.py:110
+#: apps/bio/themes.py:275
 msgid "Mono"
 msgstr "Mono"
 
-#: apps/bio/themes.py:112
+#: apps/bio/themes.py:277
 msgid "Sunrise"
 msgstr "Alvorada"
 
-#: apps/bio/themes.py:121
+#: apps/bio/themes.py:286
 msgid "Boutique"
 msgstr "Boutique"
 
-#: apps/bio/themes.py:129
+#: apps/bio/themes.py:294
 msgid "Round"
 msgstr "Redonda"
 
-#: apps/bio/themes.py:130
+#: apps/bio/themes.py:295
 msgctxt "picture"
 msgid "Square"
 msgstr "Quadrada"
 
-#: apps/bio/themes.py:131
+#: apps/bio/themes.py:296
 msgid "Wide cover"
 msgstr "Capa larga"
 
-#: apps/bio/themes.py:132 templates/bio/editor.html:186
+#: apps/bio/themes.py:297
 msgid "Page background"
 msgstr "Fundo da página"
 
-#: apps/bio/themes.py:133
+#: apps/bio/themes.py:298
 msgid "No picture"
 msgstr "Sem foto"
 
-#: apps/bio/themes.py:135
+#: apps/bio/themes.py:300
 msgid "Small"
 msgstr "Pequena"
 
-#: apps/bio/themes.py:135 apps/tasks/models.py:75
+#: apps/bio/themes.py:300 apps/tasks/models.py:75
 msgid "Medium"
 msgstr "Média"
 
-#: apps/bio/themes.py:135
+#: apps/bio/themes.py:300
 msgid "Large"
 msgstr "Grande"
 
-#: apps/bio/themes.py:136
+#: apps/bio/themes.py:301
 msgid "Centered"
 msgstr "Centralizado"
 
-#: apps/bio/views.py:48
+#: apps/bio/themes.py:303
+msgid "Below the picture"
+msgstr "Abaixo da foto"
+
+#: apps/bio/themes.py:303
+msgid "Beside the picture"
+msgstr "Ao lado da foto"
+
+#: apps/bio/views.py:51
 msgid "The request could not be read."
 msgstr "Não foi possível ler o pedido."
 
-#: apps/bio/views.py:165 apps/bio/views.py:227
+#: apps/bio/views.py:170 apps/bio/views.py:259
 msgid "Could not save. Try again."
 msgstr "Não foi possível salvar. Tente novamente."
 
-#: apps/bio/views.py:165 templates/affiliates/staff_affiliates.html:61
+#: apps/bio/views.py:170 templates/affiliates/staff_affiliates.html:61
 #: templates/bio/overview.html:118 templates/bio/overview.html:143
 msgid "Visits"
 msgstr "Visitas"
 
-#: apps/bio/views.py:165 templates/bio/overview.html:128
+#: apps/bio/views.py:170 templates/bio/overview.html:128
 #: templates/bio/overview.html:144
 msgid "Clicks"
 msgstr "Cliques"
 
-#: apps/bio/views.py:225
+#: apps/bio/views.py:257
 msgid "Saving..."
 msgstr "Salvando..."
 
-#: apps/bio/views.py:226 templates/intelligence/_billing_contact_saved.html:10
+#: apps/bio/views.py:258 templates/intelligence/_billing_contact_saved.html:10
 msgid "Saved"
 msgstr "Salvo"
 
-#: apps/bio/views.py:228
+#: apps/bio/views.py:260
 msgid "Remove this block from your page?"
 msgstr "Remover este bloco da sua página?"
 
-#: apps/bio/views.py:229
-msgid "Apply this template?"
-msgstr "Aplicar este modelo?"
-
-#: apps/bio/views.py:230
-msgid "Add these blocks to your page?"
-msgstr "Adicionar estes blocos à sua página?"
+#: apps/bio/views.py:261
+msgid "Apply this look?"
+msgstr "Aplicar este visual?"
 
 #: apps/calendar/holidays.py:23
 msgid "Special offer for the date"
@@ -5227,7 +5369,7 @@ msgstr "Dos seus segmentos"
 #: apps/calendar/services.py:782
 #: templates/composer/partials/_special_dates_tab.html:131
 #: templates/composer/partials/_special_dates_tab.html:150
-#: templates/composer/partials/media_picker.html:111
+#: templates/composer/partials/media_picker.html:113
 #: templates/composer/partials/template_gallery.html:64
 #: templates/composer/partials/template_gallery.html:257
 #: templates/radar/shopee.html:66
@@ -5423,7 +5565,7 @@ msgstr "Em produção"
 #: templates/billing/staff_subscriptions.html:152
 #: templates/calendar/partials/_platform_pills.html:11
 #: templates/calendar/partials/publish_approvals.html:22
-#: templates/composer/partials/media_picker.html:197
+#: templates/composer/partials/media_picker.html:199
 #: templates/email_center/staff_index.html:97
 #: templates/inbox/partials/_filter_bar.html:25
 #: templates/media_library/library_index.html:195
@@ -5457,7 +5599,7 @@ msgid "How-to"
 msgstr "Tutorial"
 
 #: apps/composer/builtin_templates.py:17 apps/composer/idea_icons.py:67
-#: apps/composer/models.py:1142 templates/bio/editor.html:390
+#: apps/composer/models.py:1142 templates/bio/editor.html:720
 #: templates/support/staff_faq_edit.html:35
 msgid "Question"
 msgstr "Pergunta"
@@ -5571,14 +5713,15 @@ msgstr "Carinhas"
 #: templates/billing/staff_account.html:74
 #: templates/billing/staff_account.html:104
 #: templates/billing/staff_account.html:160
+#: templates/composer/partials/media_picker.html:344
 msgid "People"
 msgstr "Pessoas"
 
-#: apps/composer/emoji.py:227
+#: apps/composer/emoji.py:227 templates/composer/partials/media_picker.html:341
 msgid "Nature"
 msgstr "Natureza"
 
-#: apps/composer/emoji.py:351
+#: apps/composer/emoji.py:351 templates/composer/partials/media_picker.html:342
 msgid "Food"
 msgstr "Comida"
 
@@ -5590,7 +5733,7 @@ msgstr "Comida"
 msgid "Activity"
 msgstr "Atividade"
 
-#: apps/composer/emoji.py:509
+#: apps/composer/emoji.py:509 templates/composer/partials/media_picker.html:346
 msgid "Travel"
 msgstr "Viagem"
 
@@ -5813,10 +5956,6 @@ msgstr "Conversa"
 msgid "Humour"
 msgstr "Humor"
 
-#: apps/composer/idea_icons.py:86
-msgid "Highlight"
-msgstr "Destaque"
-
 #: apps/composer/idea_icons.py:89
 msgid "Flag"
 msgstr "Bandeira"
@@ -5882,7 +6021,7 @@ msgstr "Em andamento"
 #: apps/social_accounts/catalog.py:224 apps/social_accounts/catalog.py:245
 #: apps/social_accounts/catalog.py:265 apps/social_accounts/catalog.py:288
 #: apps/tasks/migrations/0008_ready_to_publish_column.py:11
-#: templates/composer/partials/media_picker.html:258
+#: templates/composer/partials/media_picker.html:260
 #: templates/media_library/library_index.html:285
 #: templates/notifications/unsubscribed.html:12
 #: templates/tasks/partials/_new_item_modal.html:130
@@ -6183,83 +6322,87 @@ msgstr "Nada para salvar ainda"
 msgid "Saved %(time)s"
 msgstr "Salvo às %(time)s"
 
-#: apps/composer/views.py:2489 apps/composer/views.py:3466
-#: apps/composer/views.py:4505
+#: apps/composer/views.py:2493 apps/composer/views.py:3487
+#: apps/composer/views.py:4526
 msgid "No file provided"
 msgstr "Nenhum arquivo enviado"
 
-#: apps/composer/views.py:2494
+#: apps/composer/views.py:2498
 msgid "Only image files are allowed"
 msgstr "Apenas arquivos de imagem são permitidos"
 
-#: apps/composer/views.py:2740
+#: apps/composer/views.py:2744
 msgid "Could not read video duration."
 msgstr "Não foi possível ler a duração do vídeo."
 
-#: apps/composer/views.py:2755
+#: apps/composer/views.py:2759
 msgid "Could not extract frames."
 msgstr "Não foi possível extrair os quadros."
 
-#: apps/composer/views.py:2796
+#: apps/composer/views.py:2800
 msgid "Missing search query"
 msgstr "Informe um termo de busca"
 
-#: apps/composer/views.py:2809
+#: apps/composer/views.py:2813
 msgid "Could not reach Unsplash. Try again."
 msgstr "Não foi possível acessar o Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2814
+#: apps/composer/views.py:2818
 msgid "Unsplash rate limit reached. Try again in a few minutes."
 msgstr ""
 "Limite de requisições do Unsplash atingido. Tente novamente em alguns "
 "minutos."
 
-#: apps/composer/views.py:2816 templates/composer/compose.html:2559
+#: apps/composer/views.py:2820 templates/composer/compose.html:2559
+#: templates/composer/partials/media_picker.html:623
+#: templates/composer/partials/media_picker.html:625
 msgid "Unsplash search failed. Try again."
 msgstr "A busca no Unsplash falhou. Tente novamente."
 
-#: apps/composer/views.py:2844
+#: apps/composer/views.py:2848
 msgid "Unexpected response from Unsplash. Try again."
 msgstr "Resposta inesperada do Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2877
+#: apps/composer/views.py:2888
 msgid "No photos selected"
 msgstr "Nenhuma foto selecionada"
 
-#: apps/composer/views.py:2880
+#: apps/composer/views.py:2891
 #, python-format
 msgid "Select at most %(count)s photos per import."
 msgstr "Selecione no máximo %(count)s fotos por importação."
 
-#: apps/composer/views.py:2994
+#: apps/composer/views.py:3012
+#: templates/composer/partials/media_picker.html:647
+#: templates/composer/partials/media_picker.html:661
 msgid "Could not import the selected photos."
 msgstr "Não foi possível importar as fotos selecionadas."
 
-#: apps/composer/views.py:3038 apps/composer/views.py:3090
+#: apps/composer/views.py:3059 apps/composer/views.py:3111
 msgid "Pinterest refused to renew the connection. Reconnect the account."
 msgstr "O Pinterest recusou renovar a conexão. Reconecte a conta."
 
-#: apps/composer/views.py:3056 templates/composer/compose.html:2596
+#: apps/composer/views.py:3077 templates/composer/compose.html:2596
 msgid "Failed to fetch boards"
 msgstr "Não foi possível carregar as pastas"
 
-#: apps/composer/views.py:3086
+#: apps/composer/views.py:3107
 msgid "This pin has no Pinterest id yet."
 msgstr "Este pin ainda não tem ID no Pinterest."
 
-#: apps/composer/views.py:3096
+#: apps/composer/views.py:3117
 msgid "Pinterest did not answer for this pin."
 msgstr "O Pinterest não respondeu sobre este pin."
 
-#: apps/composer/views.py:3128
+#: apps/composer/views.py:3149
 msgid "Name the board."
 msgstr "Dê um nome à pasta."
 
-#: apps/composer/views.py:3136 templates/composer/compose.html:2592
+#: apps/composer/views.py:3157 templates/composer/compose.html:2592
 msgid "Pinterest did not create the board."
 msgstr "O Pinterest não criou a pasta."
 
-#: apps/composer/views.py:3176
+#: apps/composer/views.py:3197
 msgid ""
 "Place search isn't enabled for this app on Meta yet: it needs the Page "
 "Public Metadata Access feature approved in App Review."
@@ -6267,24 +6410,24 @@ msgstr ""
 "A busca de locais ainda não está liberada para este app na Meta: ela precisa "
 "do recurso Page Public Metadata Access aprovado na revisão do app."
 
-#: apps/composer/views.py:3180
+#: apps/composer/views.py:3201
 msgid "Could not search places right now. Try again in a moment."
 msgstr "Não foi possível buscar locais agora. Tente de novo em instantes."
 
-#: apps/composer/views.py:3645 apps/composer/views.py:3734
-#: apps/composer/views.py:3795
+#: apps/composer/views.py:3666 apps/composer/views.py:3755
+#: apps/composer/views.py:3816
 msgid "This post has already published and can't be edited."
 msgstr "Esta publicação já foi publicada e não pode ser editada."
 
-#: apps/composer/views.py:3840
+#: apps/composer/views.py:3861
 msgid "Marked as published. Thank you!"
 msgstr "Marcado como publicado. Obrigado!"
 
-#: apps/composer/views.py:3917
+#: apps/composer/views.py:3938
 msgid "You don't have permission to delete this post."
 msgstr "Você não tem permissão para excluir esta publicação."
 
-#: apps/composer/views.py:3995
+#: apps/composer/views.py:4016
 #, python-format
 msgid ""
 "%(network)s didn't give this post's link. The post may be gone from there, "
@@ -6293,30 +6436,30 @@ msgstr ""
 "%(network)s não informou o link desta publicação. Ela pode ter sido removida "
 "de lá, ou a conta pode precisar ser reconectada."
 
-#: apps/composer/views.py:4055
+#: apps/composer/views.py:4076
 msgid "Brainstorming"
 msgstr "Brainstorming"
 
-#: apps/composer/views.py:4056
+#: apps/composer/views.py:4077
 msgctxt "idea column"
 msgid "Under review"
 msgstr "Em avaliação"
 
-#: apps/composer/views.py:4057
+#: apps/composer/views.py:4078
 msgctxt "idea column"
 msgid "Approved"
 msgstr "Aprovadas"
 
-#: apps/composer/views.py:4058
+#: apps/composer/views.py:4079
 msgctxt "idea column"
 msgid "Discarded"
 msgstr "Descartadas"
 
-#: apps/composer/views.py:4090
+#: apps/composer/views.py:4111
 msgid "This is a place to plan ✍️ your content"
 msgstr "Este é o lugar para planejar ✍️ seu conteúdo"
 
-#: apps/composer/views.py:4092
+#: apps/composer/views.py:4113
 msgid ""
 "Save your Ideas before converting them into posts. Brainstorm, plan ahead, "
 "and keep everything organized in one place."
@@ -6324,83 +6467,83 @@ msgstr ""
 "Salve suas ideias antes de transformá-las em publicações. Tenha ideias, "
 "planeje com antecedência e mantenha tudo organizado em um só lugar."
 
-#: apps/composer/views.py:4124
+#: apps/composer/views.py:4145
 msgid "First ideas to explore."
 msgstr "Ideias iniciais para explorar."
 
-#: apps/composer/views.py:4125
+#: apps/composer/views.py:4146
 msgid "Weighing whether it works and in which format."
 msgstr "Analisando a viabilidade e o formato."
 
-#: apps/composer/views.py:4126
+#: apps/composer/views.py:4147
 msgid "Ideas ready for production."
 msgstr "Ideias prontas para produção."
 
-#: apps/composer/views.py:4127
+#: apps/composer/views.py:4148
 msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
-#: apps/composer/views.py:4346 apps/media_library/cropping.py:32
+#: apps/composer/views.py:4367 apps/media_library/cropping.py:32
 #: apps/media_library/services.py:1123 apps/media_library/views.py:409
 #: apps/tasks/views.py:1052
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
 
-#: apps/composer/views.py:4419
+#: apps/composer/views.py:4440
 msgid "The template is now one of your ideas."
 msgstr "O modelo agora é uma das suas ideias."
 
-#: apps/composer/views.py:4920
+#: apps/composer/views.py:4941
 msgid "Name is required."
 msgstr "O nome é obrigatório."
 
-#: apps/composer/views.py:4949
+#: apps/composer/views.py:4970
 msgid "Column must be empty before deleting."
 msgstr "A coluna precisa estar vazia antes de ser excluída."
 
-#: apps/composer/views.py:5189
+#: apps/composer/views.py:5210
 msgid "CSV file too large (max 5 MB)."
 msgstr "Arquivo CSV muito grande (máx. 5 MB)."
 
-#: apps/composer/views.py:5199
+#: apps/composer/views.py:5220
 msgid "CSV file is empty."
 msgstr "O arquivo CSV está vazio."
 
-#: apps/composer/views.py:5511
+#: apps/composer/views.py:5532
 msgid "Tag name is required."
 msgstr "O nome da tag é obrigatório."
 
-#: apps/composer/views.py:5514
+#: apps/composer/views.py:5535
 msgid "Unknown tag kind."
 msgstr "Tipo de etiqueta desconhecido."
 
-#: apps/composer/views.py:5529
+#: apps/composer/views.py:5550
 msgid "Group name is required."
 msgstr "O nome do grupo é obrigatório."
 
-#: apps/composer/views.py:5540
+#: apps/composer/views.py:5561
 msgid "A group with this name already exists."
 msgstr "Já existe um grupo com este nome."
 
-#: apps/composer/views.py:5563
+#: apps/composer/views.py:5584
 msgid "The template was not sent."
 msgstr "O modelo não foi enviado."
 
-#: apps/composer/views.py:5576
+#: apps/composer/views.py:5597
 #, python-format
 msgid "You already have %(count)s templates waiting for approval."
 msgstr "Você já tem %(count)s modelos aguardando aprovação."
 
-#: apps/composer/views.py:5581
+#: apps/composer/views.py:5602
 msgid "Template sent. Thank you!"
 msgstr "Modelo enviado. Obrigado!"
 
-#: apps/composer/views.py:5582
+#: apps/composer/views.py:5603
 msgid "It reaches every brand's shelf once our team approves it."
 msgstr "Ele aparece para todas as marcas assim que a nossa equipe aprovar."
 
-#: apps/composer/views.py:5614
+#: apps/composer/views.py:5635
 msgid "This tag no longer exists."
 msgstr "Esta tag não existe mais."
 
@@ -11278,10 +11421,9 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/automations/flow_builder.html:736
 #: templates/automations/flow_builder.html:899
 #: templates/automations/flow_builder.html:1098
-#: templates/billing/checkout.html:233 templates/bio/editor.html:94
-#: templates/bio/editor.html:249 templates/bio/editor.html:346
-#: templates/bio/editor.html:378 templates/bio/editor.html:393
-#: templates/bio/editor.html:413
+#: templates/billing/checkout.html:233 templates/bio/editor.html:107
+#: templates/bio/editor.html:662 templates/bio/editor.html:723
+#: templates/bio/editor.html:743
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
 #: templates/composer/compose.html:1294
@@ -12258,8 +12400,8 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/base.html:1234 templates/base.html:1291
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
 #: templates/billing/partials/_staff_brand_courtesy_form.html:31
-#: templates/billing/staff_console.html:397 templates/bio/overview.html:99
-#: templates/calendar/calendar.html:576
+#: templates/billing/staff_console.html:397 templates/bio/editor.html:837
+#: templates/bio/overview.html:99 templates/calendar/calendar.html:576
 #: templates/calendar/partials/_delete_post_modal.html:56
 #: templates/calendar/partials/_post_card.html:54
 #: templates/calendar/partials/event_form.html:127
@@ -12279,8 +12421,9 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/composer/partials/_tag_manager.html:103
 #: templates/composer/partials/feeds_tab.html:105
 #: templates/composer/partials/feeds_tab.html:196
-#: templates/composer/partials/media_picker.html:85
-#: templates/composer/partials/media_picker.html:304
+#: templates/composer/partials/media_picker.html:87
+#: templates/composer/partials/media_picker.html:306
+#: templates/composer/partials/media_picker.html:383
 #: templates/composer/partials/template_gallery.html:240
 #: templates/composer/staff_idea_template_form.html:139
 #: templates/contacts/form.html:189
@@ -12695,7 +12838,7 @@ msgstr "Copiar"
 #: templates/billing/_pix_qr_code.html:32
 #: templates/billing/staff_account.html:38
 #: templates/billing/staff_console.html:363 templates/bio/overview.html:47
-#: templates/bio/public.html:315
+#: templates/bio/public.html:361
 #: templates/calendar/partials/_post_card.html:117
 #: templates/composer/manual_publish.html:46
 msgid "Copied"
@@ -13189,7 +13332,7 @@ msgstr "Estados"
 #: templates/ads/pinterest/campaign_new.html:121
 #: templates/ads/pinterest/campaign_new.html:127
 #: templates/ads/pinterest/campaign_new.html:142
-#: templates/ads/pinterest/campaign_new.html:149 templates/bio/editor.html:352
+#: templates/ads/pinterest/campaign_new.html:149 templates/bio/editor.html:668
 #: templates/components/_form_field.html:12
 #: templates/composer/create_landing.html:442
 #: templates/composer/create_landing.html:628
@@ -13496,7 +13639,7 @@ msgstr "Compras"
 #: templates/ads/partials/_breakdowns.html:36
 #: templates/ads/partials/_breakdowns.html:61
 #: templates/composer/compose.html:427
-#: templates/composer/partials/media_picker.html:333
+#: templates/composer/partials/media_picker.html:407
 #: templates/email_center/partials/_preview.html:8
 #: templates/tasks/partials/_markdown_tabs.html:21
 msgid "Preview"
@@ -13552,8 +13695,9 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/automations/flow_builder.html:1812
 #: templates/automations/flow_builder.html:2034
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
-#: templates/billing/staff_console.html:347 templates/bio/overview.html:76
-#: templates/bio/public.html:307 templates/bio/public.html:333
+#: templates/billing/staff_console.html:347 templates/bio/editor.html:810
+#: templates/bio/overview.html:76 templates/bio/public.html:353
+#: templates/bio/public.html:379
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -13570,8 +13714,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/partials/_media_thumb_actions.html:26
 #: templates/composer/partials/_tag_groups.html:144
 #: templates/composer/partials/_tag_manager.html:60
-#: templates/composer/partials/media_picker.html:355
-#: templates/composer/partials/media_picker.html:367
+#: templates/composer/partials/media_picker.html:429
+#: templates/composer/partials/media_picker.html:441
 #: templates/composer/partials/template_gallery.html:96
 #: templates/contacts/partials/_import_modal.html:10
 #: templates/email_center/partials/_editor.html:109
@@ -13742,8 +13886,7 @@ msgid "One image with its texts, the link it opens and the button."
 msgstr "Uma imagem com seus textos, o link que ela abre e o botão."
 
 #: templates/ads/partials/_creative_source.html:30
-#: templates/billing/checkout.html:716 templates/bio/editor.html:149
-#: templates/composer/compose.html:659
+#: templates/billing/checkout.html:716 templates/composer/compose.html:659
 #: templates/composer/create_landing.html:495
 #: templates/composer/create_landing.html:681
 #: templates/composer/partials/_tag_groups.html:200
@@ -16685,7 +16828,8 @@ msgstr "Remover a imagem"
 msgid "https://… the card image"
 msgstr "https://… a imagem do card"
 
-#: templates/automations/flow_builder.html:849
+#: templates/automations/flow_builder.html:849 templates/bio/editor.html:274
+#: templates/bio/editor.html:616
 msgid "Change image"
 msgstr "Trocar imagem"
 
@@ -16733,7 +16877,7 @@ msgstr "Nome da conta"
 msgid "characters"
 msgstr "caracteres"
 
-#: templates/automations/flow_builder.html:887 templates/bio/editor.html:181
+#: templates/automations/flow_builder.html:887
 msgid "Buttons"
 msgstr "Botões"
 
@@ -16788,7 +16932,7 @@ msgstr "minutos"
 
 #: templates/automations/flow_builder.html:946
 #: templates/automations/flow_builder.html:1078
-#: templates/automations/flow_builder.html:1963 templates/bio/public.html:266
+#: templates/automations/flow_builder.html:1963 templates/bio/public.html:312
 msgid "hours"
 msgstr "horas"
 
@@ -17096,7 +17240,7 @@ msgstr ""
 "depois dela. Os outros caminhos seguem."
 
 #: templates/automations/flow_builder.html:1269
-#: templates/billing/checkout.html:533 templates/bio/editor.html:161
+#: templates/billing/checkout.html:533 templates/bio/editor.html:163
 #: templates/components/_period_picker.html:48
 msgid "Apply"
 msgstr "Aplicar"
@@ -17227,14 +17371,14 @@ msgstr "Buscar imagens…"
 
 #: templates/automations/flow_builder.html:1653
 #: templates/composer/compose.html:2534
-#: templates/composer/partials/media_picker.html:256
+#: templates/composer/partials/media_picker.html:258
 #: templates/tasks/partials/_art_thumb.html:46
 msgid "Uploading…"
 msgstr "Enviando…"
 
 #: templates/automations/flow_builder.html:1653
 #: templates/composer/compose.html:2535
-#: templates/composer/partials/_media_picker_modal.html:65
+#: templates/composer/partials/_media_picker_modal.html:75
 #: templates/media_library/library_index.html:37
 msgid "Upload"
 msgstr "Enviar"
@@ -18101,7 +18245,7 @@ msgid "Filter"
 msgstr "Filtrar"
 
 #: templates/automations/log.html:56 templates/composer/compose.html:492
-#: templates/composer/partials/media_picker.html:296
+#: templates/composer/partials/media_picker.html:298
 #: templates/social_accounts/account_select.html:90
 msgid "Clear"
 msgstr "Limpar"
@@ -18449,11 +18593,12 @@ msgstr[0] "%(counter)s modelo está visível para os clientes."
 msgstr[1] "%(counter)s modelos estão visíveis para os clientes."
 
 #: templates/automations/staff_template_list.html:77
-#: templates/bio/editor.html:62 templates/bio/editor.html:122
+#: templates/bio/editor.html:62 templates/bio/editor.html:125
 msgid "Template"
 msgstr "Modelo"
 
 #: templates/automations/staff_template_list.html:79
+#: templates/bio/editor.html:307 templates/bio/editor.html:308
 msgid "Position"
 msgstr "Posição"
 
@@ -18548,7 +18693,7 @@ msgid "Engage"
 msgstr "Engajar"
 
 #: templates/base.html:668 templates/billing/checkout.html:709
-#: templates/bio/public.html:324
+#: templates/bio/public.html:370
 msgid "More"
 msgstr "Mais"
 
@@ -18600,7 +18745,7 @@ msgstr "Criar marca"
 #: templates/composer/create_landing.html:288
 #: templates/composer/create_landing.html:843
 #: templates/composer/partials/_tag_field.html:64
-#: templates/composer/partials/media_picker.html:82
+#: templates/composer/partials/media_picker.html:84
 #: templates/tasks/partials/_task_modal.html:209
 #: templates/workspaces/list.html:71
 msgid "Create"
@@ -20920,7 +21065,7 @@ msgstr ""
 msgid "One per account and per CPF/CNPJ. 0 offers no trial."
 msgstr "Um por conta e por CPF/CNPJ. Com 0, não há teste grátis."
 
-#: templates/billing/staff_plans.html:276 templates/bio/public.html:265
+#: templates/billing/staff_plans.html:276 templates/bio/public.html:311
 msgid "days"
 msgstr "dias"
 
@@ -21509,192 +21654,428 @@ msgid "Click a section here or directly on the preview to edit it."
 msgstr "Clique em uma seção aqui ou direto na prévia para editar."
 
 #: templates/bio/editor.html:62
-msgid "Ready-made look and page structure"
-msgstr "Visual e estrutura prontos"
+msgid "Ready-made page structure"
+msgstr "Estrutura de página pronta"
 
-#: templates/bio/editor.html:66 templates/bio/editor.html:123
+#: templates/bio/editor.html:66 templates/bio/editor.html:126
 msgid "Appearance"
 msgstr "Aparência"
 
 #: templates/bio/editor.html:66
-msgid "Colors, corners and font"
-msgstr "Cores, cantos e fonte"
+msgid "Ready-made looks, colors, corners and font"
+msgstr "Visuais prontos, cores, cantos e fonte"
 
-#: templates/bio/editor.html:70 templates/bio/editor.html:124
+#: templates/bio/editor.html:70
+msgid "SEO"
+msgstr "SEO"
+
+#: templates/bio/editor.html:70
+msgid "Title, favicon, sharing and subscription"
+msgstr "Título, favicon, compartilhamento e inscrição"
+
+#: templates/bio/editor.html:77
+msgid "Always at the top of the page"
+msgstr "Fica sempre no topo da página"
+
+#: templates/bio/editor.html:79 templates/bio/editor.html:127
+#: templates/bio/editor.html:461
 msgid "Top of the page"
 msgstr "Topo da página"
 
-#: templates/bio/editor.html:70
+#: templates/bio/editor.html:80
 msgid "Picture, name and description"
 msgstr "Foto, nome e descrição"
 
-#: templates/bio/editor.html:76
+#: templates/bio/editor.html:82 templates/bio/editor.html:476
+#: templates/bio/editor.html:479
+msgid "Show the top of the page"
+msgstr "Mostrar o topo da página"
+
+#: templates/bio/editor.html:89
 msgid "No blocks yet. Add the first button of your page."
 msgstr "Nenhum bloco ainda. Adicione o primeiro botão da sua página."
 
-#: templates/bio/editor.html:77
+#: templates/bio/editor.html:90
 msgid "Or start from a ready-made page"
 msgstr "Ou comece por uma página pronta"
 
-#: templates/bio/editor.html:82 templates/composer/create_landing.html:466
+#: templates/bio/editor.html:95 templates/composer/create_landing.html:466
 #: templates/composer/create_landing.html:652
 #: templates/composer/partials/_media_thumb_actions.html:14
 #: templates/social_accounts/partials/_account_card.html:35
 msgid "Drag to reorder"
 msgstr "Arraste para reordenar"
 
-#: templates/bio/editor.html:86
+#: templates/bio/editor.html:99
 msgid "clicks"
 msgstr "cliques"
 
-#: templates/bio/editor.html:88
+#: templates/bio/editor.html:101
 msgid "Show on the page"
 msgstr "Mostrar na página"
 
-#: templates/bio/editor.html:93 templates/bio/editor.html:346
+#: templates/bio/editor.html:106 templates/bio/editor.html:662
 msgid "Remove block"
 msgstr "Remover bloco"
 
-#: templates/bio/editor.html:103
+#: templates/bio/editor.html:115
 msgid "Add block"
 msgstr "Adicionar bloco"
 
-#: templates/bio/editor.html:118
+#: templates/bio/editor.html:121
 msgid "Back to the sections"
 msgstr "Voltar para as seções"
 
-#: templates/bio/editor.html:134
-msgid "Look"
-msgstr "Visual"
+#: templates/bio/editor.html:128
+msgid "SEO and sharing"
+msgstr "SEO e compartilhamento"
 
-#: templates/bio/editor.html:135
-msgid "Page structure"
-msgstr "Estrutura"
-
-#: templates/bio/editor.html:139
+#: templates/bio/editor.html:137
 msgid ""
-"A ready-made set of blocks for you to fill in. It is added after the blocks "
-"the page already has; nothing is removed."
+"A ready-made set of blocks for you to fill in. If the page already has "
+"blocks, you choose whether they stay."
 msgstr ""
-"Um conjunto de blocos pronto para você preencher. Ele entra depois dos "
-"blocos que a página já tem; nada é removido."
+"Um conjunto de blocos pronto para você preencher. Se a página já tiver "
+"blocos, você escolhe se eles ficam."
 
-#: templates/bio/editor.html:149
+#: templates/bio/editor.html:147
 msgid "Use this structure"
 msgstr "Usar esta estrutura"
 
-#: templates/bio/editor.html:155
-msgid "You adjusted colors, corners or font on top of this template."
-msgstr "Você ajustou cores, cantos ou fonte por cima deste modelo."
+#: templates/bio/editor.html:156
+msgid "Visual theme"
+msgstr "Tema visual"
 
 #: templates/bio/editor.html:156
-msgid "Back to the original template"
-msgstr "Voltar ao modelo original"
+msgid "Choose a base look and customize it."
+msgstr "Escolha um visual base e personalize."
 
-#: templates/bio/editor.html:162
+#: templates/bio/editor.html:164
 msgid ""
-"Applying this template replaces the colors, corners and font you customized."
+"Applying this look replaces the colors, corners and font you customized."
 msgstr ""
-"Aplicar este modelo substitui as cores, os cantos e a fonte que você "
+"Aplicar este visual substitui as cores, os cantos e a fonte que você "
 "personalizou."
 
-#: templates/bio/editor.html:177
-msgid "Colors"
-msgstr "Cores"
+#: templates/bio/editor.html:179
+msgid "Background"
+msgstr "Plano de fundo"
 
-#: templates/bio/editor.html:182
-msgid "Button color in hexadecimal"
-msgstr "Cor dos botões em hexadecimal"
+#: templates/bio/editor.html:179
+msgid "What is behind the whole page."
+msgstr "O que fica atrás da página inteira."
 
-#: templates/bio/editor.html:187
+#: templates/bio/editor.html:199
+msgid "Color behind the image"
+msgstr "Cor atrás da imagem"
+
+#: templates/bio/editor.html:200 templates/bio/editor.html:219
 msgid "Background color in hexadecimal"
 msgstr "Cor do fundo em hexadecimal"
 
-#: templates/bio/editor.html:190
+#: templates/bio/editor.html:203
+msgid "Gradient shape"
+msgstr "Formato do degradê"
+
+#: templates/bio/editor.html:206
+msgctxt "gradient"
+msgid "Linear"
+msgstr "Linear"
+
+#: templates/bio/editor.html:210
+msgctxt "gradient"
+msgid "Radial"
+msgstr "Radial"
+
+#: templates/bio/editor.html:216 templates/bio/editor.html:218
+msgid "Color 1"
+msgstr "Cor 1"
+
+#: templates/bio/editor.html:223 templates/bio/editor.html:225
+msgid "Color 2"
+msgstr "Cor 2"
+
+#: templates/bio/editor.html:226
+msgid "Second color in hexadecimal"
+msgstr "Segunda cor em hexadecimal"
+
+#: templates/bio/editor.html:231
+msgid "Direction"
+msgstr "Direção"
+
+#: templates/bio/editor.html:232
+msgid "Where it starts"
+msgstr "Onde começa"
+
+#: templates/bio/editor.html:245
+msgid "Swap the two colors"
+msgstr "Inverter as duas cores"
+
+#: templates/bio/editor.html:251
+msgid "Gradient suggestions"
+msgstr "Sugestões de degradê"
+
+#: templates/bio/editor.html:254
+msgid "Use this gradient"
+msgstr "Usar este degradê"
+
+#: templates/bio/editor.html:273 templates/bio/editor.html:615
+msgid "Send image"
+msgstr "Enviar imagem"
+
+#: templates/bio/editor.html:277 templates/bio/editor.html:619
+msgid "Remove image"
+msgstr "Remover imagem"
+
+#: templates/bio/editor.html:281
+msgid "A transparent image shows the color behind it."
+msgstr "Uma imagem transparente deixa aparecer a cor que está atrás dela."
+
+#: templates/bio/editor.html:285
+msgid "Image size"
+msgstr "Tamanho da imagem"
+
+#: templates/bio/editor.html:293
+msgid "Image width, in percent of the screen"
+msgstr "Largura da imagem, em porcentagem da tela"
+
+#: templates/bio/editor.html:298
+msgid "Veil over the image"
+msgstr "Véu sobre a imagem"
+
+#: templates/bio/editor.html:303
+msgid ""
+"Covers the image with the color behind it, so the text is easier to read: a "
+"dark color darkens, a light one lightens."
+msgstr ""
+"Cobre a imagem com a cor que está atrás dela, para o texto ficar mais fácil "
+"de ler: uma cor escura escurece, uma clara clareia."
+
+#: templates/bio/editor.html:320
+msgid "Blur the image"
+msgstr "Desfocar a imagem"
+
+#: templates/bio/editor.html:323
+msgid "How much the image is blurred, in percent"
+msgstr "Quanto a imagem é desfocada, em porcentagem"
+
+#: templates/bio/editor.html:326
+msgid "The dot marks where the image is anchored on the screen."
+msgstr "O ponto marca onde a imagem fica presa na tela."
+
+#: templates/bio/editor.html:330
 msgid "The text color adjusts itself so it stays readable."
 msgstr "A cor do texto se ajusta sozinha para continuar legível."
 
-#: templates/bio/editor.html:194
-msgid "Button corners"
-msgstr "Cantos dos botões"
+#: templates/bio/editor.html:336
+msgid "Typography"
+msgstr "Tipografia"
 
-#: templates/bio/editor.html:206
-msgid "Button style"
-msgstr "Estilo dos botões"
+#: templates/bio/editor.html:336
+msgid "Choose the fonts of your page."
+msgstr "Escolha as fontes da sua página."
 
-#: templates/bio/editor.html:216
-msgid "Font"
-msgstr "Fonte"
+#: templates/bio/editor.html:371
+msgid "Element style"
+msgstr "Estilo dos elementos"
 
-#: templates/bio/editor.html:225
-msgid "Restore the template's look"
-msgstr "Restaurar o visual do modelo"
+#: templates/bio/editor.html:371
+msgid "How buttons and cards look."
+msgstr "O visual dos botões e dos cards."
 
-#: templates/bio/editor.html:233 templates/bio/editor.html:236
-msgid "Show the top of the page"
-msgstr "Mostrar o topo da página"
+#: templates/bio/editor.html:377
+msgid "Button color"
+msgstr "Cor dos botões"
 
-#: templates/bio/editor.html:234
+#: templates/bio/editor.html:378
+msgid "Button color in hexadecimal"
+msgstr "Cor dos botões em hexadecimal"
+
+#: templates/bio/editor.html:381
+msgid "Buttons and cards"
+msgstr "Botões e cards"
+
+#: templates/bio/editor.html:390
+msgid "Glass effect"
+msgstr "Efeito de vidro"
+
+#: templates/bio/editor.html:394
+msgid "Buttons react to the touch"
+msgstr "Botões reagem ao toque"
+
+#: templates/bio/editor.html:401
+msgid "Animation"
+msgstr "Animação"
+
+#: templates/bio/editor.html:401
+msgid "How the blocks come onto the page."
+msgstr "Como os blocos entram na página."
+
+#: templates/bio/editor.html:408
+msgid "Entrance animation"
+msgstr "Animação de entrada"
+
+#: templates/bio/editor.html:411
+msgid "How the blocks come in"
+msgstr "Como os blocos entram"
+
+#: templates/bio/editor.html:424 templates/bio/editor.html:430
+msgid "Rounding"
+msgstr "Arredondamento"
+
+#: templates/bio/editor.html:424
+msgid "The corners of buttons and cards."
+msgstr "Os cantos dos botões e dos cards."
+
+#: templates/bio/editor.html:434
+msgctxt "corners"
+msgid "Square"
+msgstr "Reto"
+
+#: templates/bio/editor.html:435
+msgctxt "corners"
+msgid "Rounded"
+msgstr "Arredondado"
+
+#: templates/bio/editor.html:442
+msgid "Spacing"
+msgstr "Espaçamento"
+
+#: templates/bio/editor.html:442
+msgid "The distances on the page."
+msgstr "As distâncias na página."
+
+#: templates/bio/editor.html:447
+msgid "Between blocks"
+msgstr "Entre blocos"
+
+#: templates/bio/editor.html:454
+msgid "Side margin"
+msgstr "Margem lateral"
+
+#: templates/bio/editor.html:477
 msgid "Off, the page starts at the first block."
 msgstr "Desligado, a página começa no primeiro bloco."
 
-#: templates/bio/editor.html:243 templates/bio/editor.html:374
+#: templates/bio/editor.html:486 templates/bio/editor.html:690
 msgid "Picture"
 msgstr "Foto"
 
-#: templates/bio/editor.html:248 templates/bio/editor.html:377
+#: templates/bio/editor.html:496 templates/bio/editor.html:700
 msgid "Send picture"
 msgstr "Enviar foto"
 
-#: templates/bio/editor.html:252
+#: templates/bio/editor.html:497 templates/bio/editor.html:701
+msgid "Change picture"
+msgstr "Trocar foto"
+
+#: templates/bio/editor.html:500 templates/bio/editor.html:704
+msgid "Remove picture"
+msgstr "Remover foto"
+
+#: templates/bio/editor.html:504
 msgid "Without one, the brand's logo is shown."
 msgstr "Sem foto, aparece o logo da marca."
 
-#: templates/bio/editor.html:260
+#: templates/bio/editor.html:514
 msgid "One sentence about the brand"
 msgstr "Uma frase sobre a marca"
 
-#: templates/bio/editor.html:264
+#: templates/bio/editor.html:518
 msgid "Picture format"
 msgstr "Formato da foto"
 
-#: templates/bio/editor.html:272
+#: templates/bio/editor.html:526
 msgid "The picture covers the whole page, behind the blocks."
 msgstr "A foto cobre a página inteira, atrás dos blocos."
 
-#: templates/bio/editor.html:274
+#: templates/bio/editor.html:528
 msgid "Picture size"
 msgstr "Tamanho da foto"
 
-#: templates/bio/editor.html:283
-msgid "Alignment"
-msgstr "Alinhamento"
+#: templates/bio/editor.html:547
+msgid "Ring around the picture"
+msgstr "Anel em volta da foto"
 
-#: templates/bio/editor.html:294 templates/bio/editor.html:296
-msgid "Show the name"
-msgstr "Mostrar o nome"
+#: templates/bio/editor.html:550
+msgid "Text alignment"
+msgstr "Alinhamento do texto"
 
-#: templates/bio/editor.html:303 templates/bio/editor.html:305
-msgid "Show the description"
-msgstr "Mostrar a descrição"
+#: templates/bio/editor.html:559
+msgid "Where the text goes"
+msgstr "Onde fica o texto"
 
-#: templates/bio/editor.html:312
-msgid "Buttons above the top"
-msgstr "Botões acima do topo"
+#: templates/bio/editor.html:572
+msgid "Page title"
+msgstr "Título da página"
 
-#: templates/bio/editor.html:316 templates/bio/editor.html:319
+#: templates/bio/editor.html:574
+msgid ""
+"Shown in the browser's tab and in search results. Empty, the page's name is "
+"used."
+msgstr ""
+"Aparece na aba do navegador e nos resultados de busca. Vazio, vale o nome da "
+"página."
+
+#: templates/bio/editor.html:577
+msgid "Favicon"
+msgstr "Favicon"
+
+#: templates/bio/editor.html:587
+msgid "Send icon"
+msgstr "Enviar ícone"
+
+#: templates/bio/editor.html:588
+msgid "Change icon"
+msgstr "Trocar ícone"
+
+#: templates/bio/editor.html:591
+msgid "Remove icon"
+msgstr "Remover ícone"
+
+#: templates/bio/editor.html:595
+msgid "The small icon in the browser's tab. A square image works best."
+msgstr ""
+"O ícone pequeno na aba do navegador. Uma imagem quadrada funciona melhor."
+
+#: templates/bio/editor.html:600
+msgid "When the link is shared"
+msgstr "Quando o link é compartilhado"
+
+#: templates/bio/editor.html:601
+msgid "What WhatsApp, Instagram and other networks show with your link."
+msgstr ""
+"O que o WhatsApp, o Instagram e outras redes mostram junto com o seu link."
+
+#: templates/bio/editor.html:604
+msgid "Empty, the description of the top of the page is used."
+msgstr "Vazia, vale a descrição do topo da página."
+
+#: templates/bio/editor.html:623
+msgid ""
+"Empty, the picture of the top of the page is used. A wide image (1200 × 630) "
+"works best."
+msgstr ""
+"Vazia, vale a foto do topo da página. Uma imagem larga (1200 × 630) funciona "
+"melhor."
+
+#: templates/bio/editor.html:628
+msgid "Buttons on the page"
+msgstr "Botões na página"
+
+#: templates/bio/editor.html:632 templates/bio/editor.html:635
 msgid "Share button"
 msgstr "Botão de compartilhar"
 
-#: templates/bio/editor.html:317
+#: templates/bio/editor.html:633
 msgid "Opens a window to copy the link or send it to a network."
 msgstr "Abre uma janela para copiar o link ou enviá-lo a uma rede."
 
-#: templates/bio/editor.html:326 templates/bio/editor.html:329
+#: templates/bio/editor.html:642 templates/bio/editor.html:645
 msgid "Subscribe button"
 msgstr "Botão de inscrever-se"
 
-#: templates/bio/editor.html:327
+#: templates/bio/editor.html:643
 #, python-format
 msgid ""
 "Asks for name and e-mail. Who subscribes becomes a contact with the tag "
@@ -21703,52 +22084,52 @@ msgstr ""
 "Pede nome e e-mail. Quem se inscreve vira um contato com a tag "
 "“%(subscriber_tag)s”."
 
-#: templates/bio/editor.html:343
+#: templates/bio/editor.html:659
 msgid "Visible · hide"
 msgstr "Visível · ocultar"
 
-#: templates/bio/editor.html:344
+#: templates/bio/editor.html:660
 msgid "Hidden · show"
 msgstr "Oculto · mostrar"
 
-#: templates/bio/editor.html:386
+#: templates/bio/editor.html:716
 msgid "No question added yet."
 msgstr "Nenhuma pergunta adicionada ainda."
 
-#: templates/bio/editor.html:391 templates/bio/editor.html:411
-#: templates/bio/editor.html:433
+#: templates/bio/editor.html:721 templates/bio/editor.html:741
+#: templates/bio/editor.html:773
 #: templates/funnels/partials/_settings_list.html:38
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/bio/editor.html:392 templates/bio/editor.html:412
-#: templates/bio/editor.html:434
+#: templates/bio/editor.html:722 templates/bio/editor.html:742
+#: templates/bio/editor.html:774
 #: templates/funnels/partials/_settings_list.html:44
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/bio/editor.html:395
+#: templates/bio/editor.html:725
 msgctxt "faq"
 msgid "Answer"
 msgstr "Resposta"
 
-#: templates/bio/editor.html:398
+#: templates/bio/editor.html:728
 msgid "Add question"
 msgstr "Adicionar pergunta"
 
-#: templates/bio/editor.html:404
+#: templates/bio/editor.html:734
 msgid "No picture added yet."
 msgstr "Nenhuma imagem adicionada ainda."
 
-#: templates/bio/editor.html:409
+#: templates/bio/editor.html:739
 msgid "Link when clicked (optional)"
 msgstr "Link ao clicar (opcional)"
 
-#: templates/bio/editor.html:418
+#: templates/bio/editor.html:755
 msgid "Add picture"
 msgstr "Adicionar imagem"
 
-#: templates/bio/editor.html:425
+#: templates/bio/editor.html:765
 msgid ""
 "Choose the networks to show and set their order with the arrows. You can "
 "type the @ or the full link."
@@ -21756,21 +22137,55 @@ msgstr ""
 "Escolha as redes que quiser mostrar e ajuste a ordem com as setas. Pode usar "
 "o @ ou o link completo."
 
-#: templates/bio/editor.html:426
+#: templates/bio/editor.html:766
 msgid "No network added yet."
 msgstr "Nenhuma rede adicionada ainda."
 
-#: templates/bio/editor.html:435
+#: templates/bio/editor.html:775
 msgid "Remove network"
 msgstr "Remover rede"
 
-#: templates/bio/editor.html:441 templates/bio/editor.html:442
+#: templates/bio/editor.html:781 templates/bio/editor.html:782
 msgid "Add network"
 msgstr "Adicionar rede"
 
-#: templates/bio/editor.html:457
+#: templates/bio/editor.html:797
 msgid "Page preview"
 msgstr "Prévia da página"
+
+#: templates/bio/editor.html:813
+msgid "Add a block"
+msgstr "Adicionar um bloco"
+
+#: templates/bio/editor.html:814
+msgid ""
+"Choose what goes on your page. It enters at the end and you can move it "
+"afterwards."
+msgstr ""
+"Escolha o que entra na sua página. O bloco vai para o final e você pode "
+"mudar a posição depois."
+
+#: templates/bio/editor.html:833
+msgid "Keep the blocks your page already has?"
+msgstr "Manter os blocos que a página já tem?"
+
+#: templates/bio/editor.html:835
+msgid ""
+"Keep them and the new blocks come after. Replace them and the page starts "
+"over from this structure: the current blocks are deleted and cannot be "
+"brought back."
+msgstr ""
+"Se mantiver, os novos blocos entram depois deles. Se substituir, a página "
+"recomeça a partir desta estrutura: os blocos atuais são excluídos e não "
+"podem ser recuperados."
+
+#: templates/bio/editor.html:838
+msgid "Replace them"
+msgstr "Substituir"
+
+#: templates/bio/editor.html:839
+msgid "Keep them"
+msgstr "Manter"
 
 #: templates/bio/not_found.html:16
 msgid "This page does not exist"
@@ -21913,65 +22328,65 @@ msgstr "Em qual ícone de rede as pessoas clicam."
 msgid "No click on a network icon in this period."
 msgstr "Nenhum clique em ícone de rede neste período."
 
-#: templates/bio/public.html:155
+#: templates/bio/public.html:196
 msgid "Could not send. Try again."
 msgstr "Não foi possível enviar. Tente novamente."
 
-#: templates/bio/public.html:162 templates/bio/public.html:332
-#: templates/bio/public.html:340
+#: templates/bio/public.html:203 templates/bio/public.html:378
+#: templates/bio/public.html:386
 msgctxt "bio"
 msgid "Subscribe"
 msgstr "Inscrever-se"
 
-#: templates/bio/public.html:166
+#: templates/bio/public.html:207
 #: templates/composer/partials/_preview_post.html:197
 msgid "Share"
 msgstr "Compartilhar"
 
-#: templates/bio/public.html:185
+#: templates/bio/public.html:230
 msgid "Top of the page: nothing to show. Change it on the panel."
 msgstr "Topo da página: nada para mostrar. Altere no painel."
 
-#: templates/bio/public.html:194
+#: templates/bio/public.html:239
 #, python-format
 msgid "%(kind)s: fill it in on the panel"
 msgstr "%(kind)s: preencha no painel"
 
-#: templates/bio/public.html:232
+#: templates/bio/public.html:277
 msgid "Play video"
 msgstr "Reproduzir vídeo"
 
-#: templates/bio/public.html:240
+#: templates/bio/public.html:285
 #, python-format
 msgid "Listen on %(service)s"
 msgstr "Ouvir no %(service)s"
 
-#: templates/bio/public.html:267
+#: templates/bio/public.html:313
 msgid "min"
 msgstr "min"
 
-#: templates/bio/public.html:268
+#: templates/bio/public.html:314
 msgid "sec"
 msgstr "s"
 
-#: templates/bio/public.html:282 templates/bio/public.html:338
+#: templates/bio/public.html:328 templates/bio/public.html:384
 msgid "Your e-mail"
 msgstr "Seu e-mail"
 
-#: templates/bio/public.html:283
+#: templates/bio/public.html:329
 msgid "Your phone, with area code"
 msgstr "Seu telefone, com DDD"
 
-#: templates/bio/public.html:287 templates/bio/public.html:342
+#: templates/bio/public.html:333 templates/bio/public.html:388
 #, python-format
 msgid "By sending, you agree to be contacted by %(brand)s."
 msgstr "Ao enviar, você aceita ser contatado por %(brand)s."
 
-#: templates/bio/public.html:294
+#: templates/bio/public.html:340
 msgid "Your page is empty. Add the first block from the panel on the left."
 msgstr "Sua página está vazia. Adicione o primeiro bloco no painel à esquerda."
 
-#: templates/bio/public.html:299
+#: templates/bio/public.html:345
 msgid ""
 "Made with <a href=\"https://connektflow.com.br\" target=\"_blank\" "
 "rel=\"noopener\">Connekt Flow</a>"
@@ -21979,19 +22394,19 @@ msgstr ""
 "Feito com <a href=\"https://connektflow.com.br\" target=\"_blank\" "
 "rel=\"noopener\">Connekt Flow</a>"
 
-#: templates/bio/public.html:306
+#: templates/bio/public.html:352
 msgid "Share this page"
 msgstr "Compartilhar esta página"
 
-#: templates/bio/public.html:317
+#: templates/bio/public.html:363
 msgid "Copy link"
 msgstr "Copiar link"
 
-#: templates/bio/public.html:335
+#: templates/bio/public.html:381
 msgid "Done! You are subscribed."
 msgstr "Pronto! Sua inscrição foi feita."
 
-#: templates/bio/public.html:336
+#: templates/bio/public.html:382
 #, python-format
 msgid "Leave your name and e-mail to hear from %(brand)s."
 msgstr "Deixe seu nome e e-mail para receber novidades de %(brand)s."
@@ -22491,12 +22906,6 @@ msgstr "Início"
 #: templates/calendar/partials/event_form.html:86
 msgid "Repeats"
 msgstr "Repetição"
-
-#: templates/calendar/partials/event_form.html:95
-#: templates/composer/categories.html:41
-#: templates/funnels/partials/_stage_fields.html:9
-msgid "Color"
-msgstr "Cor"
 
 #: templates/calendar/partials/event_form.html:106
 msgid "Other colour"
@@ -23245,7 +23654,8 @@ msgid "Back to the standard width"
 msgstr "Voltar à largura padrão"
 
 #: templates/components/ui_select.html:27
-#: templates/composer/partials/media_picker.html:292
+#: templates/composer/partials/media_picker.html:294
+#: templates/composer/partials/media_picker.html:381
 msgid "selected"
 msgstr "selecionadas"
 
@@ -23455,10 +23865,10 @@ msgid "Type a hashtag"
 msgstr "Digitar uma hashtag"
 
 #: templates/composer/compose.html:844
-#: templates/composer/partials/media_picker.html:313
-#: templates/composer/partials/media_picker.html:314
-#: templates/composer/partials/media_picker.html:373
-#: templates/composer/partials/media_picker.html:374
+#: templates/composer/partials/media_picker.html:315
+#: templates/composer/partials/media_picker.html:316
+#: templates/composer/partials/media_picker.html:447
+#: templates/composer/partials/media_picker.html:448
 msgid "Insert"
 msgstr "Inserir"
 
@@ -23574,10 +23984,6 @@ msgstr ""
 #: templates/composer/compose.html:1046
 msgid "Feeling / activity"
 msgstr "Sentimento / atividade"
-
-#: templates/composer/compose.html:1049
-msgid "None"
-msgstr "Nenhum"
 
 #: templates/composer/compose.html:1054
 msgid "Feed post only: text, link or up to 10 photos."
@@ -24021,6 +24427,7 @@ msgid "Search free high-resolution photos…"
 msgstr "Buscar fotos gratuitas em alta resolução…"
 
 #: templates/composer/compose.html:2261
+#: templates/composer/partials/media_picker.html:338
 #: templates/composer/staff_idea_templates.html:51
 #: templates/radar/instagram.html:95 templates/radar/shopee.html:138
 msgid "Search"
@@ -24031,12 +24438,14 @@ msgid "No results. Try another search."
 msgstr "Nenhum resultado. Tente outra busca."
 
 #: templates/composer/compose.html:2294
+#: templates/composer/partials/media_picker.html:370
 #: templates/media_library/_asset_info.html:50
 msgctxt "Unsplash credit"
 msgid "Photo by"
 msgstr "Foto de"
 
 #: templates/composer/compose.html:2297
+#: templates/composer/partials/media_picker.html:372
 #: templates/media_library/_asset_info.html:52
 msgctxt "Unsplash credit"
 msgid "on"
@@ -24150,6 +24559,7 @@ msgid "Select photos to add"
 msgstr "Selecione as fotos para adicionar"
 
 #: templates/composer/compose.html:2549
+#: templates/composer/partials/media_picker.html:387
 msgid "Adding…"
 msgstr "Adicionando…"
 
@@ -24992,11 +25402,15 @@ msgid "The hashtags of your published posts will appear here."
 msgstr "As hashtags das suas publicações vão aparecer aqui."
 
 #: templates/composer/partials/_media_picker_modal.html:59
-#: templates/composer/partials/media_picker.html:63
+#: templates/composer/partials/media_picker.html:65
 #: templates/media_library/library_index.html:33
 #: templates/media_library/library_index.html:80
 msgid "New folder"
 msgstr "Nova pasta"
+
+#: templates/composer/partials/_media_picker_modal.html:71
+msgid "Free images"
+msgstr "Imagens gratuitas"
 
 #: templates/composer/partials/_pinterest_pin.html:15
 msgid "Pinterest has this pin"
@@ -25616,80 +26030,118 @@ msgstr "Mover para"
 msgid "New Idea"
 msgstr "Nova ideia"
 
-#: templates/composer/partials/media_picker.html:58
+#: templates/composer/partials/media_picker.html:60
 #: templates/media_library/library_index.html:59
 #: templates/media_library/library_index.html:76
 msgid "Folders"
 msgstr "Pastas"
 
-#: templates/composer/partials/media_picker.html:71
+#: templates/composer/partials/media_picker.html:73
 msgid "Could not create the folder. A folder with this name may already exist."
 msgstr ""
 "Não foi possível criar a pasta. Talvez já exista uma pasta com esse nome."
 
-#: templates/composer/partials/media_picker.html:76
+#: templates/composer/partials/media_picker.html:78
 msgid "Folder name"
 msgstr "Nome da pasta"
 
-#: templates/composer/partials/media_picker.html:100
+#: templates/composer/partials/media_picker.html:102
 msgid "All media"
 msgstr "Todas as mídias"
 
-#: templates/composer/partials/media_picker.html:168
+#: templates/composer/partials/media_picker.html:170
 #: templates/media_library/library_index.html:183
 msgid "Search media..."
 msgstr "Buscar mídias..."
 
-#: templates/composer/partials/media_picker.html:222
+#: templates/composer/partials/media_picker.html:224
 #: templates/inbox/partials/_message_list.html:26
 #: templates/media_library/library_index.html:212
 msgid "Newest first"
 msgstr "Mais recentes primeiro"
 
-#: templates/composer/partials/media_picker.html:223
+#: templates/composer/partials/media_picker.html:225
 #: templates/inbox/partials/_message_list.html:27
 #: templates/media_library/library_index.html:213
 msgid "Oldest first"
 msgstr "Mais antigas primeiro"
 
-#: templates/composer/partials/media_picker.html:224
+#: templates/composer/partials/media_picker.html:226
 #: templates/media_library/library_index.html:214
 msgid "Name A-Z"
 msgstr "Nome A-Z"
 
-#: templates/composer/partials/media_picker.html:225
+#: templates/composer/partials/media_picker.html:227
 #: templates/media_library/library_index.html:215
 msgid "Name Z-A"
 msgstr "Nome Z-A"
 
-#: templates/composer/partials/media_picker.html:226
+#: templates/composer/partials/media_picker.html:228
 #: templates/media_library/library_index.html:216
 msgid "Largest first"
 msgstr "Maiores primeiro"
 
-#: templates/composer/partials/media_picker.html:227
+#: templates/composer/partials/media_picker.html:229
 #: templates/media_library/library_index.html:217
 msgid "Smallest first"
 msgstr "Menores primeiro"
 
-#: templates/composer/partials/media_picker.html:289
+#: templates/composer/partials/media_picker.html:291
 msgid "No media selected"
 msgstr "Nenhuma mídia selecionada"
 
-#: templates/composer/partials/media_picker.html:291
+#: templates/composer/partials/media_picker.html:293
+#: templates/composer/partials/media_picker.html:381
 msgid "1 selected"
 msgstr "1 selecionada"
 
-#: templates/composer/partials/media_picker.html:364
+#: templates/composer/partials/media_picker.html:336
+#: templates/composer/partials/media_picker.html:337
+msgid "Search free photos…"
+msgstr "Buscar fotos gratuitas…"
+
+#: templates/composer/partials/media_picker.html:345
+msgid "Work"
+msgstr "Trabalho"
+
+#: templates/composer/partials/media_picker.html:347
+msgid "Texture"
+msgstr "Textura"
+
+#: templates/composer/partials/media_picker.html:348
+msgid "Flowers"
+msgstr "Flores"
+
+#: templates/composer/partials/media_picker.html:349
+msgid "Abstract"
+msgstr "Abstrato"
+
+#: templates/composer/partials/media_picker.html:358
+msgid "No photos found. Try another search."
+msgstr "Nenhuma foto encontrada. Tente outra busca."
+
+#: templates/composer/partials/media_picker.html:381
+msgid "No photo selected"
+msgstr "Nenhuma foto selecionada"
+
+#: templates/composer/partials/media_picker.html:386
+msgid "Use photo"
+msgstr "Usar foto"
+
+#: templates/composer/partials/media_picker.html:386
+msgid "Add to gallery"
+msgstr "Adicionar à galeria"
+
+#: templates/composer/partials/media_picker.html:438
 msgid "Could not load the details."
 msgstr "Não foi possível carregar os detalhes."
 
-#: templates/composer/partials/media_picker.html:370
+#: templates/composer/partials/media_picker.html:444
 msgid "Unselect"
 msgstr "Desmarcar"
 
-#: templates/composer/partials/media_picker.html:590
-#: templates/composer/partials/media_picker.html:604
+#: templates/composer/partials/media_picker.html:735
+#: templates/composer/partials/media_picker.html:749
 #: templates/media_library/library_index.html:422
 msgid "Upload failed"
 msgstr "Falha no envio"
@@ -34598,6 +35050,24 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid "Style extras"
+#~ msgstr "Extras de estilo"
+
+#~ msgid "Visual details and effects."
+#~ msgstr "Detalhes visuais e efeitos."
+
+#~ msgid "Show the name"
+#~ msgstr "Mostrar o nome"
+
+#~ msgid "Show the description"
+#~ msgstr "Mostrar a descrição"
+
+#~ msgid "You adjusted colors, corners or font on top of this look."
+#~ msgstr "Você ajustou cores, cantos ou fonte por cima deste visual."
+
+#~ msgid "Back to the original look"
+#~ msgstr "Voltar ao visual original"
 
 #, python-format
 #~ msgid "Last %(days)s days:"

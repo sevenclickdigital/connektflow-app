@@ -37,8 +37,8 @@ def _visitor(group, request):
     return client_ip(request) or "unknown"
 
 
-# The players a music block opens, beside the video host the app already allows.
-@csp_update(FRAME_SRC=("https://open.spotify.com", "https://widget.deezer.com"))
+# The players a music block opens and the map of an address block, beside the video host the app already allows.
+@csp_update(FRAME_SRC=("https://open.spotify.com", "https://widget.deezer.com", "https://www.google.com"))
 @require_GET
 def page(request, slug):
     bio_page = _published_page(slug)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from csp.decorators import csp_replace
+from csp.decorators import csp_replace, csp_update
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
@@ -26,6 +26,9 @@ from .models import BioBlock
 # The page is the brand's public face next to its channels, so it is edited by
 # whoever manages those.
 EDIT_PERMISSION = "manage_social_accounts"
+
+# Options the editor does not offer; a page that already has one keeps it.
+UNOFFERED_OPTIONS = {"photo": ("background",)}
 
 
 def _page(request, workspace_id):
@@ -120,7 +123,9 @@ def _page_state(page) -> dict:
         "headline": page.headline,
         "avatar_url": services.avatar_url(page),
         "has_own_avatar": bool(page.avatar_id),
+        "background_url": services.background_url(page),
         "header": themes.clean_header(page.header),
+        "seo": services.seo_state(page),
         "template": page.template if page.template in themes.TEMPLATES else themes.DEFAULT_TEMPLATE,
         "theme": themes.resolve(page.template, page.theme),
         "customized": bool(themes.clean_theme(page.theme)),
@@ -181,13 +186,40 @@ def editor(request, workspace_id):
         "blocks": [_block_state(block, picture_urls) for block in blocks],
         "stats": services.stats(page),
         "templates": _template_choices(),
-        "fonts": [
-            {"key": key, "label": str(font["label"]), "stack": font["stack"]} for key, font in themes.FONTS.items()
+        "font_groups": [
+            {
+                "label": str(label),
+                "fonts": [
+                    {"key": key, "label": str(font["label"])}
+                    for key, font in themes.FONTS.items()
+                    if font["group"] == group
+                ],
+            }
+            for group, label in themes.FONT_GROUPS.items()
         ],
         "surfaces": [{"key": key, "label": str(label)} for key, label in themes.SURFACES.items()],
-        "radii": list(themes.RADII),
+        "radius": dict(zip(("min", "max"), themes.RADIUS_RANGE, strict=True)),
+        "spacing": {name: {"min": least, "max": most} for name, (least, most, _start) in themes.SPACING.items()},
+        "image_sliders": {
+            name: {"min": least, "max": most} for name, (least, most, _start) in themes.IMAGE_SLIDERS.items()
+        },
+        "background_choices": {
+            name: [
+                {"key": key, "label": str(label)}
+                for key, label in options.items()
+                if key not in UNOFFERED_OPTIONS.get(name, ())
+            ]
+            for name, options in themes.BACKGROUND_CHOICES.items()
+        },
+        "gradient_origins": {key: css for key, (_label, css) in themes.BACKGROUND_POSITIONS.items()},
+        "motion_styles": [{"key": key, "label": str(label)} for key, label in themes.MOTIONS.items()],
+        "gradient_presets": [{"first": first, "second": second} for first, second in themes.GRADIENT_PRESETS],
         "header_choices": {
-            name: [{"key": key, "label": str(label)} for key, label in options.items()]
+            name: [
+                {"key": key, "label": str(label)}
+                for key, label in options.items()
+                if key not in UNOFFERED_OPTIONS.get(name, ())
+            ]
             for name, options in themes.HEADER_CHOICES.items()
         },
         "networks": [
@@ -226,8 +258,7 @@ def editor(request, workspace_id):
                 "saved": _("Saved"),
                 "error": _("Could not save. Try again."),
                 "confirm_remove": _("Remove this block from your page?"),
-                "confirm_template": _("Apply this template?"),
-                "confirm_layout": _("Add these blocks to your page?"),
+                "confirm_template": _("Apply this look?"),
             },
         },
     )
@@ -238,6 +269,8 @@ def editor(request, workspace_id):
 @require_GET
 @xframe_options_sameorigin
 @csp_replace(FRAME_ANCESTORS="'self'")
+# The map of an address block is drawn with the page, so the preview frames it too.
+@csp_update(FRAME_SRC=("https://www.google.com",))
 def preview(request, workspace_id):
     """The page as the editor frames it: published or not, hidden blocks dimmed, nothing counted."""
     page = _page(request, workspace_id)
@@ -274,7 +307,9 @@ def save(request, workspace_id):
         if isinstance(payload.get("header"), dict):
             page.header = themes.clean_header(payload["header"], page.header)
         if isinstance(payload.get("theme"), dict):
-            page.theme = themes.clean_theme({**page.theme, **payload["theme"]})
+            page.theme = services.with_theme(page, payload["theme"])
+        if isinstance(payload.get("seo"), dict):
+            page.seo = services.with_seo(page, payload["seo"])
     except services.BioError as error:
         return _error(error)
     try:
@@ -361,10 +396,11 @@ def block_delete(request, workspace_id, block_id):
 @require_permission(EDIT_PERMISSION)
 @require_POST
 def layout_apply(request, workspace_id):
-    """Add a ready-made set of blocks to the end of the page."""
+    """Add a ready-made set of blocks to the end of the page, or in place of its blocks (`replace`)."""
     page = _page(request, workspace_id)
+    data = _json(request)
     try:
-        added = services.apply_layout(page, _json(request).get("key"))
+        added = services.apply_layout(page, data.get("key"), replace=data.get("replace") is True)
     except services.BioError as error:
         return _error(error)
     return JsonResponse({"blocks": [_block_state(block) for block in added]})

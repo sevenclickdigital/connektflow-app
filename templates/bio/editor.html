@@ -49,7 +49,7 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
     <div class="flex flex-col lg:flex-row flex-1 min-h-0">
 
         {# Left: sections, or the panel of the one that is open #}
-        <aside class="w-full lg:w-80 lg:flex-shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-300 bg-white flex flex-col min-h-0 max-h-[55vh] lg:max-h-none">
+        <aside class="w-full lg:w-96 lg:flex-shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-300 bg-white flex flex-col min-h-0 max-h-[55vh] lg:max-h-none">
 
             {# Level 1: the list #}
             <div class="flex-1 min-h-0 overflow-y-auto p-4" x-show="panel === null">
@@ -59,22 +59,35 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                 <div class="space-y-2">
                     <button type="button" class="w-full flex items-center gap-3 rounded-xl border border-neutral-300 px-3 py-2.5 text-left hover:border-brand-700" @click="open('template')">
                         <span class="w-8 h-8 rounded-lg bg-[var(--surface-1)] inline-flex items-center justify-center text-neutral-600"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
-                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "Template" %}</span><span class="block text-xs text-neutral-600">{% translate "Ready-made look and page structure" %}</span></span>
+                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "Template" %}</span><span class="block text-xs text-neutral-600">{% translate "Ready-made page structure" %}</span></span>
                     </button>
                     <button type="button" class="w-full flex items-center gap-3 rounded-xl border border-neutral-300 px-3 py-2.5 text-left hover:border-brand-700" @click="open('appearance')">
                         <span class="w-8 h-8 rounded-lg bg-[var(--surface-1)] inline-flex items-center justify-center text-neutral-600"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 000 18z" fill="currentColor"/></svg></span>
-                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "Appearance" %}</span><span class="block text-xs text-neutral-600">{% translate "Colors, corners and font" %}</span></span>
+                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "Appearance" %}</span><span class="block text-xs text-neutral-600">{% translate "Ready-made looks, colors, corners and font" %}</span></span>
                     </button>
-                    <button type="button" class="w-full flex items-center gap-3 rounded-xl border border-neutral-300 px-3 py-2.5 text-left hover:border-brand-700" @click="open('header')">
-                        <span class="w-8 h-8 rounded-lg bg-[var(--surface-1)] inline-flex items-center justify-center text-neutral-600"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></span>
-                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "Top of the page" %}</span><span class="block text-xs text-neutral-600">{% translate "Picture, name and description" %}</span></span>
+                    <button type="button" class="w-full flex items-center gap-3 rounded-xl border border-neutral-300 px-3 py-2.5 text-left hover:border-brand-700" @click="open('seo')">
+                        <span class="w-8 h-8 rounded-lg bg-[var(--surface-1)] inline-flex items-center justify-center text-neutral-600"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "SEO" %}</span><span class="block text-xs text-neutral-600">{% translate "Title, favicon, sharing and subscription" %}</span></span>
                     </button>
                 </div>
 
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-neutral-600 mt-5 mb-2">{% translate "Blocks" %}</h3>
+                {# The top of the page: listed with the blocks, but outside the sortable list — it never moves and is never removed. #}
+                <div class="flex items-center gap-2 rounded-xl border border-neutral-300 pl-1.5 pr-2 py-2 bg-white mb-2">
+                    <span class="text-neutral-500 px-1" title="{% translate 'Always at the top of the page' %}"><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span class="sr-only">{% translate "Always at the top of the page" %}</span></span>
+                    <button type="button" class="flex-1 min-w-0 text-left" @click="open('header')">
+                        <span class="block text-sm font-medium text-neutral-950 truncate" :class="page.header.visible ? '' : 'opacity-50'">{% translate "Top of the page" %}</span>
+                        <span class="block text-xs text-neutral-600">{% translate "Picture, name and description" %}</span>
+                    </button>
+                    <button type="button" role="switch" :aria-checked="page.header.visible" title="{% translate 'Show the top of the page' %}" aria-label="{% translate 'Show the top of the page' %}"
+                            class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0" :class="page.header.visible ? 'bg-brand-700' : 'bg-neutral-300'" @click="setHeader('visible', !page.header.visible)">
+                        <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.header.visible ? 'translate-x-4' : ''"></span>
+                    </button>
+                    <span class="w-7 flex-shrink-0" aria-hidden="true"></span>
+                </div>
                 <p class="text-xs text-neutral-600 mb-2" x-show="blocks.length === 0">
                     {% translate "No blocks yet. Add the first button of your page." %}
-                    <button type="button" class="underline font-semibold text-brand-700" @click="templateTab = 'layout'; open('template')">{% translate "Or start from a ready-made page" %}</button>
+                    <button type="button" class="underline font-semibold text-brand-700" @click="open('template')">{% translate "Or start from a ready-made page" %}</button>
                 </p>
                 <div class="space-y-2" x-ref="blocks">
                     <template x-for="block in blocks" :key="block.id">
@@ -98,18 +111,8 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                     </template>
                 </div>
 
-                <div class="relative mt-3" @click.outside="addMenu = false">
-                    <button type="button" class="w-full rounded-xl border-2 border-dashed border-neutral-300 py-2.5 text-sm font-medium text-neutral-600 hover:border-brand-700 hover:text-brand-700 disabled:opacity-50"
-                            :disabled="blocks.length >= limits.blocks" @click="addMenu = !addMenu">+ {% translate "Add block" %}</button>
-                    <div x-show="addMenu" x-cloak class="mt-2 rounded-xl border border-neutral-300 bg-white shadow-lg py-1">
-                        <template x-for="choice in blockTypes" :key="choice.key">
-                            <button type="button" class="w-full text-left px-3 py-2 hover:bg-[var(--surface-1)]" @click="addBlock(choice.key)">
-                                <span class="block text-sm font-medium text-neutral-950" x-text="choice.label"></span>
-                                <span class="block text-xs text-neutral-600" x-text="choice.hint"></span>
-                            </button>
-                        </template>
-                    </div>
-                </div>
+                <button type="button" class="mt-3 w-full rounded-xl border-2 border-dashed border-neutral-300 py-2.5 text-sm font-medium text-neutral-600 hover:border-brand-700 hover:text-brand-700 disabled:opacity-50"
+                        :disabled="blocks.length >= limits.blocks" @click="addMenu = true">+ {% translate "Add block" %}</button>
             </div>
 
             {# Level 2: one panel #}
@@ -122,6 +125,7 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                         <span x-show="panel === 'template'">{% translate "Template" %}</span>
                         <span x-show="panel === 'appearance'">{% translate "Appearance" %}</span>
                         <span x-show="panel === 'header'">{% translate "Top of the page" %}</span>
+                        <span x-show="panel === 'seo'">{% translate "SEO and sharing" %}</span>
                         <span x-show="current" x-text="current && current.title"></span>
                     </h2>
                 </div>
@@ -129,100 +133,339 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                 <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
 
                     {# Template #}
-                    <div x-show="panel === 'template'" class="space-y-4">
-                        <div class="inline-flex w-full rounded-lg border border-neutral-300 p-0.5 bg-white" role="tablist">
-                            <button type="button" role="tab" class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md" :class="templateTab === 'look' ? 'bg-brand-700 text-white' : 'text-neutral-600'" :aria-selected="templateTab === 'look'" @click="templateTab = 'look'">{% translate "Look" %}</button>
-                            <button type="button" role="tab" class="flex-1 px-3 py-1.5 text-xs font-medium rounded-md" :class="templateTab === 'layout' ? 'bg-brand-700 text-white' : 'text-neutral-600'" :aria-selected="templateTab === 'layout'" @click="templateTab = 'layout'">{% translate "Page structure" %}</button>
-                        </div>
-
-                        <div x-show="templateTab === 'layout'" class="space-y-3">
-                            <p class="text-xs text-neutral-600">{% translate "A ready-made set of blocks for you to fill in. It is added after the blocks the page already has; nothing is removed." %}</p>
-                            <template x-for="layout in layouts" :key="layout.key">
-                                <div class="rounded-xl border border-neutral-300 p-3">
-                                    <div class="text-sm font-semibold text-neutral-950" x-text="layout.label"></div>
-                                    <p class="text-xs text-neutral-600 mt-0.5" x-text="layout.description"></p>
-                                    <ol class="mt-2 space-y-1">
-                                        <template x-for="(name, index) in layout.blocks" :key="index">
-                                            <li class="text-xs text-neutral-950 rounded-md bg-[var(--surface-1)] px-2 py-1" x-text="name"></li>
-                                        </template>
-                                    </ol>
-                                    <button type="button" class="btn-outline mt-3" data-confirm-label="{% translate 'Add' %}" @click="applyLayout(layout.key, $el)">{% translate "Use this structure" %}</button>
-                                </div>
-                            </template>
-                        </div>
-
-                        <div class="alert-info text-xs" x-show="templateTab === 'look' && page.customized">
-                            {% translate "You adjusted colors, corners or font on top of this template." %}
-                            <button type="button" class="underline font-semibold" @click="resetTheme()">{% translate "Back to the original template" %}</button>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3" x-show="templateTab === 'look'">
-                            <template x-for="choice in templates" :key="choice.key">
-                                <button type="button" class="rounded-xl border-2 p-1 text-left transition-colors" :class="page.template === choice.key ? 'border-brand-700' : 'border-neutral-300 hover:border-neutral-500'"
-                                        :aria-pressed="page.template === choice.key" data-confirm-label="{% translate 'Apply' %}"
-                                        data-confirm-body="{% translate 'Applying this template replaces the colors, corners and font you customized.' %}" @click="pickTemplate(choice.key, $el)">
-                                    <span class="block rounded-lg aspect-[4/5] p-3 flex flex-col items-center justify-center gap-1.5 overflow-hidden" :style="choice.style + '; background: var(--bio-background); color: var(--bio-text); font-family: var(--bio-font)'">
-                                        <span class="text-lg font-bold leading-none">Aa</span>
-                                        <span class="block w-full h-3.5" style="background: var(--bio-button); border-radius: var(--bio-radius); border: var(--bio-border); box-shadow: var(--bio-shadow)"></span>
-                                        <span class="block w-full h-3.5" style="background: var(--bio-button); border-radius: var(--bio-radius); border: var(--bio-border); box-shadow: var(--bio-shadow)"></span>
-                                    </span>
-                                    <span class="block text-xs font-medium text-neutral-950 text-center py-1.5" x-text="choice.label"></span>
-                                </button>
-                            </template>
-                        </div>
+                    <div x-show="panel === 'template'" class="space-y-3">
+                        <p class="text-xs text-neutral-600">{% translate "A ready-made set of blocks for you to fill in. If the page already has blocks, you choose whether they stay." %}</p>
+                        <template x-for="layout in layouts" :key="layout.key">
+                            <div class="rounded-xl border border-neutral-300 p-3">
+                                <div class="text-sm font-semibold text-neutral-950" x-text="layout.label"></div>
+                                <p class="text-xs text-neutral-600 mt-0.5" x-text="layout.description"></p>
+                                <ol class="mt-2 space-y-1">
+                                    <template x-for="(name, index) in layout.blocks" :key="index">
+                                        <li class="text-xs text-neutral-950 rounded-md bg-[var(--surface-1)] px-2 py-1" x-text="name"></li>
+                                    </template>
+                                </ol>
+                                <button type="button" class="btn-outline mt-3" @click="applyLayout(layout.key)">{% translate "Use this structure" %}</button>
+                            </div>
+                        </template>
                     </div>
 
                     {# Appearance #}
-                    <div x-show="panel === 'appearance'" class="space-y-5">
-                        <div>
-                            <div class="text-xs font-semibold uppercase tracking-wide text-neutral-600 mb-2">{% translate "Colors" %}</div>
-                            <div class="space-y-3">
-                                <label class="flex items-center gap-3">
-                                    <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer" :value="page.theme.button_color" @input="saveTheme('button_color', $event.target.value.toUpperCase())">
-                                    <span class="flex-1 text-sm text-neutral-950">{% translate "Buttons" %}</span>
-                                    <input type="text" class="form-input-styled w-24 text-xs" maxlength="7" aria-label="{% translate 'Button color in hexadecimal' %}" :value="page.theme.button_color" @input="typeColor('button_color', $event.target.value)">
-                                </label>
-                                <label class="flex items-center gap-3">
-                                    <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer" :value="page.theme.page_color" @input="saveTheme('page_color', $event.target.value.toUpperCase())">
-                                    <span class="flex-1 text-sm text-neutral-950">{% translate "Page background" %}</span>
-                                    <input type="text" class="form-input-styled w-24 text-xs" maxlength="7" aria-label="{% translate 'Background color in hexadecimal' %}" :value="page.theme.page_color" @input="typeColor('page_color', $event.target.value)">
-                                </label>
-                            </div>
-                            <p class="text-xs mt-2 text-neutral-600">{% translate "The text color adjusts itself so it stays readable." %}</p>
-                        </div>
-
-                        <div>
-                            <div class="text-xs font-semibold uppercase tracking-wide text-neutral-600 mb-2">{% translate "Button corners" %}</div>
-                            <div class="grid grid-cols-4 gap-2">
-                                <template x-for="radius in radii" :key="radius">
-                                    <button type="button" class="h-11 border-2 inline-flex items-center justify-center" :class="page.theme.radius === radius ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
-                                            :style="'border-radius: ' + Math.min(radius, 22) + 'px'" :aria-pressed="page.theme.radius === radius" @click="saveTheme('radius', radius)">
-                                        <span class="text-xs font-medium" x-text="radius"></span>
+                    <div x-show="panel === 'appearance'" class="-mx-4 -my-4 divide-y divide-neutral-300 border-b border-neutral-300">
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'theme'" @click="appearancePart = appearancePart === 'theme' ? null : 'theme' ; $nextTick(function () { showLook(); })">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Visual theme" %}</span><span class="block text-xs text-neutral-600">{% translate "Choose a base look and customize it." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'theme' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'theme'">
+                            <div class="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 snap-x scroll-px-4" x-ref="looks">
+                                <template x-for="choice in templates" :key="choice.key">
+                                    <button type="button" class="w-24 flex-shrink-0 snap-start rounded-xl border-2 p-1 text-left transition-colors" :class="page.template === choice.key ? 'border-brand-700' : 'border-neutral-300 hover:border-neutral-500'"
+                                            :aria-pressed="page.template === choice.key" :data-look="choice.key" data-confirm-label="{% translate 'Apply' %}"
+                                            data-confirm-body="{% translate 'Applying this look replaces the colors, corners and font you customized.' %}" @click="pickTemplate(choice.key, $el)">
+                                        <span class="relative block rounded-lg h-14 px-2.5 flex flex-col items-center justify-center gap-1 overflow-hidden" :style="choice.style + '; background: var(--bio-background); color: var(--bio-text); font-family: var(--bio-font)'">
+                                            <span class="text-xs font-bold leading-none">Aa</span>
+                                            <span class="block w-full h-2.5" style="background: var(--bio-button); border-radius: var(--bio-radius); border: var(--bio-border); box-shadow: var(--bio-shadow)"></span>
+                                            <span x-show="page.template === choice.key" class="absolute top-1 left-1 w-4 h-4 rounded-full bg-brand-700 text-white inline-flex items-center justify-center"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>
+                                        </span>
+                                        <span class="block text-xs font-medium text-center py-1 truncate" :class="page.template === choice.key ? 'text-brand-700' : 'text-neutral-950'" x-text="choice.label"></span>
                                     </button>
                                 </template>
                             </div>
-                        </div>
-
-                        <div>
-                            <div class="text-xs font-semibold uppercase tracking-wide text-neutral-600 mb-2">{% translate "Button style" %}</div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <template x-for="surface in surfaces" :key="surface.key">
-                                    <button type="button" class="rounded-lg border-2 px-3 py-2 text-sm" :class="page.theme.surface === surface.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
-                                            :aria-pressed="page.theme.surface === surface.key" @click="saveTheme('surface', surface.key)" x-text="surface.label"></button>
-                                </template>
                             </div>
-                        </div>
+                        </section>
 
-                        <div>
-                            <div class="text-xs font-semibold uppercase tracking-wide text-neutral-600 mb-2">{% translate "Font" %}</div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <template x-for="font in fonts" :key="font.key">
-                                    <button type="button" class="rounded-lg border-2 px-3 py-2 text-sm" :class="page.theme.font === font.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
-                                            :style="'font-family: ' + font.stack" :aria-pressed="page.theme.font === font.key" @click="saveTheme('font', font.key)" x-text="font.label"></button>
-                                </template>
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'background'" @click="appearancePart = appearancePart === 'background' ? null : 'background'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Background" %}</span><span class="block text-xs text-neutral-600">{% translate "What is behind the whole page." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'background' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'background'" x-cloak>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" class="rounded-lg border px-2 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5" :class="page.theme.background === 'color' ? 'bg-brand-700 border-brand-700 text-white' : 'border-neutral-300 text-neutral-950 hover:border-brand-700'"
+                                        :aria-pressed="page.theme.background === 'color'" @click="saveTheme('background', 'color')">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 000 18z" fill="currentColor"/></svg>{% translate "Color" %}
+                                </button>
+                                <button type="button" class="rounded-lg border px-2 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5" :class="isGradient() ? 'bg-brand-700 border-brand-700 text-white' : 'border-neutral-300 text-neutral-950 hover:border-brand-700'"
+                                        :aria-pressed="isGradient()" @click="isGradient() || saveTheme('background', 'linear')">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l12-12M9 21L21 9"/></svg>{% translate "Gradient" %}
+                                </button>
+                                <button type="button" class="rounded-lg border px-2 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5" :class="page.theme.background === 'image' ? 'bg-brand-700 border-brand-700 text-white' : 'border-neutral-300 text-neutral-950 hover:border-brand-700'"
+                                        :aria-pressed="page.theme.background === 'image'" @click="saveTheme('background', 'image')">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>{% translate "Image" %}
+                                </button>
                             </div>
-                        </div>
+                            <label class="flex items-center gap-3" x-show="!isGradient()">
+                                <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer" :value="page.theme.page_color" @input="saveTheme('page_color', $event.target.value.toUpperCase())">
+                                <span class="flex-1 text-sm text-neutral-950"><span x-show="page.theme.background === 'color'">{% translate "Color" %}</span><span x-show="page.theme.background === 'image'" x-cloak>{% translate "Color behind the image" %}</span></span>
+                                <input type="text" class="form-input-styled w-24 text-xs" maxlength="7" aria-label="{% translate 'Background color in hexadecimal' %}" :value="page.theme.page_color" @input="typeColor('page_color', $event.target.value)">
+                            </label>
+                            <div x-show="isGradient()" x-cloak class="space-y-3">
+                                <div class="grid grid-cols-2 gap-1 rounded-lg bg-[var(--surface-1)] p-1" role="group" aria-label="{% translate 'Gradient shape' %}">
+                                    <button type="button" class="rounded-md px-2 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5" :class="page.theme.background === 'linear' ? 'bg-white text-brand-700 shadow-sm' : 'text-neutral-600 hover:text-neutral-950'"
+                                            :aria-pressed="page.theme.background === 'linear'" @click="saveTheme('background', 'linear')">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/><polyline points="10 5 19 5 19 14"/></svg>{% translate "Linear" context "gradient" %}
+                                    </button>
+                                    <button type="button" class="rounded-md px-2 py-1.5 text-xs font-medium inline-flex items-center justify-center gap-1.5" :class="page.theme.background === 'radial' ? 'bg-white text-brand-700 shadow-sm' : 'text-neutral-600 hover:text-neutral-950'"
+                                            :aria-pressed="page.theme.background === 'radial'" @click="saveTheme('background', 'radial')">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>{% translate "Radial" context "gradient" %}
+                                    </button>
+                                </div>
+                                <div class="h-14 rounded-xl border border-neutral-300" :style="'background: ' + gradientCss()"></div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Color 1" %}</div>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer flex-shrink-0" aria-label="{% translate "Color 1" %}" :value="page.theme.page_color" @input="saveTheme('page_color', $event.target.value.toUpperCase())">
+                                            <input type="text" class="form-input-styled w-full min-w-0 text-xs" maxlength="7" aria-label="{% translate 'Background color in hexadecimal' %}" :value="page.theme.page_color" @input="typeColor('page_color', $event.target.value)">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Color 2" %}</div>
+                                        <div class="flex items-center gap-2">
+                                            <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer flex-shrink-0" aria-label="{% translate "Color 2" %}" :value="page.theme.page_color_2" @input="saveTheme('page_color_2', $event.target.value.toUpperCase())">
+                                            <input type="text" class="form-input-styled w-full min-w-0 text-xs" maxlength="7" aria-label="{% translate 'Second color in hexadecimal' %}" :value="page.theme.page_color_2" @input="typeColor('page_color_2', $event.target.value)">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="bio-gradient-angle" class="block text-xs font-medium text-neutral-600 mb-1.5" x-show="page.theme.background === 'linear'">{% translate "Direction" %}</label>
+                                    <label for="bio-gradient-origin" class="block text-xs font-medium text-neutral-600 mb-1.5" x-show="page.theme.background === 'radial'" x-cloak>{% translate "Where it starts" %}</label>
+                                    <div class="flex items-center gap-2">
+                                        <select id="bio-gradient-origin" class="form-input-styled flex-1 min-w-0 text-sm" x-show="page.theme.background === 'radial'" x-cloak @change="saveTheme('background_position', $event.target.value)">
+                                            <template x-for="option in backgroundChoices.background_position" :key="option.key">
+                                                <option :value="option.key" :selected="page.theme.background_position === option.key" x-text="option.label"></option>
+                                            </template>
+                                        </select>
+                                        <select id="bio-gradient-angle" class="form-input-styled flex-1 min-w-0 text-sm" x-show="page.theme.background === 'linear'" @change="saveTheme('gradient_angle', Number($event.target.value))">
+                                            <template x-for="option in backgroundChoices.gradient_angle" :key="option.key">
+                                                <option :value="option.key" :selected="page.theme.gradient_angle === option.key" x-text="option.label"></option>
+                                            </template>
+                                        </select>
+                                        <button type="button" class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-neutral-300 text-brand-700 hover:border-brand-700 flex-shrink-0"
+                                                title="{% translate 'Swap the two colors' %}" aria-label="{% translate 'Swap the two colors' %}" @click="setGradient(page.theme.page_color_2, page.theme.page_color)">
+                                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Gradient suggestions" %}</div>
+                                    <div class="grid grid-cols-5 gap-2">
+                                        <template x-for="(preset, index) in gradientPresets" :key="index">
+                                            <button type="button" class="h-10 rounded-lg border border-neutral-300 inline-flex items-center justify-end px-2 text-white" aria-label="{% translate 'Use this gradient' %}"
+                                                    :aria-pressed="page.theme.page_color === preset.first && page.theme.page_color_2 === preset.second"
+                                                    :style="'background: linear-gradient(135deg, ' + preset.first + ', ' + preset.second + ')'" @click="setGradient(preset.first, preset.second)">
+                                                <svg x-show="page.theme.page_color === preset.first && page.theme.page_color_2 === preset.second" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                            <div x-show="page.theme.background === 'image'" x-cloak class="space-y-3">
+                                <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                    <img x-show="page.background_url" :src="page.background_url" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0" :style="{ background: page.theme.page_color }">
+                                    <span x-show="!page.background_url" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                    </span>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ background: true })">
+                                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                                <span x-show="!page.background_url">{% translate "Send image" %}</span>
+                                                <span x-show="page.background_url" x-cloak>{% translate "Change image" %}</span>
+                                            </button>
+                                            <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                    x-show="page.background_url" title="{% translate 'Remove image' %}" aria-label="{% translate 'Remove image' %}" @click="setBackgroundImage('')">
+                                                <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                            </button>
+                                        </div>
+                                        <p class="text-xs mt-1.5 text-neutral-600">{% translate "A transparent image shows the color behind it." %}</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Image size" %}</div>
+                                    <div class="grid grid-cols-4 gap-1.5">
+                                        <template x-for="option in backgroundChoices.image_fit" :key="option.key">
+                                            <button type="button" class="rounded-lg border-2 px-1 py-2 text-xs truncate" :class="page.theme.image_fit === option.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
+                                                    :aria-pressed="page.theme.image_fit === option.key" @click="saveTheme('image_fit', option.key)" x-text="option.label"></button>
+                                        </template>
+                                    </div>
+                                    <div class="flex items-center gap-3 mt-2" x-show="page.theme.image_fit === 'custom'" x-cloak>
+                                        <input type="range" class="flex-1 min-w-0 accent-brand-700" aria-label="{% translate 'Image width, in percent of the screen' %}" :min="imageSliders.image_size.min" :max="imageSliders.image_size.max" step="5" :value="page.theme.image_size" @input="saveTheme('image_size', Number($event.target.value))">
+                                        <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.image_size"></span>%</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="bio-image-veil" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Veil over the image" %}</label>
+                                    <div class="flex items-center gap-3">
+                                        <input id="bio-image-veil" type="range" class="flex-1 min-w-0 accent-brand-700" :min="imageSliders.image_veil.min" :max="imageSliders.image_veil.max" step="5" :value="page.theme.image_veil" @input="saveTheme('image_veil', Number($event.target.value))">
+                                        <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.image_veil"></span>%</span>
+                                    </div>
+                                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "Covers the image with the color behind it, so the text is easier to read: a dark color darkens, a light one lightens." %}</p>
+                                </div>
+                                <div class="flex items-start gap-4">
+                                    <div class="flex-shrink-0">
+                                        <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Position" %}</div>
+                                        <div class="grid grid-cols-3 gap-1 w-24 rounded-lg border border-neutral-300 p-1" role="group" aria-label="{% translate 'Position' %}">
+                                            <template x-for="option in backgroundChoices.background_position" :key="option.key">
+                                                <button type="button" class="h-7 rounded-md inline-flex items-center justify-center" :class="page.theme.background_position === option.key ? 'bg-brand-700' : 'hover:bg-[var(--surface-1)]'"
+                                                        :title="option.label" :aria-label="option.label" :aria-pressed="page.theme.background_position === option.key" @click="saveTheme('background_position', option.key)">
+                                                    <span class="w-1.5 h-1.5 rounded-full" :class="page.theme.background_position === option.key ? 'bg-white' : 'bg-neutral-400'"></span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <label class="flex items-center gap-2 text-xs font-medium text-neutral-600 mb-1.5 cursor-pointer">
+                                            <input type="checkbox" class="w-4 h-4 accent-brand-700" :checked="page.theme.image_blur" @change="saveTheme('image_blur', $event.target.checked)">
+                                            {% translate "Blur the image" %}
+                                        </label>
+                                        <div class="flex items-center gap-2" :class="page.theme.image_blur ? '' : 'opacity-40'">
+                                            <input type="range" class="flex-1 min-w-0 accent-brand-700" aria-label="{% translate 'How much the image is blurred, in percent' %}" :disabled="!page.theme.image_blur" :min="imageSliders.image_blur_amount.min" :max="imageSliders.image_blur_amount.max" step="5" :value="page.theme.image_blur_amount" @input="saveTheme('image_blur_amount', Number($event.target.value))">
+                                            <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.image_blur_amount"></span>%</span>
+                                        </div>
+                                        <p class="text-xs mt-1.5 text-neutral-600">{% translate "The dot marks where the image is anchored on the screen." %}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-xs text-neutral-600">{% translate "The text color adjusts itself so it stays readable." %}</p>
+                            </div>
+                        </section>
 
-                        <button type="button" class="btn-ghost" x-show="page.customized" @click="resetTheme()">{% translate "Restore the template's look" %}</button>
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'typography'" @click="appearancePart = appearancePart === 'typography' ? null : 'typography'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Typography" %}</span><span class="block text-xs text-neutral-600">{% translate "Choose the fonts of your page." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'typography' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'typography'" x-cloak>
+                            <div class="space-y-3">
+                                <div>
+                                    <label for="bio-title_font" class="block text-xs font-medium text-neutral-600 mb-1.5">{% translate "Title" %}</label>
+                                    <select id="bio-title_font" class="form-input-styled w-full text-sm" @change="saveTheme('title_font', $event.target.value)">
+                                        <template x-for="group in fontGroups" :key="group.label">
+                                            <optgroup :label="group.label">
+                                                <template x-for="font in group.fonts" :key="font.key">
+                                                    <option :value="font.key" :selected="page.theme.title_font === font.key" x-text="font.label"></option>
+                                                </template>
+                                            </optgroup>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="bio-font" class="block text-xs font-medium text-neutral-600 mb-1.5">{% translate "Text" %}</label>
+                                    <select id="bio-font" class="form-input-styled w-full text-sm" @change="saveTheme('font', $event.target.value)">
+                                        <template x-for="group in fontGroups" :key="group.label">
+                                            <optgroup :label="group.label">
+                                                <template x-for="font in group.fonts" :key="font.key">
+                                                    <option :value="font.key" :selected="page.theme.font === font.key" x-text="font.label"></option>
+                                                </template>
+                                            </optgroup>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'elements'" @click="appearancePart = appearancePart === 'elements' ? null : 'elements'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Element style" %}</span><span class="block text-xs text-neutral-600">{% translate "How buttons and cards look." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'elements' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'elements'" x-cloak>
+                            <label class="flex items-center gap-3">
+                                <input type="color" class="w-9 h-9 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer" :value="page.theme.button_color" @input="saveTheme('button_color', $event.target.value.toUpperCase())">
+                                <span class="flex-1 text-sm text-neutral-950">{% translate "Button color" %}</span>
+                                <input type="text" class="form-input-styled w-24 text-xs" maxlength="7" aria-label="{% translate 'Button color in hexadecimal' %}" :value="page.theme.button_color" @input="typeColor('button_color', $event.target.value)">
+                            </label>
+                            <div class="flex items-center gap-3">
+                                <label for="bio-surface" class="flex-1 text-sm text-neutral-950">{% translate "Buttons and cards" %}</label>
+                                <select id="bio-surface" class="form-input-styled w-44 text-sm" @change="saveTheme('surface', $event.target.value)">
+                                    <template x-for="surface in surfaces" :key="surface.key">
+                                        <option :value="surface.key" :selected="page.theme.surface === surface.key" x-text="surface.label"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-2 text-sm text-neutral-950 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 accent-brand-700" :checked="page.theme.glass" @change="saveTheme('glass', $event.target.checked)">
+                                {% translate "Glass effect" %}
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-neutral-950 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 accent-brand-700" :checked="page.theme.press" @change="saveTheme('press', $event.target.checked)">
+                                {% translate "Buttons react to the touch" %}
+                            </label>
+                            </div>
+                        </section>
+
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'animation'" @click="appearancePart = appearancePart === 'animation' ? null : 'animation'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Animation" %}</span><span class="block text-xs text-neutral-600">{% translate "How the blocks come onto the page." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'animation' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'animation'" x-cloak>
+                            <div class="space-y-2.5">
+                                <label class="flex items-center gap-2 text-sm text-neutral-950 cursor-pointer">
+                                    <input type="checkbox" class="w-4 h-4 accent-brand-700" :checked="page.theme.motion" @change="saveTheme('motion', $event.target.checked)">
+                                    {% translate "Entrance animation" %}
+                                </label>
+                                <div class="pl-6" x-show="page.theme.motion" x-cloak>
+                                    <label for="bio-motion-style" class="sr-only">{% translate "How the blocks come in" %}</label>
+                                    <select id="bio-motion-style" class="form-input-styled w-full text-sm" @change="saveTheme('motion_style', $event.target.value)">
+                                        <template x-for="option in motionStyles" :key="option.key">
+                                            <option :value="option.key" :selected="page.theme.motion_style === option.key" x-text="option.label"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
+
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'rounding'" @click="appearancePart = appearancePart === 'rounding' ? null : 'rounding'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Rounding" %}</span><span class="block text-xs text-neutral-600">{% translate "The corners of buttons and cards." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'rounding' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'rounding'" x-cloak>
+                            <div class="flex items-center gap-3">
+                                <span class="w-16 h-9 border-2 border-brand-700 bg-[var(--surface-1)] flex-shrink-0" :style="'border-radius: ' + Math.min(page.theme.radius, 18) + 'px'" aria-hidden="true"></span>
+                                <input type="range" class="flex-1 min-w-0 accent-brand-700" aria-label="{% translate 'Rounding' %}" :min="radius.min" :max="radius.max" step="1" :value="page.theme.radius" @input="saveTheme('radius', Number($event.target.value))">
+                                <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.radius"></span> px</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-neutral-600 pl-[4.75rem] pr-[4.25rem]">
+                                <span>{% translate "Square" context "corners" %}</span>
+                                <span>{% translate "Rounded" context "corners" %}</span>
+                            </div>
+                            </div>
+                        </section>
+
+                        <section>
+                            <button type="button" class="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-[var(--surface-1)]" :aria-expanded="appearancePart === 'spacing'" @click="appearancePart = appearancePart === 'spacing' ? null : 'spacing'">
+                                <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-neutral-950">{% translate "Spacing" %}</span><span class="block text-xs text-neutral-600">{% translate "The distances on the page." %}</span></span>
+                                <svg class="flex-shrink-0 text-neutral-600 transition-transform" :class="appearancePart === 'spacing' ? 'rotate-180' : ''" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                            </button>
+                            <div class="px-4 pb-5 pt-1 space-y-3" x-show="appearancePart === 'spacing'" x-cloak>
+                            <div>
+                                <label for="bio-gap" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Between blocks" %}</label>
+                                <div class="flex items-center gap-3">
+                                    <input id="bio-gap" type="range" class="flex-1 min-w-0 accent-brand-700" :min="spacing.gap.min" :max="spacing.gap.max" step="1" :value="page.theme.gap" @input="saveTheme('gap', Number($event.target.value))">
+                                    <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.gap"></span> px</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="bio-side" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Side margin" %}</label>
+                                <div class="flex items-center gap-3">
+                                    <input id="bio-side" type="range" class="flex-1 min-w-0 accent-brand-700" :min="spacing.side.min" :max="spacing.side.max" step="1" :value="page.theme.side" @input="saveTheme('side', Number($event.target.value))">
+                                    <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.side"></span> px</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="bio-top" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Top of the page" %}</label>
+                                <div class="flex items-center gap-3">
+                                    <input id="bio-top" type="range" class="flex-1 min-w-0 accent-brand-700" :min="spacing.top.min" :max="spacing.top.max" step="1" :value="page.theme.top" @input="saveTheme('top', Number($event.target.value))">
+                                    <span class="w-14 text-center text-xs font-medium text-neutral-950 rounded-lg border border-neutral-300 py-1.5 flex-shrink-0"><span x-text="page.theme.top"></span> px</span>
+                                </div>
+                            </div>
+                            </div>
+                        </section>
                     </div>
 
                     {# Top of the page #}
@@ -241,15 +484,26 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                         </div>
                         <div>
                             <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Picture" %}</div>
-                            <div class="flex items-center gap-3">
-                                <img x-show="page.avatar_url" :src="page.avatar_url" alt="" class="w-14 h-14 rounded-full object-cover border border-neutral-300">
-                                <span x-show="!page.avatar_url" class="w-14 h-14 rounded-full bg-[var(--surface-1)] border border-neutral-300"></span>
-                                <div class="flex flex-wrap gap-2">
-                                    <button type="button" class="btn-outline" @click="choosePicture({ avatar: true })">{% translate "Send picture" %}</button>
-                                    <button type="button" class="btn-ghost" x-show="page.has_own_avatar" @click="removeAvatar()">{% translate "Remove" %}</button>
+                            <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                <img x-show="page.avatar_url" :src="page.avatar_url" alt="" class="w-14 h-14 rounded-full object-cover border border-neutral-300 flex-shrink-0">
+                                <span x-show="!page.avatar_url" class="w-14 h-14 rounded-full bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                </span>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ avatar: true })">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            <span x-show="!page.has_own_avatar">{% translate "Send picture" %}</span>
+                                            <span x-show="page.has_own_avatar" x-cloak>{% translate "Change picture" %}</span>
+                                        </button>
+                                        <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                x-show="page.has_own_avatar" title="{% translate 'Remove picture' %}" aria-label="{% translate 'Remove picture' %}" @click="removeAvatar()">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "Without one, the brand's logo is shown." %}</p>
                                 </div>
                             </div>
-                            <p class="text-xs mt-1.5 text-neutral-600">{% translate "Without one, the brand's logo is shown." %}</p>
                         </div>
                         <div>
                             <label for="bio-title" class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Name" %}</label>
@@ -279,37 +533,99 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                                 </template>
                             </div>
                         </div>
-                        <div>
-                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Alignment" %}</div>
-                            <div class="grid grid-cols-2 gap-2">
+                        <div x-show="page.header.photo === 'circle' || page.header.photo === 'square'">
+                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Picture position" %}</div>
+                            <div class="grid grid-cols-3 gap-2">
                                 <template x-for="option in headerChoices.align" :key="option.key">
                                     <button type="button" class="rounded-lg border-2 px-2 py-2 text-xs" :class="page.header.align === option.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
                                             :aria-pressed="page.header.align === option.key" @click="setHeader('align', option.key)" x-text="option.label"></button>
                                 </template>
                             </div>
                         </div>
-                        <div class="rounded-xl border border-neutral-300 p-3 space-y-3">
-                        <div class="flex items-center gap-3">
-                            <div class="flex-1">
-                                <div class="text-sm font-semibold text-neutral-950">{% translate "Show the name" %}</div>
+                        <label class="flex items-center gap-2 text-sm text-neutral-950 cursor-pointer" x-show="page.header.photo === 'circle' || page.header.photo === 'square'">
+                            <input type="checkbox" class="w-4 h-4 accent-brand-700" :checked="page.header.ring" @change="setHeader('ring', $event.target.checked)">
+                            {% translate "Ring around the picture" %}
+                        </label>
+                        <div>
+                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Text alignment" %}</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <template x-for="option in headerChoices.text_align" :key="option.key">
+                                    <button type="button" class="rounded-lg border-2 px-2 py-2 text-xs" :class="page.header.text_align === option.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
+                                            :aria-pressed="page.header.text_align === option.key" @click="setHeader('text_align', option.key)" x-text="option.label"></button>
+                                </template>
                             </div>
-                            <button type="button" role="switch" :aria-checked="page.header.show_title" aria-label="{% translate 'Show the name' %}"
-                                    class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0" :class="page.header.show_title ? 'bg-brand-700' : 'bg-neutral-300'" @click="setHeader('show_title', !page.header.show_title)">
-                                <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.header.show_title ? 'translate-x-4' : ''"></span>
-                            </button>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <div class="flex-1">
-                                <div class="text-sm font-semibold text-neutral-950">{% translate "Show the description" %}</div>
+                        <div x-show="page.header.photo === 'circle' || page.header.photo === 'square'">
+                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Where the text goes" %}</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <template x-for="option in headerChoices.text_place" :key="option.key">
+                                    <button type="button" class="rounded-lg border-2 px-2 py-2 text-xs" :class="page.header.text_place === option.key ? 'border-brand-700 text-brand-700' : 'border-neutral-300 text-neutral-600'"
+                                            :aria-pressed="page.header.text_place === option.key" @click="setHeader('text_place', option.key)" x-text="option.label"></button>
+                                </template>
                             </div>
-                            <button type="button" role="switch" :aria-checked="page.header.show_headline" aria-label="{% translate 'Show the description' %}"
-                                    class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0" :class="page.header.show_headline ? 'bg-brand-700' : 'bg-neutral-300'" @click="setHeader('show_headline', !page.header.show_headline)">
-                                <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.header.show_headline ? 'translate-x-4' : ''"></span>
-                            </button>
                         </div>
+                    </div>
+
+                    {# SEO and sharing #}
+                    <div x-show="panel === 'seo'" class="space-y-5">
+                        <div>
+                            <label for="bio-seo-title" class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "Page title" %}</label>
+                            <input id="bio-seo-title" type="text" class="form-input-styled w-full" maxlength="70" data-fallback="{{ workspace.name }}" :placeholder="page.title || $el.dataset.fallback" x-model="page.seo.title" @input="saveSeo('title')">
+                            <p class="text-xs mt-1.5 text-neutral-600">{% translate "Shown in the browser's tab and in search results. Empty, the page's name is used." %}</p>
                         </div>
                         <div>
-                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Buttons above the top" %}</div>
+                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Favicon" %}</div>
+                            <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                <img x-show="page.seo.favicon_url" :src="page.seo.favicon_url" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0">
+                                <span x-show="!page.seo.favicon_url" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                </span>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ seo: 'favicon' })">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            <span x-show="!page.seo.favicon_url">{% translate "Send icon" %}</span>
+                                            <span x-show="page.seo.favicon_url" x-cloak>{% translate "Change icon" %}</span>
+                                        </button>
+                                        <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                x-show="page.seo.favicon_url" title="{% translate 'Remove icon' %}" aria-label="{% translate 'Remove icon' %}" @click="setSeoPicture('favicon', '')">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "The small icon in the browser's tab. A square image works best." %}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm font-semibold text-neutral-950 mb-1">{% translate "When the link is shared" %}</div>
+                            <p class="text-xs text-neutral-600 mb-3">{% translate "What WhatsApp, Instagram and other networks show with your link." %}</p>
+                            <label for="bio-seo-description" class="block text-xs font-medium text-neutral-600 mb-1.5">{% translate "Description" %}</label>
+                            <textarea id="bio-seo-description" class="form-input-styled w-full" rows="3" maxlength="160" :placeholder="page.headline" x-model="page.seo.description" @input="saveSeo('description')"></textarea>
+                            <p class="text-xs mt-1.5 mb-3 text-neutral-600">{% translate "Empty, the description of the top of the page is used." %}</p>
+                            <div class="text-xs font-medium text-neutral-600 mb-1.5">{% translate "Image" %}</div>
+                            <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                <img x-show="page.seo.image_url" :src="page.seo.image_url" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0">
+                                <span x-show="!page.seo.image_url" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                </span>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ seo: 'image' })">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            <span x-show="!page.seo.image_url">{% translate "Send image" %}</span>
+                                            <span x-show="page.seo.image_url" x-cloak>{% translate "Change image" %}</span>
+                                        </button>
+                                        <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                x-show="page.seo.image_url" title="{% translate 'Remove image' %}" aria-label="{% translate 'Remove image' %}" @click="setSeoPicture('image', '')">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs mt-1.5 text-neutral-600">{% translate "Empty, the picture of the top of the page is used. A wide image (1200 × 630) works best." %}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Buttons on the page" %}</div>
                             <div class="rounded-xl border border-neutral-300 p-3 space-y-3">
                         <div class="flex items-center gap-3">
                                 <div class="flex-1">
@@ -372,12 +688,26 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                             <template x-if="kind(current).image">
                                 <div>
                                     <div class="text-sm font-semibold text-neutral-950 mb-2">{% translate "Picture" %}</div>
-                                    <img x-show="current.images[current.settings.image]" :src="current.images[current.settings.image]" alt="" class="w-full rounded-lg border border-neutral-300 mb-2">
-                                    <div class="flex flex-wrap gap-2">
-                                        <button type="button" class="btn-outline" @click="choosePicture({ block: current, item: '' })">{% translate "Send picture" %}</button>
-                                        <button type="button" class="btn-ghost" x-show="current.settings.image" @click="removeImage(current)">{% translate "Remove" %}</button>
+                                    <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3">
+                                        <img x-show="current.images[current.settings.image]" :src="current.images[current.settings.image]" alt="" class="w-14 h-14 rounded-lg object-cover border border-neutral-300 flex-shrink-0">
+                                        <span x-show="!current.images[current.settings.image]" class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                        </span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ block: current, item: '' })">
+                                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                                    <span x-show="!current.settings.image">{% translate "Send picture" %}</span>
+                                                    <span x-show="current.settings.image" x-cloak>{% translate "Change picture" %}</span>
+                                                </button>
+                                                <button type="button" class="w-8 h-8 inline-flex items-center justify-center rounded-md text-neutral-500 hover:text-[var(--error-700)] hover:bg-[var(--surface-1)] flex-shrink-0"
+                                                        x-show="current.settings.image" title="{% translate 'Remove picture' %}" aria-label="{% translate 'Remove picture' %}" @click="removeImage(current)">
+                                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                                                </button>
+                                            </div>
+                                            <p class="text-xs mt-1.5 text-neutral-600">{{ picture_help }}</p>
+                                        </div>
                                     </div>
-                                    <p class="text-xs mt-1.5 text-neutral-600">{{ picture_help }}</p>
                                 </div>
                             </template>
 
@@ -415,8 +745,18 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                                             </div>
                                         </div>
                                     </template>
-                                    <button type="button" class="btn-outline" x-show="current.settings.items.length < limits.gallery_items" @click="choosePicture({ block: current, item: '' })">+ {% translate "Add picture" %}</button>
-                                    <p class="text-xs text-neutral-600">{{ picture_help }}</p>
+                                    <div class="rounded-xl border border-neutral-300 p-3 flex items-center gap-3" x-show="current.settings.items.length < limits.gallery_items">
+                                        <span class="w-14 h-14 rounded-lg bg-[var(--surface-1)] border border-neutral-300 inline-flex items-center justify-center text-neutral-500 flex-shrink-0">
+                                            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                                        </span>
+                                        <div class="flex-1 min-w-0">
+                                            <button type="button" class="btn-outline !px-3 !py-2 !text-xs" @click="choosePicture({ block: current, item: '' })">
+                                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                                {% translate "Add picture" %}
+                                            </button>
+                                            <p class="text-xs mt-1.5 text-neutral-600">{{ picture_help }}</p>
+                                        </div>
+                                    </div>
                                 </div>
                             </template>
 
@@ -464,6 +804,43 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
 The brand's gallery, for the page's picture and the blocks' (choosePicture): opened on the
 "Link in bio" folder, where what is sent there lands; what is picked comes back in mediaPicked.
 {% endcomment %}
+<div x-show="addMenu" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bio-add-title"
+     x-transition.opacity @keydown.escape.window="addMenu = false">
+    <div class="modal-panel is-lg" @click.outside="addMenu = false">
+        <button type="button" class="modal-close" @click="addMenu = false" aria-label="{% translate 'Close' %}">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-title" id="bio-add-title">{% translate "Add a block" %}</div>
+        <p class="text-sm text-neutral-600 mt-1">{% translate "Choose what goes on your page. It enters at the end and you can move it afterwards." %}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+            {% for choice in bio_config.block_types %}
+            <button type="button" class="flex items-center gap-3 rounded-xl border border-neutral-300 p-3 text-left hover:border-brand-700 hover:bg-[var(--surface-1)]" @click="addBlock($el.dataset.kind)" data-kind="{{ choice.key }}">
+                <span class="w-10 h-10 rounded-lg bg-[var(--surface-1)] text-brand-700 inline-flex items-center justify-center flex-shrink-0">{% include "bio/partials/_block_icon.html" with kind=choice.key %}</span>
+                <span class="min-w-0"><span class="block text-sm font-semibold text-neutral-950">{{ choice.label }}</span><span class="block text-xs text-neutral-600">{{ choice.hint }}</span></span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div x-show="layoutChoice" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bio-layout-title"
+     x-transition.opacity @keydown.escape.window="layoutChoice = null">
+    <div class="modal-panel" @click.outside="layoutChoice = null">
+        <div class="modal-header items-center">
+            <div class="modal-icon is-brand">
+                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            </div>
+            <div class="modal-title" id="bio-layout-title">{% translate "Keep the blocks your page already has?" %}</div>
+        </div>
+        <p class="modal-body">{% translate "Keep them and the new blocks come after. Replace them and the page starts over from this structure: the current blocks are deleted and cannot be brought back." %}</p>
+        <div class="modal-footer">
+            <button type="button" class="btn-ghost" @click="layoutChoice = null">{% translate "Cancel" %}</button>
+            <button type="button" class="btn-danger-soft" @click="useLayout(layoutChoice, true)">{% translate "Replace them" %}</button>
+            <button type="button" class="btn-brand" @click="useLayout(layoutChoice, false)">{% translate "Keep them" %}</button>
+        </div>
+    </div>
+</div>
+
 {% url 'composer:idea_media_picker' workspace_id=workspace.id as picker_base_url %}
 {% with folder_id=bio_folder.id|stringformat:"s" %}
 {% with picker_open_url=picker_base_url|add:"?type=image&folder="|add:folder_id %}

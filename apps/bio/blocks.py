@@ -98,6 +98,12 @@ def map_url(address) -> str:
     return f"https://www.google.com/maps/search/?api=1&query={quote(address)}" if address else ""
 
 
+def map_embed(address) -> str:
+    """Google's map of ``address`` as a page to frame, which asks for no key."""
+    address = str(address or "").strip()
+    return f"https://www.google.com/maps?q={quote(address)}&output=embed" if address else ""
+
+
 _YOUTUBE_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com")  # fmt: skip
 _YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
@@ -178,6 +184,18 @@ def _choice(key, label, options, **extra):
     return {"key": key, "kind": "choice", "label": label, "options": options, **extra}
 
 
+# A way a button calls for the tap, for the one the brand wants pressed most.
+_HIGHLIGHT = _choice(
+    "highlight",
+    gettext_lazy("Highlight"),
+    [
+        ("none", gettext_lazy("None")),
+        ("pulse", gettext_lazy("Pulse")),
+        ("shake", gettext_lazy("Shake")),
+        ("shine", gettext_lazy("Shine")),
+    ],
+)
+
 # ``fields`` are the simple values of a block. ``items`` names the list a block
 # keeps beside them, ``image`` says it holds one picture, ``clicks`` that its
 # links are counted.
@@ -190,6 +208,7 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
             _text("label", gettext_lazy("Button text"), 60, placeholder=gettext_lazy("E.g.: See the catalog")),
             _url("url", gettext_lazy("Link")),
             _choice("style", gettext_lazy("Style"), [("filled", gettext_lazy("Filled")), ("outline", gettext_lazy("Outline"))]),
+            _HIGHLIGHT,
         ],
     },
     "whatsapp": {
@@ -200,6 +219,7 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
             _text("label", gettext_lazy("Button text"), 60, placeholder=gettext_lazy("Chat on WhatsApp")),
             _text("phone", gettext_lazy("Number with country and area code"), 30, placeholder="5543999998888"),
             _area("message", gettext_lazy("Ready message"), 300, placeholder=gettext_lazy("Hi! I came from your bio link.")),
+            _HIGHLIGHT,
         ],
     },
     "social": {
@@ -289,6 +309,12 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
         "fields": [
             _text("address", gettext_lazy("Address"), 200, placeholder=gettext_lazy("Street, number, city")),
             _text("label", gettext_lazy("Button text"), 60, placeholder=gettext_lazy("How to get there")),
+            _choice(
+                "show",
+                gettext_lazy("Map"),
+                [("button", gettext_lazy("Only the button")), ("map", gettext_lazy("Map on the page"))],
+                help=gettext_lazy("The map is Google's own and loads with the page, without any key."),
+            ),
         ],
     },
     "faq": {

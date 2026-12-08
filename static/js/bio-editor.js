@@ -48,16 +48,25 @@
                 blocks: config.blocks,
                 stats: config.stats,
                 templates: config.templates,
-                fonts: config.fonts,
+                fontGroups: config.font_groups,
+                // The part of the Appearance panel that is open; one at a time.
+                appearancePart: 'theme',
                 surfaces: config.surfaces,
-                radii: config.radii,
+                radius: config.radius,
+                spacing: config.spacing,
+                imageSliders: config.image_sliders,
+                motionStyles: config.motion_styles,
                 headerChoices: config.header_choices,
+                backgroundChoices: config.background_choices,
+                gradientPresets: config.gradient_presets,
+                gradientOrigins: config.gradient_origins,
                 networks: config.networks,
                 limits: config.limits,
                 blockTypes: config.block_types,
                 layouts: config.layouts,
-                // The two halves of the "Template" panel: the look, and the set of blocks.
-                templateTab: 'look',
+
+                // The ready-made structure waiting for the answer "keep or replace the page's blocks", or null.
+                layoutChoice: null,
 
                 // The gallery window (composer/partials/_media_picker_modal.html) and what it was opened for.
                 showMediaPicker: false,
@@ -96,6 +105,14 @@
                     this.panel = panel;
                     this.addMenu = false;
                     this.mark();
+                    if (panel === 'appearance') this.$nextTick(this.showLook.bind(this));
+                },
+
+                // The row of looks scrolls sideways: the one in use is brought into view.
+                showLook: function () {
+                    var row = this.$refs.looks;
+                    var chosen = row.querySelector('[data-look="' + this.page.template + '"]');
+                    if (chosen) row.scrollLeft += chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - 12;
                 },
 
                 close: function () { this.open(null); },
@@ -198,6 +215,9 @@
                 applied: function (saved) {
                     this.page.avatar_url = saved.avatar_url;
                     this.page.has_own_avatar = saved.has_own_avatar;
+                    this.page.background_url = saved.background_url;
+                    this.page.seo.favicon_url = saved.seo.favicon_url;
+                    this.page.seo.image_url = saved.seo.image_url;
                     this.page.template = saved.template;
                     this.page.theme = saved.theme;
                     this.page.customized = saved.customized;
@@ -226,6 +246,26 @@
                 },
 
                 // A colour typed by hand is sent once it is a whole "#RRGGBB".
+                isGradient: function () {
+                    return this.page.theme.background === 'linear' || this.page.theme.background === 'radial';
+                },
+
+                // The gradient as the page draws it, for the sample in the panel.
+                gradientCss: function () {
+                    var theme = this.page.theme;
+                    var colors = theme.page_color + ', ' + theme.page_color_2 + ')';
+                    if (theme.background === 'radial') {
+                        return 'radial-gradient(circle at ' + this.gradientOrigins[theme.background_position] + ', ' + colors;
+                    }
+                    return 'linear-gradient(' + theme.gradient_angle + 'deg, ' + colors;
+                },
+
+                // Both colours of the gradient at once: a suggestion picked, or the two swapped.
+                setGradient: function (first, second) {
+                    this.saveTheme('page_color', first);
+                    this.saveTheme('page_color_2', second);
+                },
+
                 typeColor: function (key, text) {
                     var value = text.trim();
                     if (value.charAt(0) !== '#') value = '#' + value;
@@ -302,6 +342,8 @@
                     this.pictureFor = null;
                     this.showMediaPicker = false;
                     if (!target || !assets.length) return;
+                    if (target.background) return this.setBackgroundImage(assets[0].asset_id);
+                    if (target.seo) return this.setSeoPicture(target.seo, assets[0].asset_id);
                     var form = new FormData();
                     if (target.avatar) {
                         form.append('asset', assets[0].asset_id);
@@ -313,6 +355,28 @@
                     this.now(send(config.urls.blocks + target.block.id + '/image/', form), function (data) { self.pictured(target.block, data.block); });
                 },
 
+                // The picture behind the page: a gallery file's id, or '' to take it away.
+                setBackgroundImage: function (assetId) {
+                    var self = this;
+                    this.now(send(config.urls.save, { theme: { page_image: assetId } }), function (data) { self.applied(data.page); });
+                },
+
+                // A text of the SEO panel, sent as it is typed.
+                saveSeo: function (key) {
+                    var pending = this._pendingPage || {};
+                    pending.seo = Object.assign(pending.seo || {}, (function (page) { var p = {}; p[key] = page.seo[key]; return p; })(this.page));
+                    this._pendingPage = pending;
+                    this.schedule();
+                },
+
+                // The tab's icon or the picture of a shared link: a gallery file's id, or '' to take it away.
+                setSeoPicture: function (key, assetId) {
+                    var self = this;
+                    var patch = {};
+                    patch[key] = assetId;
+                    this.now(send(config.urls.save, { seo: patch }), function (data) { self.applied(data.page); });
+                },
+
                 removeAvatar: function () {
                     var self = this;
                     var form = new FormData();
@@ -320,18 +384,19 @@
                     this.now(send(config.urls.avatar, form), function (data) { self.applied(data.page); });
                 },
 
-                applyLayout: function (key, button) {
+                // A page that already has blocks is asked first whether they stay (the window sets `replace`).
+                applyLayout: function (key) {
+                    if (this.blocks.length) this.layoutChoice = key;
+                    else this.useLayout(key, false);
+                },
+
+                useLayout: function (key, replace) {
                     var self = this;
-                    var apply = function () {
-                        self.now(send(config.urls.layout, { key: key }), function (data) {
-                            self.blocks = self.blocks.concat(data.blocks);
-                            self.close();
-                        });
-                    };
-                    if (!this.blocks.length) return apply();
-                    window.dispatchEvent(new CustomEvent('app-confirm', {
-                        detail: { el: button, question: labels.confirm_layout, proceed: apply },
-                    }));
+                    this.layoutChoice = null;
+                    this.now(send(config.urls.layout, { key: key, replace: replace }), function (data) {
+                        self.blocks = replace ? data.blocks : self.blocks.concat(data.blocks);
+                        self.close();
+                    });
                 },
 
                 /* ----- a block's pictures ----- */

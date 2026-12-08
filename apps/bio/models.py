@@ -32,6 +32,9 @@ class BioPage(models.Model):
     # How the top of the page is drawn, and whether it is (``themes.clean_header``).
     # Apart from the look, so choosing another template keeps it.
     header = models.JSONField(default=dict, blank=True)
+    # How the page presents itself outside: in the browser's tab, to a search engine and where
+    # its link is shared (``themes.clean_seo``). Empty values fall back to the page's own.
+    seo = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

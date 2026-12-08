@@ -5,10 +5,11 @@ from datetime import timedelta
 from urllib.parse import quote
 
 import pytest
+from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 
-from apps.bio import blocks, services
+from apps.bio import blocks, services, themes
 from apps.bio.layouts import LAYOUTS
 from apps.bio.models import BioBlock, BioEvent, BioPage
 from apps.media_library.models import MediaAsset
@@ -319,6 +320,123 @@ def _pick(client, workspace, block, *assets, **fields):
 
 
 @pytest.mark.django_db
+class TestPageBackground:
+    def _body(self, client, page):
+        return client.get(reverse("bio_public:page", kwargs={"slug": page.slug}), **BROWSER).content.decode()
+
+    def test_a_gradient_is_drawn_from_its_two_colors(self, client, owner, workspace, published):
+        theme = {
+            "background": "linear",
+            "page_color": "#101010",
+            "page_color_2": "#f0f0f0",
+            "gradient_angle": 90,
+        }
+        assert _post(owner, "save", workspace, {"theme": theme}).status_code == 200
+        assert "linear-gradient(90deg, #101010, #F0F0F0)" in self._body(client, published)
+        _post(owner, "save", workspace, {"theme": {"background": "radial", "background_position": "top"}})
+        assert "radial-gradient(circle at 50% 0%, #101010, #F0F0F0)" in self._body(client, published)
+
+    def test_spacing_fonts_and_effects_reach_the_page_only_within_their_limits(
+        self, client, owner, workspace, published
+    ):
+        theme = {"gap": 24, "side": 400, "top": "9", "title_font": "serif", "glass": True, "motion": "yes"}
+        assert _post(owner, "save", workspace, {"theme": theme}).status_code == 200
+        assert BioPage.objects.get(workspace=workspace).theme == {"gap": 24, "title_font": "serif", "glass": True}
+        body = self._body(client, published)
+        assert "--bio-gap: 24px" in body and "--bio-side: 16px" in body
+        assert 'class=" has-glass"' in body
+
+    def test_the_image_takes_the_size_place_and_blur_the_brand_set(self, client, owner, workspace, published):
+        theme = {
+            "background": "image",
+            "page_image": str(_asset(workspace).id),
+            "image_fit": "custom",
+            "image_size": 150,
+            "background_position": "bottom_right",
+            "image_blur": True,
+            "image_blur_amount": 50,
+        }
+        assert _post(owner, "save", workspace, {"theme": theme}).status_code == 200
+        body = self._body(client, published)
+        assert '") 100% 100% / 150% auto no-repeat, ' in body and "--bio-image-blur: 20px" in body
+        _post(owner, "save", workspace, {"theme": {"image_size": 9000, "image_blur_amount": "50"}})
+        assert "9000%" not in self._body(client, published)
+        assert BioPage.objects.get(workspace=workspace).theme.get("image_blur_amount") != "50"
+
+    def test_a_veil_of_the_page_color_covers_the_image(self, client, owner, workspace, published):
+        theme = {"background": "image", "page_image": str(_asset(workspace).id), "page_color": "#101010"}
+        _post(owner, "save", workspace, {"theme": theme})
+        assert "color-mix(in srgb, #101010" not in self._body(client, published)
+        _post(owner, "save", workspace, {"theme": {"image_veil": 60}})
+        assert "linear-gradient(color-mix(in srgb, #101010 60%, transparent)," in self._body(client, published)
+
+    def test_a_button_calls_for_the_tap_only_in_a_known_way(self, client, owner, workspace, published):
+        block = services.add_block(published, "link", {"label": "Comprar", "url": "https://loja.example"})
+        _post(owner, "block_update", workspace, {"settings": {"highlight": "pulse"}}, block_id=block.id)
+        assert 'class="bio-button is-pulse"' in self._body(client, published)
+        _post(owner, "block_update", workspace, {"settings": {"highlight": 'x" onclick="1'}}, block_id=block.id)
+        assert 'class="bio-button is-pulse"' in self._body(client, published)
+        _post(owner, "save", workspace, {"theme": {"press": True, "motion": True, "motion_style": "zoom"}})
+        _post(owner, "save", workspace, {"header": {"ring": True}})
+        body = self._body(client, published)
+        assert 'class=" has-motion has-press has-motion-zoom"' in body and "text-center has-ring" in body
+        _post(owner, "save", workspace, {"theme": {"motion_style": "spin"}})
+        assert "has-motion-rise" in self._body(client, published)
+
+    def test_the_page_loads_only_the_font_files_of_the_families_in_use(self, client, owner, workspace, published):
+        assert "@font-face" not in self._body(client, published)
+        _post(owner, "save", workspace, {"theme": {"title_font": "pacifico", "font": "poppins"}})
+        body = self._body(client, published)
+        assert body.count("@font-face") == 3
+        assert "fonts/bio/pacifico-latin-400.woff2" in body and "fonts/bio/poppins-latin-700.woff2" in body
+        assert "--bio-title-font: 'Pacifico'," in body
+
+    def test_every_font_file_offered_exists(self):
+        for font in themes.FONTS.values():
+            for path, _weight in font.get("files", ()):
+                assert (settings.BASE_DIR / "static" / "fonts" / path).is_file(), path
+
+    def test_the_image_is_blurred_only_while_there_is_one(self, client, owner, workspace, published):
+        _post(owner, "save", workspace, {"theme": {"background": "image", "image_blur": True}})
+        assert 'has-image_blur"' not in self._body(client, published)
+        _post(owner, "save", workspace, {"theme": {"page_image": str(_asset(workspace).id)}})
+        assert 'has-image_blur"' in self._body(client, published)
+
+    def test_unknown_background_options_are_dropped(self, owner, workspace):
+        theme = {"background": "url(x)", "gradient_angle": 91, "image_fit": "x", "page_color_2": "red"}
+        assert _post(owner, "save", workspace, {"theme": theme}).status_code == 200
+        assert BioPage.objects.get(workspace=workspace).theme == {}
+        assert _post(owner, "save", workspace, {"theme": {"page_image": 'x") , url("y'}}).status_code == 400
+        assert BioPage.objects.get(workspace=workspace).theme == {}
+
+    def test_a_gallery_image_is_drawn_over_the_color_and_can_be_removed(self, client, owner, workspace, published):
+        asset = _asset(workspace)
+        theme = {"background": "image", "page_image": str(asset.id), "page_color": "#123456", "image_fit": "contain"}
+        response = _post(owner, "save", workspace, {"theme": theme})
+        assert response.json()["page"]["background_url"] == asset.file.url
+        assert f'url("{asset.file.url}") 50% 50% / contain no-repeat, #123456' in self._body(client, published)
+
+        response = _post(owner, "save", workspace, {"theme": {"page_image": ""}})
+        assert response.json()["page"]["background_url"] == ""
+        assert "page_image" not in BioPage.objects.get(workspace=workspace).theme
+        assert "url(" not in self._body(client, published).split("--bio-background:")[1].split(";")[0]
+
+    def test_another_brands_file_is_refused_and_one_deleted_leaves_the_page(
+        self, client, owner, workspace, other_workspace, published
+    ):
+        foreign = _asset(other_workspace)
+        refused = _post(owner, "save", workspace, {"theme": {"background": "image", "page_image": str(foreign.id)}})
+        assert refused.status_code == 400
+        assert BioPage.objects.get(workspace=workspace).theme == {}
+
+        mine = _asset(workspace)
+        _post(owner, "save", workspace, {"theme": {"background": "image", "page_image": str(mine.id)}})
+        address = mine.file.url
+        mine.delete()
+        assert address not in self._body(client, published)
+
+
+@pytest.mark.django_db
 class TestEmbeds:
     @pytest.mark.parametrize(
         "typed",
@@ -501,7 +619,7 @@ class TestTopOfThePage:
         published.headline = "Pães todo dia"
         published.save()
         body = self._body(client, published)
-        assert 'class="bio-header is-circle is-medium is-center"' in body
+        assert 'class="bio-header is-circle is-medium is-center text-center"' in body
         assert 'class="bio-title"' in body and "Pães todo dia" in body
 
     def test_only_known_options_are_kept(self, owner, workspace):
@@ -511,14 +629,24 @@ class TestTopOfThePage:
             "photo": "circle",
             "size": "medium",
             "align": "left",
+            "text_place": "below",
             "visible": True,
             "show_title": True,
             "show_headline": True,
             "share": True,
             "subscribe": False,
+            "ring": False,
+            "text_align": "left",
         }
         state = _post(owner, "save", workspace, {"header": {"photo": "cover"}}).json()["page"]["header"]
         assert (state["photo"], state["align"]) == ("cover", "left")
+
+    def test_the_picture_and_the_text_are_placed_apart(self, client, owner, workspace, published):
+        header = {"align": "right", "text_align": "left", "text_place": "beside"}
+        _post(owner, "save", workspace, {"header": header})
+        assert "is-right text-left has-side-text" in self._body(client, published)
+        _post(owner, "save", workspace, {"header": {"photo": "cover"}})
+        assert "has-side-text" not in self._body(client, published).split("</style>")[1]
 
     def test_a_hidden_top_leaves_the_page_but_stays_in_the_editor(self, client, owner, workspace, published):
         _post(owner, "save", workspace, {"header": {"visible": False}})
@@ -532,6 +660,17 @@ class TestTopOfThePage:
         _post(owner, "save", workspace, {"header": {"show_title": False, "show_headline": False}})
         body = self._body(client, published)
         assert 'class="bio-title"' not in body and "Pães todo dia</p>" not in body
+
+    def test_the_editor_does_not_offer_the_picture_behind_the_page(self, owner, workspace):
+        config = owner.get(reverse("bio:editor", kwargs={"workspace_id": workspace.id})).context["bio_config"]
+        offered = [option["key"] for option in config["header_choices"]["photo"]]
+        assert "background" not in offered and "cover" in offered
+        assert [option["key"] for option in config["background_choices"]["background"]] == [
+            "color",
+            "linear",
+            "radial",
+            "image",
+        ]
 
     def test_the_picture_can_be_a_cover_or_the_whole_pages_background(self, client, owner, workspace, published):
         asset = _asset(workspace)
@@ -607,6 +746,27 @@ class TestLayouts:
         assert rows[0].id == kept.id
         assert [row.type for row in rows[1:]] == [kind for kind, _settings in LAYOUTS["store"]["blocks"]]
         assert [state["id"] for state in response.json()["blocks"]] == [str(row.id) for row in rows[1:]]
+
+    def test_replacing_removes_the_blocks_the_page_had_and_keeps_their_clicks(self, owner, workspace, other_workspace):
+        page = services.page_for(workspace)
+        old = services.add_block(page, "link", {"label": "Site", "url": "padaria.com"})
+        BioEvent.objects.create(page=page, block=old, type=BioEvent.Type.CLICK)
+        foreign = services.add_block(services.page_for(other_workspace), "link", {"label": "Outro", "url": "outro.com"})
+        response = _post(owner, "layout_apply", workspace, {"key": "store", "replace": True})
+        assert response.status_code == 200
+        rows = list(page.blocks.all())
+        assert old.id not in [row.id for row in rows]
+        assert [row.type for row in rows] == [kind for kind, _settings in LAYOUTS["store"]["blocks"]]
+        assert [state["id"] for state in response.json()["blocks"]] == [str(row.id) for row in rows]
+        assert BioEvent.objects.filter(page=page, type=BioEvent.Type.CLICK, block__isnull=True).count() == 1
+        assert BioBlock.objects.filter(id=foreign.id).exists()
+
+    def test_a_full_page_takes_a_structure_only_in_place_of_its_blocks(self, owner, workspace, monkeypatch):
+        page = services.page_for(workspace)
+        services.add_block(page, "link", {"label": "Site", "url": "padaria.com"})
+        monkeypatch.setattr(services, "MAX_BLOCKS", len(LAYOUTS["store"]["blocks"]))
+        assert _post(owner, "layout_apply", workspace, {"key": "store"}).status_code == 400
+        assert _post(owner, "layout_apply", workspace, {"key": "store", "replace": True}).status_code == 200
 
     def test_an_unknown_structure_and_a_full_page_are_refused(self, owner, workspace, monkeypatch):
         assert _post(owner, "layout_apply", workspace, {"key": "nope"}).status_code == 400
@@ -789,3 +949,60 @@ class TestBlocksOnThePage:
         url = reverse("bio_public:click", kwargs={"slug": published.slug})
         assert client.post(url, data={"block": str(block.id)}, **BROWSER).status_code == 204
         assert BioEvent.objects.get(type=BioEvent.Type.CLICK).target == "whatsapp"
+
+
+class TestPagePresentationOutside:
+    """What the browser's tab, a search engine and a shared link show."""
+
+    def _head(self, client, page):
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            return client.get(f"/bio/{page.slug}").content.decode().split("<style>")[0]
+
+    def test_without_settings_the_page_presents_itself_with_its_own_name(self, client, published):
+        head = self._head(client, published)
+        assert f"<title>{services.display_title(published)}</title>" in head
+        assert "favicon/favicon.ico" in head
+
+    def test_the_title_description_and_pictures_set_reach_the_head(self, client, owner, workspace, published):
+        icon, picture = _asset(workspace), _asset(workspace)
+        seo = {"title": "  Pães & doces  ", "description": "x" * 400, "favicon": str(icon.id), "image": str(picture.id)}
+        assert _post(owner, "save", workspace, {"seo": seo}).status_code == 200
+        stored = BioPage.objects.get(workspace=workspace).seo
+        assert stored["title"] == "Pães & doces" and len(stored["description"]) == 160
+        head = self._head(client, published)
+        assert "<title>Pães &amp; doces</title>" in head
+        assert '<meta property="og:title" content="Pães &amp; doces">' in head
+        assert "favicon/favicon.ico" not in head
+        assert 'property="og:image"' in head
+
+    def test_a_picture_can_be_taken_away(self, owner, workspace):
+        _post(owner, "save", workspace, {"seo": {"favicon": str(_asset(workspace).id), "title": "Loja"}})
+        _post(owner, "save", workspace, {"seo": {"favicon": ""}})
+        assert BioPage.objects.get(workspace=workspace).seo == {"title": "Loja"}
+
+    def test_another_brands_file_is_refused(self, owner, workspace, other_workspace):
+        foreign = _asset(other_workspace)
+        assert _post(owner, "save", workspace, {"seo": {"image": str(foreign.id)}}).status_code == 400
+        assert BioPage.objects.get(workspace=workspace).seo == {}
+
+    def test_what_is_not_a_setting_is_left_out(self, owner, workspace):
+        _post(owner, "save", workspace, {"seo": {"title": 5, "favicon": "x", "robots": "noindex"}})
+        assert BioPage.objects.get(workspace=workspace).seo == {}
+
+
+class TestMapBlock:
+    def test_the_map_is_framed_only_when_the_brand_asks_for_it(self, client, owner, workspace, published):
+        block = services.add_block(published, "map", {"address": "Rua A, 10 & B"})
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            response = client.get(f"/bio/{published.slug}")
+            assert "<iframe" not in response.content.decode()
+            _post(owner, "block_update", workspace, {"settings": {"show": "map"}}, block_id=block.id)
+            response = client.get(f"/bio/{published.slug}")
+        assert (
+            'src="https://www.google.com/maps?q=Rua%20A%2C%2010%20%26%20B&amp;output=embed"'
+            in response.content.decode()
+        )
+        policy = (
+            response.headers.get("Content-Security-Policy") or response.headers["Content-Security-Policy-Report-Only"]
+        )
+        assert "https://www.google.com" in policy

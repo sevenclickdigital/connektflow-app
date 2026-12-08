@@ -196,6 +196,9 @@ def _picture_urls(workspace, ids) -> dict[str, str]:
 def pictures(page: BioPage, blocks=None) -> dict[str, str]:
     """The address of every picture of ``blocks`` (the whole page's when not given) and of the page's own."""
     ids = {str(page.avatar_id)} if page.avatar_id else set()
+    if page.theme.get("page_image"):
+        ids.add(str(page.theme["page_image"]))
+    ids |= {str(page.seo[key]) for key in themes.SEO_PICTURES if page.seo.get(key)}
     for block in page.blocks.all() if blocks is None else blocks:
         ids |= block_kinds.image_ids(block.type, block.settings)
     return _picture_urls(page.workspace, ids)
@@ -209,6 +212,54 @@ def set_avatar(page: BioPage, asset_id) -> None:
             raise BioError(_("Choose an image from the gallery."))
     page.avatar_id = asset_id
     page.save()
+
+
+def with_theme(page: BioPage, patch: dict) -> dict:
+    """The page's adjustments over its look with ``patch`` on top, keeping only what passes its check.
+
+    A background picture has to be an image the brand's gallery shows; an empty one takes it away.
+    """
+    theme = {**page.theme, **patch}
+    if "page_image" in patch:
+        chosen = patch["page_image"]
+        if chosen:
+            chosen = next(iter(_picture_urls(page.workspace, [chosen])), None)
+            if chosen is None:
+                raise BioError(_("Choose an image from the gallery."))
+            theme["page_image"] = chosen
+        else:
+            theme.pop("page_image", None)
+    return themes.clean_theme(theme)
+
+
+def with_seo(page: BioPage, patch: dict) -> dict:
+    """The page's presentation outside with ``patch`` on top; a picture has to be one the brand's gallery shows."""
+    for key in themes.SEO_PICTURES:
+        if patch.get(key) and not _picture_urls(page.workspace, [patch[key]]):
+            raise BioError(_("Choose an image from the gallery."))
+    return themes.clean_seo(patch, page.seo)
+
+
+def seo_state(page: BioPage, picture_urls: dict[str, str] | None = None) -> dict:
+    """The page's own presentation outside, each picture as the address it is fetched from."""
+    seo = themes.clean_seo(page.seo)
+    chosen = [seo[key] for key in themes.SEO_PICTURES if key in seo]
+    known = (_picture_urls(page.workspace, chosen) if chosen else {}) if picture_urls is None else picture_urls
+    return {
+        **{key: seo.get(key, "") for key in themes.SEO_TEXTS},
+        **{f"{key}_url": known.get(seo.get(key, ""), "") for key in themes.SEO_PICTURES},
+    }
+
+
+def background_url(page: BioPage, picture_urls: dict[str, str] | None = None) -> str:
+    """The address of the page's background picture, when it has one that can be drawn."""
+    chosen = str(page.theme.get("page_image") or "")
+    if not chosen:
+        return ""
+    known = _picture_urls(page.workspace, [chosen]) if picture_urls is None else picture_urls
+    address = known.get(chosen, "")
+    # It is written inside a quoted CSS url() in a <style>: one that could leave either is not drawn.
+    return "" if set(address) & set('"\\\n<>') else address
 
 
 def set_block_images(block: BioBlock, asset_ids, *, item_id: str = "") -> None:
@@ -245,14 +296,20 @@ def block_title(block: BioBlock) -> str:
     return str(own)[:60] or str(BLOCK_TYPES[block.type]["label"])
 
 
-def apply_layout(page: BioPage, key: str) -> list[BioBlock]:
-    """Add a ready-made set of blocks after the ones the page already has."""
+def apply_layout(page: BioPage, key: str, *, replace: bool = False) -> list[BioBlock]:
+    """Add a ready-made set of blocks after the ones the page already has, or in their place.
+
+    Replacing deletes the page's blocks; their clicks stay counted for the page.
+    """
     layout = LAYOUTS.get(key)
     if layout is None:
         raise BioError(_("Unknown template."))
     with transaction.atomic():
-        if page.blocks.count() + len(layout["blocks"]) > MAX_BLOCKS:
+        kept = 0 if replace else page.blocks.count()
+        if kept + len(layout["blocks"]) > MAX_BLOCKS:
             raise BioError(_("The page reached the limit of %(max)d blocks.") % {"max": MAX_BLOCKS})
+        if replace:
+            page.blocks.all().delete()
         return [
             add_block(page, block_type, {name: str(value) for name, value in block_settings.items()})
             for block_type, block_settings in layout["blocks"]
@@ -370,12 +427,18 @@ def _block_entry(
     kind = block.type
 
     if kind == "link":
-        entry.update(label=config["label"], url=normalize_url(config["url"]), style=config["style"])
+        entry.update(
+            label=config["label"],
+            url=normalize_url(config["url"]),
+            style=config["style"],
+            highlight=config["highlight"],
+        )
         entry["ready"] = bool(entry["label"] and entry["url"])
     elif kind == "whatsapp":
         entry.update(
             label=config["label"] or _("Chat on WhatsApp"),
             url=block_kinds.whatsapp_url(config["phone"], config["message"]),
+            highlight=config["highlight"],
         )
         entry["ready"] = bool(entry["url"])
     elif kind == "social":
@@ -421,6 +484,7 @@ def _block_entry(
         entry.update(
             address=config["address"],
             url=block_kinds.map_url(config["address"]),
+            embed=block_kinds.map_embed(config["address"]) if config["show"] == "map" else "",
             label=config["label"] or _("How to get there"),
         )
         entry["ready"] = bool(entry["url"])
@@ -490,9 +554,19 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
     picture = avatar_url(page, picture_urls)
     # The address is written inside a quoted CSS url(): one that could close the quote is not drawn there.
     show_behind = header["photo"] == "background" and header["visible"] and not set(picture) & set('"\\\n')
+    look = themes.resolve(page.template, page.theme)
+    backdrop = background_url(page, picture_urls)
+    seo = seo_state(page, picture_urls)
     return {
         "page": page,
         "title": title,
+        # What the browser's tab, a search engine and a shared link show; the page's own when not set.
+        "seo": {
+            "title": seo["title"] or title,
+            "description": seo["description"] or page.headline or title,
+            "image_url": seo["image_url"] or picture,
+            "favicon_url": seo["favicon_url"],
+        },
         "initials": "".join(word[0] for word in title.split()[:2]).upper(),
         "headline": page.headline,
         "avatar_url": picture,
@@ -503,7 +577,15 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
         # The picture drawn behind the whole page, when the top asks for that.
         "page_photo": picture if show_behind else "",
         "blocks": [entry for entry in entries if entry is not None],
-        "css_variables": themes.css_variables(themes.resolve(page.template, page.theme)),
+        "css_variables": themes.css_variables(look, backdrop),
+        "font_faces": themes.font_faces(look),
+        # The effects the brand turned on; blurring needs a picture to blur and no other one behind the page.
+        "effects": [
+            name
+            for name in themes.SWITCHES
+            if look[name] and (name != "image_blur" or (backdrop and look["background"] == "image" and not show_behind))
+        ]
+        + ([f"motion-{look['motion_style']}"] if look["motion"] else []),
         "public_url": public_url(page),
         "base_path": base_path,
         "editor": editor,
