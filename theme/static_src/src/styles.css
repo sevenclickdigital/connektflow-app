@@ -1338,6 +1338,10 @@ input.idea-title-input::placeholder {
 .modal-body { font-size: 0.875rem; line-height: 1.5; color: var(--text-secondary); }
 .modal-body > * + * { margin-top: 1rem; }
 .modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+/* The footer as a bar, like the work windows': a line across the panel's foot with "Cancel" on the
+   left and the main action on the right, staying in view while a tall body scrolls under it. For a
+   .modal-panel with its own padding (1.5rem), which the bar's margins undo. */
+.modal-footer.is-bar { position: sticky; bottom: -1.5rem; z-index: 5; justify-content: space-between; align-items: center; margin: 1.5rem -1.5rem -1.5rem; padding: 1rem 1.5rem; border-top: 1px solid var(--neutral-200); background: var(--surface-0); border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
 
 /* Platform badges in the platform's colour (templates/calendar/partials/_platform_badge.html):
    the channel pills of the calendar and the inbox, the calendar's side panel. */

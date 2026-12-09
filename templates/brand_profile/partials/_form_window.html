@@ -2,7 +2,8 @@
 {% comment %}
 What the page's edit window shows: one card's form. A save that fails comes
 back here with its errors; one that works answers 204 and the page closes the
-window. Choice fields drawn as tick boxes or radios show as chips
+window. Its buttons are a bar at the window's foot (.modal-footer.is-bar),
+in view however tall the form is. Choice fields drawn as tick boxes or radios show as chips
 (_chips_field.html), a single tick box beside its label and what it means, a
 list (forms.TagsInput) as pills typed one at a time (_tags_field.html); a form
 that names a fields_template draws its own fields with it. Fields a form
@@ -44,7 +45,7 @@ Expects form, rows, title, action.
         {% endfor %}
         {% endif %}
     </div>
-    <div class="modal-footer">
+    <div class="modal-footer is-bar">
         <button type="button" class="btn-outline" @click="editing = false">{% translate "Cancel" %}</button>
         <button type="submit" class="btn-brand">{% translate "Save" %}</button>
     </div>

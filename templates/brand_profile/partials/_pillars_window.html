@@ -61,7 +61,8 @@ Expects workspace and categories (each with post_count).
         <p class="mt-4 text-sm text-neutral-500">{% translate "No pillar yet. Add the first one above." %}</p>
         {% endif %}
     </div>
-    <div class="modal-footer">
-        <button type="button" class="btn-outline" @click="editing = false">{% translate "Close" %}</button>
+    <div class="modal-footer is-bar">
+        {% comment %}Each change is saved as it is made, so there is nothing to cancel: one button, on the main action's side.{% endcomment %}
+        <button type="button" class="btn-brand ml-auto" @click="editing = false">{% translate "Done" %}</button>
     </div>
 </div>
