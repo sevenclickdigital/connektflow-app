@@ -1,26 +1,28 @@
 {% load i18n static %}
 {% comment %}
-The visual tab: the logo's named versions (for light and for dark backgrounds,
-and the icon; one image each) and its other variations, colours, typefaces, how the
-brand's images look and how the identity may be used. A typeface the app
+The visual tab: the named versions of the logo and of the icon (each for light
+and for dark backgrounds; one image each) and the logo's other variations, the
+mascot's reference images, colours, typefaces, how the brand's images look and
+how the identity may be used. A typeface the app
 serves itself is written in it (type_specimens); any other shows its name. The
 images are the gallery's, only shown here: a button asks the page for the
 gallery window (pickFor names the address that takes what is picked).
 
-Expects: workspace, profile, logo_slots (each role, label, image or None),
-logos, visual_references (each id, url, name),
+Expects: workspace, profile, logo_slots (each role, label, image or None, dark:
+whether it is shown on a dark tile), logos, visual_references and mascot_images
+(each id, url, name),
 type_specimens (services.type_specimens), can_add_image (role -> whether its
 list still has room), can_edit.
 {% endcomment %}
 <section class="a-card p-5">
-    {% translate "Logo" as title %}{% translate "The logo in each version it is used in, the icon, and other variations. The icon or, without one, the light version is the brand's logo across the app." as hint %}
+    {% translate "Logo" as title %}{% translate "The logo and the icon, each for light and for dark backgrounds, and other variations. The icon for light backgrounds or, without one, the logo's light version is the brand's logo across the app." as hint %}
     {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
-    <ul class="mt-4 grid gap-3 sm:grid-cols-3">
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {% for slot in logo_slots %}
         {% url 'brand_profile:asset_add' workspace_id=workspace.id role=slot.role as slot_url %}
         <li class="min-w-0">
             <p class="text-xs font-medium text-neutral-600">{{ slot.label }}</p>
-            <div class="relative mt-1.5 h-32 rounded-xl border border-neutral-300 flex items-center justify-center overflow-hidden {% if slot.role == 'logo_dark' %}bg-neutral-950{% else %}bg-white{% endif %}">
+            <div class="relative mt-1.5 h-32 rounded-xl border border-neutral-300 flex items-center justify-center overflow-hidden {% if slot.dark %}bg-neutral-950{% else %}bg-white{% endif %}">
                 {% if slot.image %}
                 <img src="{{ slot.image.url }}" alt="{{ slot.image.name }}" class="max-w-full max-h-full p-4 object-contain">
                 {% if can_edit %}
@@ -32,13 +34,13 @@ list still has room), can_edit.
                 </button>
                 {% endif %}
                 {% elif can_edit %}
-                <button type="button" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-xs font-medium cursor-pointer {% if slot.role == 'logo_dark' %}text-neutral-300 hover:text-white{% else %}text-neutral-600 hover:text-brand-700{% endif %}"
+                <button type="button" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-xs font-medium cursor-pointer {% if slot.dark %}text-neutral-300 hover:text-white{% else %}text-neutral-600 hover:text-brand-700{% endif %}"
                         data-url="{{ slot_url }}" @click="pickFor = $el.dataset.url; showMediaPicker = true">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     {% translate "Choose from the gallery" %}
                 </button>
                 {% else %}
-                <span class="text-xs {% if slot.role == 'logo_dark' %}text-neutral-400{% else %}text-neutral-500{% endif %}">{% translate "Not chosen yet." %}</span>
+                <span class="text-xs {% if slot.dark %}text-neutral-400{% else %}text-neutral-500{% endif %}">{% translate "Not chosen yet." %}</span>
                 {% endif %}
             </div>
             {% if slot.image and can_edit %}
@@ -66,6 +68,28 @@ list still has room), can_edit.
         {% translate "Add variation from the gallery" %}
     </button>
     {% endif %}
+    {% endif %}
+</section>
+
+<section class="a-card p-5">
+    {% translate "Mascot" as title %}{% translate "If the brand has a mascot, or wants one: images that show how it looks, in different poses and expressions, for whoever creates it or uses it in the arts." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if mascot_images %}
+    <div class="mt-4 flex flex-wrap gap-3">
+        {% for image in mascot_images %}
+        {% include "brand_profile/partials/_profile_image.html" with fit="object-contain" %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No mascot image yet." %}</p>
+    {% endif %}
+    {% if can_edit and can_add_image.mascot %}
+    <button type="button" class="btn-soft text-sm mt-4"
+            data-url="{% url 'brand_profile:asset_add' workspace_id=workspace.id role='mascot' %}"
+            @click="pickFor = $el.dataset.url; showMediaPicker = true">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        {% translate "Add images from the gallery" %}
+    </button>
     {% endif %}
 </section>
 

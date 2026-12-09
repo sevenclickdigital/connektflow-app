@@ -279,15 +279,17 @@ class BrandPersona(models.Model):
 
 
 class BrandProfileAsset(models.Model):
-    """An image of the brand's gallery shown in its profile: a version of the logo or a visual reference."""
+    """An image of the brand's gallery shown in its profile: a version of the logo, a visual reference or the mascot."""
 
     class Role(models.TextChoices):
-        # The logo's named versions hold one image each (``services.LOGO_SLOTS``).
+        # The named versions of the logo and of the icon hold one image each (``services.LOGO_SLOTS``).
         LOGO_LIGHT = "logo_light", _("Logo for light backgrounds")
         LOGO_DARK = "logo_dark", _("Logo for dark backgrounds")
-        ICON = "icon", _("Icon")
+        ICON = "icon", _("Icon for light backgrounds")
+        ICON_DARK = "icon_dark", _("Icon for dark backgrounds")
         LOGO = "logo", _("Logo variation")
         REFERENCE = "reference", _("Visual reference")
+        MASCOT = "mascot", _("Mascot reference")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey(BrandProfile, on_delete=models.CASCADE, related_name="assets")

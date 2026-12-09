@@ -303,8 +303,22 @@ class TestImages:
         assert [image["name"] for image in images["logo_dark"]] == ["novo.png"]
         assert [image["name"] for image in images["logo_light"]] == ["claro.png"]
         assert [image["name"] for image in images["icon"]] == ["claro.png"]
+        assert [image["name"] for image in images["icon_dark"]] == ["claro.png"]
         page = owner.get(_url("index", workspace), {"tab": "visual"})
-        assert [slot["image"]["name"] for slot in page.context["logo_slots"]] == ["claro.png", "novo.png", "claro.png"]
+        slots = page.context["logo_slots"]
+        assert [slot["image"]["name"] for slot in slots] == ["claro.png", "novo.png", "claro.png", "claro.png"]
+        assert [slot["role"] for slot in slots if slot["dark"]] == ["logo_dark", "icon_dark"]
+
+    def test_the_mascot_keeps_several_reference_images_and_never_becomes_the_apps_logo(self, owner, workspace, profile):
+        first, second = _image(workspace, "acenando.png"), _image(workspace, "sentado.png")
+        ids = f"{first.id},{second.id}"
+        assert owner.post(_url("asset_add", workspace, role="mascot"), {"asset": ids}).status_code == 204
+        assert owner.post(_url("asset_add", workspace, role="icon_dark"), {"asset": str(first.id)}).status_code == 204
+
+        page = owner.get(_url("index", workspace), {"tab": "visual"})
+        assert [image["name"] for image in page.context["mascot_images"]] == ["acenando.png", "sentado.png"]
+        workspace.refresh_from_db()
+        assert not workspace.icon
 
     def test_another_brands_image_and_what_is_not_an_image_are_refused(
         self, owner, workspace, other_workspace, profile

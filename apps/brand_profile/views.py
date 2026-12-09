@@ -106,11 +106,13 @@ def _tab_context(request, profile, tab) -> dict:
                     "role": role,
                     "label": BrandProfileAsset.Role(role).label,
                     "image": images[role][0] if images[role] else None,
+                    "dark": role in services.DARK_SLOTS,
                 }
                 for role in services.LOGO_SLOTS
             ],
             "logos": images["logo"],
             "visual_references": images["reference"],
+            "mascot_images": images["mascot"],
             "can_add_image": {role: len(images[role]) < limit for role, limit in services.ASSET_LIMITS.items()},
             "type_specimens": services.type_specimens(profile),
         }

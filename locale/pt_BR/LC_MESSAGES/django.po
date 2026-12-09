@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 18:04+0000\n"
+"POT-Creation-Date: 2026-12-09 19:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -2215,7 +2215,7 @@ msgstr "A imagem é grande demais. Use uma com menos de 4 MB."
 msgid "“%(name)s” was deleted."
 msgstr "“%(name)s” foi excluído."
 
-#: apps/automations/template_views.py:398 apps/brand_profile/services.py:268
+#: apps/automations/template_views.py:398 apps/brand_profile/services.py:270
 #, python-format
 msgid "%(name)s (copy)"
 msgstr "%(name)s (cópia)"
@@ -2267,7 +2267,7 @@ msgid "Your data on %(name)s will be removed soon"
 msgstr "Os dados da organização %(name)s serão removidos em breve"
 
 #: apps/billing/models.py:74 apps/billing/models.py:296
-#: apps/billing/models.py:753 apps/brand_profile/models.py:314
+#: apps/billing/models.py:753 apps/brand_profile/models.py:316
 #: apps/composer/models.py:563 apps/composer/models.py:1039
 #: apps/notifications/models.py:43 apps/radar/reports.py:53
 #: templates/automations/log.html:71 templates/billing/account_billing.html:135
@@ -3744,7 +3744,7 @@ msgstr "A página chegou ao limite de %(max)d blocos."
 
 #: apps/bio/services.py:205 apps/bio/services.py:221 apps/bio/services.py:232
 #: apps/bio/services.py:263 apps/bio/views.py:333 apps/bio/views.py:381
-#: apps/brand_profile/services.py:373 apps/brand_profile/services.py:426
+#: apps/brand_profile/services.py:375 apps/brand_profile/services.py:428
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da biblioteca de conteúdo."
 
@@ -4387,7 +4387,7 @@ msgstr "Isso não parece um endereço válido."
 msgid "Give this link a name."
 msgstr "Dê um nome a este link."
 
-#: apps/brand_profile/forms.py:550 apps/brand_profile/services.py:263
+#: apps/brand_profile/forms.py:550 apps/brand_profile/services.py:265
 #, python-format
 msgid "This list keeps up to %(max)d items. Remove one to add another."
 msgstr "Esta lista guarda até %(max)d itens. Remova um para adicionar outro."
@@ -4766,12 +4766,12 @@ msgid "e.g. Guaranteed results overnight."
 msgstr "ex.: Resultado garantido da noite para o dia."
 
 #: apps/brand_profile/forms.py:1065
-#: templates/brand_profile/partials/_visual.html:82
+#: templates/brand_profile/partials/_visual.html:106
 msgid "Main colour"
 msgstr "Cor principal"
 
 #: apps/brand_profile/forms.py:1066
-#: templates/brand_profile/partials/_visual.html:88
+#: templates/brand_profile/partials/_visual.html:112
 msgid "Secondary colour"
 msgstr "Cor secundária"
 
@@ -4840,7 +4840,7 @@ msgstr ""
 "imagens."
 
 #: apps/brand_profile/forms.py:1260 apps/brand_profile/services.py:58
-#: templates/brand_profile/partials/_visual.html:173
+#: templates/brand_profile/partials/_visual.html:197
 msgid "Usage guidelines"
 msgstr "Diretrizes de uso"
 
@@ -4985,23 +4985,31 @@ msgstr "Logo para fundo claro"
 msgid "Logo for dark backgrounds"
 msgstr "Logo para fundo escuro"
 
-#: apps/brand_profile/models.py:288 apps/composer/forms.py:251
-msgid "Icon"
-msgstr "Ícone"
+#: apps/brand_profile/models.py:288
+msgid "Icon for light backgrounds"
+msgstr "Ícone para fundo claro"
 
 #: apps/brand_profile/models.py:289
+msgid "Icon for dark backgrounds"
+msgstr "Ícone para fundo escuro"
+
+#: apps/brand_profile/models.py:290
 msgid "Logo variation"
 msgstr "Variação da logo"
 
-#: apps/brand_profile/models.py:290
+#: apps/brand_profile/models.py:291
 msgid "Visual reference"
 msgstr "Referência visual"
 
-#: apps/brand_profile/models.py:315
+#: apps/brand_profile/models.py:292
+msgid "Mascot reference"
+msgstr "Referência do mascote"
+
+#: apps/brand_profile/models.py:317
 msgid "Accepted"
 msgstr "Aceita"
 
-#: apps/brand_profile/models.py:316
+#: apps/brand_profile/models.py:318
 msgid "Dismissed"
 msgstr "Dispensada"
 
@@ -5054,17 +5062,17 @@ msgid "Writing rules"
 msgstr "Regras de escrita"
 
 #: apps/brand_profile/services.py:55
-#: templates/brand_profile/partials/_visual.html:75
+#: templates/brand_profile/partials/_visual.html:99
 msgid "Brand colours"
 msgstr "Cores da marca"
 
 #: apps/brand_profile/services.py:56 templates/bio/editor.html:336
-#: templates/brand_profile/partials/_visual.html:105
+#: templates/brand_profile/partials/_visual.html:129
 msgid "Typography"
 msgstr "Tipografia"
 
 #: apps/brand_profile/services.py:57
-#: templates/brand_profile/partials/_visual.html:142
+#: templates/brand_profile/partials/_visual.html:166
 msgid "Image style"
 msgstr "Estilo de imagem"
 
@@ -5108,26 +5116,26 @@ msgstr "Conteúdo"
 msgid "Visual"
 msgstr "Visual"
 
-#: apps/brand_profile/services.py:345
+#: apps/brand_profile/services.py:347
 msgid "This image could not be used as the logo. Try another one."
 msgstr "Não foi possível usar esta imagem como logo. Tente outra."
 
-#: apps/brand_profile/services.py:370
+#: apps/brand_profile/services.py:372
 msgid "Unknown kind of image."
 msgstr "Tipo de imagem desconhecido."
 
-#: apps/brand_profile/services.py:396
+#: apps/brand_profile/services.py:398
 #, python-format
 msgid "This list keeps up to %(max)d images. Remove one to add another."
 msgstr ""
 "Esta lista guarda até %(max)d imagens. Remova uma para adicionar outra."
 
-#: apps/brand_profile/services.py:573
+#: apps/brand_profile/services.py:575
 #, python-format
 msgid "Time to review the profile of %(brand)s"
 msgstr "Hora de revisar o perfil de %(brand)s"
 
-#: apps/brand_profile/services.py:574
+#: apps/brand_profile/services.py:576
 msgid "Check that what the AI agents know about the brand is still true."
 msgstr ""
 "Confira se o que os agentes de IA sabem sobre a marca continua valendo."
@@ -5160,42 +5168,42 @@ msgstr ""
 "Esta marca já tem muitas sugestões aguardando. Peça à equipe para respondê-"
 "las primeiro."
 
-#: apps/brand_profile/views.py:173
+#: apps/brand_profile/views.py:175
 msgid "Profile saved."
 msgstr "Perfil salvo."
 
-#: apps/brand_profile/views.py:195 apps/brand_profile/views.py:263
-#: apps/brand_profile/views.py:276
+#: apps/brand_profile/views.py:197 apps/brand_profile/views.py:265
+#: apps/brand_profile/views.py:278
 msgid "Saved."
 msgstr "Salvo."
 
-#: apps/brand_profile/views.py:226 apps/brand_profile/views.py:289
+#: apps/brand_profile/views.py:228 apps/brand_profile/views.py:291
 msgid "Removed."
 msgstr "Removido."
 
-#: apps/brand_profile/views.py:238
+#: apps/brand_profile/views.py:240
 msgid "Order changed."
 msgstr "Ordem alterada."
 
-#: apps/brand_profile/views.py:250
+#: apps/brand_profile/views.py:252
 msgid "Offer duplicated."
 msgstr "Oferta duplicada."
 
-#: apps/brand_profile/views.py:316 apps/brand_profile/views.py:339
+#: apps/brand_profile/views.py:318 apps/brand_profile/views.py:341
 msgid "Suggestion accepted."
 msgstr "Sugestão aceita."
 
-#: apps/brand_profile/views.py:338
+#: apps/brand_profile/views.py:340
 msgid ""
 "This suggestion no longer fits as it is. Open it to adjust before accepting."
 msgstr ""
 "Esta sugestão não cabe mais como está. Abra para ajustar antes de aceitar."
 
-#: apps/brand_profile/views.py:347
+#: apps/brand_profile/views.py:349
 msgid "Suggestion dismissed."
 msgstr "Sugestão dispensada."
 
-#: apps/brand_profile/views.py:355
+#: apps/brand_profile/views.py:357
 msgid "Profile marked as reviewed."
 msgstr "Perfil marcado como revisado."
 
@@ -7050,6 +7058,10 @@ msgstr "Formato"
 #: templates/tasks/partials/_art_formats.html:32
 msgid "Networks"
 msgstr "Redes"
+
+#: apps/composer/forms.py:251
+msgid "Icon"
+msgstr "Ícone"
 
 #: apps/composer/forms.py:254
 #: templates/composer/partials/template_gallery.html:169
@@ -12698,8 +12710,8 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/brand_profile/partials/_profile_image.html:13
 #: templates/brand_profile/partials/_row_remove_button.html:8
 #: templates/brand_profile/partials/_tags_field.html:35
-#: templates/brand_profile/partials/_visual.html:29
-#: templates/brand_profile/partials/_visual.html:30
+#: templates/brand_profile/partials/_visual.html:31
+#: templates/brand_profile/partials/_visual.html:32
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
 #: templates/composer/compose.html:1297
@@ -15003,7 +15015,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/create_landing.html:661
 #: templates/composer/partials/_crop_editor.html:22
 #: templates/composer/partials/_ideas_hero.html:159
-#: templates/composer/partials/_ideas_hero.html:180
+#: templates/composer/partials/_ideas_hero.html:182
 #: templates/composer/partials/_media_picker_modal.html:42
 #: templates/composer/partials/_media_thumb_actions.html:26
 #: templates/composer/partials/_tag_groups.html:144
@@ -18402,7 +18414,7 @@ msgid "Record"
 msgstr "Gravar"
 
 #: templates/automations/flow_builder.html:1118
-#: templates/brand_profile/partials/_visual.html:38
+#: templates/brand_profile/partials/_visual.html:40
 msgid "Choose from the gallery"
 msgstr "Escolher da biblioteca de conteúdo"
 
@@ -23813,8 +23825,8 @@ msgstr "O que o conteúdo precisa alcançar e como chega lá."
 #: templates/brand_profile/partials/_offer.html:21
 #: templates/brand_profile/partials/_offer.html:32
 #: templates/brand_profile/partials/_offer.html:43
-#: templates/brand_profile/partials/_visual.html:147
-#: templates/brand_profile/partials/_visual.html:178
+#: templates/brand_profile/partials/_visual.html:171
+#: templates/brand_profile/partials/_visual.html:202
 msgid "Nothing written yet."
 msgstr "Nada escrito ainda."
 
@@ -24267,17 +24279,17 @@ msgid "No pillar yet. Add the first one above."
 msgstr "Nenhum pilar ainda. Adicione o primeiro acima."
 
 #: templates/brand_profile/partials/_profile_image.html:12
-#: templates/brand_profile/partials/_visual.html:29
+#: templates/brand_profile/partials/_visual.html:31
 msgid "Take this image out of the profile?"
 msgstr "Tirar esta imagem do perfil?"
 
 #: templates/brand_profile/partials/_profile_image.html:12
-#: templates/brand_profile/partials/_visual.html:29
+#: templates/brand_profile/partials/_visual.html:31
 msgid "It stays in the gallery."
 msgstr "Ela continua na biblioteca de conteúdo."
 
 #: templates/brand_profile/partials/_profile_image.html:13
-#: templates/brand_profile/partials/_visual.html:30
+#: templates/brand_profile/partials/_visual.html:32
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/radar/staff_market_hashtags.html:70
 #: templates/tasks/partials/_task_assignees.html:22
@@ -24339,80 +24351,100 @@ msgstr "Adicionar fonte"
 msgid "A line left without a font is not kept."
 msgstr "Uma linha sem fonte não é guardada."
 
-#: templates/brand_profile/partials/_visual.html:16
+#: templates/brand_profile/partials/_visual.html:18
 msgid "Logo"
 msgstr "Logo"
 
-#: templates/brand_profile/partials/_visual.html:16
+#: templates/brand_profile/partials/_visual.html:18
 msgid ""
-"The logo in each version it is used in, the icon, and other variations. The "
-"icon or, without one, the light version is the brand's logo across the app."
+"The logo and the icon, each for light and for dark backgrounds, and other "
+"variations. The icon for light backgrounds or, without one, the logo's light "
+"version is the brand's logo across the app."
 msgstr ""
-"A logo em cada versão em que é usada, o ícone e outras variações. O ícone "
-"ou, sem ele, a versão clara é a logo da marca em todo o app."
+"A logo e o ícone, cada um para fundo claro e para fundo escuro, e outras "
+"variações. O ícone para fundo claro ou, sem ele, a versão clara da logo é a "
+"logo da marca em todo o app."
 
-#: templates/brand_profile/partials/_visual.html:41
+#: templates/brand_profile/partials/_visual.html:43
 msgid "Not chosen yet."
 msgstr "Ainda não escolhido."
 
-#: templates/brand_profile/partials/_visual.html:46
+#: templates/brand_profile/partials/_visual.html:48
 #: templates/tasks/partials/_art_thumb.html:45
 msgid "Replace"
 msgstr "Trocar"
 
-#: templates/brand_profile/partials/_visual.html:53
+#: templates/brand_profile/partials/_visual.html:55
 msgid "Other variations"
 msgstr "Outras variações"
 
-#: templates/brand_profile/partials/_visual.html:66
+#: templates/brand_profile/partials/_visual.html:68
 msgid "Add variation from the gallery"
 msgstr "Adicionar variação da biblioteca de conteúdo"
 
 #: templates/brand_profile/partials/_visual.html:75
-msgid "The two main colours and the ones that go with them."
-msgstr "As duas cores principais e as que as acompanham."
+msgid "Mascot"
+msgstr "Mascote"
 
-#: templates/brand_profile/partials/_visual.html:99
-msgid "No colour yet."
-msgstr "Nenhuma cor ainda."
+#: templates/brand_profile/partials/_visual.html:75
+msgid ""
+"If the brand has a mascot, or wants one: images that show how it looks, in "
+"different poses and expressions, for whoever creates it or uses it in the "
+"arts."
+msgstr ""
+"Se a marca tem um mascote, ou quer ter um: imagens que mostram como ele é, "
+"em poses e expressões diferentes, para quem vai criá-lo ou usá-lo nas artes."
 
-#: templates/brand_profile/partials/_visual.html:105
-msgid "The typefaces of the brand's titles and texts."
-msgstr "As fontes dos títulos e dos textos da marca."
+#: templates/brand_profile/partials/_visual.html:84
+msgid "No mascot image yet."
+msgstr "Nenhuma imagem do mascote ainda."
 
-#: templates/brand_profile/partials/_visual.html:117
-msgid "Titles"
-msgstr "Títulos"
-
-#: templates/brand_profile/partials/_visual.html:123
-msgid "Texts"
-msgstr "Textos"
-
-#: templates/brand_profile/partials/_visual.html:129
-msgid "Other font"
-msgstr "Outra fonte"
-
-#: templates/brand_profile/partials/_visual.html:135
-msgid "No typeface yet."
-msgstr "Nenhuma fonte ainda."
-
-#: templates/brand_profile/partials/_visual.html:142
-msgid "How the brand's photos, videos and arts look."
-msgstr "Como são as fotos, os vídeos e as artes da marca."
-
-#: templates/brand_profile/partials/_visual.html:151
-msgid "Reference images"
-msgstr "Imagens de referência"
-
-#: templates/brand_profile/partials/_visual.html:159
-msgid "No reference image yet."
-msgstr "Nenhuma imagem de referência ainda."
-
-#: templates/brand_profile/partials/_visual.html:166
+#: templates/brand_profile/partials/_visual.html:91
+#: templates/brand_profile/partials/_visual.html:190
 msgid "Add images from the gallery"
 msgstr "Adicionar imagens da biblioteca de conteúdo"
 
-#: templates/brand_profile/partials/_visual.html:173
+#: templates/brand_profile/partials/_visual.html:99
+msgid "The two main colours and the ones that go with them."
+msgstr "As duas cores principais e as que as acompanham."
+
+#: templates/brand_profile/partials/_visual.html:123
+msgid "No colour yet."
+msgstr "Nenhuma cor ainda."
+
+#: templates/brand_profile/partials/_visual.html:129
+msgid "The typefaces of the brand's titles and texts."
+msgstr "As fontes dos títulos e dos textos da marca."
+
+#: templates/brand_profile/partials/_visual.html:141
+msgid "Titles"
+msgstr "Títulos"
+
+#: templates/brand_profile/partials/_visual.html:147
+msgid "Texts"
+msgstr "Textos"
+
+#: templates/brand_profile/partials/_visual.html:153
+msgid "Other font"
+msgstr "Outra fonte"
+
+#: templates/brand_profile/partials/_visual.html:159
+msgid "No typeface yet."
+msgstr "Nenhuma fonte ainda."
+
+#: templates/brand_profile/partials/_visual.html:166
+msgid "How the brand's photos, videos and arts look."
+msgstr "Como são as fotos, os vídeos e as artes da marca."
+
+#: templates/brand_profile/partials/_visual.html:175
+msgid "Reference images"
+msgstr "Imagens de referência"
+
+#: templates/brand_profile/partials/_visual.html:183
+msgid "No reference image yet."
+msgstr "Nenhuma imagem de referência ainda."
+
+#: templates/brand_profile/partials/_visual.html:197
 msgid "What may and may not be done with the brand's identity."
 msgstr "O que pode e o que não pode ser feito com a identidade da marca."
 
@@ -27404,11 +27436,11 @@ msgstr "Ver como funciona"
 msgid "Ask the agent"
 msgstr "Pedir ao agente"
 
-#: templates/composer/partials/_ideas_hero.html:188
+#: templates/composer/partials/_ideas_hero.html:191
 msgid "Ask your AI agent"
 msgstr "Peça ao seu agente de IA"
 
-#: templates/composer/partials/_ideas_hero.html:189
+#: templates/composer/partials/_ideas_hero.html:192
 msgid "Pick a request, adjust it and copy the text to your agent."
 msgstr "Escolha um pedido, ajuste e copie o texto para o seu agente."
 
@@ -38364,9 +38396,6 @@ msgstr "Enviar convite"
 
 #~ msgid "View All Notifications"
 #~ msgstr "Ver todas as notificações"
-
-#~ msgid "Manage preferences"
-#~ msgstr "Gerenciar preferências"
 
 #~ msgid "Manage preferences:"
 #~ msgstr "Gerenciar preferências:"

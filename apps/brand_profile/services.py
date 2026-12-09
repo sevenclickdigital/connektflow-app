@@ -83,10 +83,12 @@ TABS = {
     "visual": _("Visual"),
 }
 
-#: The logo's named versions. Each holds one image: picking another replaces it.
-LOGO_SLOTS = ("logo_light", "logo_dark", "icon")
+#: The named versions of the logo and of the icon. Each holds one image: picking another replaces it.
+LOGO_SLOTS = ("logo_light", "logo_dark", "icon", "icon_dark")
+#: The versions made for a dark background, which the profile shows on one.
+DARK_SLOTS = ("logo_dark", "icon_dark")
 #: How many gallery images the profile shows per role (``BrandProfileAsset.Role``).
-ASSET_LIMITS = {**dict.fromkeys(LOGO_SLOTS, 1), "logo": 4, "reference": 8}
+ASSET_LIMITS = {**dict.fromkeys(LOGO_SLOTS, 1), "logo": 4, "reference": 8, "mascot": 12}
 #: The versions the app's own logo of the brand (``Workspace.icon``) is taken from, the first one filled.
 APP_LOGO_SLOTS = ("icon", "logo_light")
 #: The longest side, in pixels, of the copy kept as the app's logo: it is shown small everywhere.
@@ -322,8 +324,8 @@ def sync_app_logo(profile: BrandProfile) -> None:
     """Make the brand's logo across the app the one of its profile.
 
     ``Workspace.icon`` (the sidebar, the brand picker, the top of the profile)
-    becomes a small PNG copy of the icon or, without one, of the light version
-    (``APP_LOGO_SLOTS``); with neither it is emptied. Call it after a change to
+    becomes a small PNG copy of the icon for light backgrounds or, without one,
+    of the logo's light version (``APP_LOGO_SLOTS``); with neither it is emptied. Call it after a change to
     those versions. An image Pillow cannot read refuses the change.
     """
     links = {
