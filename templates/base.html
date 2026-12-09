@@ -1023,42 +1023,51 @@
             }
             var canvas = document.getElementById('analytics-area-chart');
             if (!canvas) return;
-            var data, labels;
+            /* One line (data-series) or, on the dashboard, one per network
+               (data-lines: label, color and data of each). */
+            var lines, labels;
             try {
-                data = JSON.parse(canvas.dataset.series || '[]');
+                lines = canvas.dataset.lines
+                    ? JSON.parse(canvas.dataset.lines)
+                    : [{ data: JSON.parse(canvas.dataset.series || '[]'), color: '#7C3AED' }];
                 labels = JSON.parse(canvas.dataset.labels || '[]');
             } catch (e) { return; }
-            var color = '#7C3AED';
             if (window._bbHeroChart) { window._bbHeroChart.destroy(); }
             var ctx = canvas.getContext('2d');
-            var gradient = ctx.createLinearGradient(0, 0, 0, 260);
             function hexToRgba(c, a) {
                 var v = c.replace('#', '');
                 var r = parseInt(v.slice(0, 2), 16), g = parseInt(v.slice(2, 4), 16), b = parseInt(v.slice(4, 6), 16);
                 return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
             }
-            gradient.addColorStop(0, hexToRgba(color, 0.28));
-            gradient.addColorStop(1, hexToRgba(color, 0.0));
+            // A day with a value between two days without one still needs a visible dot.
+            var gaps = !!canvas.dataset.lines || canvas.dataset.platform === 'youtube';
+            var datasets = lines.map(function (line) {
+                var data = line.data, color = line.color, fill = false;
+                // The area under the line only when it is alone: areas of several lines hide each other.
+                if (lines.length === 1) {
+                    fill = ctx.createLinearGradient(0, 0, 0, 260);
+                    fill.addColorStop(0, hexToRgba(color, 0.28));
+                    fill.addColorStop(1, hexToRgba(color, 0.0));
+                }
+                return {
+                    label: line.label || '',
+                    data: data,
+                    borderColor: color,
+                    backgroundColor: fill || color,
+                    fill: !!fill,
+                    tension: 0.32,
+                    pointRadius: gaps ? data.map(function(value, index) {
+                        return value !== null && (index === 0 || data[index - 1] === null)
+                            && (index === data.length - 1 || data[index + 1] === null) ? 3 : 0;
+                    }) : 0,
+                    pointHoverRadius: 4,
+                    pointHoverBackgroundColor: color,
+                    borderWidth: 2,
+                };
+            });
             window._bbHeroChart = new Chart(ctx, {
                 type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: data,
-                        borderColor: color,
-                        backgroundColor: gradient,
-                        fill: true,
-                        tension: 0.32,
-                        pointRadius: canvas.dataset.platform === 'youtube' ? data.map(function(value, index) {
-                            // A reported day surrounded by gaps still needs a visible dot.
-                            return value !== null && (index === 0 || data[index - 1] === null)
-                                && (index === data.length - 1 || data[index + 1] === null) ? 3 : 0;
-                        }) : 0,
-                        pointHoverRadius: 4,
-                        pointHoverBackgroundColor: color,
-                        borderWidth: 2,
-                    }],
-                },
+                data: { labels: labels, datasets: datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -1087,31 +1096,6 @@
             if (el && el.id === 'analytics-hero-chart') {
                 requestAnimationFrame(function () { bbInitHeroChart(); });
             }
-        });
-
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('.form-datetime[type="date"]').forEach(function(el) {
-                var fp = flatpickr(el, {
-                    dateFormat: 'Y-m-d',
-                    altInput: true,
-                    altFormat: 'M j, Y',
-                    minDate: 'today',
-                    disableMobile: true,
-                });
-                fp.altInput.placeholder = el.getAttribute('data-placeholder') || bbLabel('select-date');
-            });
-            document.querySelectorAll('.form-datetime[type="time"]').forEach(function(el) {
-                var fp = flatpickr(el, {
-                    enableTime: true,
-                    noCalendar: true,
-                    dateFormat: 'H:i',
-                    altInput: true,
-                    altFormat: 'h:i K',
-                    time_24hr: false,
-                    disableMobile: true,
-                });
-                fp.altInput.placeholder = el.getAttribute('data-placeholder') || bbLabel('select-time');
-            });
         });
     </script>
     {% if request.workspace %}

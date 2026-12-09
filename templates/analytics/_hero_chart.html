@@ -3,6 +3,10 @@
 The hero area chart of the reports page, also used by the brand dashboard.
 chart_query (optional) is a query-string prefix ending in "&" that the metric
 chips keep, e.g. the dashboard's "account=<id>&".
+
+The dashboard draws one line per network (chart.lines, chart_lines_json): with
+more than one, each network's own total takes the place of the headline
+number, since networks are never added up.
 {% endcomment %}
 <div id="analytics-hero-chart">
     <div style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary); margin-bottom: 6px; white-space: nowrap;">
@@ -15,11 +19,25 @@ chips keep, e.g. the dashboard's "account=<id>&".
     single row: when the column is too narrow for all of them the row scrolls
     sideways instead of dropping one chip onto a line of its own.
     {% endcomment %}
-    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-4" style="margin-bottom: 14px;">
+    <div class="flex flex-wrap {% if not chart.lines or chart.single %}sm:flex-nowrap {% endif %}items-center justify-between gap-x-4 gap-y-3" style="margin-bottom: 14px;">
+        {% if chart.lines and not chart.single %}
+        {# A line of its own, above the metric chips: one total per network doesn't fit beside them. #}
+        <ul class="w-full flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="{% translate 'Network' %}">
+            {% for line in chart.lines %}
+            <li class="flex items-center gap-1.5 text-sm text-neutral-600 whitespace-nowrap"{% if not line.derived %} title="{% translate "This network doesn't report this number." %}"{% endif %}>
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0{% if not line.derived %} bg-neutral-300{% endif %}"{% if line.derived %} style="background: {{ line.account.line_color }};"{% endif %} aria-hidden="true"></span>
+                {{ line.account.pill_label|truncatechars:32 }}
+                <b class="text-neutral-950 tabular-nums">{% if line.derived.available %}{{ line.derived.value|fmt_metric:line.derived.kind }}{% else %}—{% endif %}</b>
+                {% if line.derived.available and line.derived.comparison_available %}{% include "analytics/_delta_chip.html" with delta=line.derived.delta %}{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
         <div style="flex-shrink: 0; display: flex; align-items: center; gap: 12px;">
             <span style="font-size: 2.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); line-height: 1;">{% if chart.derived.available %}{{ chart.derived.value|fmt_metric:chart.derived.kind }}{% else %}—{% endif %}</span>
             {% if chart.derived.comparison_available %}{% include "analytics/_delta_chip.html" with delta=chart.derived.delta large=True %}{% endif %}
         </div>
+        {% endif %}
         <div class="flex gap-1 min-w-0 overflow-x-auto" style="scrollbar-width: none;">
             {% for chip in chart.chips %}
                 <a href="?{{ chart_query }}{{ period.query }}&chart_metric={{ chip.key }}"
@@ -33,7 +51,7 @@ chips keep, e.g. the dashboard's "account=<id>&".
 
     <div style="position: relative; width: 100%; height: 260px; overflow: hidden;">
         <canvas id="analytics-area-chart"
-                data-series="{{ chart_series_json }}"
+                {% if chart_lines_json %}data-lines="{{ chart_lines_json }}"{% else %}data-series="{{ chart_series_json }}"{% endif %}
                 data-labels="{{ chart_labels_json }}"
                 data-platform="{{ active_account.platform }}"
                 style="position: absolute; inset: 0; width: 100%; height: 100%;"></canvas>

@@ -430,9 +430,11 @@ def workspace_dashboard(request, workspace_id):
     """The brand's overview: what needs attention, results per network, the
     month's post goal and what has been working.
 
-    ``?range=7|30|90`` or a custom ``?start=&end=`` sets the period of every number, ``?account=<id>`` the
-    network the results chart, top posts and "what works" read from. Both are
-    plain links; the chart's metric chips swap only the chart
+    ``?range=7|30|90`` or a custom ``?start=&end=`` sets the period of every number, ``?account=<id>``
+    (repeated for several) the networks the results chart draws a line for:
+    all of them when none is given. The top posts and "what works" read from
+    one network, the first of those. Both are plain links; the chart's metric
+    chips swap only the chart
     (``?partial=chart``), the goal card re-fetches itself
     (``?partial=goal``) after it is saved, and the "By network" cards load
     after the page (``?partial=networks``), each recomputing its account.
@@ -469,9 +471,19 @@ def workspace_dashboard(request, workspace_id):
         account.pill_label = (
             network if platforms.count(account.platform) == 1 else f"{network} · {account.account_name}"
         )
-    selected = next((a for a in rated if str(a.id) == request.GET.get("account")), None)
-    if selected is None and rated:
-        selected = analytics.preferred_account(rated)
+    # The results chart draws the chosen networks, or all of them while none
+    # is chosen; each pill adds its network to the choice or takes it out.
+    chosen_ids = set(request.GET.getlist("account"))
+    chosen = [a for a in rated if str(a.id) in chosen_ids]
+    for index, account in enumerate(rated):
+        account.line_color = dashboard.LINE_COLORS[index % len(dashboard.LINE_COLORS)]
+        account.chosen = account in chosen
+        account.toggle_query = urlencode([("account", a.id) for a in rated if (a in chosen) != (a is account)])
+    shown = chosen or rated
+    chart_query = "".join(f"account={a.id}&" for a in chosen)
+    # The best posts and "what works" read from one network: the chosen one,
+    # or the first of those showing.
+    selected = analytics.preferred_account(shown) if shown else None
 
     context.update(
         {
@@ -481,6 +493,8 @@ def workspace_dashboard(request, workspace_id):
             "accounts": accounts,
             "rated_accounts": rated,
             "active_account": selected,
+            "filtering": bool(chosen),
+            "chart_query": chart_query,
             "primary_color": "var(--primary)",
             "reconnect_accounts": (
                 dashboard.reconnect_accounts(workspace) if perms.get("manage_social_accounts") else []
@@ -501,22 +515,27 @@ def workspace_dashboard(request, workspace_id):
         # Each card recomputes its account's analytics: loaded after the page.
         context["network_cards"] = [dashboard.network_card(account, days, end) for account in accounts]
         return render(request, "workspaces/partials/_dashboard_networks.html", context)
-    if selected is not None and request.htmx and request.GET.get("partial") == "chart":
-        # The results chart computes the account's analytics: the page draws
+    if shown and request.htmx and request.GET.get("partial") == "chart":
+        # The results chart computes each account's analytics: the page draws
         # its card at once and the chart loads into it (and again per metric chip).
-        bundle = analytics.account_analytics_bundle(selected, days, end)
-        chart = analytics.hero_chart_data(
-            selected, days, metric=request.GET.get("chart_metric"), bundle=bundle, end=end
-        )
+        chart = dashboard.results_chart(shown, days, request.GET.get("chart_metric"), end)
+        drawn = [line for line in chart["lines"] if line["derived"] is not None]
         context.update(
             {
-                # The names analytics/_hero_chart.html reads; chart_query keeps
-                # the chosen network on its metric chips.
+                # The names analytics/_hero_chart.html reads.
                 "chart": chart,
-                "chart_series_json": json.dumps([None if v is None else round(v, 4) for v in chart["derived"].series]),
                 "chart_labels_json": json.dumps(chart["labels"]),
-                "content_noun": analytics.content_noun(selected),
-                "chart_query": urlencode({"account": selected.id}) + "&",
+                "chart_lines_json": json.dumps(
+                    [
+                        {
+                            "label": line["account"].pill_label,
+                            "color": line["account"].line_color,
+                            "data": [None if v is None else round(v, 4) for v in line["series"]],
+                        }
+                        for line in drawn
+                    ]
+                ),
+                "content_noun": analytics.content_noun(chart["single"]) if chart["single"] else "post",
             }
         )
         return render(request, "analytics/_hero_chart.html", context)
@@ -524,7 +543,6 @@ def workspace_dashboard(request, workspace_id):
         primary = PLATFORM_PRIMARY.get(selected.platform, "")
         context.update(
             {
-                "chart_query": urlencode({"account": selected.id}) + "&",
                 "top_posts": analytics.all_posts_for(selected, days_filter=days, end=end, sort_key=None, page_size=4)[
                     "rows"
                 ],

@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 
 from apps.analytics import services as analytics
-from apps.analytics.metrics import METRICS, PLATFORM_METRICS
+from apps.analytics.metrics import METRICS, PLATFORM_METRICS, PLATFORM_PRIMARY
 from apps.composer.models import PlatformPost
 from apps.composer.services import pending_failures
 from apps.social_accounts.models import SocialAccount
@@ -139,6 +139,64 @@ def network_card(account: SocialAccount, days: int, end: date | None = None) -> 
         if other["metric"] != primary["metric"]
     )
     return {"account": account, "available": True, "stats": stats[:3]}
+
+
+#: The colours of the results chart's lines, in the order the brand's accounts
+#: take them. An account keeps its colour whichever lines are showing.
+LINE_COLORS = ("#7C3AED", "#F47230", "#00B894", "#F2A600", "#EE7FAC", "#008A17", "#257DE0", "#EC4647")
+
+
+def results_chart(
+    accounts: list[SocialAccount], days: int, metric: str | None = None, end: date | None = None
+) -> dict[str, Any]:
+    """The results chart: one line per account for a single metric, over the
+    ``days`` days ending on ``end`` (today when ``None``).
+
+    Networks are never added up (reach is unique people: a sum would count the
+    same person once per network), so each account has its own line and its
+    own total. ``chips`` offers every metric at least one of the accounts
+    reports; without a valid ``metric`` the chart opens on the one most of them
+    share. ``lines`` has one entry per account, in the given order: ``derived``
+    is ``None`` when its network doesn't report the metric, and ``series``
+    follows ``labels``, the days any of the accounts covers (YouTube's reports
+    end earlier), with ``None`` on a day the account has no value for.
+    """
+    offered = {account.id: analytics.hero_chart_metrics(account) for account in accounts}
+    chips = list(dict.fromkeys(m for account in accounts for m in offered[account.id]))
+    if metric not in chips:
+        primaries = [PLATFORM_PRIMARY.get(account.platform) for account in accounts]
+        metric = max(
+            chips,
+            key=lambda m: (sum(m in metrics for metrics in offered.values()), primaries.count(m)),
+            default="",
+        )
+
+    lines: list[dict[str, Any]] = []
+    by_day: dict[Any, dict[str, float | None]] = {}
+    for account in accounts:
+        line: dict[str, Any] = {"account": account, "derived": None, "series": []}
+        lines.append(line)
+        if metric not in offered[account.id]:
+            continue
+        data = analytics.hero_chart_data(account, days, metric=metric, end=end)
+        line["derived"] = data["derived"]
+        by_day[account.id] = dict(zip(data["labels"], data["derived"].series, strict=False))
+    labels = sorted({day for days_of in by_day.values() for day in days_of})
+    for line in lines:
+        if line["derived"] is not None:
+            values = by_day[line["account"].id]
+            line["series"] = [values.get(day) for day in labels]
+    drawn = [line for line in lines if line["derived"] is not None]
+    return {
+        "metric": metric,
+        "label": analytics.metric_label(metric) if metric else "",
+        "chips": [{"key": m, "label": analytics.metric_label(m)} for m in chips],
+        "labels": labels,
+        "lines": lines,
+        # The headline number, only when a single line is drawn.
+        "derived": drawn[0]["derived"] if len(drawn) == 1 else None,
+        "single": drawn[0]["account"] if len(drawn) == 1 else None,
+    }
 
 
 def my_open_tasks(workspace, user, today: date, limit: int = 5) -> dict[str, Any]:

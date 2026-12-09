@@ -573,3 +573,110 @@ def test_the_results_chart_loads_after_the_page(client, brand, instagram):
     assert "partial=chart" in page.content.decode()
     assert chart.status_code == 200
     assert 'id="analytics-area-chart"' in chart.content.decode()
+
+
+# --- results chart: one line per network -------------------------------------
+
+
+@pytest.fixture
+def threads(brand):
+    return SocialAccount.objects.create(
+        workspace=brand,
+        platform="threads",
+        account_platform_id="th-1",
+        account_name="Brand Threads",
+        oauth_access_token="token",
+        connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+    )
+
+
+def _enable_reports(*platforms):
+    for platform in platforms:
+        AnalyticsPlatformConfig.objects.update_or_create(platform=platform, defaults={"is_enabled": True})
+
+
+def _chart_lines(response):
+    return json.loads(response.context["chart_lines_json"])
+
+
+@pytest.mark.django_db
+def test_the_results_chart_draws_a_line_for_each_network(client, brand, instagram, threads):
+    """Without a choice every network with reports has its own line and its own total."""
+    from apps.analytics.models import AccountInsightsSnapshot
+
+    _enable_reports("instagram", "threads")
+    today = timezone.now().date()
+    AccountInsightsSnapshot.objects.create(social_account=instagram, metric_key="views", date=today, value=7)
+    AccountInsightsSnapshot.objects.create(social_account=threads, metric_key="views", date=today, value=3)
+    _member(client, brand, ROLE.VIEWER)
+
+    chart = client.get(_url(brand), {"partial": "chart", "chart_metric": "views"}, HTTP_HX_REQUEST="true")
+
+    lines = _chart_lines(chart)
+    assert [line["label"] for line in lines] == ["Instagram", "Threads"]
+    assert [line["data"][-1] for line in lines] == [7, 3]
+    assert len({line["color"] for line in lines}) == 2
+    assert chart.context["chart"]["derived"] is None
+
+
+@pytest.mark.django_db
+def test_the_results_chart_keeps_only_the_chosen_networks(client, brand, instagram, threads):
+    """A chosen network is the only line; its pill then takes it out and the others add theirs."""
+    _enable_reports("instagram", "threads")
+    _member(client, brand, ROLE.VIEWER)
+
+    page = client.get(_url(brand), {"account": threads.id})
+    chart = client.get(_url(brand), {"partial": "chart", "account": threads.id}, HTTP_HX_REQUEST="true")
+
+    assert [line["label"] for line in _chart_lines(chart)] == ["Threads"]
+    assert chart.context["chart"]["single"] == threads
+    assert page.context["active_account"] == threads
+    by_id = {account.id: account for account in page.context["rated_accounts"]}
+    assert by_id[threads.id].chosen and by_id[threads.id].toggle_query == ""
+    assert not by_id[instagram.id].chosen
+    assert by_id[instagram.id].toggle_query.count("account=") == 2
+    # A colour belongs to its network, whichever lines are showing.
+    both = client.get(_url(brand), {"partial": "chart"}, HTTP_HX_REQUEST="true")
+    assert _chart_lines(chart)[0]["color"] == _chart_lines(both)[1]["color"]
+
+
+@pytest.mark.django_db
+def test_the_results_chart_leaves_out_a_network_without_the_metric(client, brand, instagram, threads):
+    """Reach is Instagram's: Threads stays in the legend, without a line."""
+    _enable_reports("instagram", "threads")
+    _member(client, brand, ROLE.VIEWER)
+
+    chart = client.get(_url(brand), {"partial": "chart", "chart_metric": "reach"}, HTTP_HX_REQUEST="true")
+
+    assert [line["label"] for line in _chart_lines(chart)] == ["Instagram"]
+    assert [line["derived"] is None for line in chart.context["chart"]["lines"]] == [False, True]
+
+
+@pytest.mark.django_db
+def test_the_results_chart_ignores_an_account_of_another_brand(client, brand, instagram, organization):
+    other = Workspace.objects.create(organization=organization, name="Other", timezone="America/Sao_Paulo")
+    foreign = SocialAccount.objects.create(
+        workspace=other,
+        platform="threads",
+        account_platform_id="th-9",
+        account_name="Other Threads",
+        oauth_access_token="token",
+        connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+    )
+    _enable_reports("instagram", "threads")
+    _member(client, brand, ROLE.VIEWER)
+
+    chart = client.get(_url(brand), {"partial": "chart", "account": foreign.id}, HTTP_HX_REQUEST="true")
+
+    assert [line["label"] for line in _chart_lines(chart)] == ["Instagram"]
+
+
+@pytest.mark.django_db
+def test_a_network_card_does_not_choose_the_chart_network(client, brand, instagram):
+    _enable_reports("instagram")
+    _member(client, brand, ROLE.VIEWER)
+
+    cards = client.get(_url(brand), {"partial": "networks"}, HTTP_HX_REQUEST="true").content.decode()
+
+    assert f'data-network-card="{instagram.id}"' in cards
+    assert f"account={instagram.id}" not in cards

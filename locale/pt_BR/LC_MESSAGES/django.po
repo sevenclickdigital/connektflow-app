@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 15:52+0000\n"
+"POT-Creation-Date: 2026-12-09 16:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -843,7 +843,7 @@ msgstr "Arquivada"
 #: apps/calendar/status_board.py:42 apps/composer/models.py:475
 #: apps/inbox/models.py:247 templates/automations/flow_builder.html:106
 #: templates/automations/staff_template_list.html:110
-#: templates/calendar/calendar.html:558
+#: templates/calendar/calendar.html:564
 #: templates/calendar/partials/publish_calendar_shell.html:98
 #: templates/email_center/staff_index.html:136
 #: templates/email_center/staff_system_edit.html:21
@@ -1038,7 +1038,7 @@ msgstr "Campanha pausada."
 msgid "Campaign archived."
 msgstr "Campanha arquivada."
 
-#: apps/ads/pinterest_views.py:474 apps/calendar/views.py:2348
+#: apps/ads/pinterest_views.py:474 apps/calendar/views.py:2372
 msgid "Campaign updated."
 msgstr "Campanha atualizada."
 
@@ -1069,7 +1069,7 @@ msgstr "Cliques no link"
 #: apps/ads/reports.py:31 apps/composer/idea_icons.py:98
 #: templates/ads/partials/_campaigns_table.html:21
 #: templates/analytics/_meta_ads_body.html:57
-#: templates/workspaces/dashboard.html:87
+#: templates/workspaces/dashboard.html:92
 msgid "Results"
 msgstr "Resultados"
 
@@ -1347,8 +1347,8 @@ msgid "This ad set was not found in the campaign."
 msgstr "Este conjunto de anúncios não foi encontrado na campanha."
 
 #: apps/ads/views.py:64 apps/social_accounts/views.py:346
-#: templates/analytics/_page_header.html:23
-#: templates/analytics/_page_header.html:107
+#: templates/analytics/_page_header.html:25
+#: templates/analytics/_page_header.html:109
 #: templates/analytics/meta_ads.html:4
 msgid "Meta Ads"
 msgstr "Meta Ads"
@@ -1747,7 +1747,7 @@ msgstr "Cliques para fora"
 msgid "New follows"
 msgstr "Novos seguidores"
 
-#: apps/analytics/metrics.py:30 templates/analytics/_page_header.html:122
+#: apps/analytics/metrics.py:30 templates/analytics/_page_header.html:124
 #: templates/composer/compose.html:2543
 #: templates/radar/partials/_instagram_results.html:28
 msgid "Followers"
@@ -6597,13 +6597,13 @@ msgstr "%(first)s–%(last)s de %(month)s de %(year)s"
 
 #: apps/calendar/services.py:754
 #: templates/composer/partials/_upcoming_dates.html:26
-#: templates/workspaces/dashboard.html:211
+#: templates/workspaces/dashboard.html:213
 msgid "today"
 msgstr "hoje"
 
 #: apps/calendar/services.py:756
 #: templates/composer/partials/_upcoming_dates.html:26
-#: templates/workspaces/dashboard.html:211
+#: templates/workspaces/dashboard.html:213
 #, python-format
 msgid "in %(days)s day"
 msgid_plural "in %(days)s days"
@@ -6697,39 +6697,39 @@ msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 msgid "Open the post and choose when it goes out before scheduling it."
 msgstr "Abra a publicação e escolha quando ela sai antes de agendá-la."
 
-#: apps/calendar/views.py:1172 apps/inbox/views.py:256
+#: apps/calendar/views.py:1196 apps/inbox/views.py:256
 #: templates/billing/checkout.html:300
 #: templates/organizations/cross_calendar.html:140
 #: templates/tasks/partials/_calendar.html:25
-#: templates/workspaces/dashboard.html:178
+#: templates/workspaces/dashboard.html:180
 msgid "Today"
 msgstr "Hoje"
 
-#: apps/calendar/views.py:1174
+#: apps/calendar/views.py:1198
 msgid "Tomorrow"
 msgstr "Amanhã"
 
-#: apps/calendar/views.py:1352
+#: apps/calendar/views.py:1376
 #: templates/calendar/partials/_period_toolbar.html:106
 #: templates/organizations/cross_calendar.html:186
 msgid "All Posts"
 msgstr "Todas as publicações"
 
-#: apps/calendar/views.py:1464
+#: apps/calendar/views.py:1488
 #, python-format
 msgid "%(platform)s post"
 msgstr "Post do %(platform)s"
 
-#: apps/calendar/views.py:1528
+#: apps/calendar/views.py:1552
 msgid "Post updated"
 msgstr "Publicação atualizada"
 
-#: apps/calendar/views.py:1529
+#: apps/calendar/views.py:1553
 #, python-format
 msgid "The new text is live on %(network)s."
 msgstr "O novo texto já está no ar em %(network)s."
 
-#: apps/calendar/views.py:1549
+#: apps/calendar/views.py:1573
 msgid ""
 "Only the post's author, or someone who can edit other people's posts, can do "
 "this."
@@ -6737,43 +6737,43 @@ msgstr ""
 "Só o autor do post, ou quem pode editar posts de outras pessoas, pode fazer "
 "isso."
 
-#: apps/calendar/views.py:1554
+#: apps/calendar/views.py:1578
 msgid "This publication is no longer pending."
 msgstr "Esta publicação não está mais pendente."
 
-#: apps/calendar/views.py:1557
+#: apps/calendar/views.py:1581
 msgid "Marked as resolved."
 msgstr "Marcada como resolvida."
 
-#: apps/calendar/views.py:2272 apps/calendar/views.py:2321
+#: apps/calendar/views.py:2296 apps/calendar/views.py:2345
 msgid "Fill in the name and the dates."
 msgstr "Preencha o nome e as datas."
 
-#: apps/calendar/views.py:2275 apps/calendar/views.py:2326
+#: apps/calendar/views.py:2299 apps/calendar/views.py:2350
 msgid "Choose a valid colour."
 msgstr "Escolha uma cor válida."
 
-#: apps/calendar/views.py:2281
+#: apps/calendar/views.py:2305
 msgid "Enter valid dates."
 msgstr "Informe datas válidas."
 
-#: apps/calendar/views.py:2305
+#: apps/calendar/views.py:2329
 msgid "Campaign added to the calendar."
 msgstr "Campanha adicionada ao calendário."
 
-#: apps/calendar/views.py:2364
+#: apps/calendar/views.py:2388
 msgid "Campaign deleted."
 msgstr "Campanha excluída."
 
-#: apps/calendar/views.py:2430
+#: apps/calendar/views.py:2454
 msgid "Unknown column."
 msgstr "Coluna desconhecida."
 
-#: apps/calendar/views.py:2438
+#: apps/calendar/views.py:2462
 msgid "The post was not moved."
 msgstr "A publicação não foi movida."
 
-#: apps/calendar/views.py:2464
+#: apps/calendar/views.py:2488
 #, python-format
 msgid "Moved to “%(column)s”."
 msgstr "Movida para “%(column)s”."
@@ -7249,6 +7249,7 @@ msgstr "Em andamento"
 #: apps/social_accounts/catalog.py:224 apps/social_accounts/catalog.py:245
 #: apps/social_accounts/catalog.py:265 apps/social_accounts/catalog.py:288
 #: apps/tasks/migrations/0008_ready_to_publish_column.py:11
+#: templates/brand_profile/partials/_pillars_window.html:67
 #: templates/composer/partials/media_picker.html:273
 #: templates/media_library/library_index.html:300
 #: templates/notifications/unsubscribed.html:12
@@ -8559,7 +8560,7 @@ msgstr "Novo afiliado"
 
 #: apps/email_center/catalog.py:438 apps/email_center/catalog.py:445
 #: templates/affiliates/panel.html:14 templates/affiliates/panel.html:19
-#: templates/base.html:779 templates/layouts/settings.html:57
+#: templates/base.html:781 templates/layouts/settings.html:57
 msgid "Affiliate panel"
 msgstr "Painel do afiliado"
 
@@ -9076,7 +9077,7 @@ msgstr "Atribuir"
 #: apps/inbox/forms.py:54 templates/affiliates/staff_affiliates.html:112
 #: templates/automations/flow_builder.html:411
 #: templates/automations/staff_template_list.html:145
-#: templates/calendar/calendar.html:560 templates/calendar/calendar.html:591
+#: templates/calendar/calendar.html:566 templates/calendar/calendar.html:597
 #: templates/calendar/partials/_delete_post_modal.html:81
 #: templates/calendar/partials/_post_actions_menu.html:33
 #: templates/calendar/partials/_post_card.html:194
@@ -9106,8 +9107,8 @@ msgstr "Atribuir"
 #: templates/inbox/partials/_saved_replies_manager.html:59
 #: templates/media_library/_asset_detail_panel.html:83
 #: templates/media_library/_asset_detail_panel.html:118
-#: templates/media_library/_folder_tree.html:92
-#: templates/media_library/_folder_tree.html:104
+#: templates/media_library/_folder_tree.html:93
+#: templates/media_library/_folder_tree.html:105
 #: templates/media_library/_shared_asset_card.html:85
 #: templates/media_library/library_index.html:365
 #: templates/organizations/partials/workspace_card.html:131
@@ -9474,7 +9475,7 @@ msgctxt "media folder"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:82 templates/base.html:676
+#: apps/media_library/services.py:82 templates/base.html:678
 #: templates/bio/editor.html:7 templates/bio/editor.html:30
 #: templates/bio/overview.html:4 templates/bio/overview.html:16
 msgid "Link in bio"
@@ -10057,7 +10058,7 @@ msgid ""
 msgstr ""
 "Cole o link de um vídeo do YouTube, como https://www.youtube.com/watch?v=…"
 
-#: apps/onboarding/models.py:119 templates/base.html:589
+#: apps/onboarding/models.py:119 templates/base.html:591
 #: templates/workspaces/dashboard.html:4
 msgctxt "menu"
 msgid "Dashboard"
@@ -10094,7 +10095,7 @@ msgstr "Modelos"
 msgid "Special dates"
 msgstr "Datas comemorativas"
 
-#: apps/onboarding/models.py:125 templates/base.html:637
+#: apps/onboarding/models.py:125 templates/base.html:639
 msgctxt "menu"
 msgid "Inbox"
 msgstr "Caixa de entrada"
@@ -10104,12 +10105,12 @@ msgctxt "menu"
 msgid "Automation"
 msgstr "Automação"
 
-#: apps/onboarding/models.py:127 templates/base.html:646
+#: apps/onboarding/models.py:127 templates/base.html:648
 msgctxt "menu"
 msgid "Contacts"
 msgstr "Contatos"
 
-#: apps/onboarding/models.py:128 templates/base.html:657
+#: apps/onboarding/models.py:128 templates/base.html:659
 #: templates/client_portal/reports.html:3
 #: templates/client_portal/reports.html:8
 msgid "Reports"
@@ -10120,23 +10121,23 @@ msgstr "Relatórios"
 #: templates/ads/partials/_breakdowns.html:19
 #: templates/ads/pinterest/index.html:3 templates/ads/pinterest/index.html:7
 #: templates/ads/pinterest/partials/_campaign_details.html:27
-#: templates/analytics/_page_header.html:102 templates/base.html:663
+#: templates/analytics/_page_header.html:104 templates/base.html:665
 #: templates/social_accounts/list.html:166
 #: templates/social_accounts/partials/_ads_card.html:13
 msgid "Ads"
 msgstr "Anúncios"
 
-#: apps/onboarding/models.py:130 templates/base.html:672
+#: apps/onboarding/models.py:130 templates/base.html:674
 #: templates/social_accounts/list.html:3 templates/social_accounts/list.html:8
 msgid "Social Accounts"
 msgstr "Contas sociais"
 
-#: apps/onboarding/models.py:131 templates/base.html:611
+#: apps/onboarding/models.py:131 templates/base.html:613
 msgctxt "menu"
 msgid "Brand profile"
 msgstr "Perfil da marca"
 
-#: apps/onboarding/models.py:133 templates/base.html:627
+#: apps/onboarding/models.py:133 templates/base.html:629
 #: templates/radar/index.html:3 templates/radar/index.html:8
 #: templates/radar/shopee.html:37
 msgid "Radar"
@@ -10148,7 +10149,7 @@ msgstr "Radar"
 msgid "Shopee Affiliates"
 msgstr "Shopee Afiliados"
 
-#: apps/onboarding/models.py:135 templates/radar/index.html:26
+#: apps/onboarding/models.py:135 templates/radar/index.html:28
 #: templates/radar/instagram.html:3 templates/radar/instagram.html:7
 #: templates/radar/instagram.html:43
 msgid "Instagram research"
@@ -12220,7 +12221,7 @@ msgstr "Use só letras minúsculas, números e sublinhados."
 msgid "Lowercase letters, numbers and underscores, for example order_shipped."
 msgstr "Letras minúsculas, números e sublinhados, por exemplo pedido_enviado."
 
-#: apps/social_accounts/whatsapp_templates.py:61 templates/base.html:798
+#: apps/social_accounts/whatsapp_templates.py:61 templates/base.html:800
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:20
 #: templates/support/staff_chat_console.html:276
 #: templates/support/staff_chat_history_detail.html:51
@@ -12704,7 +12705,7 @@ msgid "The start date can't be after the due date."
 msgstr "A data de início não pode ser depois do prazo."
 
 #: apps/tasks/views.py:315 templates/tasks/board.html:70
-#: templates/workspaces/dashboard.html:165
+#: templates/workspaces/dashboard.html:167
 msgid "My tasks"
 msgstr "Minhas tarefas"
 
@@ -12921,16 +12922,16 @@ msgstr "Removido da marca."
 msgid "Team updated."
 msgstr "Equipe atualizada."
 
-#: apps/workspaces/views.py:566
+#: apps/workspaces/views.py:584
 #, python-format
 msgid "Enter a goal between 1 and %(max)s posts."
 msgstr "Informe uma meta entre 1 e %(max)s posts."
 
-#: apps/workspaces/views.py:572
+#: apps/workspaces/views.py:590
 msgid "Monthly goal saved."
 msgstr "Meta do mês salva."
 
-#: apps/workspaces/views.py:572
+#: apps/workspaces/views.py:590
 msgid "Monthly goal removed."
 msgstr "Meta do mês removida."
 
@@ -13641,21 +13642,21 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/affiliates/_edit_affiliate_modal.html:20
 #: templates/affiliates/_new_affiliate_modal.html:58
 #: templates/affiliates/_pay_payout_modal.html:45
-#: templates/affiliates/panel.html:229 templates/api_keys/_issue_modal.html:84
-#: templates/api_keys/_key_row.html:179 templates/api_keys/_key_row.html:244
+#: templates/affiliates/panel.html:229 templates/api_keys/_issue_modal.html:83
+#: templates/api_keys/_key_row.html:178 templates/api_keys/_key_row.html:243
 #: templates/approvals/partials/_approval_row.html:148
 #: templates/automations/flow_builder.html:1265
 #: templates/automations/flow_builder.html:1588
 #: templates/automations/flow_builder.html:1828
 #: templates/automations/flow_builder.html:2042
 #: templates/automations/flow_new.html:206 templates/automations/form.html:392
-#: templates/base.html:1239 templates/base.html:1296
+#: templates/base.html:1228 templates/base.html:1285
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
 #: templates/billing/partials/_staff_brand_courtesy_form.html:31
 #: templates/billing/staff_console.html:397 templates/bio/editor.html:845
 #: templates/bio/overview.html:99
-#: templates/brand_profile/partials/_form_window.html:48
-#: templates/calendar/calendar.html:587
+#: templates/brand_profile/partials/_form_window.html:49
+#: templates/calendar/calendar.html:593
 #: templates/calendar/partials/_delete_post_modal.html:56
 #: templates/calendar/partials/_post_card.html:54
 #: templates/calendar/partials/event_form.html:127
@@ -13690,7 +13691,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/inbox/sla_config.html:64 templates/intelligence/subscribe.html:19
 #: templates/media_library/_asset_detail_panel.html:102
 #: templates/media_library/_folder_form.html:28
-#: templates/media_library/_folder_tree.html:98
+#: templates/media_library/_folder_tree.html:99
 #: templates/media_library/_stock_photos.html:69
 #: templates/media_library/_video_trimmer.html:149
 #: templates/media_library/_video_trimmer.html:153
@@ -13960,7 +13961,7 @@ msgstr ""
 #: templates/affiliates/_edit_affiliate_modal.html:21
 #: templates/automations/flow_builder.html:264
 #: templates/automations/flow_builder.html:1592
-#: templates/brand_profile/partials/_form_window.html:49
+#: templates/brand_profile/partials/_form_window.html:50
 #: templates/brand_profile/partials/_pillars_window.html:48
 #: templates/calendar/partials/_post_card.html:53
 #: templates/calendar/staff_dates.html:65 templates/composer/categories.html:44
@@ -14060,7 +14061,7 @@ msgstr ""
 "Crie uma marca para começar a agendar publicações, gerenciar conteúdo e "
 "colaborar com sua equipe."
 
-#: templates/accounts/dashboard.html:55 templates/base.html:1234
+#: templates/accounts/dashboard.html:55 templates/base.html:1223
 #: templates/workspaces/list.html:65
 msgid "Workspace name"
 msgstr "Nome da marca"
@@ -14133,7 +14134,7 @@ msgstr "Enviar foto"
 msgid "Role"
 msgstr "Função"
 
-#: templates/accounts/settings.html:75 templates/base.html:722
+#: templates/accounts/settings.html:75 templates/base.html:724
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -14145,7 +14146,7 @@ msgstr "Função"
 msgid "Owner"
 msgstr "Proprietário"
 
-#: templates/accounts/settings.html:75 templates/base.html:722
+#: templates/accounts/settings.html:75 templates/base.html:724
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -14158,7 +14159,7 @@ msgstr "Proprietário"
 msgid "Admin"
 msgstr "Administrador"
 
-#: templates/accounts/settings.html:75 templates/base.html:722
+#: templates/accounts/settings.html:75 templates/base.html:724
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -14956,7 +14957,6 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:76 templates/bio/public.html:374
 #: templates/bio/public.html:400 templates/brand_profile/index.html:41
-#: templates/brand_profile/partials/_pillars_window.html:65
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -15202,7 +15202,7 @@ msgid "Searching…"
 msgstr "Buscando…"
 
 #: templates/ads/partials/_interest_pick.html:41
-#: templates/ads/partials/_multi_pick.html:37
+#: templates/ads/partials/_multi_pick.html:37 templates/base.html:321
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
@@ -15670,7 +15670,7 @@ msgstr ""
 "de hoje; o que já foi gasto continua."
 
 #: templates/ads/pinterest/partials/_campaign_edit_modal.html:33
-#: templates/api_keys/_key_row.html:184 templates/automations/form.html:389
+#: templates/api_keys/_key_row.html:183 templates/automations/form.html:389
 #: templates/billing/partials/_staff_account_details.html:105
 #: templates/intelligence/billing_settings.html:127
 msgid "Save changes"
@@ -16902,14 +16902,22 @@ msgid "Not enough data to calculate yet."
 msgstr "Ainda não há dados suficientes para calcular."
 
 #: templates/analytics/_engagement_card.html:30
-#: templates/analytics/_hero_chart.html:10
+#: templates/analytics/_hero_chart.html:14
 msgid "Estimated by Connekt Flow"
 msgstr "Estimado pelo Connekt Flow"
 
-#: templates/analytics/_hero_chart.html:10
+#: templates/analytics/_hero_chart.html:14
 #, python-format
 msgid "Estimated by Connekt Flow from per-%(content_noun)s counts"
 msgstr "Estimado pelo Connekt Flow a partir das contagens por %(content_noun)s"
+
+#: templates/analytics/_hero_chart.html:26
+msgid "Network"
+msgstr "Rede"
+
+#: templates/analytics/_hero_chart.html:28
+msgid "This network doesn't report this number."
+msgstr "Esta rede não informa esse número."
 
 #: templates/analytics/_history_offer.html:33
 #, python-format
@@ -17061,48 +17069,48 @@ msgstr "Análises"
 msgid "Performance across your connected channels."
 msgstr "Desempenho dos seus canais conectados."
 
-#: templates/analytics/_page_header.html:30
-#: templates/analytics/_page_header.html:93
+#: templates/analytics/_page_header.html:32
+#: templates/analytics/_page_header.html:95
 #: templates/radar/partials/_source_card.html:41 templates/radar/shopee.html:45
 #, python-format
 msgid "App ID %(label)s"
 msgstr "App ID %(label)s"
 
-#: templates/analytics/_page_header.html:52
+#: templates/analytics/_page_header.html:54
 #: templates/api_keys/_key_row.html:139
 #: templates/api_keys/_workspace_options.html:11
 #: templates/social_accounts/list.html:93
 msgid "Connected accounts"
 msgstr "Contas conectadas"
 
-#: templates/analytics/_page_header.html:68
+#: templates/analytics/_page_header.html:70
 #: templates/intelligence/_benchmark_channel_result.html:11
 #: templates/social_accounts/partials/_account_card.html:74
 msgid "subscribers"
 msgstr "inscritos"
 
-#: templates/analytics/_page_header.html:68
+#: templates/analytics/_page_header.html:70
 #: templates/social_accounts/partials/_account_card.html:74
 msgid "followers"
 msgstr "seguidores"
 
-#: templates/analytics/_page_header.html:78
+#: templates/analytics/_page_header.html:80
 msgid "No data"
 msgstr "Sem dados"
 
-#: templates/analytics/_page_header.html:86
+#: templates/analytics/_page_header.html:88
 msgid "Affiliate sales"
 msgstr "Vendas de afiliado"
 
-#: templates/analytics/_page_header.html:130
+#: templates/analytics/_page_header.html:132
 msgid "New subscribers"
 msgstr "Novos inscritos"
 
-#: templates/analytics/_page_header.html:130
+#: templates/analytics/_page_header.html:132
 msgid "New followers"
 msgstr "Novos seguidores"
 
-#: templates/analytics/_page_header.html:133
+#: templates/analytics/_page_header.html:135
 msgid "Calculated by Connekt Flow from the change in follower totals"
 msgstr ""
 "Calculado pelo Connekt Flow a partir da variação no total de seguidores"
@@ -17316,8 +17324,8 @@ msgstr ""
 msgid "e.g. Zapier bot, content pipeline"
 msgstr "ex.: bot do Zapier, pipeline de conteúdo"
 
-#: templates/api_keys/_issue_modal.html:51 templates/base.html:425
-#: templates/base.html:435 templates/billing/staff_subscriptions.html:171
+#: templates/api_keys/_issue_modal.html:51 templates/base.html:427
+#: templates/base.html:437 templates/billing/staff_subscriptions.html:171
 msgid "Workspace"
 msgstr "Marca"
 
@@ -17335,7 +17343,7 @@ msgstr "Expira em"
 msgid "(optional)"
 msgstr "(opcional)"
 
-#: templates/api_keys/_issue_modal.html:89
+#: templates/api_keys/_issue_modal.html:88
 msgid "Generate"
 msgstr "Gerar"
 
@@ -17400,27 +17408,27 @@ msgstr "Selecione pelo menos uma. A chave só pode agir nessas contas."
 msgid "No connected accounts in this workspace."
 msgstr "Nenhuma conta conectada nesta marca."
 
-#: templates/api_keys/_key_row.html:210
+#: templates/api_keys/_key_row.html:209
 #: templates/client_portal/admin/partials/pending_invites_section.html:49
 #: templates/members/partials/invitation_row.html:57
 msgid "Revoke"
 msgstr "Revogar"
 
-#: templates/api_keys/_key_row.html:224
+#: templates/api_keys/_key_row.html:223
 msgid "Revoke API key"
 msgstr "Revogar chave de API"
 
-#: templates/api_keys/_key_row.html:225
+#: templates/api_keys/_key_row.html:224
 msgid "This can't be undone."
 msgstr "Esta ação não pode ser desfeita."
 
-#: templates/api_keys/_key_row.html:233
+#: templates/api_keys/_key_row.html:232
 #, python-format
 msgid "Revoke <strong style=\"color: var(--text-primary);\">%(name)s</strong>?"
 msgstr ""
 "Revogar <strong style=\"color: var(--text-primary);\">%(name)s</strong>?"
 
-#: templates/api_keys/_key_row.html:234
+#: templates/api_keys/_key_row.html:233
 msgid ""
 "Agents using it will immediately start receiving <code>401 Unauthorized</"
 "code>."
@@ -17428,7 +17436,7 @@ msgstr ""
 "Os agentes que a usam passarão a receber <code>401 Unauthorized</code> "
 "imediatamente."
 
-#: templates/api_keys/_key_row.html:249
+#: templates/api_keys/_key_row.html:248
 msgid "Revoke key"
 msgstr "Revogar chave"
 
@@ -19685,7 +19693,7 @@ msgstr[1] "%(counter)s palavras-chave"
 #: templates/automations/partials/_rule_row.html:62
 #: templates/brand_profile/partials/_pillars_window.html:46
 #: templates/calendar/partials/_list_table.html:24
-#: templates/calendar/partials/month_grid.html:50
+#: templates/calendar/partials/month_grid.html:51
 #: templates/calendar/queues.html:102 templates/composer/categories.html:65
 #, python-format
 msgid "%(counter)s post"
@@ -19901,68 +19909,72 @@ msgstr "Selecionar data…"
 msgid "Select time…"
 msgstr "Selecionar horário…"
 
-#: templates/base.html:320 templates/composer/create_landing.html:860
+#: templates/base.html:320
+msgid "Search…"
+msgstr "Buscar…"
+
+#: templates/base.html:322 templates/composer/create_landing.html:860
 msgid "Security token missing. Please reload the page."
 msgstr "Token de segurança ausente. Recarregue a página."
 
-#: templates/base.html:321 templates/composer/create_landing.html:864
+#: templates/base.html:323 templates/composer/create_landing.html:864
 msgid "Could not save the idea. Please try again."
 msgstr "Não foi possível salvar a ideia. Tente novamente."
 
-#: templates/base.html:484
+#: templates/base.html:486
 msgid "No workspaces"
 msgstr "Nenhuma marca"
 
-#: templates/base.html:499
+#: templates/base.html:501
 msgid "Manage organizations"
 msgstr "Gerenciar organizações"
 
-#: templates/base.html:512
+#: templates/base.html:514
 msgid "Expand sidebar"
 msgstr "Expandir barra lateral"
 
-#: templates/base.html:512 templates/base.html:513
+#: templates/base.html:514 templates/base.html:515
 msgid "Collapse sidebar"
 msgstr "Recolher barra lateral"
 
-#: templates/base.html:528
+#: templates/base.html:530
 msgid "Add new"
 msgstr "Adicionar novo"
 
-#: templates/base.html:548
+#: templates/base.html:550
 msgid "New post"
 msgstr "Novo post"
 
-#: templates/base.html:564
+#: templates/base.html:566
 msgid "New idea"
 msgstr "Nova ideia"
 
-#: templates/base.html:593
+#: templates/base.html:595
 msgctxt "menu"
 msgid "Publish"
 msgstr "Publicar"
 
-#: templates/base.html:598
+#: templates/base.html:600
 msgctxt "menu"
 msgid "Calendar"
 msgstr "Calendário"
 
-#: templates/base.html:603
+#: templates/base.html:605
 msgctxt "menu"
 msgid "Tasks"
 msgstr "Tarefas"
 
-#: templates/base.html:607
+#: templates/base.html:609
 msgctxt "menu"
 msgid "AI and content"
 msgstr "IA e conteúdo"
 
-#: templates/base.html:617
+#: templates/base.html:619
 msgctxt "menu"
 msgid "Content ideas"
 msgstr "Ideias de conteúdo"
 
-#: templates/base.html:622
+#: templates/base.html:624
 #: templates/composer/partials/_media_picker_modal.html:52
 #: templates/media_library/_stock_photos.html:18
 #: templates/media_library/library_index.html:12
@@ -19970,69 +19982,69 @@ msgstr "Ideias de conteúdo"
 msgid "Content library"
 msgstr "Biblioteca de conteúdo"
 
-#: templates/base.html:634
+#: templates/base.html:636
 msgctxt "menu"
 msgid "Engage"
 msgstr "Engajar"
 
-#: templates/base.html:642
+#: templates/base.html:644
 msgctxt "menu"
 msgid "Automations"
 msgstr "Automações"
 
-#: templates/base.html:652
+#: templates/base.html:654
 msgctxt "menu"
 msgid "Results"
 msgstr "Resultados"
 
-#: templates/base.html:669
+#: templates/base.html:671
 msgctxt "menu"
 msgid "Channels"
 msgstr "Canais"
 
-#: templates/base.html:684 templates/notifications/history.html:4
+#: templates/base.html:686 templates/notifications/history.html:4
 #: templates/notifications/history.html:12
 #: templates/notifications/partials/drawer.html:5
 msgid "Notifications"
 msgstr "Notificações"
 
-#: templates/base.html:688
+#: templates/base.html:690
 msgid "Help and support"
 msgstr "Ajuda e suporte"
 
-#: templates/base.html:693 templates/intelligence/playground.html:4
+#: templates/base.html:695 templates/intelligence/playground.html:4
 #: templates/intelligence/playground.html:9
 msgid "Intelligence"
 msgstr "Inteligência"
 
-#: templates/base.html:703
+#: templates/base.html:705
 msgid "Moti, the Connekt Flow robot, working on a laptop"
 msgstr "Moti, o robô do Connekt Flow, trabalhando no notebook"
 
-#: templates/base.html:726 templates/base.html:812
+#: templates/base.html:728 templates/base.html:814
 #: templates/billing/subscribe_modal.html:250
 #: templates/client_portal/portal_base.html:69
 #: templates/partials/_setup_header.html:35
 msgid "Log out"
 msgstr "Sair"
 
-#: templates/base.html:765
+#: templates/base.html:767
 msgid "My profile"
 msgstr "Meu perfil"
 
-#: templates/base.html:772
+#: templates/base.html:774
 msgid "Manage organization"
 msgstr "Gerenciar organização"
 
-#: templates/base.html:833
+#: templates/base.html:835
 msgid "Toggle menu"
 msgstr "Alternar menu"
 
-#: templates/base.html:1230 templates/organizations/workspaces.html:174
+#: templates/base.html:1219 templates/organizations/workspaces.html:174
 msgid "Create workspace"
 msgstr "Criar marca"
 
-#: templates/base.html:1243 templates/base.html:1299
+#: templates/base.html:1232 templates/base.html:1288
 #: templates/calendar/queues.html:64 templates/composer/compose.html:1198
 #: templates/composer/create_landing.html:4
 #: templates/composer/create_landing.html:288
@@ -20044,11 +20056,11 @@ msgstr "Criar marca"
 msgid "Create"
 msgstr "Criar"
 
-#: templates/base.html:1270 templates/organizations/workspaces.html:15
+#: templates/base.html:1259 templates/organizations/workspaces.html:15
 msgid "Create organization"
 msgstr "Criar organização"
 
-#: templates/base.html:1271
+#: templates/base.html:1260
 msgid ""
 "For another company of yours. It has its own brands, team and billing data, "
 "separate from the others."
@@ -20056,30 +20068,30 @@ msgstr ""
 "Para outra empresa sua. Ela tem marcas, equipe e dados de cobrança próprios, "
 "separados das outras."
 
-#: templates/base.html:1274 templates/organizations/settings.html:28
+#: templates/base.html:1263 templates/organizations/settings.html:28
 msgid "Organization Name"
 msgstr "Nome da organização"
 
-#: templates/base.html:1279 templates/billing/checkout.html:322
+#: templates/base.html:1268 templates/billing/checkout.html:322
 #: templates/billing/subscribe_modal.html:216
 #: templates/organizations/settings.html:42
 msgid "CPF or CNPJ"
 msgstr "CPF ou CNPJ"
 
-#: templates/base.html:1284 templates/billing/checkout.html:330
+#: templates/base.html:1273 templates/billing/checkout.html:330
 #: templates/billing/subscribe_modal.html:219
 #: templates/organizations/settings.html:47
 msgid "Phone with area code"
 msgstr "Telefone com DDD"
 
-#: templates/base.html:1289
+#: templates/base.html:1278
 msgid ""
 "Of the organization. They go on its invoices and are what the free trial "
 "asks for."
 msgstr ""
 "Da organização. Eles vão nas faturas dela e são o que o teste grátis pede."
 
-#: templates/base.html:1290
+#: templates/base.html:1279
 msgid "Name of its first brand"
 msgstr "Nome da primeira marca dela"
 
@@ -21369,7 +21381,7 @@ msgstr "Boleto"
 #: templates/billing/partials/_payment_rows.html:26
 #: templates/billing/staff_subscriptions.html:65
 #: templates/billing/staff_subscriptions.html:112
-#: templates/workspaces/dashboard.html:176
+#: templates/workspaces/dashboard.html:178
 msgid "Overdue"
 msgstr "Em atraso"
 
@@ -22930,7 +22942,7 @@ msgid "Open page"
 msgstr "Abrir página"
 
 #: templates/bio/editor.html:45 templates/calendar/calendar.html:4
-#: templates/calendar/calendar.html:559 templates/calendar/calendar.html:591
+#: templates/calendar/calendar.html:565 templates/calendar/calendar.html:597
 #: templates/calendar/partials/_list_row.html:107
 #: templates/composer/compose.html:2526
 msgid "Publish"
@@ -24384,7 +24396,7 @@ msgstr "Planeje, organize e acompanhe todo o seu conteúdo em um só lugar."
 msgid "Board"
 msgstr "Quadro"
 
-#: templates/calendar/calendar.html:532
+#: templates/calendar/calendar.html:538
 msgid ""
 "No network is connected yet. You can already prepare the content: write the "
 "caption, attach the art and pick the day. Scheduling opens as soon as an "
@@ -24394,47 +24406,47 @@ msgstr ""
 "legenda, anexe a arte e escolha o dia. O agendamento é liberado assim que "
 "uma conta for conectada."
 
-#: templates/calendar/calendar.html:533
+#: templates/calendar/calendar.html:539
 #: templates/workspaces/partials/_dashboard_networks.html:32
 msgid "Connect account"
 msgstr "Conectar conta"
 
-#: templates/calendar/calendar.html:561
+#: templates/calendar/calendar.html:567
 #: templates/contacts/partials/_results.html:34 templates/inbox/feed.html:233
 #: templates/media_library/library_index.html:368
 msgid "Clear selection"
 msgstr "Limpar seleção"
 
-#: templates/calendar/calendar.html:577
+#: templates/calendar/calendar.html:583
 msgid "Delete posts?"
 msgstr "Excluir publicações?"
 
-#: templates/calendar/calendar.html:577
+#: templates/calendar/calendar.html:583
 msgid "Publish now?"
 msgstr "Publicar agora?"
 
-#: templates/calendar/calendar.html:579
+#: templates/calendar/calendar.html:585
 #, python-brace-format
 msgid "Permanently delete {n} selected post. This can't be undone."
 msgstr ""
 "Excluir permanentemente {n} publicação selecionada. Esta ação não pode ser "
 "desfeita."
 
-#: templates/calendar/calendar.html:580
+#: templates/calendar/calendar.html:586
 #, python-brace-format
 msgid "Permanently delete {n} selected posts. This can't be undone."
 msgstr ""
 "Excluir permanentemente {n} publicações selecionadas. Esta ação não pode ser "
 "desfeita."
 
-#: templates/calendar/calendar.html:581
+#: templates/calendar/calendar.html:587
 #, python-brace-format
 msgid "Publish {n} selected post now — it goes out on its platform shortly."
 msgstr ""
 "Publicar agora {n} publicação selecionada — ela sai na plataforma em "
 "instantes."
 
-#: templates/calendar/calendar.html:582
+#: templates/calendar/calendar.html:588
 #, python-brace-format
 msgid ""
 "Publish {n} selected posts now — they go out on their platforms shortly."
@@ -24442,11 +24454,11 @@ msgstr ""
 "Publicar agora {n} publicações selecionadas — elas saem nas plataformas em "
 "instantes."
 
-#: templates/calendar/calendar.html:599
+#: templates/calendar/calendar.html:605
 msgid "Could not complete that action."
 msgstr "Não foi possível concluir essa ação."
 
-#: templates/calendar/calendar.html:600
+#: templates/calendar/calendar.html:606
 msgid "Could not reschedule that post."
 msgstr "Não foi possível reagendar essa publicação."
 
@@ -24548,7 +24560,7 @@ msgstr "Hora"
 #: templates/calendar/partials/_day_posts.html:71
 #: templates/calendar/partials/_list_row.html:73
 #: templates/calendar/partials/day_grid.html:63
-#: templates/calendar/partials/month_grid.html:88
+#: templates/calendar/partials/month_grid.html:91
 #: templates/calendar/partials/week_grid.html:71
 msgid "Notified"
 msgstr "Notificado"
@@ -24757,7 +24769,7 @@ msgstr "Conferir no Pinterest"
 #: templates/calendar/partials/week_grid.html:62
 #: templates/onboarding/staff_help_videos.html:39
 #: templates/organizations/partials/workspace_card.html:47
-#: templates/radar/index.html:33 templates/radar/partials/_source_card.html:50
+#: templates/radar/index.html:35 templates/radar/partials/_source_card.html:50
 #: templates/social_accounts/partials/_ads_card.html:28
 #: templates/social_accounts/partials/_ads_card.html:38
 msgid "Open"
@@ -24833,7 +24845,7 @@ msgid "Briefing for creating the arts (optional)"
 msgstr "Briefing para a criação das artes (opcional)"
 
 #: templates/calendar/partials/day_grid.html:22
-#: templates/calendar/partials/month_grid.html:27
+#: templates/calendar/partials/month_grid.html:26
 #: templates/calendar/partials/week_grid.html:30
 #: templates/composer/compose.html:418
 #: templates/organizations/cross_calendar.html:285
@@ -24921,7 +24933,7 @@ msgstr "Crie sua primeira publicação para vê-la no calendário"
 msgid "Create Post"
 msgstr "Criar publicação"
 
-#: templates/calendar/partials/month_grid.html:102
+#: templates/calendar/partials/month_grid.html:105
 #: templates/intelligence/_benchmark_channel_result.html:204
 #: templates/intelligence/_benchmark_video_result.html:255
 msgid "more"
@@ -27339,7 +27351,7 @@ msgstr "Mostrar dicas"
 #: templates/composer/partials/_special_dates_tab.html:160
 #: templates/composer/partials/_upcoming_dates.html:8
 #: templates/composer/partials/_upcoming_dates.html:10
-#: templates/workspaces/dashboard.html:194
+#: templates/workspaces/dashboard.html:196
 msgid "Upcoming dates"
 msgstr "Próximas datas"
 
@@ -31925,19 +31937,19 @@ msgstr "Nome da pasta..."
 msgid "Create Folder"
 msgstr "Criar pasta"
 
-#: templates/media_library/_folder_tree.html:73
+#: templates/media_library/_folder_tree.html:74
 msgid "No folders yet"
 msgstr "Nenhuma pasta ainda"
 
-#: templates/media_library/_folder_tree.html:75
+#: templates/media_library/_folder_tree.html:76
 msgid "Create a folder"
 msgstr "Criar uma pasta"
 
-#: templates/media_library/_folder_tree.html:90
+#: templates/media_library/_folder_tree.html:91
 msgid "Delete folder?"
 msgstr "Excluir pasta?"
 
-#: templates/media_library/_folder_tree.html:92
+#: templates/media_library/_folder_tree.html:93
 msgid "? Assets will be moved to the parent folder."
 msgstr "? Os arquivos serão movidos para a pasta superior."
 
@@ -33867,11 +33879,11 @@ msgid "Find products and offers worth sharing on the platforms you connected."
 msgstr ""
 "Encontre produtos e ofertas para divulgar nas plataformas que você conectou."
 
-#: templates/radar/index.html:27
+#: templates/radar/index.html:29
 msgid "Competitor profiles and hashtags"
 msgstr "Perfis concorrentes e hashtags"
 
-#: templates/radar/index.html:38
+#: templates/radar/index.html:40
 msgid "Connect Instagram"
 msgstr "Conectar Instagram"
 
@@ -34913,7 +34925,7 @@ msgstr ""
 "mensagens e acompanha os resultados, tudo por aqui."
 
 #: templates/social_accounts/partials/_first_network_card.html:16
-#: templates/workspaces/dashboard.html:133
+#: templates/workspaces/dashboard.html:139
 msgid "Connect Your First Account"
 msgstr "Conecte sua primeira conta"
 
@@ -36612,19 +36624,19 @@ msgstr "reconectar"
 msgid "All caught up: nothing pending."
 msgstr "Tudo em dia: nada pendente."
 
-#: templates/workspaces/dashboard.html:88
-msgid "Network"
-msgstr "Rede"
+#: templates/workspaces/dashboard.html:93
+msgid "Networks on the chart"
+msgstr "Redes no gráfico"
 
-#: templates/workspaces/dashboard.html:121
+#: templates/workspaces/dashboard.html:127
 msgid "Loading the results…"
 msgstr "Carregando os resultados…"
 
-#: templates/workspaces/dashboard.html:128
+#: templates/workspaces/dashboard.html:134
 msgid "No results to show yet"
 msgstr "Ainda não há resultados"
 
-#: templates/workspaces/dashboard.html:129
+#: templates/workspaces/dashboard.html:135
 msgid ""
 "Connect a network with reports to follow its reach, followers and engagement "
 "here."
@@ -36632,82 +36644,82 @@ msgstr ""
 "Conecte uma rede com relatórios para acompanhar aqui o alcance, os "
 "seguidores e o engajamento."
 
-#: templates/workspaces/dashboard.html:148
+#: templates/workspaces/dashboard.html:150
 msgid "By network"
 msgstr "Por rede"
 
-#: templates/workspaces/dashboard.html:166
+#: templates/workspaces/dashboard.html:168
 msgid "See board"
 msgstr "Ver quadro"
 
-#: templates/workspaces/dashboard.html:187
+#: templates/workspaces/dashboard.html:189
 msgid "No open task assigned to you."
 msgstr "Nenhuma tarefa sua em aberto."
 
-#: templates/workspaces/dashboard.html:195
+#: templates/workspaces/dashboard.html:197
 msgid "See all"
 msgstr "Ver todas"
 
-#: templates/workspaces/dashboard.html:211
+#: templates/workspaces/dashboard.html:213
 msgid "Post ready"
 msgstr "Post pronto"
 
-#: templates/workspaces/dashboard.html:214
+#: templates/workspaces/dashboard.html:216
 msgid "See more"
 msgstr "Ver mais"
 
-#: templates/workspaces/dashboard.html:220
+#: templates/workspaces/dashboard.html:222
 msgid "No special date or campaign in the next 90 days."
 msgstr "Nenhuma data comemorativa ou campanha nos próximos 90 dias."
 
-#: templates/workspaces/dashboard.html:229
+#: templates/workspaces/dashboard.html:231
 #, python-format
 msgid "Best posts · %(name)s"
 msgstr "Melhores posts · %(name)s"
 
-#: templates/workspaces/dashboard.html:230
+#: templates/workspaces/dashboard.html:232
 msgid "See reports"
 msgstr "Ver relatórios"
 
-#: templates/workspaces/dashboard.html:245
+#: templates/workspaces/dashboard.html:247
 msgid "No caption"
 msgstr "Sem legenda"
 
-#: templates/workspaces/dashboard.html:252
+#: templates/workspaces/dashboard.html:254
 #, python-format
 msgid "No posts published on this network in the period %(dates)s."
 msgstr "Nenhum post publicado nesta rede no período de %(dates)s."
 
-#: templates/workspaces/dashboard.html:252
+#: templates/workspaces/dashboard.html:254
 #, python-format
 msgid "No posts published on this network in the last %(days)s days."
 msgstr "Nenhum post publicado nesta rede nos últimos %(days)s dias."
 
-#: templates/workspaces/dashboard.html:257
+#: templates/workspaces/dashboard.html:259
 msgid "What works best"
 msgstr "O que mais funciona"
 
-#: templates/workspaces/dashboard.html:263
+#: templates/workspaces/dashboard.html:265
 #, python-format
 msgid "%(total)s post"
 msgid_plural "%(total)s posts"
 msgstr[0] "%(total)s post"
 msgstr[1] "%(total)s posts"
 
-#: templates/workspaces/dashboard.html:272
+#: templates/workspaces/dashboard.html:274
 msgid "Best day"
 msgstr "Melhor dia"
 
-#: templates/workspaces/dashboard.html:273
+#: templates/workspaces/dashboard.html:275
 msgid "Best time"
 msgstr "Melhor horário"
 
-#: templates/workspaces/dashboard.html:273
+#: templates/workspaces/dashboard.html:275
 #, python-format
 msgid "%(start)sh–%(end)sh"
 msgstr "%(start)sh–%(end)sh"
 
-#: templates/workspaces/dashboard.html:275
+#: templates/workspaces/dashboard.html:277
 msgid ""
 "The best day and time show up once there are a few more published posts with "
 "results."
@@ -36715,7 +36727,7 @@ msgstr ""
 "O melhor dia e horário aparecem quando houver mais alguns posts publicados "
 "com resultados."
 
-#: templates/workspaces/dashboard.html:277
+#: templates/workspaces/dashboard.html:279
 msgid ""
 "Average engagement rate per post (engagements ÷ views or reach), calculated "
 "by Connekt Flow from the network's numbers."
@@ -36723,12 +36735,12 @@ msgstr ""
 "Taxa média de engajamento por post (interações ÷ visualizações ou alcance), "
 "calculada pelo Connekt Flow com os números da rede."
 
-#: templates/workspaces/dashboard.html:280
+#: templates/workspaces/dashboard.html:282
 #, python-format
 msgid "No published post with results in the period %(dates)s."
 msgstr "Nenhum post publicado com resultados no período de %(dates)s."
 
-#: templates/workspaces/dashboard.html:280
+#: templates/workspaces/dashboard.html:282
 #, python-format
 msgid "No published post with results in the last %(days)s days yet."
 msgstr "Ainda não há post publicado com resultados nos últimos %(days)s dias."

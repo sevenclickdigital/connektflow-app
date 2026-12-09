@@ -4,10 +4,10 @@ One "By network" card of the dashboard: the account (avatar, network, name)
 and its headline numbers. Without ``card`` the numbers are still being
 computed, so the card shows placeholders of their size in their place: the
 row is drawn at once and only the numbers change when they arrive.
-Expects: account, active_account, period; card (dashboard.network_card) or None.
+The card only shows: the networks on the results chart are chosen on the chart itself.
+Expects: account; card (dashboard.network_card) or None.
 {% endcomment %}
-<a href="?{{ period.query }}&account={{ account.id }}" data-network-card="{{ account.id }}"
-   class="block bg-white border rounded-xl p-4 transition-colors {% if account.id == active_account.id %}border-brand-300 ring-2 ring-brand-100{% else %}border-neutral-300 hover:border-brand-300{% endif %}">
+<div data-network-card="{{ account.id }}" class="bg-white border border-neutral-300 rounded-xl p-4">
     <div class="flex items-center gap-2.5 mb-3">
         <div class="relative flex-shrink-0">
             {% if account.avatar_url %}
@@ -45,4 +45,4 @@ Expects: account, active_account, period; card (dashboard.network_card) or None.
     {% else %}
     <p class="text-xs text-neutral-600">{{ card.reason }}</p>
     {% endif %}
-</a>
+</div>

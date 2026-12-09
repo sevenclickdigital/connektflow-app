@@ -79,16 +79,21 @@ plus failed posts and accounts that lost their connection.
 
 {% if can_view_analytics %}
 <div class="mb-5">
-    {# Results of one network at a time: reach is unique people, so adding up networks would count the same person twice. #}
+    {% comment %}
+    One line per network, never their sum: reach is unique people, so adding up
+    networks would count the same person twice. The pills choose which lines
+    show: all of them while none is chosen, and each one's dot is its line's colour.
+    {% endcomment %}
     <section class="bg-white border border-neutral-300 rounded-xl p-5 min-w-0">
         {% if rated_accounts %}
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 class="text-base font-semibold text-neutral-950">{% translate "Results" %}</h2>
-            <div class="flex flex-wrap gap-1.5" role="group" aria-label="{% translate 'Network' %}">
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="{% translate 'Networks on the chart' %}">
                 {% for account in rated_accounts %}
-                <a href="?{{ period.query }}&account={{ account.id }}" title="{{ account.account_name }}"
-                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors {% if account.id == active_account.id %}border-brand-700 bg-brand-700 text-white{% else %}border-neutral-300 bg-white text-neutral-700 hover:border-brand-300 hover:text-brand-700{% endif %}"
-                   {% if account.id == active_account.id %}aria-current="true"{% endif %}>
+                <a href="?{{ period.query }}{% if account.toggle_query %}&{{ account.toggle_query }}{% endif %}" title="{{ account.account_name }}"
+                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors {% if account.chosen %}border-brand-700 bg-brand-50 text-brand-800{% else %}border-neutral-300 bg-white {% if filtering %}text-neutral-600{% else %}text-neutral-700{% endif %} hover:border-brand-300 hover:text-brand-700{% endif %}"
+                   {% if account.chosen %}aria-current="true"{% endif %}>
+                    <span class="w-2 h-2 rounded-full flex-shrink-0{% if filtering and not account.chosen %} bg-neutral-300{% endif %}"{% if account.chosen or not filtering %} style="background: {{ account.line_color }};"{% endif %} aria-hidden="true"></span>
                     <span class="w-4 h-4 rounded-full bg-white flex items-center justify-center">{% include "partials/_platform_icon.html" with platform=account.platform size="sm" %}</span>
                     {{ account.pill_label|truncatechars:32 }}
                 </a>
@@ -96,7 +101,7 @@ plus failed posts and accounts that lost their connection.
             </div>
         </div>
         {% comment %}
-        The chart computes the account's analytics, so it loads after the page
+        The chart computes each account's analytics, so it loads after the page
         into a placeholder of its size (outerHTML: the answer is the chart's own
         #analytics-hero-chart, which the metric chips then swap in place).
         {% endcomment %}

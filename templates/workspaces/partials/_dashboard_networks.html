@@ -12,7 +12,7 @@ answer has the cards in the same places, so only the numbers appear. A failed
 load shows the page's error toast.
 {% endcomment %}
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-5"
-     {% if loading %}hx-get="?{{ period.query }}{% if active_account %}&account={{ active_account.id }}{% endif %}&partial=networks" hx-trigger="load" hx-swap="outerHTML" aria-busy="true"{% endif %}>
+     {% if loading %}hx-get="?{{ period.query }}&partial=networks" hx-trigger="load" hx-swap="outerHTML" aria-busy="true"{% endif %}>
     {% if loading %}
     <span class="sr-only" role="status">{% translate "Calculating each network's numbers…" %}</span>
     {% for account in accounts %}
