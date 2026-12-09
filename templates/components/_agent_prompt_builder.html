@@ -1,0 +1,104 @@
+{% load i18n %}
+{% comment %}
+The request builder: the ready-made requests for the person's AI agent on the
+left, and on the right the blanks of the chosen one (brand, networks, month, the ones
+the request names), the finished text and the button that copies it. State and
+behaviour: `agentPromptBuilder` in static/js/agent-prompts.js.
+
+Expects: builder (apps.onboarding.agent_prompts.builder, not None) and
+builder_id, a name for this builder that is unique in the page. Optional:
+hide_connect_link, for the page that link leads to.
+{% endcomment %}
+{{ builder|json_script:builder_id }}
+<div x-data="agentPromptBuilder" data-source="{{ builder_id }}" class="grid gap-6 lg:grid-cols-[22rem_1fr] items-start text-left">
+    <div class="space-y-4 lg:max-h-[min(44rem,70vh)] lg:overflow-y-auto lg:pr-1">
+        <template x-for="group in groups" :key="group.category">
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2" x-text="group.category"></h3>
+                <div class="space-y-1.5">
+                    <template x-for="item in group.prompts" :key="item.id">
+                        <button type="button" class="w-full text-left rounded-lg border px-3 py-2 cursor-pointer transition-colors" @click="choose(item)"
+                                :aria-pressed="(promptId === item.id).toString()"
+                                :class="promptId === item.id ? 'border-brand-300 bg-brand-50' : 'border-neutral-300 hover:border-brand-200'">
+                            <span class="block text-sm font-semibold text-neutral-950" x-text="item.title"></span>
+                            <span class="block text-xs text-neutral-600 mt-0.5" x-show="item.description" x-text="item.description"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <div class="min-w-0 space-y-4" x-show="prompt">
+        <div x-show="asks('brand') && brands.length > 1">
+            <label class="block text-sm font-semibold text-neutral-950 mb-1.5" :for="$id('agent-brand')">{% translate "Brand" %}</label>
+            <select class="form-input-styled w-full" :id="$id('agent-brand')" @change="pickBrand($event.target.value)">
+                <template x-for="(item, index) in brands" :key="index">
+                    <option :value="index" x-text="item.name" :selected="index === brandIndex"></option>
+                </template>
+            </select>
+        </div>
+
+        <div x-show="asks('networks') && brand && brand.networks.length">
+            <div class="text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Networks" %}</div>
+            <div class="flex flex-wrap gap-2">
+                <template x-for="name in (brand ? brand.networks : [])" :key="name">
+                    <button type="button" class="chip rounded-full" :class="{ active: networks.includes(name) }"
+                            :aria-pressed="networks.includes(name).toString()" @click="toggleNetwork(name)" x-text="name"></button>
+                </template>
+            </div>
+            <p class="text-xs text-neutral-600 mt-1.5">{% translate "With none ticked, the request is for every connected network." %}</p>
+        </div>
+
+        <div x-show="asks('month')">
+            <label class="block text-sm font-semibold text-neutral-950 mb-1.5" :for="$id('agent-month')">{% translate "Month" %}</label>
+            <select class="form-input-styled w-full" :id="$id('agent-month')" @change="month = $event.target.value">
+                <template x-for="item in months" :key="item">
+                    <option :value="item" x-text="item" :selected="item === month"></option>
+                </template>
+            </select>
+        </div>
+
+        <template x-for="field in (prompt ? prompt.fields : [])" :key="field.key">
+            <div>
+                <div class="text-sm font-semibold text-neutral-950 mb-1.5" x-text="field.label"></div>
+                {# A few options are chips; a long list is a menu. #}
+                <template x-if="field.kind === 'choice' && field.options.length > 6">
+                    <select class="form-input-styled w-full" :aria-label="field.label" @change="values[field.key] = $event.target.value">
+                        <template x-for="option in field.options" :key="option">
+                            <option :value="option" x-text="option" :selected="option === values[field.key]"></option>
+                        </template>
+                    </select>
+                </template>
+                <template x-if="field.kind === 'choice' && field.options.length <= 6">
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="option in field.options" :key="option">
+                            <button type="button" class="chip rounded-full" :class="{ active: values[field.key] === option }"
+                                    :aria-pressed="(values[field.key] === option).toString()" @click="values[field.key] = option" x-text="option"></button>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="field.kind === 'text'">
+                    <input type="text" class="form-input-styled w-full" x-model="values[field.key]" :aria-label="field.label">
+                </template>
+            </div>
+        </template>
+
+        <div>
+            <div class="text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Your request" %}</div>
+            <p class="p-3 rounded-lg bg-neutral-100 text-sm text-neutral-800 whitespace-pre-line max-h-64 overflow-y-auto" x-text="text"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="button" class="btn-brand" @click="copy()">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>
+                <span x-show="!copied">{% translate "Copy request" %}</span>
+                <span x-show="copied" x-cloak>{% translate "Copied" %}</span>
+            </button>
+            {% if not hide_connect_link %}
+            <a href="{% url 'accounts:agent_access' %}" class="text-sm font-medium text-brand-700 hover:text-brand-800">{% translate "Connect an AI agent" %}</a>
+            {% endif %}
+            <span class="text-xs text-neutral-600">{% translate "Paste it in a conversation with your agent, with Connekt Flow connected." %}</span>
+        </div>
+    </div>
+</div>

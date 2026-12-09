@@ -102,4 +102,13 @@
         {% endfor %}
     </div>
 </section>
+
+{% if agent_prompts %}
+<section class="mt-8">
+    <h2 class="section-title">{% translate "What to ask your agent" %}</h2>
+    <div class="a-card p-6">
+        {% include "components/_agent_prompt_builder.html" with builder=agent_prompts builder_id="agent-prompts-all" hide_connect_link=True %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

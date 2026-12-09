@@ -55,7 +55,7 @@ docker-compose.dokploy.yml                         # production
 | `media_library` | Assets, folders, versions, direct-to-S3 uploads, thumbnails, quotas |
 | `approvals` | Approval workflow, post comments, reminders |
 | `client_portal` | Magic-link portal for client reviewers |
-| `onboarding` | Client connection links, onboarding checklist (not shown on any screen), the pages' tutorials (`PageHelpVideo`: banner video and help-centre text) |
+| `onboarding` | Client connection links, onboarding checklist (not shown on any screen), the ready-made requests for the customers' AI agent (`AgentPrompt`, `agent_prompts.py`), the pages' tutorials (`PageHelpVideo`: banner video and help-centre text) |
 | `support` | Help centre (FAQ + tutorials), tickets and the live chat with its queue (`services.py`); team screens under `/staff/support/` |
 | `inbox` | Unified inbox (comments, mentions, DMs), polling sync, inbound webhooks |
 | `automations` | Comment-triggered auto-replies and flows (DM, buttons) |

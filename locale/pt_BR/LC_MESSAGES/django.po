@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:29+0000\n"
+"POT-Creation-Date: 2026-12-09 18:04+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -398,7 +398,7 @@ msgstr "Nome da campanha"
 #: apps/ads/forms.py:242 apps/ads/forms.py:572 apps/composer/forms.py:174
 #: templates/ads/campaign_new.html:262
 #: templates/ads/pinterest/campaign_new.html:229
-#: templates/brand_profile/partials/_essentials.html:32
+#: templates/brand_profile/partials/_essentials.html:33
 #: templates/composer/partials/template_gallery.html:356
 msgid "Objective"
 msgstr "Objetivo"
@@ -848,6 +848,7 @@ msgstr "Arquivada"
 #: templates/email_center/staff_index.html:136
 #: templates/email_center/staff_system_edit.html:21
 #: templates/inbox/partials/_draft_reply_item.html:8
+#: templates/onboarding/staff_agent_prompt_list.html:40
 #: templates/support/staff_faq_list.html:31
 msgid "Draft"
 msgstr "Rascunho"
@@ -1920,6 +1921,7 @@ msgstr "Publicando"
 #: templates/calendar/partials/publish_calendar_shell.html:103
 #: templates/client_portal/portal_base.html:58
 #: templates/client_portal/portal_base.html:89
+#: templates/onboarding/staff_agent_prompt_list.html:40
 #: templates/support/staff_faq_list.html:31
 #: templates/workspaces/partials/_dashboard_goal.html:49
 msgid "Published"
@@ -3412,6 +3414,7 @@ msgstr "Foto, nome, descrição, preço e botão"
 #: templates/brand_profile/partials/_pillars_window.html:42
 #: templates/composer/categories.html:37
 #: templates/media_library/_asset_grid.html:44
+#: templates/onboarding/staff_agent_prompt_edit.html:51
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:18
 #: templates/workspaces/team.html:143
 msgid "Name"
@@ -4113,6 +4116,7 @@ msgstr ""
 #: templates/composer/partials/template_gallery.html:35
 #: templates/composer/partials/template_gallery.html:126
 #: templates/composer/staff_idea_templates.html:44
+#: templates/onboarding/staff_agent_prompt_edit.html:38
 #: templates/social_accounts/account_select.html:74
 #: templates/social_accounts/list.html:82
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:19
@@ -4133,12 +4137,12 @@ msgid "Where it serves"
 msgstr "Onde atende"
 
 #: apps/brand_profile/forms.py:186
-#: templates/brand_profile/partials/_essentials.html:16
+#: templates/brand_profile/partials/_essentials.html:17
 msgid "About the brand"
 msgstr "Sobre a marca"
 
 #: apps/brand_profile/forms.py:188
-#: templates/brand_profile/partials/_essentials.html:16
+#: templates/brand_profile/partials/_essentials.html:17
 msgid "History, mission and values, in your own words."
 msgstr "História, missão e valores, com as suas palavras."
 
@@ -4291,7 +4295,7 @@ msgid "e.g. Welcoming, straightforward"
 msgstr "ex.: Acolhedora, direta"
 
 #: apps/brand_profile/forms.py:347
-#: templates/brand_profile/partials/_essentials.html:64
+#: templates/brand_profile/partials/_essentials.html:90
 msgid "Formality"
 msgstr "Formalidade"
 
@@ -4308,7 +4312,7 @@ msgid "5 · Formal"
 msgstr "5 · Formal"
 
 #: apps/brand_profile/forms.py:362
-#: templates/brand_profile/partials/_essentials.html:69
+#: templates/brand_profile/partials/_essentials.html:95
 msgid "Words to use"
 msgstr "Palavras para usar"
 
@@ -4317,7 +4321,7 @@ msgid "e.g. partnership, result"
 msgstr "ex.: parceria, resultado"
 
 #: apps/brand_profile/forms.py:368
-#: templates/brand_profile/partials/_essentials.html:73
+#: templates/brand_profile/partials/_essentials.html:99
 msgid "Words to avoid"
 msgstr "Palavras para evitar"
 
@@ -4326,12 +4330,12 @@ msgid "e.g. cheap, miracle"
 msgstr "ex.: barato, milagre"
 
 #: apps/brand_profile/forms.py:377
-#: templates/brand_profile/partials/_essentials.html:65
+#: templates/brand_profile/partials/_essentials.html:91
 msgid "How to address the reader"
 msgstr "Como tratar o leitor"
 
 #: apps/brand_profile/forms.py:377
-#: templates/brand_profile/partials/_essentials.html:66
+#: templates/brand_profile/partials/_essentials.html:92
 msgid "Emojis"
 msgstr "Emojis"
 
@@ -4345,7 +4349,7 @@ msgid "Default link"
 msgstr "Link padrão"
 
 #: apps/brand_profile/forms.py:426
-#: templates/brand_profile/partials/_essentials.html:88
+#: templates/brand_profile/partials/_essentials.html:63
 msgid "Call to action"
 msgstr "Chamada para ação"
 
@@ -4464,23 +4468,23 @@ msgstr "É um produto ou um serviço?"
 
 #: apps/brand_profile/forms.py:691 apps/brand_profile/services.py:45
 #: templates/brand_profile/partials/_offer.html:27
-#: templates/brand_profile/partials/_offer.html:127
+#: templates/brand_profile/partials/_offer.html:126
 msgid "Who it is for"
 msgstr "Para quem"
 
 #: apps/brand_profile/forms.py:692
-#: templates/brand_profile/partials/_offer.html:133
+#: templates/brand_profile/partials/_offer.html:132
 msgid "Problem it solves"
 msgstr "Problema que resolve"
 
 #: apps/brand_profile/forms.py:693 apps/brand_profile/services.py:46
 #: templates/brand_profile/partials/_offer.html:38
-#: templates/brand_profile/partials/_offer.html:139
+#: templates/brand_profile/partials/_offer.html:138
 msgid "Differentiator"
 msgstr "Diferencial"
 
 #: apps/brand_profile/forms.py:694
-#: templates/brand_profile/partials/_offer.html:147
+#: templates/brand_profile/partials/_offer.html:146
 msgid "May the price be mentioned?"
 msgstr "O preço pode ser citado?"
 
@@ -4603,7 +4607,7 @@ msgid "e.g. Instagram, YouTube, business blogs"
 msgstr "ex.: Instagram, YouTube, blogs de negócios"
 
 #: apps/brand_profile/forms.py:865
-#: templates/brand_profile/partials/_offer.html:353
+#: templates/brand_profile/partials/_offer.html:350
 msgid "Pains"
 msgstr "Dores"
 
@@ -4616,7 +4620,7 @@ msgid "e.g. Has no time to post"
 msgstr "ex.: Não tem tempo para postar"
 
 #: apps/brand_profile/forms.py:871
-#: templates/brand_profile/partials/_offer.html:359
+#: templates/brand_profile/partials/_offer.html:356
 msgid "Desires"
 msgstr "Desejos"
 
@@ -5010,6 +5014,7 @@ msgstr "Site"
 #: apps/email_center/catalog.py:372 apps/media_library/services.py:80
 #: templates/billing/staff_account.html:157
 #: templates/brand_profile/partials/_identity.html:61
+#: templates/components/_agent_prompt_builder.html:34
 msgid "Brand"
 msgstr "Marca"
 
@@ -5019,17 +5024,17 @@ msgid "What it sells"
 msgstr "O que vende"
 
 #: apps/brand_profile/services.py:47
-#: templates/brand_profile/partials/_essentials.html:29
+#: templates/brand_profile/partials/_essentials.html:30
 msgid "Objective and focus"
 msgstr "Objetivo e foco"
 
 #: apps/brand_profile/services.py:48
-#: templates/brand_profile/partials/_essentials.html:54
+#: templates/brand_profile/partials/_essentials.html:80
 msgid "Tone of voice"
 msgstr "Tom de voz"
 
 #: apps/brand_profile/services.py:49
-#: templates/brand_profile/partials/_essentials.html:80
+#: templates/brand_profile/partials/_essentials.html:55
 msgid "Default link and call to action"
 msgstr "Link padrão e chamada para ação"
 
@@ -5068,7 +5073,7 @@ msgid "Reference text"
 msgstr "Texto de referência"
 
 #: apps/brand_profile/services.py:64 apps/composer/idea_icons.py:33
-#: templates/brand_profile/partials/_offer.html:73
+#: templates/brand_profile/partials/_offer.html:72
 msgid "Offer"
 msgstr "Oferta"
 
@@ -5081,7 +5086,7 @@ msgid "Persona"
 msgstr "Persona"
 
 #: apps/brand_profile/services.py:72
-#: templates/brand_profile/partials/_essentials.html:104
+#: templates/brand_profile/partials/_essentials.html:105
 msgid "Reference texts"
 msgstr "Textos de referência"
 
@@ -7037,6 +7042,7 @@ msgid "Format"
 msgstr "Formato"
 
 #: apps/composer/forms.py:177
+#: templates/components/_agent_prompt_builder.html:43
 #: templates/composer/partials/_special_dates_tab.html:252
 #: templates/composer/partials/template_gallery.html:165
 #: templates/composer/partials/template_gallery.html:365
@@ -7869,7 +7875,7 @@ msgstr "Nível de engajamento"
 msgid "CEP"
 msgstr "CEP"
 
-#: apps/contacts/forms.py:113 templates/brand_profile/partials/_offer.html:345
+#: apps/contacts/forms.py:113 templates/brand_profile/partials/_offer.html:342
 #: templates/funnels/partials/_opportunity_tab.html:104
 msgid "Notes"
 msgstr "Notas"
@@ -8239,7 +8245,7 @@ msgstr ""
 #: apps/email_center/catalog.py:52
 #: templates/affiliates/staff_affiliates.html:11
 #: templates/affiliates/staff_affiliates.html:16
-#: templates/layouts/admin_shell.html:115
+#: templates/layouts/admin_shell.html:121
 msgid "Affiliates"
 msgstr "Afiliados"
 
@@ -10024,12 +10030,12 @@ msgstr ""
 "<code>Authorization: Bearer SUA_CHAVE</code>. Agentes que rodam em um site "
 "diferente dos listados aqui ainda não são atendidos."
 
-#: apps/oauth_server/views.py:133
+#: apps/oauth_server/views.py:134
 msgid "Choose at least one brand for the app to work on, then authorize again."
 msgstr ""
 "Escolha pelo menos uma marca para o aplicativo trabalhar e autorize de novo."
 
-#: apps/oauth_server/views.py:143
+#: apps/oauth_server/views.py:144
 msgid ""
 "That brand is no longer available to you. Start the connection again from "
 "the app."
@@ -10037,17 +10043,25 @@ msgstr ""
 "Essa marca não está mais disponível para você. Comece a conexão de novo pelo "
 "app."
 
-#: apps/oauth_server/views.py:164
+#: apps/oauth_server/views.py:165
 msgid "Every app was disconnected from your account."
 msgstr "Todos os aplicativos foram desconectados da sua conta."
 
-#: apps/oauth_server/views.py:168
+#: apps/oauth_server/views.py:169
 msgid "Saved. Your agents now work on the brands you chose."
 msgstr "Salvo. Seus agentes agora trabalham nas marcas que você escolheu."
 
-#: apps/oauth_server/views.py:170
+#: apps/oauth_server/views.py:171
 msgid "Saved. Your agents no longer reach any brand."
 msgstr "Salvo. Seus agentes não alcançam mais nenhuma marca."
+
+#: apps/onboarding/agent_prompts.py:137
+msgid "all connected networks"
+msgstr "todas as redes conectadas"
+
+#: apps/onboarding/agent_prompts.py:138
+msgid "the brand"
+msgstr "a marca"
 
 #: apps/onboarding/help_videos.py:87
 msgid "Unknown page."
@@ -10092,7 +10106,7 @@ msgstr "Modelos"
 #: templates/calendar/staff_dates.html:17
 #: templates/composer/create_landing.html:172
 #: templates/composer/create_landing.html:194
-#: templates/layouts/admin_shell.html:88
+#: templates/layouts/admin_shell.html:94
 msgid "Special dates"
 msgstr "Datas comemorativas"
 
@@ -10156,20 +10170,32 @@ msgstr "Shopee Afiliados"
 msgid "Instagram research"
 msgstr "Pesquisa no Instagram"
 
-#: apps/onboarding/staff_views.py:47
+#: apps/onboarding/staff_views.py:49
 #, python-format
 msgid "Video saved for %(page)s."
 msgstr "Vídeo salvo em %(page)s."
 
-#: apps/onboarding/staff_views.py:49
+#: apps/onboarding/staff_views.py:51
 #, python-format
 msgid "Video removed from %(page)s."
 msgstr "Vídeo removido de %(page)s."
 
-#: apps/onboarding/staff_views.py:70
+#: apps/onboarding/staff_views.py:72
 #, python-format
 msgid "Tutorial saved for %(page)s."
 msgstr "Tutorial salvo para %(page)s."
+
+#: apps/onboarding/staff_views.py:120 apps/support/staff_views.py:198
+msgid "Fill this in."
+msgstr "Preencha este campo."
+
+#: apps/onboarding/staff_views.py:123
+msgid "Request saved."
+msgstr "Pedido salvo."
+
+#: apps/onboarding/staff_views.py:146
+msgid "Request removed."
+msgstr "Pedido removido."
 
 #: apps/onboarding/views.py:142
 msgid "Connection link created."
@@ -12354,10 +12380,6 @@ msgstr "Resposta enviada ao cliente."
 msgid "Ticket updated."
 msgstr "Chamado atualizado."
 
-#: apps/support/staff_views.py:198
-msgid "Fill this in."
-msgstr "Preencha este campo."
-
 #: apps/support/staff_views.py:201
 msgid "Question saved."
 msgstr "Pergunta salva."
@@ -12667,9 +12689,9 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/bio/editor.html:662 templates/bio/editor.html:731
 #: templates/bio/editor.html:751
 #: templates/brand_profile/partials/_essentials.html:143
-#: templates/brand_profile/partials/_offer.html:106
-#: templates/brand_profile/partials/_offer.html:236
-#: templates/brand_profile/partials/_offer.html:320
+#: templates/brand_profile/partials/_offer.html:105
+#: templates/brand_profile/partials/_offer.html:234
+#: templates/brand_profile/partials/_offer.html:317
 #: templates/brand_profile/partials/_pillars_window.html:51
 #: templates/brand_profile/partials/_pillars_window.html:53
 #: templates/brand_profile/partials/_profile_image.html:12
@@ -12684,6 +12706,8 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/composer/partials/_place_picker.html:20
 #: templates/composer/partials/_template_art_items.html:39
 #: templates/composer/partials/feeds_tab.html:93
+#: templates/onboarding/staff_agent_prompt_list.html:43
+#: templates/onboarding/staff_agent_prompt_list.html:45
 #: templates/support/staff_faq_list.html:34
 #: templates/support/staff_faq_list.html:36
 #: templates/tasks/partials/_art_thumb.html:27
@@ -13651,7 +13675,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/automations/flow_builder.html:1828
 #: templates/automations/flow_builder.html:2042
 #: templates/automations/flow_new.html:206 templates/automations/form.html:392
-#: templates/base.html:1228 templates/base.html:1285
+#: templates/base.html:1229 templates/base.html:1286
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
 #: templates/billing/partials/_staff_brand_courtesy_form.html:31
 #: templates/billing/staff_console.html:397 templates/bio/editor.html:845
@@ -13702,6 +13726,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/oauth2_provider/authorize.html:55
 #: templates/onboarding/connection_page.html:193
 #: templates/onboarding/connection_page.html:254
+#: templates/onboarding/staff_agent_prompt_edit.html:71
 #: templates/organizations/settings.html:126
 #: templates/organizations/settings.html:162
 #: templates/organizations/workspaces.html:261
@@ -13973,6 +13998,7 @@ msgstr ""
 #: templates/funnels/partials/_settings_list.html:16
 #: templates/funnels/partials/_settings_list.html:59
 #: templates/members/partials/member_row.html:74
+#: templates/onboarding/staff_agent_prompt_edit.html:72
 #: templates/onboarding/staff_help_videos.html:42
 #: templates/onboarding/staff_tutorial_edit.html:38
 #: templates/radar/staff_market_hashtags.html:44
@@ -14046,6 +14072,10 @@ msgstr "Entre com a sua conta, sem chave"
 msgid "Before you start"
 msgstr "Antes de começar"
 
+#: templates/accounts/agent_access.html:108
+msgid "What to ask your agent"
+msgstr "O que pedir ao seu agente"
+
 #: templates/accounts/dashboard.html:4 templates/client_portal/dashboard.html:3
 msgid "Dashboard"
 msgstr "Painel"
@@ -14062,7 +14092,7 @@ msgstr ""
 "Crie uma marca para começar a agendar publicações, gerenciar conteúdo e "
 "colaborar com sua equipe."
 
-#: templates/accounts/dashboard.html:55 templates/base.html:1223
+#: templates/accounts/dashboard.html:55 templates/base.html:1224
 #: templates/workspaces/list.html:65
 msgid "Workspace name"
 msgstr "Nome da marca"
@@ -14099,6 +14129,7 @@ msgstr "Copiar"
 #: templates/bio/public.html:382
 #: templates/brand_profile/partials/_essentials.html:178
 #: templates/calendar/partials/_post_card.html:117
+#: templates/components/_agent_prompt_builder.html:96
 #: templates/composer/manual_publish.html:46
 msgid "Copied"
 msgstr "Copiado"
@@ -14116,7 +14147,7 @@ msgid "Personal details"
 msgstr "Dados pessoais"
 
 #: templates/accounts/settings.html:36
-#: templates/brand_profile/partials/_offer.html:316
+#: templates/brand_profile/partials/_offer.html:313
 #: templates/contacts/form.html:64
 msgid "Remove photo"
 msgstr "Remover foto"
@@ -14226,7 +14257,7 @@ msgstr "Alterar senha"
 #: templates/billing/staff_account.html:26
 #: templates/billing/staff_console.html:101
 #: templates/client_portal/_client_card.html:55
-#: templates/layouts/admin_shell.html:136
+#: templates/layouts/admin_shell.html:142
 #: templates/support/partials/_conversation.html:15
 msgid "Team"
 msgstr "Equipe"
@@ -14246,6 +14277,8 @@ msgstr "Equipe"
 #: templates/composer/staff_idea_templates.html:12
 #: templates/email_center/staff_index.html:10
 #: templates/layouts/admin_shell.html:21
+#: templates/onboarding/staff_agent_prompt_edit.html:11
+#: templates/onboarding/staff_agent_prompt_list.html:10
 #: templates/onboarding/staff_help_videos.html:13
 #: templates/onboarding/staff_tutorial_edit.html:9
 #: templates/radar/staff_market_hashtags.html:12
@@ -14697,7 +14730,7 @@ msgstr "Só nas plataformas que você marcar abaixo."
 
 #: templates/ads/campaign_new.html:205
 #: templates/calendar/partials/list_view.html:15
-#: templates/layouts/admin_shell.html:130
+#: templates/layouts/admin_shell.html:136
 #: templates/social_accounts/staff_platforms.html:14
 #: templates/social_accounts/staff_platforms.html:18
 msgid "Platforms"
@@ -14957,7 +14990,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:65 templates/bio/public.html:374
-#: templates/bio/public.html:400 templates/brand_profile/index.html:41
+#: templates/bio/public.html:400 templates/brand_profile/index.html:46
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -14969,7 +15002,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/create_landing.html:548
 #: templates/composer/create_landing.html:661
 #: templates/composer/partials/_crop_editor.html:22
-#: templates/composer/partials/_ideas_hero.html:146
+#: templates/composer/partials/_ideas_hero.html:159
+#: templates/composer/partials/_ideas_hero.html:180
 #: templates/composer/partials/_media_picker_modal.html:42
 #: templates/composer/partials/_media_thumb_actions.html:26
 #: templates/composer/partials/_tag_groups.html:144
@@ -16756,9 +16790,9 @@ msgstr "Desativado"
 #: templates/billing/staff_console.html:234
 #: templates/billing/staff_console.html:297
 #: templates/brand_profile/partials/_essentials.html:134
-#: templates/brand_profile/partials/_offer.html:87
-#: templates/brand_profile/partials/_offer.html:227
-#: templates/brand_profile/partials/_offer.html:304
+#: templates/brand_profile/partials/_offer.html:86
+#: templates/brand_profile/partials/_offer.html:225
+#: templates/brand_profile/partials/_offer.html:301
 #: templates/calendar/partials/_post_card.html:156
 #: templates/contacts/partials/_results.html:91
 #: templates/email_center/staff_index.html:64
@@ -16777,9 +16811,9 @@ msgstr "Pagar saque"
 #: templates/brand_profile/partials/_card_header.html:42
 #: templates/brand_profile/partials/_essentials.html:140
 #: templates/brand_profile/partials/_identity.html:65
-#: templates/brand_profile/partials/_offer.html:93
-#: templates/brand_profile/partials/_offer.html:233
-#: templates/brand_profile/partials/_offer.html:310
+#: templates/brand_profile/partials/_offer.html:92
+#: templates/brand_profile/partials/_offer.html:231
+#: templates/brand_profile/partials/_offer.html:307
 #: templates/calendar/partials/_list_row.html:125
 #: templates/calendar/partials/_post_actions_menu.html:28
 #: templates/calendar/partials/_post_card.html:163
@@ -17591,7 +17625,7 @@ msgstr "por %(name)s"
 
 #: templates/approvals/partials/_approval_row.html:49
 #: templates/calendar/staff_dates.html:73
-#: templates/composer/partials/_ideas_hero.html:47
+#: templates/composer/partials/_ideas_hero.html:54
 #: templates/composer/staff_idea_templates.html:101
 msgid "Hide"
 msgstr "Ocultar"
@@ -19828,7 +19862,7 @@ msgstr ""
 
 #: templates/automations/staff_template_list.html:24
 #: templates/automations/staff_template_list.html:30
-#: templates/layouts/admin_shell.html:76
+#: templates/layouts/admin_shell.html:82
 msgid "Flow templates"
 msgstr "Modelos de fluxo"
 
@@ -19878,7 +19912,7 @@ msgid "Position"
 msgstr "Posição"
 
 #: templates/automations/staff_template_list.html:128
-#: templates/brand_profile/partials/_offer.html:95
+#: templates/brand_profile/partials/_offer.html:94
 msgid "Duplicate"
 msgstr "Duplicar"
 
@@ -20041,11 +20075,11 @@ msgstr "Gerenciar organização"
 msgid "Toggle menu"
 msgstr "Alternar menu"
 
-#: templates/base.html:1219 templates/organizations/workspaces.html:174
+#: templates/base.html:1220 templates/organizations/workspaces.html:174
 msgid "Create workspace"
 msgstr "Criar marca"
 
-#: templates/base.html:1232 templates/base.html:1288
+#: templates/base.html:1233 templates/base.html:1289
 #: templates/calendar/queues.html:64 templates/composer/compose.html:1198
 #: templates/composer/create_landing.html:4
 #: templates/composer/create_landing.html:288
@@ -20057,11 +20091,11 @@ msgstr "Criar marca"
 msgid "Create"
 msgstr "Criar"
 
-#: templates/base.html:1259 templates/organizations/workspaces.html:15
+#: templates/base.html:1260 templates/organizations/workspaces.html:15
 msgid "Create organization"
 msgstr "Criar organização"
 
-#: templates/base.html:1260
+#: templates/base.html:1261
 msgid ""
 "For another company of yours. It has its own brands, team and billing data, "
 "separate from the others."
@@ -20069,30 +20103,30 @@ msgstr ""
 "Para outra empresa sua. Ela tem marcas, equipe e dados de cobrança próprios, "
 "separados das outras."
 
-#: templates/base.html:1263 templates/organizations/settings.html:28
+#: templates/base.html:1264 templates/organizations/settings.html:28
 msgid "Organization Name"
 msgstr "Nome da organização"
 
-#: templates/base.html:1268 templates/billing/checkout.html:322
+#: templates/base.html:1269 templates/billing/checkout.html:322
 #: templates/billing/subscribe_modal.html:216
 #: templates/organizations/settings.html:42
 msgid "CPF or CNPJ"
 msgstr "CPF ou CNPJ"
 
-#: templates/base.html:1273 templates/billing/checkout.html:330
+#: templates/base.html:1274 templates/billing/checkout.html:330
 #: templates/billing/subscribe_modal.html:219
 #: templates/organizations/settings.html:47
 msgid "Phone with area code"
 msgstr "Telefone com DDD"
 
-#: templates/base.html:1278
+#: templates/base.html:1279
 msgid ""
 "Of the organization. They go on its invoices and are what the free trial "
 "asks for."
 msgstr ""
 "Da organização. Eles vão nas faturas dela e são o que o teste grátis pede."
 
-#: templates/base.html:1279
+#: templates/base.html:1280
 msgid "Name of its first brand"
 msgstr "Nome da primeira marca dela"
 
@@ -21876,7 +21910,7 @@ msgstr "Nenhuma conta ainda."
 
 #: templates/billing/staff_coupons.html:12
 #: templates/billing/staff_coupons.html:16
-#: templates/layouts/admin_shell.html:109
+#: templates/layouts/admin_shell.html:115
 msgid "Coupons"
 msgstr "Cupons"
 
@@ -21940,7 +21974,7 @@ msgid "No coupon yet. Create the first one above."
 msgstr "Nenhum cupom ainda. Crie o primeiro acima."
 
 #: templates/billing/staff_goals.html:18 templates/billing/staff_goals.html:23
-#: templates/layouts/admin_shell.html:122
+#: templates/layouts/admin_shell.html:128
 msgid "Goal calculator"
 msgstr "Calculadora de metas"
 
@@ -22103,6 +22137,7 @@ msgstr "Mês a mês"
 #: templates/billing/staff_goals.html:153
 #: templates/calendar/partials/_period_toolbar.html:37
 #: templates/calendar/partials/_staff_date_rows.html:30
+#: templates/components/_agent_prompt_builder.html:54
 #: templates/organizations/cross_calendar.html:147
 #: templates/organizations/cross_calendar.html:158
 msgid "Month"
@@ -22203,7 +22238,7 @@ msgstr ""
 "que o iniciou."
 
 #: templates/billing/staff_plans.html:25 templates/billing/staff_plans.html:30
-#: templates/layouts/admin_shell.html:103
+#: templates/layouts/admin_shell.html:109
 msgid "Plan and prices"
 msgstr "Plano e preços"
 
@@ -23394,14 +23429,14 @@ msgstr "Nenhuma pergunta adicionada ainda."
 
 #: templates/bio/editor.html:729 templates/bio/editor.html:749
 #: templates/bio/editor.html:781
-#: templates/brand_profile/partials/_offer.html:98
+#: templates/brand_profile/partials/_offer.html:97
 #: templates/funnels/partials/_settings_list.html:38
 msgid "Move up"
 msgstr "Mover para cima"
 
 #: templates/bio/editor.html:730 templates/bio/editor.html:750
 #: templates/bio/editor.html:782
-#: templates/brand_profile/partials/_offer.html:102
+#: templates/brand_profile/partials/_offer.html:101
 #: templates/funnels/partials/_settings_list.html:44
 msgid "Move down"
 msgstr "Mover para baixo"
@@ -23715,7 +23750,7 @@ msgstr ""
 "O que os agentes de IA precisam saber sobre a marca para escrever conteúdo "
 "com a cara dela."
 
-#: templates/brand_profile/index.html:32
+#: templates/brand_profile/index.html:37
 msgid "Edit profile"
 msgstr "Editar perfil"
 
@@ -23774,7 +23809,7 @@ msgid "What the content has to achieve and how it gets there."
 msgstr "O que o conteúdo precisa alcançar e como chega lá."
 
 #: templates/brand_profile/partials/_content.html:18
-#: templates/brand_profile/partials/_essentials.html:21
+#: templates/brand_profile/partials/_essentials.html:22
 #: templates/brand_profile/partials/_offer.html:21
 #: templates/brand_profile/partials/_offer.html:32
 #: templates/brand_profile/partials/_offer.html:43
@@ -23874,70 +23909,70 @@ msgstr "Nenhuma data próxima."
 msgid "Open the calendar"
 msgstr "Abrir o calendário"
 
-#: templates/brand_profile/partials/_essentials.html:29
+#: templates/brand_profile/partials/_essentials.html:30
 msgid "What the content is for now."
 msgstr "Para que serve o conteúdo agora."
 
-#: templates/brand_profile/partials/_essentials.html:34
+#: templates/brand_profile/partials/_essentials.html:35
 msgid "No objective chosen yet."
 msgstr "Nenhum objetivo escolhido ainda."
 
-#: templates/brand_profile/partials/_essentials.html:40
+#: templates/brand_profile/partials/_essentials.html:41
 msgctxt "focus"
 msgid "Not started"
 msgstr "Ainda não começou"
 
-#: templates/brand_profile/partials/_essentials.html:41
+#: templates/brand_profile/partials/_essentials.html:42
 #, python-format
 msgid "It starts guiding the content on %(date)s."
 msgstr "Começa a orientar o conteúdo em %(date)s."
 
-#: templates/brand_profile/partials/_essentials.html:42
+#: templates/brand_profile/partials/_essentials.html:43
 msgctxt "focus"
 msgid "Expired"
 msgstr "Vencido"
 
-#: templates/brand_profile/partials/_essentials.html:43
+#: templates/brand_profile/partials/_essentials.html:44
 #, python-format
 msgid "It ended on %(date)s and no longer guides the content."
 msgstr "Terminou em %(date)s e não orienta mais o conteúdo."
 
-#: templates/brand_profile/partials/_essentials.html:44
+#: templates/brand_profile/partials/_essentials.html:45
 #, python-format
 msgid "From %(first)s to %(last)s."
 msgstr "De %(first)s a %(last)s."
 
-#: templates/brand_profile/partials/_essentials.html:45
+#: templates/brand_profile/partials/_essentials.html:46
 #, python-format
 msgid "Valid until %(date)s."
 msgstr "Válido até %(date)s."
 
-#: templates/brand_profile/partials/_essentials.html:46
+#: templates/brand_profile/partials/_essentials.html:47
 msgid "No end date."
 msgstr "Sem data final."
 
-#: templates/brand_profile/partials/_essentials.html:54
+#: templates/brand_profile/partials/_essentials.html:55
+msgid "Where the content sends people."
+msgstr "Para onde o conteúdo leva as pessoas."
+
+#: templates/brand_profile/partials/_essentials.html:60
+msgid "No default link yet."
+msgstr "Nenhum link padrão ainda."
+
+#: templates/brand_profile/partials/_essentials.html:80
 msgid "How the brand sounds when it writes."
 msgstr "Como a marca soa quando escreve."
 
-#: templates/brand_profile/partials/_essentials.html:61
+#: templates/brand_profile/partials/_essentials.html:87
 msgid "No traits chosen yet."
 msgstr "Nenhum traço escolhido ainda."
 
-#: templates/brand_profile/partials/_essentials.html:64
+#: templates/brand_profile/partials/_essentials.html:90
 #, python-format
 msgid "%(level)s of 5"
 msgstr "%(level)s de 5"
 
-#: templates/brand_profile/partials/_essentials.html:80
-msgid "Where the content sends people."
-msgstr "Para onde o conteúdo leva as pessoas."
-
-#: templates/brand_profile/partials/_essentials.html:85
-msgid "No default link yet."
-msgstr "Nenhum link padrão ainda."
-
-#: templates/brand_profile/partials/_essentials.html:105
+#: templates/brand_profile/partials/_essentials.html:106
 #, python-format
 msgid ""
 "Real posts or captions that sound like the brand. Agents learn the most from "
@@ -23946,14 +23981,14 @@ msgstr ""
 "Publicações ou legendas reais que têm a cara da marca. É com elas que os "
 "agentes mais aprendem: adicione pelo menos %(total)s."
 
-#: templates/brand_profile/partials/_essentials.html:107
+#: templates/brand_profile/partials/_essentials.html:108
 msgid "Add text"
 msgstr "Adicionar texto"
 
 #: templates/brand_profile/partials/_essentials.html:134
-#: templates/brand_profile/partials/_offer.html:87
-#: templates/brand_profile/partials/_offer.html:227
-#: templates/brand_profile/partials/_offer.html:304
+#: templates/brand_profile/partials/_offer.html:86
+#: templates/brand_profile/partials/_offer.html:225
+#: templates/brand_profile/partials/_offer.html:301
 #, python-format
 msgid "Actions for %(name)s"
 msgstr "Ações de %(name)s"
@@ -23991,10 +24026,12 @@ msgstr ""
 "Envie uma sugestão por seção."
 
 #: templates/brand_profile/partials/_essentials.html:177
+#: templates/components/_agent_prompt_builder.html:95
 msgid "Copy request"
 msgstr "Copiar pedido"
 
 #: templates/brand_profile/partials/_essentials.html:180
+#: templates/components/_agent_prompt_builder.html:99
 msgid "Connect an AI agent"
 msgstr "Conectar um agente de IA"
 
@@ -24030,7 +24067,7 @@ msgid "Other link"
 msgstr "Outro link"
 
 #: templates/brand_profile/partials/_objection_fields.html:11
-#: templates/brand_profile/partials/_offer.html:155
+#: templates/brand_profile/partials/_offer.html:154
 msgid "Common objections"
 msgstr "Objeções comuns"
 
@@ -24104,54 +24141,54 @@ msgstr ""
 msgid "Add offer"
 msgstr "Adicionar oferta"
 
-#: templates/brand_profile/partials/_offer.html:106
+#: templates/brand_profile/partials/_offer.html:105
 msgid "Remove this offer?"
 msgstr "Remover esta oferta?"
 
-#: templates/brand_profile/partials/_offer.html:168
+#: templates/brand_profile/partials/_offer.html:167
 msgid "No answer yet."
 msgstr "Ainda sem resposta."
 
-#: templates/brand_profile/partials/_offer.html:182
+#: templates/brand_profile/partials/_offer.html:181
 msgid "No offer yet."
 msgstr "Nenhuma oferta ainda."
 
-#: templates/brand_profile/partials/_offer.html:192
+#: templates/brand_profile/partials/_offer.html:191
 msgid "Proofs"
 msgstr "Provas"
 
-#: templates/brand_profile/partials/_offer.html:192
+#: templates/brand_profile/partials/_offer.html:191
 msgid ""
 "Results, testimonials, customers and certifications the content can lean on."
 msgstr ""
 "Resultados, depoimentos, clientes e certificações em que o conteúdo pode se "
 "apoiar."
 
-#: templates/brand_profile/partials/_offer.html:194
+#: templates/brand_profile/partials/_offer.html:193
 msgid "Add proof"
 msgstr "Adicionar prova"
 
-#: templates/brand_profile/partials/_offer.html:217
+#: templates/brand_profile/partials/_offer.html:215
 msgid "Agents do not receive this proof."
 msgstr "Os agentes não recebem esta prova."
 
-#: templates/brand_profile/partials/_offer.html:217
+#: templates/brand_profile/partials/_offer.html:215
 msgid "Not to be cited"
 msgstr "Não citar"
 
-#: templates/brand_profile/partials/_offer.html:236
+#: templates/brand_profile/partials/_offer.html:234
 msgid "Remove this proof?"
 msgstr "Remover esta prova?"
 
-#: templates/brand_profile/partials/_offer.html:251
+#: templates/brand_profile/partials/_offer.html:249
 msgid "No proof yet."
 msgstr "Nenhuma prova ainda."
 
-#: templates/brand_profile/partials/_offer.html:261
+#: templates/brand_profile/partials/_offer.html:259
 msgid "Personas"
 msgstr "Personas"
 
-#: templates/brand_profile/partials/_offer.html:261
+#: templates/brand_profile/partials/_offer.html:259
 msgid ""
 "The kinds of customer the brand writes for, with what hurts and what they "
 "want."
@@ -24159,28 +24196,28 @@ msgstr ""
 "Os tipos de cliente para quem a marca escreve, com suas dores e o que "
 "desejam."
 
-#: templates/brand_profile/partials/_offer.html:263
+#: templates/brand_profile/partials/_offer.html:261
 msgid "Add persona"
 msgstr "Adicionar persona"
 
-#: templates/brand_profile/partials/_offer.html:313
+#: templates/brand_profile/partials/_offer.html:310
 #: templates/contacts/form.html:50
 msgid "Change photo"
 msgstr "Trocar foto"
 
-#: templates/brand_profile/partials/_offer.html:313
+#: templates/brand_profile/partials/_offer.html:310
 msgid "Choose photo"
 msgstr "Escolher foto"
 
-#: templates/brand_profile/partials/_offer.html:320
+#: templates/brand_profile/partials/_offer.html:317
 msgid "Remove this persona?"
 msgstr "Remover esta persona?"
 
-#: templates/brand_profile/partials/_offer.html:339
+#: templates/brand_profile/partials/_offer.html:336
 msgid "Where they are"
 msgstr "Onde está"
 
-#: templates/brand_profile/partials/_offer.html:370
+#: templates/brand_profile/partials/_offer.html:367
 msgid "No persona yet."
 msgstr "Nenhuma persona ainda."
 
@@ -25596,6 +25633,19 @@ msgstr ""
 "Sua equipe poderá compartilhar relatórios de desempenho com você aqui. Volte "
 "em breve!"
 
+#: templates/components/_agent_prompt_builder.html:50
+msgid "With none ticked, the request is for every connected network."
+msgstr "Sem nenhuma marcada, o pedido vale para todas as redes conectadas."
+
+#: templates/components/_agent_prompt_builder.html:88
+msgid "Your request"
+msgstr "Seu pedido"
+
+#: templates/components/_agent_prompt_builder.html:101
+msgid ""
+"Paste it in a conversation with your agent, with Connekt Flow connected."
+msgstr "Cole em uma conversa com o seu agente, com o Connekt Flow conectado."
+
 #: templates/components/_modal_expand.html:11
 msgid "Expand to full screen"
 msgstr "Expandir para a tela inteira"
@@ -26775,7 +26825,7 @@ msgstr "Não foi possível ajustar o vídeo para {format}: {reason}"
 #: templates/composer/staff_idea_template_form.html:12
 #: templates/composer/staff_idea_templates.html:12
 #: templates/composer/staff_idea_templates.html:17
-#: templates/layouts/admin_shell.html:82
+#: templates/layouts/admin_shell.html:88
 msgid "Content templates"
 msgstr "Modelos de conteúdo"
 
@@ -27134,19 +27184,19 @@ msgstr "Paisagem 4:3"
 msgid "Any size"
 msgstr "Qualquer tamanho"
 
-#: templates/composer/partials/_ideas_hero.html:52
+#: templates/composer/partials/_ideas_hero.html:59
 msgid "Start from a ready-made template"
 msgstr "Comece com um modelo pronto"
 
-#: templates/composer/partials/_ideas_hero.html:53
+#: templates/composer/partials/_ideas_hero.html:60
 msgid "Pick a starting point by category, make it your own and publish."
 msgstr "Escolha um ponto de partida por categoria, personalize e publique."
 
-#: templates/composer/partials/_ideas_hero.html:55
+#: templates/composer/partials/_ideas_hero.html:62
 msgid "Keep the team's work moving"
 msgstr "Mantenha o trabalho do time andando"
 
-#: templates/composer/partials/_ideas_hero.html:56
+#: templates/composer/partials/_ideas_hero.html:63
 msgid ""
 "Shape the board your way, hand out the tasks and follow each one until it is "
 "done."
@@ -27154,11 +27204,11 @@ msgstr ""
 "Monte o quadro do seu jeito, distribua as tarefas e acompanhe cada uma até "
 "ficar pronta."
 
-#: templates/composer/partials/_ideas_hero.html:58
+#: templates/composer/partials/_ideas_hero.html:65
 msgid "Your content on schedule"
 msgstr "Seu conteúdo em dia"
 
-#: templates/composer/partials/_ideas_hero.html:59
+#: templates/composer/partials/_ideas_hero.html:66
 msgid ""
 "See everything that goes out this month, fill the empty days and keep every "
 "channel posting."
@@ -27166,11 +27216,11 @@ msgstr ""
 "Veja tudo o que sai no mês, preencha os dias vazios e mantenha todos os "
 "canais publicando."
 
-#: templates/composer/partials/_ideas_hero.html:61
+#: templates/composer/partials/_ideas_hero.html:68
 msgid "Your brand at a glance"
 msgstr "Sua marca, num relance"
 
-#: templates/composer/partials/_ideas_hero.html:62
+#: templates/composer/partials/_ideas_hero.html:69
 msgid ""
 "Follow each network's results, see what works best and sort out what is "
 "pending before it becomes a problem."
@@ -27178,11 +27228,11 @@ msgstr ""
 "Acompanhe os resultados de cada rede, veja o que mais funciona e resolva o "
 "que está pendente antes que vire problema."
 
-#: templates/composer/partials/_ideas_hero.html:64
+#: templates/composer/partials/_ideas_hero.html:71
 msgid "Every conversation in one place"
 msgstr "Todas as conversas em um só lugar"
 
-#: templates/composer/partials/_ideas_hero.html:65
+#: templates/composer/partials/_ideas_hero.html:72
 msgid ""
 "Answer messages, comments and mentions from every channel without leaving "
 "this page, and keep no customer waiting."
@@ -27190,11 +27240,11 @@ msgstr ""
 "Responda mensagens, comentários e menções de todos os canais sem sair desta "
 "página, e não deixe nenhum cliente esperando."
 
-#: templates/composer/partials/_ideas_hero.html:67
+#: templates/composer/partials/_ideas_hero.html:74
 msgid "Let the replies go out on their own"
 msgstr "Deixe as respostas saírem sozinhas"
 
-#: templates/composer/partials/_ideas_hero.html:68
+#: templates/composer/partials/_ideas_hero.html:75
 msgid ""
 "Answer comments by keyword with a public reply, a DM or both, so every "
 "interested follower hears back at once."
@@ -27202,11 +27252,11 @@ msgstr ""
 "Responda comentários por palavra-chave com uma resposta pública, uma DM ou "
 "as duas, e todo seguidor interessado recebe retorno na hora."
 
-#: templates/composer/partials/_ideas_hero.html:70
+#: templates/composer/partials/_ideas_hero.html:77
 msgid "Know who talks to your brand"
 msgstr "Conheça quem fala com a sua marca"
 
-#: templates/composer/partials/_ideas_hero.html:71
+#: templates/composer/partials/_ideas_hero.html:78
 msgid ""
 "Everyone who wrote or commented, with their channels, history and notes, "
 "ready for the next conversation."
@@ -27214,11 +27264,11 @@ msgstr ""
 "Todos que escreveram ou comentaram, com canais, histórico e anotações, "
 "prontos para a próxima conversa."
 
-#: templates/composer/partials/_ideas_hero.html:73
+#: templates/composer/partials/_ideas_hero.html:80
 msgid "Understand what works"
 msgstr "Entenda o que funciona"
 
-#: templates/composer/partials/_ideas_hero.html:74
+#: templates/composer/partials/_ideas_hero.html:81
 msgid ""
 "Follow each network's reach, engagement and best posts, and compare periods "
 "to choose the next content."
@@ -27226,11 +27276,11 @@ msgstr ""
 "Acompanhe o alcance, o engajamento e os melhores posts de cada rede, e "
 "compare períodos para escolher o próximo conteúdo."
 
-#: templates/composer/partials/_ideas_hero.html:76
+#: templates/composer/partials/_ideas_hero.html:83
 msgid "Connect your networks"
 msgstr "Conecte suas redes"
 
-#: templates/composer/partials/_ideas_hero.html:77
+#: templates/composer/partials/_ideas_hero.html:84
 msgid ""
 "Link the profiles your brand uses to publish, answer and follow results, and "
 "keep every connection healthy."
@@ -27238,11 +27288,11 @@ msgstr ""
 "Ligue os perfis que sua marca usa para publicar, responder e acompanhar "
 "resultados, e mantenha cada conexão funcionando."
 
-#: templates/composer/partials/_ideas_hero.html:79
+#: templates/composer/partials/_ideas_hero.html:86
 msgid "Teach the agents your brand"
 msgstr "Ensine sua marca aos agentes"
 
-#: templates/composer/partials/_ideas_hero.html:80
+#: templates/composer/partials/_ideas_hero.html:87
 msgid ""
 "Write down what the brand sells, how it sounds and how it looks, so every "
 "text an AI agent writes comes out sounding like it."
@@ -27250,11 +27300,11 @@ msgstr ""
 "Registre o que a marca vende, como ela fala e como ela se apresenta, para "
 "que todo texto escrito por um agente de IA saia com a cara dela."
 
-#: templates/composer/partials/_ideas_hero.html:82
+#: templates/composer/partials/_ideas_hero.html:89
 msgid "Your brand's files in one place"
 msgstr "Os arquivos da sua marca em um só lugar"
 
-#: templates/composer/partials/_ideas_hero.html:83
+#: templates/composer/partials/_ideas_hero.html:90
 msgid ""
 "Keep images and videos in folders and use them in any post without uploading "
 "them again."
@@ -27262,23 +27312,23 @@ msgstr ""
 "Guarde imagens e vídeos em pastas e use em qualquer post sem precisar enviar "
 "de novo."
 
-#: templates/composer/partials/_ideas_hero.html:85
+#: templates/composer/partials/_ideas_hero.html:92
 msgid "One link for everything you share"
 msgstr "Um link para tudo o que você divulga"
 
-#: templates/composer/partials/_ideas_hero.html:86
+#: templates/composer/partials/_ideas_hero.html:93
 msgid ""
 "Gather your links on one page for the bio of your profiles, and see who "
 "visits it and what they click."
 msgstr ""
-"Reúna seus links em uma página para a bio dos seus perfis e veja quem "
-"visita e onde as pessoas clicam."
+"Reúna seus links em uma página para a bio dos seus perfis e veja quem visita "
+"e onde as pessoas clicam."
 
-#: templates/composer/partials/_ideas_hero.html:88
+#: templates/composer/partials/_ideas_hero.html:95
 msgid "Find what is worth posting"
 msgstr "Descubra o que vale a pena postar"
 
-#: templates/composer/partials/_ideas_hero.html:89
+#: templates/composer/partials/_ideas_hero.html:96
 msgid ""
 "Follow products, offers and the market's hashtags, and turn what stands out "
 "into content for your brand."
@@ -27286,11 +27336,11 @@ msgstr ""
 "Acompanhe produtos, ofertas e as hashtags do mercado, e transforme o que se "
 "destaca em conteúdo para a sua marca."
 
-#: templates/composer/partials/_ideas_hero.html:91
+#: templates/composer/partials/_ideas_hero.html:98
 msgid "Offers that pay you to post"
 msgstr "Ofertas que pagam para você postar"
 
-#: templates/composer/partials/_ideas_hero.html:92
+#: templates/composer/partials/_ideas_hero.html:99
 msgid ""
 "Pick Shopee products by niche and commission, save your favourites and turn "
 "the best ones into posts."
@@ -27298,11 +27348,11 @@ msgstr ""
 "Escolha produtos da Shopee por nicho e comissão, salve os favoritos e "
 "transforme os melhores em posts."
 
-#: templates/composer/partials/_ideas_hero.html:94
+#: templates/composer/partials/_ideas_hero.html:101
 msgid "See what works for others"
 msgstr "Veja o que funciona para os outros"
 
-#: templates/composer/partials/_ideas_hero.html:95
+#: templates/composer/partials/_ideas_hero.html:102
 msgid ""
 "Follow other business profiles and the posts under a hashtag to find ideas "
 "for your own content."
@@ -27310,11 +27360,11 @@ msgstr ""
 "Acompanhe outros perfis comerciais e os posts de uma hashtag para encontrar "
 "ideias para o seu conteúdo."
 
-#: templates/composer/partials/_ideas_hero.html:97
+#: templates/composer/partials/_ideas_hero.html:104
 msgid "Your Meta campaigns in one place"
 msgstr "Suas campanhas da Meta em um só lugar"
 
-#: templates/composer/partials/_ideas_hero.html:98
+#: templates/composer/partials/_ideas_hero.html:105
 msgid ""
 "Follow what each campaign spends and brings back, create new ones step by "
 "step and switch them on when you are ready."
@@ -27322,11 +27372,11 @@ msgstr ""
 "Acompanhe quanto cada campanha gasta e traz de volta, crie novas passo a "
 "passo e ative quando estiver tudo pronto."
 
-#: templates/composer/partials/_ideas_hero.html:100
+#: templates/composer/partials/_ideas_hero.html:107
 msgid "Be ready for every special date"
 msgstr "Esteja pronto para cada data comemorativa"
 
-#: templates/composer/partials/_ideas_hero.html:101
+#: templates/composer/partials/_ideas_hero.html:108
 msgid ""
 "See the dates that matter to your segment ahead of time and plan the content "
 "for each one."
@@ -27334,11 +27384,11 @@ msgstr ""
 "Veja com antecedência as datas que importam para o seu segmento e planeje o "
 "conteúdo de cada uma."
 
-#: templates/composer/partials/_ideas_hero.html:103
+#: templates/composer/partials/_ideas_hero.html:110
 msgid "Never run out of ideas"
 msgstr "Nunca fique sem ideias"
 
-#: templates/composer/partials/_ideas_hero.html:104
+#: templates/composer/partials/_ideas_hero.html:111
 msgid ""
 "Write ideas down the moment they come, sort them on the board and turn the "
 "good ones into posts."
@@ -27346,9 +27396,21 @@ msgstr ""
 "Anote as ideias assim que elas surgem, organize no quadro e transforme as "
 "boas em publicações."
 
-#: templates/composer/partials/_ideas_hero.html:114
+#: templates/composer/partials/_ideas_hero.html:121
 msgid "See how it works"
 msgstr "Ver como funciona"
+
+#: templates/composer/partials/_ideas_hero.html:127
+msgid "Ask the agent"
+msgstr "Pedir ao agente"
+
+#: templates/composer/partials/_ideas_hero.html:188
+msgid "Ask your AI agent"
+msgstr "Peça ao seu agente de IA"
+
+#: templates/composer/partials/_ideas_hero.html:189
+msgid "Pick a request, adjust it and copy the text to your agent."
+msgstr "Escolha um pedido, ajuste e copie o texto para o seu agente."
 
 #: templates/composer/partials/_ideas_hero_toggle.html:21
 msgid "Show tips"
@@ -29055,7 +29117,7 @@ msgstr "Novo e-mail automático"
 #: templates/email_center/staff_index.html:15
 #: templates/email_center/staff_system_edit.html:12
 #: templates/email_center/staff_system_edit.html:15
-#: templates/layouts/admin_shell.html:142
+#: templates/layouts/admin_shell.html:148
 msgid "E-mails"
 msgstr "E-mails"
 
@@ -31738,25 +31800,32 @@ msgstr "Chamados"
 msgid "Tutorials"
 msgstr "Tutoriais"
 
-#: templates/layouts/admin_shell.html:71
+#: templates/layouts/admin_shell.html:74
+#: templates/onboarding/staff_agent_prompt_edit.html:16
+#: templates/onboarding/staff_agent_prompt_list.html:10
+#: templates/onboarding/staff_agent_prompt_list.html:15
+msgid "Agent requests"
+msgstr "Pedidos para o agente"
+
+#: templates/layouts/admin_shell.html:77
 msgid "Product content"
 msgstr "Conteúdo do produto"
 
-#: templates/layouts/admin_shell.html:94
+#: templates/layouts/admin_shell.html:100
 #: templates/radar/staff_market_hashtags.html:12
 #: templates/radar/staff_market_hashtags.html:16
 msgid "Market hashtags"
 msgstr "Hashtags do mercado"
 
-#: templates/layouts/admin_shell.html:98
+#: templates/layouts/admin_shell.html:104
 msgid "Finance"
 msgstr "Financeiro"
 
-#: templates/layouts/admin_shell.html:116
+#: templates/layouts/admin_shell.html:122
 msgid "Withdrawals to pay"
 msgstr "Saques a pagar"
 
-#: templates/layouts/admin_shell.html:125
+#: templates/layouts/admin_shell.html:131
 #: templates/support/staff_chat_console.html:263
 #: templates/support/staff_chat_history_detail.html:48
 msgid "System"
@@ -33120,6 +33189,139 @@ msgstr ""
 "Expira em %(expires)s. Compartilhe este link com seu cliente para que ele "
 "conecte as redes sociais dele."
 
+#: templates/onboarding/staff_agent_prompt_edit.html:11
+#: templates/onboarding/staff_agent_prompt_edit.html:17
+msgid "Edit request"
+msgstr "Editar pedido"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:11
+#: templates/onboarding/staff_agent_prompt_edit.html:17
+#: templates/onboarding/staff_agent_prompt_list.html:20
+#: templates/onboarding/staff_agent_prompt_list.html:54
+msgid "New request"
+msgstr "Novo pedido"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:28
+msgid "Pages"
+msgstr "Páginas"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:34
+msgid ""
+"The pages whose banner offers it: one, several or none. Every request also "
+"shows on the AI agents page."
+msgstr ""
+"As páginas cujo cartão de dicas oferece o pedido: uma, várias ou nenhuma. "
+"Todo pedido também aparece na página Agentes de IA."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:40
+msgid "For example: Planning, Arts, Copy"
+msgstr "Por exemplo: Planejamento, Artes, Textos"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:45
+#: templates/radar/instagram.html:91 templates/support/staff_faq_edit.html:30
+msgid "Order"
+msgstr "Ordem"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:53
+msgid "For example: Ideas for next week"
+msgstr "Por exemplo: Ideias para a próxima semana"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:57
+msgid "What it is for"
+msgstr "Para que serve"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:59
+msgid "One line under the name, to help the customer choose."
+msgstr "Uma linha abaixo do nome, para ajudar o cliente a escolher."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:62
+msgid "Text of the request"
+msgstr "Texto do pedido"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:68
+msgid "Published: customers see it"
+msgstr "Publicado: os clientes veem"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:78
+msgid "Blanks the customer fills in"
+msgstr "Lacunas que o cliente preenche"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:82
+msgid "The brand the request is for."
+msgstr "A marca para a qual o pedido é feito."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:86
+msgid "The networks ticked among the brand's connected ones."
+msgstr "As redes marcadas entre as conectadas da marca."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:90
+msgid "One of the coming twelve months, chosen from a menu."
+msgstr "Um dos próximos doze meses, escolhido em um menu."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:93
+msgid "Theme"
+msgstr "Tema"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:94
+msgid "A line the customer types, asked under that label."
+msgstr "Uma linha que o cliente digita, pedida com esse rótulo."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:97
+msgid "Format: carousel | reel | story"
+msgstr "Formato: carrossel | reels | story"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:98
+msgid ""
+"One of the options, the first one to begin with. More than six become a menu."
+msgstr ""
+"Uma das opções; a primeira já vem escolhida. Mais de seis viram um menu."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:101
+msgid "The same label written twice is one blank, filled in once."
+msgstr "O mesmo rótulo escrito duas vezes é uma lacuna só, preenchida uma vez."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:103
+msgid "Read from the saved text"
+msgstr "Lidas do texto salvo"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:113
+msgid "What the agent can do"
+msgstr "O que o agente consegue fazer"
+
+#: templates/onboarding/staff_agent_prompt_edit.html:114
+msgid ""
+"The tools a connected agent has. Name the ones the request needs, so the "
+"agent uses the connection instead of guessing."
+msgstr ""
+"As ferramentas que um agente conectado tem. Cite as que o pedido precisa, "
+"para o agente usar a conexão em vez de adivinhar."
+
+#: templates/onboarding/staff_agent_prompt_list.html:16
+msgid ""
+"Ready-made requests customers copy and hand to their AI agent. Each one "
+"shows on the banner of its pages, under “Ask the agent”, and on the AI "
+"agents page."
+msgstr ""
+"Pedidos prontos que os clientes copiam e entregam ao agente de IA deles. "
+"Cada um aparece no cartão de dicas das suas páginas, em “Pedir ao agente”, e "
+"na página Agentes de IA."
+
+#: templates/onboarding/staff_agent_prompt_list.html:38
+msgid "AI agents page only"
+msgstr "Só na página Agentes de IA"
+
+#: templates/onboarding/staff_agent_prompt_list.html:42
+msgid "Remove this request?"
+msgstr "Remover este pedido?"
+
+#: templates/onboarding/staff_agent_prompt_list.html:42
+msgid "Customers stop seeing it."
+msgstr "Os clientes deixam de ver."
+
+#: templates/onboarding/staff_agent_prompt_list.html:53
+msgid "No requests yet. Start with what customers ask their agent the most."
+msgstr "Nenhum pedido ainda. Comece pelo que os clientes mais pedem ao agente."
+
 #: templates/onboarding/staff_help_videos.html:18
 msgid ""
 "The video each page's banner opens in “See how it works”, also listed in the "
@@ -33951,10 +34153,6 @@ msgstr "Deixar de acompanhar @%(username)s"
 #: templates/radar/instagram.html:75
 msgid "No profiles watched yet."
 msgstr "Nenhum perfil acompanhado ainda."
-
-#: templates/radar/instagram.html:91 templates/support/staff_faq_edit.html:30
-msgid "Order"
-msgstr "Ordem"
 
 #: templates/radar/instagram.html:93
 msgid "Most recent"

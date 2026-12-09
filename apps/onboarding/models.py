@@ -146,3 +146,41 @@ class PageHelpVideo(models.Model):
 
     def __str__(self):
         return f"{self.page}: {self.video_url}"
+
+
+class AgentPrompt(models.Model):
+    """A ready-made request a customer copies and hands to their AI agent
+    (the one connected through the MCP server), e.g. "ideas for next week".
+
+    Product-wide, written by the operator in the administrative area
+    (onboarding.staff_views) and shown to every brand: behind "Ask the agent"
+    on the banner of each of its ``pages``, and all together on the account's
+    "AI agents" page. A request without a page shows only there.
+
+    ``body`` is the text the customer copies, with blanks they fill in before
+    copying; the syntax of the blanks is in ``agent_prompts``.
+    """
+
+    # Values of PageHelpVideo.Page: the pages whose banner offers the request.
+    pages = models.JSONField(default=list, blank=True)
+    # The heading it is listed under ("Planning", "Arts", "Copy"); free text.
+    category = models.CharField(max_length=60)
+    title = models.CharField(max_length=120)
+    description = models.CharField(max_length=200, blank=True, default="", db_default="")
+    body = models.TextField()
+    position = models.PositiveIntegerField(default=0, db_default=0)
+    is_published = models.BooleanField(default=True, db_default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "onboarding_agent_prompt"
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def page_labels(self) -> list:
+        """The names of its pages, in the order of the pages' menu."""
+        return [label for value, label in PageHelpVideo.Page.choices if value in self.pages]

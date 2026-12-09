@@ -1,0 +1,57 @@
+{% extends "layouts/admin_shell.html" %}
+{% load i18n %}
+{% comment %}
+The requests customers copy and hand to their AI agent (onboarding.AgentPrompt),
+by category. Each shows behind "Ask the agent" on the banner of each of its pages
+(composer/partials/_ideas_hero.html) and on the account's "AI agents" page;
+one that is not published shows nowhere. Order inside a category follows
+``position``.
+{% endcomment %}
+{% block title %}{% translate "Agent requests" %} - {% translate "Administration" %} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="max-w-3xl">
+    <h1 class="page-title">{% translate "Agent requests" %}</h1>
+    <p class="page-description">{% translate "Ready-made requests customers copy and hand to their AI agent. Each one shows on the banner of its pages, under “Ask the agent”, and on the AI agents page." %}</p>
+  </div>
+  <a href="{% url 'onboarding_staff:agent_prompt_new' %}" class="btn-brand">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    {% translate "New request" %}
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+{% for category, prompts in categories.items %}
+<section class="mb-6">
+  <h2 class="section-title">{{ category }}</h2>
+  <div class="a-card divide-y divide-neutral-300">
+    {% for prompt in prompts %}
+    <div class="flex items-center gap-4 px-5 py-3.5">
+      <span class="text-xs font-mono text-neutral-500 w-6">{{ prompt.position }}</span>
+      <div class="flex-1 min-w-0">
+        <a href="{% url 'onboarding_staff:agent_prompt_edit' prompt_id=prompt.pk %}" class="block text-sm font-semibold text-neutral-950 hover:text-brand-700 truncate">{{ prompt.title }}</a>
+        {% if prompt.description %}<p class="text-xs text-neutral-600 truncate">{{ prompt.description }}</p>{% endif %}
+      </div>
+      <div class="flex flex-wrap justify-end gap-1.5 max-w-sm">
+        {% for label in prompt.page_labels %}<span class="pill pill-neutral">{{ label }}</span>{% empty %}<span class="pill pill-neutral">{% translate "AI agents page only" %}</span>{% endfor %}
+      </div>
+      {% if prompt.is_published %}<span class="pill pill-success"><i></i>{% translate "Published" %}</span>{% else %}<span class="pill pill-neutral"><i></i>{% translate "Draft" %}</span>{% endif %}
+      <form method="post" action="{% url 'onboarding_staff:agent_prompt_delete' prompt_id=prompt.pk %}"
+            data-confirm="{% translate 'Remove this request?' %}" data-confirm-body="{% translate 'Customers stop seeing it.' %}"
+            data-confirm-label="{% translate 'Remove' %}" data-confirm-tone="danger">
+        {% csrf_token %}
+        <button type="submit" class="btn-ghost">{% translate "Remove" %}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="a-card px-6 py-10 text-center">
+  <p class="text-sm text-neutral-600">{% translate "No requests yet. Start with what customers ask their agent the most." %}</p>
+  <a href="{% url 'onboarding_staff:agent_prompt_new' %}" class="btn-outline mt-4">{% translate "New request" %}</a>
+</div>
+{% endfor %}
+{% endblock %}

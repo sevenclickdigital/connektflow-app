@@ -1,0 +1,121 @@
+{% extends "layouts/admin_shell.html" %}
+{% load i18n %}
+{% comment %}
+Writing a request for the customers' AI agent: the pages whose banner offers
+it, its category (an existing one or a new one), its name, and the text the
+customer copies, with its blanks (apps.onboarding.agent_prompts has the
+syntax). Beside the form, how to write a blank, the blanks read from the saved
+text and the tools a connected agent has (apps.mcp.tools), so the text asks
+for nothing the agent cannot do.
+{% endcomment %}
+{% block title %}{% if prompt.pk %}{% translate "Edit request" %}{% else %}{% translate "New request" %}{% endif %} - {% translate "Administration" %} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div>
+    <p class="text-sm text-neutral-600 mb-1"><a href="{% url 'onboarding_staff:agent_prompts' %}" class="hover:text-brand-700">{% translate "Agent requests" %}</a></p>
+    <h1 class="page-title">{% if prompt.pk %}{% translate "Edit request" %}{% else %}{% translate "New request" %}{% endif %}</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3 items-start">
+  <form method="post" class="a-card p-6 space-y-5 lg:col-span-2">
+    {% csrf_token %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="pages" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Pages" %}</label>
+        <select id="pages" name="pages" multiple class="form-input-styled w-full">
+          {% for key, label in pages %}
+          <option value="{{ key }}"{% if key in prompt.pages %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-neutral-600 mt-1">{% translate "The pages whose banner offers it: one, several or none. Every request also shows on the AI agents page." %}</p>
+      </div>
+      <div class="grid gap-4 grid-cols-[1fr_6rem]">
+        <div>
+          <label for="category" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Category" %}</label>
+          <input id="category" name="category" value="{{ prompt.category }}" maxlength="60" required list="prompt-categories" class="form-input-styled w-full {% if errors.category %}is-error{% endif %}"
+                 placeholder="{% translate 'For example: Planning, Arts, Copy' %}">
+          <datalist id="prompt-categories">{% for category in existing_categories %}<option value="{{ category }}">{% endfor %}</datalist>
+          {% if errors.category %}<p class="text-xs mt-1" style="color: var(--error-700);">{{ errors.category }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="position" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Order" %}</label>
+          <input id="position" name="position" type="number" min="0" value="{{ prompt.position }}" class="form-input-styled w-full">
+        </div>
+      </div>
+    </div>
+    <div>
+      <label for="title" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Name" %}</label>
+      <input id="title" name="title" value="{{ prompt.title }}" maxlength="120" required class="form-input-styled w-full {% if errors.title %}is-error{% endif %}"
+             placeholder="{% translate 'For example: Ideas for next week' %}">
+      {% if errors.title %}<p class="text-xs mt-1" style="color: var(--error-700);">{{ errors.title }}</p>{% endif %}
+    </div>
+    <div>
+      <label for="description" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "What it is for" %}</label>
+      <input id="description" name="description" value="{{ prompt.description }}" maxlength="200" class="form-input-styled w-full"
+             placeholder="{% translate 'One line under the name, to help the customer choose.' %}">
+    </div>
+    <div>
+      <label for="body" class="block text-sm font-semibold text-neutral-950 mb-1.5">{% translate "Text of the request" %}</label>
+      <textarea id="body" name="body" rows="14" required class="form-input-styled w-full font-mono text-sm {% if errors.body %}is-error{% endif %}">{{ prompt.body }}</textarea>
+      {% if errors.body %}<p class="text-xs mt-1" style="color: var(--error-700);">{{ errors.body }}</p>{% endif %}
+    </div>
+    <label class="flex items-center gap-2 text-sm text-neutral-800">
+      <input type="checkbox" name="is_published" value="1" {% if prompt.is_published %}checked{% endif %} class="rounded border-neutral-300">
+      {% translate "Published: customers see it" %}
+    </label>
+    <div class="flex justify-end gap-2">
+      <a href="{% url 'onboarding_staff:agent_prompts' %}" class="btn-ghost">{% translate "Cancel" %}</a>
+      <button type="submit" class="btn-brand">{% translate "Save" %}</button>
+    </div>
+  </form>
+
+  <aside class="space-y-6">
+    <section class="a-card p-6">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3">{% translate "Blanks the customer fills in" %}</h2>
+      <dl class="space-y-3 text-sm">
+        <div>
+          <dt><code class="text-brand-800">{marca}</code></dt>
+          <dd class="text-neutral-600">{% translate "The brand the request is for." %}</dd>
+        </div>
+        <div>
+          <dt><code class="text-brand-800">{redes}</code></dt>
+          <dd class="text-neutral-600">{% translate "The networks ticked among the brand's connected ones." %}</dd>
+        </div>
+        <div>
+          <dt><code class="text-brand-800">{mes}</code></dt>
+          <dd class="text-neutral-600">{% translate "One of the coming twelve months, chosen from a menu." %}</dd>
+        </div>
+        <div>
+          <dt><code class="text-brand-800">[[{% translate "Theme" %}]]</code></dt>
+          <dd class="text-neutral-600">{% translate "A line the customer types, asked under that label." %}</dd>
+        </div>
+        <div>
+          <dt><code class="text-brand-800">[[{% translate "Format: carousel | reel | story" %}]]</code></dt>
+          <dd class="text-neutral-600">{% translate "One of the options, the first one to begin with. More than six become a menu." %}</dd>
+        </div>
+      </dl>
+      <p class="text-xs text-neutral-600 mt-3">{% translate "The same label written twice is one blank, filled in once." %}</p>
+      {% if blanks %}
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mt-5 mb-2">{% translate "Read from the saved text" %}</h3>
+      <ul class="space-y-1 text-sm text-neutral-800">
+        {% for blank in blanks %}
+        <li><span class="font-semibold">{{ blank.label }}</span>{% if blank.options %}: {{ blank.options|join:", " }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="a-card p-6">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">{% translate "What the agent can do" %}</h2>
+      <p class="text-xs text-neutral-600 mb-3">{% translate "The tools a connected agent has. Name the ones the request needs, so the agent uses the connection instead of guessing." %}</p>
+      <div class="flex flex-wrap gap-1.5">
+        {% for name in tool_names %}<code class="text-xs px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-800">{{ name }}</code>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

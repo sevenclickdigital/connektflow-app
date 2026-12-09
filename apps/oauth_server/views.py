@@ -34,6 +34,7 @@ from oauth2_provider import views as oauth2_views
 from oauth2_provider.models import get_application_model
 
 from apps.accounts import impersonation
+from apps.onboarding import agent_prompts
 
 from . import services
 from .guides import connection_guides
@@ -181,6 +182,11 @@ def agent_access(request):
             # An agent on the web calls from its own servers: it cannot reach a local address.
             "mcp_url_is_public": mcp_url().startswith("https://"),
             "connection_guides": connection_guides(),
+            # Every ready-made request, to be built for any of the person's brands.
+            "agent_prompts": agent_prompts.builder(
+                agent_prompts.published(),
+                [membership.workspace for membership in services.brand_memberships(request.user)],
+            ),
         },
     )
 
