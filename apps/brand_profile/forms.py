@@ -414,6 +414,9 @@ class ToneForm(forms.ModelForm):
 class LinkForm(forms.ModelForm):
     """Where a call to action leads, and the brand's addresses: one per kind it has, and links it names itself.
 
+    A named link may say which group it belongs to (e.g. "Landing pages"), a
+    name typed freely: links that share it are listed together.
+
     The edit window draws it with ``fields_template``: the addresses in use
     show, and each other kind is a suggestion that uncovers its field.
     """
@@ -457,6 +460,21 @@ class LinkForm(forms.ModelForm):
                     }
                 ),
             )
+            self.fields[f"other_group_{number}"] = forms.CharField(
+                label=_("Link %(number)d: group") % {"number": number},
+                required=False,
+                max_length=40,
+                initial=kept.get("group", ""),
+                widget=forms.TextInput(
+                    attrs={
+                        **INPUT,
+                        "placeholder": _("Group (optional)"),
+                        "aria-label": _("Link %(number)d: group") % {"number": number},
+                        "list": "brand-link-groups",
+                        "data-group": "",
+                    }
+                ),
+            )
             self.fields[f"other_url_{number}"] = forms.CharField(
                 label=_("Link %(number)d: address") % {"number": number},
                 required=False,
@@ -486,7 +504,12 @@ class LinkForm(forms.ModelForm):
         for number in range(1, services.MAX_OTHER_LINKS + 1):
             label, url = self[f"other_label_{number}"], self[f"other_url_{number}"]
             rows.append(
-                {"label": label, "url": url, "open": bool(label.value() or url.value() or label.errors or url.errors)}
+                {
+                    "group": self[f"other_group_{number}"],
+                    "label": label,
+                    "url": url,
+                    "open": bool(label.value() or url.value() or label.errors or url.errors),
+                }
             )
         return rows
 
@@ -520,7 +543,8 @@ class LinkForm(forms.ModelForm):
             elif not label:
                 self.add_error(f"other_label_{number}", _("Give this link a name."))
             else:
-                others.append({"label": label, "url": url})
+                group = (cleaned.get(f"other_group_{number}") or "").strip()
+                others.append({"label": label, "url": url, **({"group": group} if group else {})})
         if others:
             contacts["other"] = others
         cleaned["contacts"] = contacts
@@ -1253,7 +1277,35 @@ class ImageStyleForm(forms.ModelForm):
         return _terms(self.cleaned_data["image_style"])[:8]
 
 
+#: A starting point for the usage guidelines, general enough for any brand. It has to
+#: fit ``BrandProfile.guidelines`` in every language, with room left to adjust it.
+GUIDELINES_STARTER = _(
+    "LOGO\n"
+    "- Always use the official files; never redraw, distort, tilt, outline or add a shadow.\n"
+    "- Light background: the version with dark text. Dark background: the version with light text.\n"
+    "- In small or square spaces, use the icon, never a cropped logo.\n"
+    "- Keep clear space around the logo and keep it off photos or backgrounds that make it hard to read.\n"
+    "\n"
+    "COLOURS\n"
+    "- The main colour is for emphasis: calls to action and points of attention, not large blocks of text.\n"
+    "- Use only the brand's colours; don't create new shades.\n"
+    "\n"
+    "TYPOGRAPHY\n"
+    "- Use only the brand's typefaces; don't swap them for similar ones.\n"
+    "\n"
+    "IMAGES\n"
+    "- Use sharp, well-lit images in the brand's style.\n"
+    "- Text over an image has to stay easy to read and must not cover faces or products."
+)
+
+
 class GuidelinesForm(forms.ModelForm):
+    """The usage guidelines. The edit window draws the field with ``fields_template``,
+    which adds the button that writes ``starter`` into it."""
+
+    fields_template = "brand_profile/partials/_guidelines_fields.html"
+    starter = GUIDELINES_STARTER
+
     class Meta:
         model = BrandProfile
         fields = ["guidelines"]

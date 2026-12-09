@@ -31,12 +31,13 @@ MAX_REFERENCE_TEXTS = 5
 
 #: The brand's other addresses, by the key ``BrandProfile.contacts`` keeps them under:
 #: its site and each network the link-in-bio knows. The key ``other`` holds the links
-#: the brand named itself, as ``{"label", "url"}`` (``MAX_OTHER_LINKS`` at most).
+#: the brand named itself, as ``{"label", "url"}`` and, for the ones of a group,
+#: ``"group"`` (``MAX_OTHER_LINKS`` at most).
 CONTACT_KINDS = {
     "website": _("Website"),
     **{network: spec["label"] for network, spec in NETWORKS.items()},
 }
-MAX_OTHER_LINKS = 4
+MAX_OTHER_LINKS = 12
 
 #: Every card kept on the profile itself, by the key its form goes by (``forms.CARD_FORMS``).
 CARD_TITLES = {
@@ -155,14 +156,24 @@ def sync_focus_campaign(profile: BrandProfile) -> None:
 
 
 def contact_links(profile: BrandProfile) -> list[dict]:
-    """The brand's addresses that were filled in, each with where it opens."""
+    """The brand's addresses that were filled in, each with where it opens.
+
+    The links it named itself come last, the ones of a group together under ``group``.
+    """
     links = []
     for kind, label in CONTACT_KINDS.items():
         value = str(profile.contacts.get(kind) or "")
         if value:
             links.append({"kind": kind, "label": label, "value": value, "url": contact_url(kind, value)})
-    for link in profile.contacts.get("other") or []:
-        links.append({"kind": "other", "label": link["label"], "value": link["url"], "url": link["url"]})
+    others = profile.contacts.get("other") or []
+    # Dict order: the links of no group first, then each group where its first link stands.
+    groups = dict.fromkeys(["", *(link.get("group", "") for link in others)])
+    for group in groups:
+        for link in others:
+            if link.get("group", "") == group:
+                links.append(
+                    {"kind": "other", "label": link["label"], "value": link["url"], "url": link["url"], "group": group}
+                )
     return links
 
 

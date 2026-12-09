@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}
+The field of the usage guidelines form (forms.GuidelinesForm) and, under it, a
+button that writes the standard text there: into an empty field, or after what
+is already written. It does nothing when the text is there already, and says so
+when the result would not fit the field.
+Expects form (guidelines, starter).
+{% endcomment %}
+<div x-data="{ full: false }">
+    {% include "components/_form_field.html" with field=form.guidelines hide_optional=True %}
+    <button type="button" class="btn-soft text-sm mt-3" data-starter="{{ form.starter }}"
+            @click="
+                const field = $root.querySelector('textarea'), starter = $el.dataset.starter;
+                if (field.value.includes(starter)) return;
+                const text = (field.value.trim() ? field.value.trimEnd() + '\n\n' : '') + starter;
+                full = field.maxLength > 0 && text.length > field.maxLength;
+                if (!full) { field.value = text; field.focus(); }
+            ">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        {% translate "Insert standard text" %}
+    </button>
+    <p x-show="full" x-cloak class="text-xs mt-1.5 text-[var(--warning-700)]" role="status">{% translate "The standard text does not fit after what is already written. Shorten the text and try again." %}</p>
+</div>

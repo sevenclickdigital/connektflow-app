@@ -5,10 +5,11 @@ from datetime import timedelta
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from apps.accounts.models import User
 from apps.brand_profile import services
+from apps.brand_profile.forms import GUIDELINES_STARTER
 from apps.brand_profile.models import BrandProfile, BrandReferenceText
 from apps.calendar.models import CustomCalendarEvent
 from apps.composer.models import Post
@@ -186,6 +187,42 @@ class TestCards:
         assert "other" not in agents["contacts"]
         assert agents["other_links"] == [{"label": "Cardápio", "url": "https://padariaana.com/cardapio"}]
 
+    def test_every_named_link_the_form_offers_is_kept(self, owner, workspace):
+        limit = services.MAX_OTHER_LINKS
+        data = {}
+        for number in range(1, limit + 2):
+            data[f"other_label_{number}"] = f"Página {number}"
+            data[f"other_url_{number}"] = f"padariaana.com/pagina-{number}"
+
+        assert _save(owner, workspace, "link", data).status_code == 204
+
+        kept = services.profile_for(workspace).contacts["other"]
+        assert limit >= 5
+        assert [link["label"] for link in kept] == [f"Página {number}" for number in range(1, limit + 1)]
+
+    def test_named_links_of_a_group_are_listed_together_after_the_ones_of_none(self, owner, workspace):
+        data = {
+            "other_group_1": " Landing pages ",
+            "other_label_1": "Afiliados",
+            "other_url_1": "padariaana.com/afiliados",
+            "other_label_2": "Blog",
+            "other_url_2": "padariaana.com/blog",
+            "other_group_3": "Landing pages",
+            "other_label_3": "Agências",
+            "other_url_3": "padariaana.com/agencias",
+        }
+
+        assert _save(owner, workspace, "link", data).status_code == 204
+
+        profile = services.profile_for(workspace)
+        listed = [(link["group"], link["label"]) for link in services.contact_links(profile)]
+        assert listed == [("", "Blog"), ("Landing pages", "Afiliados"), ("Landing pages", "Agências")]
+        assert services.profile_for_agents(profile)["other_links"] == [
+            {"label": "Afiliados", "url": "https://padariaana.com/afiliados", "group": "Landing pages"},
+            {"label": "Blog", "url": "https://padariaana.com/blog"},
+            {"label": "Agências", "url": "https://padariaana.com/agencias", "group": "Landing pages"},
+        ]
+
     def test_a_named_link_needs_a_name_and_a_safe_address(self, owner, workspace):
         for data in ({"other_url_1": "padariaana.com/blog"}, {"other_label_1": "Blog", "other_url_1": "javascript:x"}):
             assert _save(owner, workspace, "link", data).status_code == 200
@@ -348,3 +385,11 @@ def test_two_people_of_different_brands_keep_separate_profiles(client, organizat
     assert services.profile_for(workspace).offer_summary == "Pães"
     assert not BrandProfile.objects.filter(workspace=other_workspace).exists()
     assert client.get(_url("index", other_workspace)).status_code in (403, 404)
+
+
+@pytest.mark.parametrize("language", ["en-us", "pt-br"])
+def test_the_standard_guidelines_text_fits_its_field_with_room_to_adjust(language):
+    with translation.override(language):
+        text = str(GUIDELINES_STARTER)
+
+    assert len(text) <= BrandProfile._meta.get_field("guidelines").max_length - 100
