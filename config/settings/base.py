@@ -91,6 +91,7 @@ LOCAL_APPS = [
     "apps.contacts",
     "apps.funnels",
     "apps.bio",
+    "apps.brand_profile",
     "apps.publisher",
     "apps.notifications",
     "apps.email_center",

@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import contextlib
-import functools
 import json
 import uuid
 import zoneinfo
 from datetime import datetime, timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.db.models import Max
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
@@ -26,8 +24,7 @@ from apps.common.htmx import toast_response, trigger_response
 from apps.common.rich_text import render_markdown
 from apps.composer.emoji import emoji_catalogue
 from apps.composer.services import channel_accounts, clean_channel_formats, parse_channel_formats, tag_groups_payload
-from apps.members.decorators import require_permission, require_workspace_role
-from apps.members.models import WorkspaceMembership
+from apps.members.decorators import require_permission, require_team_member, require_workspace_role
 
 from . import creative_formats, services
 from .models import Task, TaskChecklist, TaskChecklistItem, TaskColumn
@@ -35,17 +32,8 @@ from .models import Task, TaskChecklist, TaskChecklistItem, TaskColumn
 BOARD_CHANGED = "tasksChanged"
 
 
-def require_board_access(view_func):
-    """Any workspace member except the client, who works through the portal instead."""
-
-    @functools.wraps(view_func)
-    def _wrapped(request, *args, **kwargs):
-        membership = request.workspace_membership
-        if not membership or membership.workspace_role == WorkspaceMembership.WorkspaceRole.CLIENT:
-            raise PermissionDenied("The task board is for the team.")
-        return view_func(request, *args, **kwargs)
-
-    return _wrapped
+#: The board is the team's: the client works through the portal instead.
+require_board_access = require_team_member
 
 
 def _can_edit(request) -> bool:

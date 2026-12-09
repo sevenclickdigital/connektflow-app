@@ -653,6 +653,13 @@
                 </a>
                 {% endif %}
 
+                {% if request.workspace_membership and request.workspace_membership.workspace_role != "client" %}
+                <a href="{% url 'brand_profile:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'brand_profile' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Brand profile" context "menu" %}</span>
+                </a>
+                {% endif %}
+
                 <div class="sidebar-section-label">{% translate "More" %}</div>
                 <a href="{% url 'media_library:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'media_library' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
@@ -851,6 +858,10 @@
             the window's edge, and the page header scrolls away with the content.
             The content clips sideways without becoming a scroll box itself
             (overflow-x-clip), so position: sticky inside a page sticks to <main>.
+            <main> is positioned (relative) so an absolute element in a page,
+            an sr-only label included, belongs to its scroll box: with no
+            positioned ancestor it would lie outside it, stretch the document
+            and let the whole window scroll past the layout.
 
             An app-like screen whose panels scroll on their own inside the
             window (the inbox, the flow builder, the composer) bounds the column
@@ -861,7 +872,7 @@
             width limit (components/_wide_toggle.html, beside the lightbulb,
             which puts page-column-wide on it).
             {% endcomment %}
-            <main class="flex-1 min-h-0 {% block main_padding %}px-4 py-5 sm:px-6 lg:px-8 lg:py-8{% endblock %} overflow-y-auto flex flex-col">
+            <main class="relative flex-1 min-h-0 {% block main_padding %}px-4 py-5 sm:px-6 lg:px-8 lg:py-8{% endblock %} overflow-y-auto flex flex-col">
                 <div id="page-column" class="w-full {% block content_width %}max-w-7xl{% endblock %} mx-auto flex-1 {% block column_height %}{% endblock %} flex flex-col">
                 {% block page_header %}{% endblock %}
                 <div class="flex-1 flex flex-col {% block content_scroll %}overflow-x-clip{% endblock %}">

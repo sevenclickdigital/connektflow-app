@@ -1,0 +1,9 @@
+{% comment %}
+The button that opens an empty form in the page's window. Expects add_url and label.
+{% endcomment %}
+<button type="button" class="btn-soft text-sm mt-4"
+        hx-get="{{ add_url }}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+        @click="$refs.window.innerHTML = ''; editing = true">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    {{ label }}
+</button>

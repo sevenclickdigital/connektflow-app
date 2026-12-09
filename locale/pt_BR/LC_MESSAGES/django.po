@@ -1,14 +1,9 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 22:12+0000\n"
+"POT-Creation-Date: 2026-12-08 23:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -18,7 +13,8 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: apps/accounts/forms.py:12 apps/common/templatetags/common_extras.py:104
+#: apps/accounts/forms.py:12 apps/brand_profile/forms.py:66
+#: apps/common/templatetags/common_extras.py:104
 #: templates/automations/flow_builder.html:1992
 #: templates/calendar/partials/_select_checkbox.html:11
 #: templates/composer/partials/media_picker.html:444
@@ -364,7 +360,8 @@ msgid "Headline"
 msgstr "Título"
 
 #: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:279
-#: apps/bio/blocks.py:337 apps/composer/forms.py:253
+#: apps/bio/blocks.py:337 apps/brand_profile/forms.py:397
+#: apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:45
 #: apps/social_accounts/models.py:676 apps/social_accounts/models.py:684
 #: templates/automations/flow_builder.html:1871 templates/bio/editor.html:513
@@ -402,6 +399,7 @@ msgstr "Nome da campanha"
 #: apps/ads/forms.py:242 apps/ads/forms.py:572 apps/composer/forms.py:174
 #: templates/ads/campaign_new.html:262
 #: templates/ads/pinterest/campaign_new.html:229
+#: templates/brand_profile/partials/_essentials.html:78
 #: templates/composer/partials/template_gallery.html:356
 msgid "Objective"
 msgstr "Objetivo"
@@ -1248,7 +1246,8 @@ msgid "Feed"
 msgstr "Feed"
 
 #: apps/ads/services.py:764 apps/ads/services.py:765 apps/ads/services.py:766
-#: apps/analytics/services.py:816 apps/composer/models.py:1152
+#: apps/analytics/services.py:816 apps/brand_profile/models.py:16
+#: apps/composer/models.py:1152
 #: templates/composer/partials/_crop_editor.html:67
 msgid "Stories"
 msgstr "Stories"
@@ -1829,9 +1828,9 @@ msgstr ""
 msgid "and"
 msgstr "e"
 
-#: apps/analytics/services.py:819 apps/composer/models.py:1150
-#: apps/tasks/creative_formats.py:109 apps/tasks/creative_formats.py:129
-#: apps/tasks/creative_formats.py:139
+#: apps/analytics/services.py:819 apps/brand_profile/models.py:15
+#: apps/composer/models.py:1150 apps/tasks/creative_formats.py:109
+#: apps/tasks/creative_formats.py:129 apps/tasks/creative_formats.py:139
 msgid "Carousel"
 msgstr "Carrossel"
 
@@ -1853,6 +1852,7 @@ msgid "Single image"
 msgstr "Imagem única"
 
 #: apps/analytics/services.py:824 apps/bio/blocks.py:259 apps/bio/blocks.py:261
+#: apps/brand_profile/forms.py:330 apps/brand_profile/forms.py:437
 #: apps/composer/forms.py:286 apps/composer/idea_icons.py:61
 #: templates/bio/editor.html:354
 #: templates/composer/partials/template_gallery.html:186
@@ -1934,7 +1934,7 @@ msgstr "Publicado parcialmente"
 #: apps/approvals/templatetags/approval_extras.py:35 apps/billing/models.py:432
 #: apps/composer/models.py:484 apps/composer/models.py:565
 #: apps/composer/models.py:1042 apps/inbox/models.py:249
-#: apps/notifications/models.py:44
+#: apps/notifications/models.py:45
 #: templates/calendar/partials/publish_calendar_shell.html:104
 #: templates/composer/partials/media_picker.html:261
 #: templates/inbox/partials/_draft_reply_item.html:6
@@ -2219,7 +2219,7 @@ msgstr "A imagem é grande demais. Use uma com menos de 4 MB."
 msgid "“%(name)s” was deleted."
 msgstr "“%(name)s” foi excluído."
 
-#: apps/automations/template_views.py:398
+#: apps/automations/template_views.py:398 apps/brand_profile/services.py:186
 #, python-format
 msgid "%(name)s (copy)"
 msgstr "%(name)s (cópia)"
@@ -2271,10 +2271,10 @@ msgid "Your data on %(name)s will be removed soon"
 msgstr "Os dados da organização %(name)s serão removidos em breve"
 
 #: apps/billing/models.py:74 apps/billing/models.py:296
-#: apps/billing/models.py:753 apps/composer/models.py:563
-#: apps/composer/models.py:1039 apps/notifications/models.py:42
-#: apps/radar/reports.py:53 templates/automations/log.html:71
-#: templates/billing/account_billing.html:135
+#: apps/billing/models.py:753 apps/brand_profile/models.py:254
+#: apps/composer/models.py:563 apps/composer/models.py:1039
+#: apps/notifications/models.py:43 apps/radar/reports.py:53
+#: templates/automations/log.html:71 templates/billing/account_billing.html:135
 #: templates/billing/staff_subscriptions.html:198
 msgid "Pending"
 msgstr "Pendente"
@@ -3216,9 +3216,9 @@ msgstr "Separa grupos de blocos"
 
 #: apps/bio/blocks.py:256 apps/bio/blocks.py:278 apps/bio/blocks.py:314
 #: apps/bio/blocks.py:374 apps/bio/blocks.py:383 apps/bio/blocks.py:391
-#: apps/composer/forms.py:252 apps/social_accounts/models.py:722
-#: templates/bio/editor.html:342 templates/composer/compose.html:597
-#: templates/composer/compose.html:2521
+#: apps/brand_profile/forms.py:330 apps/composer/forms.py:252
+#: apps/social_accounts/models.py:722 templates/bio/editor.html:342
+#: templates/composer/compose.html:597 templates/composer/compose.html:2521
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -3351,7 +3351,7 @@ msgstr "Imagem complementar: da esquerda para a direita"
 msgid "Complementary picture: size"
 msgstr "Imagem complementar: tamanho"
 
-#: apps/bio/blocks.py:303 apps/onboarding/models.py:131 templates/base.html:671
+#: apps/bio/blocks.py:303 apps/onboarding/models.py:131 templates/base.html:678
 #: templates/composer/partials/_media_picker_modal.html:52
 #: templates/composer/partials/media_picker.html:334
 #: templates/media_library/library_index.html:12
@@ -3403,7 +3403,9 @@ msgstr "Produto / oferta"
 msgid "Picture, name, description, price and button"
 msgstr "Foto, nome, descrição, preço e botão"
 
-#: apps/bio/blocks.py:336 apps/social_accounts/whatsapp_templates.py:49
+#: apps/bio/blocks.py:336 apps/brand_profile/forms.py:396
+#: apps/brand_profile/forms.py:468
+#: apps/social_accounts/whatsapp_templates.py:49
 #: templates/accounts/staff_team.html:30
 #: templates/ads/partials/_campaign_edit_modal.html:27
 #: templates/affiliates/_affiliate_fields.html:11
@@ -3421,7 +3423,8 @@ msgstr "Foto, nome, descrição, preço e botão"
 msgid "Name"
 msgstr "Nome"
 
-#: apps/bio/blocks.py:338 templates/billing/checkout.html:163
+#: apps/bio/blocks.py:338 apps/brand_profile/forms.py:402
+#: templates/billing/checkout.html:163
 msgid "Price"
 msgstr "Valor"
 
@@ -3750,6 +3753,7 @@ msgstr "Link da bio"
 
 #: apps/bio/services.py:212 apps/bio/services.py:228 apps/bio/services.py:239
 #: apps/bio/services.py:270 apps/bio/views.py:333 apps/bio/views.py:381
+#: apps/brand_profile/services.py:229 apps/brand_profile/services.py:272
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da galeria."
 
@@ -4028,6 +4032,780 @@ msgstr "Remover este bloco da sua página?"
 #: apps/bio/views.py:262
 msgid "Apply this look?"
 msgstr "Aplicar este visual?"
+
+#: apps/brand_profile/forms.py:30
+msgctxt "tone trait"
+msgid "Professional"
+msgstr "Profissional"
+
+#: apps/brand_profile/forms.py:31
+msgctxt "tone trait"
+msgid "Friendly"
+msgstr "Amigável"
+
+#: apps/brand_profile/forms.py:32
+msgctxt "tone trait"
+msgid "Didactic"
+msgstr "Didática"
+
+#: apps/brand_profile/forms.py:33
+msgctxt "tone trait"
+msgid "Inspiring"
+msgstr "Inspiradora"
+
+#: apps/brand_profile/forms.py:34
+msgctxt "tone trait"
+msgid "Fun"
+msgstr "Divertida"
+
+#: apps/brand_profile/forms.py:35
+msgctxt "tone trait"
+msgid "Direct"
+msgstr "Direta"
+
+#: apps/brand_profile/forms.py:36
+msgctxt "tone trait"
+msgid "Welcoming"
+msgstr "Acolhedora"
+
+#: apps/brand_profile/forms.py:37
+msgctxt "tone trait"
+msgid "Bold"
+msgstr "Ousada"
+
+#: apps/brand_profile/forms.py:38
+msgctxt "tone trait"
+msgid "Technical"
+msgstr "Técnica"
+
+#: apps/brand_profile/forms.py:39
+msgctxt "tone trait"
+msgid "Sophisticated"
+msgstr "Sofisticada"
+
+#: apps/brand_profile/forms.py:77
+msgid "Short description"
+msgstr "Descrição curta"
+
+#: apps/brand_profile/forms.py:80
+msgid "What the brand does, in one or two sentences."
+msgstr "O que a marca faz, em uma ou duas frases."
+
+#: apps/brand_profile/forms.py:87 apps/composer/forms.py:255
+#: apps/social_accounts/whatsapp_templates.py:56
+#: templates/calendar/partials/_staff_date_rows.html:33
+#: templates/composer/compose.html:1763
+#: templates/composer/partials/template_gallery.html:35
+#: templates/composer/partials/template_gallery.html:126
+#: templates/composer/staff_idea_templates.html:44
+#: templates/social_accounts/account_select.html:74
+#: templates/social_accounts/list.html:82
+#: templates/social_accounts/partials/_whatsapp_templates_list.html:19
+msgid "Category"
+msgstr "Categoria"
+
+#: apps/brand_profile/forms.py:88
+#: templates/brand_profile/partials/_essentials.html:30
+msgid "Where it serves"
+msgstr "Onde atende"
+
+#: apps/brand_profile/forms.py:89
+msgid "About the brand"
+msgstr "Sobre a marca"
+
+#: apps/brand_profile/forms.py:91
+msgid "History, mission and values, in your own words."
+msgstr "História, missão e valores, com as suas palavras."
+
+#: apps/brand_profile/forms.py:93
+msgid "e.g. Digital marketing agency"
+msgstr "ex.: Agência de marketing digital"
+
+#: apps/brand_profile/forms.py:94
+msgid "e.g. All of Brazil, mainly the South"
+msgstr "ex.: Todo o Brasil, principalmente o Sul"
+
+#: apps/brand_profile/forms.py:116
+msgid "What the brand sells"
+msgstr "O que a marca vende"
+
+#: apps/brand_profile/forms.py:117
+msgid "Products, services or solutions, the way you would tell a customer."
+msgstr ""
+"Produtos, serviços ou soluções, do jeito que você contaria a um cliente."
+
+#: apps/brand_profile/forms.py:125
+msgid "Ideal customer in one sentence"
+msgstr "Cliente ideal em uma frase"
+
+#: apps/brand_profile/forms.py:128
+msgid ""
+"e.g. Small and medium companies that want more visibility, leads and sales "
+"online."
+msgstr ""
+"ex.: Empresas de pequeno e médio porte que querem mais visibilidade, "
+"contatos e vendas no digital."
+
+#: apps/brand_profile/forms.py:137
+msgid "Why customers choose the brand"
+msgstr "Por que os clientes escolhem a marca"
+
+#: apps/brand_profile/forms.py:146
+msgid "Current objective"
+msgstr "Objetivo atual"
+
+#: apps/brand_profile/forms.py:147
+msgid "Focus of the moment"
+msgstr "Foco do momento"
+
+#: apps/brand_profile/forms.py:148
+msgid "Focus valid until"
+msgstr "Foco válido até"
+
+#: apps/brand_profile/forms.py:151
+msgid "A launch, a campaign or a theme the content should favour for now."
+msgstr ""
+"Um lançamento, uma campanha ou um tema que o conteúdo deve priorizar por "
+"enquanto."
+
+#: apps/brand_profile/forms.py:152
+msgid "After this day the focus stops guiding the content."
+msgstr "Depois desse dia o foco deixa de orientar o conteúdo."
+
+#: apps/brand_profile/forms.py:173
+msgid "How the brand sounds"
+msgstr "Como a marca soa"
+
+#: apps/brand_profile/forms.py:178
+msgid "Other traits"
+msgstr "Outros traços"
+
+#: apps/brand_profile/forms.py:180 apps/brand_profile/forms.py:200
+#: apps/brand_profile/forms.py:206 apps/brand_profile/forms.py:454
+msgid "Separate them with commas."
+msgstr "Separe com vírgulas."
+
+#: apps/brand_profile/forms.py:184
+#: templates/brand_profile/partials/_essentials.html:107
+msgid "Formality"
+msgstr "Formalidade"
+
+#: apps/brand_profile/forms.py:189
+msgid "1 · Casual"
+msgstr "1 · Casual"
+
+#: apps/brand_profile/forms.py:193
+msgid "5 · Formal"
+msgstr "5 · Formal"
+
+#: apps/brand_profile/forms.py:198
+#: templates/brand_profile/partials/_essentials.html:112
+msgid "Words to use"
+msgstr "Palavras para usar"
+
+#: apps/brand_profile/forms.py:204
+#: templates/brand_profile/partials/_essentials.html:116
+msgid "Words to avoid"
+msgstr "Palavras para evitar"
+
+#: apps/brand_profile/forms.py:213
+#: templates/brand_profile/partials/_essentials.html:108
+msgid "How to address the reader"
+msgstr "Como tratar o leitor"
+
+#: apps/brand_profile/forms.py:213
+#: templates/brand_profile/partials/_essentials.html:109
+msgid "Emojis"
+msgstr "Emojis"
+
+#: apps/brand_profile/forms.py:233
+#, python-format
+msgid "Choose up to %(max)d traits, so the voice stays clear."
+msgstr "Escolha até %(max)d traços, para a voz ficar clara."
+
+#: apps/brand_profile/forms.py:250
+msgid "Default link"
+msgstr "Link padrão"
+
+#: apps/brand_profile/forms.py:250
+#: templates/brand_profile/partials/_essentials.html:131
+msgid "Call to action"
+msgstr "Chamada para ação"
+
+#: apps/brand_profile/forms.py:251
+msgid "Where a post sends people when it has no link of its own."
+msgstr "Para onde uma publicação leva as pessoas quando não tem link próprio."
+
+#: apps/brand_profile/forms.py:254
+msgid "e.g. Talk to us"
+msgstr "ex.: Fale com a gente"
+
+#: apps/brand_profile/forms.py:268
+msgid "Enter a valid address, like https://mybrand.com."
+msgstr "Informe um endereço válido, como https://minhamarca.com."
+
+#: apps/brand_profile/forms.py:279
+msgid "This does not look like a valid address."
+msgstr "Isso não parece um endereço válido."
+
+#: apps/brand_profile/forms.py:306 apps/brand_profile/services.py:181
+#, python-format
+msgid "This list keeps up to %(max)d items. Remove one to add another."
+msgstr "Esta lista guarda até %(max)d itens. Remova um para adicionar outro."
+
+#: apps/brand_profile/forms.py:319
+msgid "Or use a published post"
+msgstr "Ou use uma publicação já feita"
+
+#: apps/brand_profile/forms.py:322
+msgid "Choose a post"
+msgstr "Escolher uma publicação"
+
+#: apps/brand_profile/forms.py:323
+msgid "Its caption becomes the text when you leave the text empty."
+msgstr "A legenda dela vira o texto quando você deixa o texto vazio."
+
+#: apps/brand_profile/forms.py:363
+msgid "Write the text or choose a published post."
+msgstr "Escreva o texto ou escolha uma publicação já feita."
+
+#: apps/brand_profile/forms.py:377
+#: templates/brand_profile/partials/_offer.html:60
+msgid "Common objections"
+msgstr "Objeções comuns"
+
+#: apps/brand_profile/forms.py:379
+msgid "One per line, up to 6."
+msgstr "Uma por linha, até 6."
+
+#: apps/brand_profile/forms.py:380
+msgid "e.g. It is too expensive"
+msgstr "ex.: É muito caro"
+
+#: apps/brand_profile/forms.py:398 apps/brand_profile/services.py:36
+#: templates/brand_profile/partials/_essentials.html:53
+#: templates/brand_profile/partials/_offer.html:55
+msgid "Who it is for"
+msgstr "Para quem"
+
+#: apps/brand_profile/forms.py:399
+#: templates/brand_profile/partials/_offer.html:56
+msgid "Problem it solves"
+msgstr "Problema que resolve"
+
+#: apps/brand_profile/forms.py:400 apps/brand_profile/services.py:37
+#: templates/brand_profile/partials/_essentials.html:64
+#: templates/brand_profile/partials/_offer.html:57
+msgid "Differentiator"
+msgstr "Diferencial"
+
+#: apps/brand_profile/forms.py:401
+msgid "May the price be mentioned?"
+msgstr "O preço pode ser citado?"
+
+#: apps/brand_profile/forms.py:404
+msgid "As it should be written, e.g. From R$ 1,200 a month."
+msgstr "Como deve ser escrito, ex.: A partir de R$ 1.200 por mês."
+
+#: apps/brand_profile/forms.py:436
+#: templates/funnels/partials/_stage_fields.html:15
+msgid "Kind"
+msgstr "Tipo"
+
+#: apps/brand_profile/forms.py:438
+msgid "Who said it or who it is about"
+msgstr "Quem disse ou de quem se trata"
+
+#: apps/brand_profile/forms.py:439
+msgid "May be mentioned in the content"
+msgstr "Pode ser citada no conteúdo"
+
+#: apps/brand_profile/forms.py:443
+msgid "e.g. +320% leads in 3 months for a technology company."
+msgstr "ex.: +320% de leads em 3 meses para uma empresa de tecnologia."
+
+#: apps/brand_profile/forms.py:452
+msgid "Where they consume content"
+msgstr "Onde consome conteúdo"
+
+#: apps/brand_profile/forms.py:455
+msgid "e.g. Instagram, YouTube, business blogs"
+msgstr "ex.: Instagram, YouTube, blogs de negócios"
+
+#: apps/brand_profile/forms.py:458
+#: templates/brand_profile/partials/_offer.html:141
+msgid "Pains"
+msgstr "Dores"
+
+#: apps/brand_profile/forms.py:458 apps/brand_profile/forms.py:461
+msgid "One per line, up to 5."
+msgstr "Uma por linha, até 5."
+
+#: apps/brand_profile/forms.py:461
+#: templates/brand_profile/partials/_offer.html:145
+msgid "Desires"
+msgstr "Desejos"
+
+#: apps/brand_profile/forms.py:469
+msgid "Who they are, in one sentence"
+msgstr "Quem é, em uma frase"
+
+#: apps/brand_profile/forms.py:470
+msgid "Segment or size"
+msgstr "Segmento ou porte"
+
+#: apps/brand_profile/forms.py:471
+msgid "Level of knowledge"
+msgstr "Nível de conhecimento"
+
+#: apps/brand_profile/forms.py:472
+msgid "Other information"
+msgstr "Outras informações"
+
+#: apps/brand_profile/forms.py:475
+msgid "e.g. Mariana, entrepreneur"
+msgstr "ex.: Mariana, empreendedora"
+
+#: apps/brand_profile/forms.py:503 apps/brand_profile/services.py:41
+#: templates/brand_profile/partials/_content.html:13
+msgid "Content strategy"
+msgstr "Estratégia de conteúdo"
+
+#: apps/brand_profile/forms.py:504
+msgid "The general direction: what the content should achieve and how."
+msgstr "A direção geral: o que o conteúdo deve alcançar e como."
+
+#: apps/brand_profile/forms.py:510
+msgid "Formats the brand publishes"
+msgstr "Formatos que a marca publica"
+
+#: apps/brand_profile/forms.py:527
+msgid "Days it publishes on"
+msgstr "Dias em que publica"
+
+#: apps/brand_profile/forms.py:534
+#: templates/workspaces/partials/_dashboard_goal.html:29
+msgid "Posts per month"
+msgstr "Posts por mês"
+
+#: apps/brand_profile/forms.py:538
+msgid "The same goal the dashboard follows. Leave it empty for none."
+msgstr "A mesma meta que o painel acompanha. Deixe vazio para não ter meta."
+
+#: apps/brand_profile/forms.py:563 apps/brand_profile/services.py:44
+#: templates/brand_profile/partials/_content.html:68
+msgid "Recurring themes"
+msgstr "Temas recorrentes"
+
+#: apps/brand_profile/forms.py:565
+msgid "One per line, in the order they matter, up to 15."
+msgstr "Um por linha, na ordem de importância, até 15."
+
+#: apps/brand_profile/forms.py:566
+msgid "e.g. Mistakes that hurt results"
+msgstr "ex.: Erros que prejudicam os resultados"
+
+#: apps/brand_profile/forms.py:587
+#: templates/brand_profile/partials/_content.html:95
+msgid "Other calls to action"
+msgstr "Outras chamadas para ação"
+
+#: apps/brand_profile/forms.py:587 apps/brand_profile/forms.py:592
+#: apps/brand_profile/forms.py:598
+msgid "One per line, up to 8."
+msgstr "Uma por linha, até 8."
+
+#: apps/brand_profile/forms.py:590
+msgid "Do (say it like this)"
+msgstr "Faça (diga assim)"
+
+#: apps/brand_profile/forms.py:593
+msgid "e.g. Grow your results with strategy."
+msgstr "ex.: Aumente seus resultados com estratégia."
+
+#: apps/brand_profile/forms.py:596
+msgid "Don't (avoid this)"
+msgstr "Não faça (evite isto)"
+
+#: apps/brand_profile/forms.py:599
+msgid "e.g. Guaranteed results overnight."
+msgstr "ex.: Resultado garantido da noite para o dia."
+
+#: apps/brand_profile/forms.py:623
+#: templates/brand_profile/partials/_visual.html:48
+msgid "Main colour"
+msgstr "Cor principal"
+
+#: apps/brand_profile/forms.py:624
+#: templates/brand_profile/partials/_visual.html:54
+msgid "Secondary colour"
+msgstr "Cor secundária"
+
+#: apps/brand_profile/forms.py:639
+#, python-format
+msgid "Colour %(number)d: name"
+msgstr "Cor %(number)d: nome"
+
+#: apps/brand_profile/forms.py:643
+msgid "e.g. Text, Background, Support"
+msgstr "ex.: Texto, Fundo, Apoio"
+
+#: apps/brand_profile/forms.py:646
+#, python-format
+msgid "Colour %(number)d: code"
+msgstr "Cor %(number)d: código"
+
+#: apps/brand_profile/forms.py:658 apps/brand_profile/forms.py:666
+msgid "Use a colour code like #7C3AED."
+msgstr "Use um código de cor como #7C3AED."
+
+#: apps/brand_profile/forms.py:686
+msgid "Font for titles"
+msgstr "Fonte dos títulos"
+
+#: apps/brand_profile/forms.py:686
+msgid "Font for texts"
+msgstr "Fonte dos textos"
+
+#: apps/brand_profile/forms.py:695
+msgid "How the images look"
+msgstr "Como são as imagens"
+
+#: apps/brand_profile/forms.py:697
+msgid "Up to 8 words, separated by commas."
+msgstr "Até 8 palavras, separadas por vírgula."
+
+#: apps/brand_profile/forms.py:698
+msgid "e.g. Modern, professional, human"
+msgstr "ex.: Moderno, profissional, humano"
+
+#: apps/brand_profile/forms.py:704
+msgid "How the images should be produced"
+msgstr "Como as imagens devem ser produzidas"
+
+#: apps/brand_profile/forms.py:719 apps/brand_profile/services.py:49
+#: templates/brand_profile/partials/_visual.html:117
+msgid "Usage guidelines"
+msgstr "Diretrizes de uso"
+
+#: apps/brand_profile/forms.py:720
+msgid "Rules for the logo, colours, typography and images."
+msgstr "Regras para a logo, as cores, a tipografia e as imagens."
+
+#: apps/brand_profile/models.py:13
+msgid "Feed post"
+msgstr "Publicação no feed"
+
+#: apps/brand_profile/models.py:14
+msgid "Reels / short videos"
+msgstr "Reels / vídeos curtos"
+
+#: apps/brand_profile/models.py:17
+msgid "Long video"
+msgstr "Vídeo longo"
+
+#: apps/brand_profile/models.py:18
+msgid "Live"
+msgstr "Live"
+
+#: apps/brand_profile/models.py:19
+msgid "Article / blog"
+msgstr "Artigo / blog"
+
+#: apps/brand_profile/models.py:20
+msgid "Newsletter"
+msgstr "Newsletter"
+
+#: apps/brand_profile/models.py:28
+msgid "Generate contacts"
+msgstr "Gerar contatos"
+
+#: apps/brand_profile/models.py:29
+msgid "Sell more"
+msgstr "Vender mais"
+
+#: apps/brand_profile/models.py:30
+msgid "Build authority"
+msgstr "Ganhar autoridade"
+
+#: apps/brand_profile/models.py:31
+msgid "Become known"
+msgstr "Ficar conhecida"
+
+#: apps/brand_profile/models.py:32
+msgid "Engage the audience"
+msgstr "Engajar o público"
+
+#: apps/brand_profile/models.py:33
+msgid "Keep customers coming back"
+msgstr "Fidelizar clientes"
+
+#: apps/brand_profile/models.py:44 apps/contacts/views.py:73
+#: templates/accounts/staff_team.html:66
+#: templates/billing/staff_account.html:249
+#: templates/billing/staff_console.html:385
+#: templates/brand_profile/partials/_content.html:90
+msgid "Never"
+msgstr "Nunca"
+
+#: apps/brand_profile/models.py:45
+msgid "A little"
+msgstr "Pouco"
+
+#: apps/brand_profile/models.py:46
+msgid "Moderate"
+msgstr "Moderado"
+
+#: apps/brand_profile/models.py:47
+msgid "A lot"
+msgstr "Bastante"
+
+#: apps/brand_profile/models.py:142
+msgid "Do not mention the price"
+msgstr "Não citar o preço"
+
+#: apps/brand_profile/models.py:143
+msgid "Mention a price range"
+msgstr "Citar uma faixa de preço"
+
+#: apps/brand_profile/models.py:144
+msgid "Mention the exact price"
+msgstr "Citar o preço exato"
+
+#: apps/brand_profile/models.py:171
+msgid "Case"
+msgstr "Case"
+
+#: apps/brand_profile/models.py:172
+msgid "Testimonial"
+msgstr "Depoimento"
+
+#: apps/brand_profile/models.py:173
+#: templates/support/staff_chat_history_detail.html:36
+#: templates/support/staff_ticket_detail.html:77
+msgid "Customer"
+msgstr "Cliente"
+
+#: apps/brand_profile/models.py:174
+msgid "Certification"
+msgstr "Certificação"
+
+#: apps/brand_profile/models.py:197
+msgid "Beginner"
+msgstr "Iniciante"
+
+#: apps/brand_profile/models.py:198
+msgid "Intermediate"
+msgstr "Intermediário"
+
+#: apps/brand_profile/models.py:199
+#: templates/automations/flow_builder.html:1186
+#: templates/composer/compose.html:1232 templates/composer/compose.html:1375
+msgid "Advanced"
+msgstr "Avançado"
+
+#: apps/brand_profile/models.py:229
+msgid "Logo variation"
+msgstr "Variação da logo"
+
+#: apps/brand_profile/models.py:230
+msgid "Visual reference"
+msgstr "Referência visual"
+
+#: apps/brand_profile/models.py:255
+msgid "Accepted"
+msgstr "Aceita"
+
+#: apps/brand_profile/models.py:256
+msgid "Dismissed"
+msgstr "Dispensada"
+
+#: apps/brand_profile/services.py:28 apps/contacts/models.py:80
+#: apps/social_accounts/google_business_profile.py:57
+msgid "Website"
+msgstr "Site"
+
+#: apps/brand_profile/services.py:34 apps/email_center/catalog.py:354
+#: apps/email_center/catalog.py:372 templates/billing/staff_account.html:157
+#: templates/brand_profile/partials/_essentials.html:11
+msgid "Brand"
+msgstr "Marca"
+
+#: apps/brand_profile/services.py:35
+#: templates/brand_profile/partials/_essentials.html:42
+msgid "What it sells"
+msgstr "O que vende"
+
+#: apps/brand_profile/services.py:38
+#: templates/brand_profile/partials/_essentials.html:75
+msgid "Objective and focus"
+msgstr "Objetivo e foco"
+
+#: apps/brand_profile/services.py:39
+#: templates/brand_profile/partials/_essentials.html:97
+msgid "Tone of voice"
+msgstr "Tom de voz"
+
+#: apps/brand_profile/services.py:40
+#: templates/brand_profile/partials/_essentials.html:123
+msgid "Default link and call to action"
+msgstr "Link padrão e chamada para ação"
+
+#: apps/brand_profile/services.py:42
+#: templates/brand_profile/partials/_content.html:40
+msgid "Content formats"
+msgstr "Formatos de conteúdo"
+
+#: apps/brand_profile/services.py:43
+#: templates/brand_profile/partials/_content.html:51
+msgid "Publishing rhythm"
+msgstr "Ritmo de publicação"
+
+#: apps/brand_profile/services.py:45
+#: templates/brand_profile/partials/_content.html:80
+msgid "Writing rules"
+msgstr "Regras de escrita"
+
+#: apps/brand_profile/services.py:46
+#: templates/brand_profile/partials/_visual.html:41
+msgid "Brand colours"
+msgstr "Cores da marca"
+
+#: apps/brand_profile/services.py:47 templates/bio/editor.html:336
+#: templates/brand_profile/partials/_visual.html:71
+msgid "Typography"
+msgstr "Tipografia"
+
+#: apps/brand_profile/services.py:48
+#: templates/brand_profile/partials/_visual.html:86
+msgid "Image style"
+msgstr "Estilo de imagem"
+
+#: apps/brand_profile/services.py:54
+msgid "Reference text"
+msgstr "Texto de referência"
+
+#: apps/brand_profile/services.py:55 apps/composer/idea_icons.py:33
+msgid "Offer"
+msgstr "Oferta"
+
+#: apps/brand_profile/services.py:56
+msgid "Proof"
+msgstr "Prova"
+
+#: apps/brand_profile/services.py:57
+msgid "Persona"
+msgstr "Persona"
+
+#: apps/brand_profile/services.py:63
+#: templates/brand_profile/partials/_essentials.html:147
+msgid "Reference texts"
+msgstr "Textos de referência"
+
+#: apps/brand_profile/services.py:68
+#: templates/brand_profile/partials/_body.html:20
+msgid "Essentials"
+msgstr "Essencial"
+
+#: apps/brand_profile/services.py:69
+msgid "Offer and audience"
+msgstr "Oferta e público"
+
+#: apps/brand_profile/services.py:70
+msgid "Content"
+msgstr "Conteúdo"
+
+#: apps/brand_profile/services.py:71
+#: templates/intelligence/_score_video_hook_result.html:92
+msgid "Visual"
+msgstr "Visual"
+
+#: apps/brand_profile/services.py:226
+msgid "Unknown kind of image."
+msgstr "Tipo de imagem desconhecido."
+
+#: apps/brand_profile/services.py:242
+#, python-format
+msgid "This list keeps up to %(max)d images. Remove one to add another."
+msgstr ""
+"Esta lista guarda até %(max)d imagens. Remova uma para adicionar outra."
+
+#: apps/brand_profile/services.py:415
+#, python-format
+msgid "Time to review the profile of %(brand)s"
+msgstr "Hora de revisar o perfil de %(brand)s"
+
+#: apps/brand_profile/services.py:416
+msgid "Check that what the AI agents know about the brand is still true."
+msgstr ""
+"Confira se o que os agentes de IA sabem sobre a marca continua valendo."
+
+#: apps/brand_profile/suggestions.py:28
+#, python-format
+msgid "New: %(item)s"
+msgstr "Novo item: %(item)s"
+
+#: apps/brand_profile/suggestions.py:50
+#, python-format
+msgid "Unknown section: %(section)s."
+msgstr "Seção desconhecida: %(section)s."
+
+#: apps/brand_profile/suggestions.py:73
+msgid "Send the fields to change in values."
+msgstr "Envie em values os campos a alterar."
+
+#: apps/brand_profile/suggestions.py:78
+#, python-format
+msgid "None of the fields sent belong to this section. Its fields: %(fields)s."
+msgstr ""
+"Nenhum dos campos enviados pertence a esta seção. Os campos dela: %(fields)s."
+
+#: apps/brand_profile/suggestions.py:84
+msgid ""
+"This brand already has many suggestions waiting. Ask the team to answer them "
+"first."
+msgstr ""
+"Esta marca já tem muitas sugestões aguardando. Peça à equipe para respondê-"
+"las primeiro."
+
+#: apps/brand_profile/views.py:155
+msgid "Profile saved."
+msgstr "Perfil salvo."
+
+#: apps/brand_profile/views.py:177 apps/brand_profile/views.py:229
+#: apps/brand_profile/views.py:242
+msgid "Saved."
+msgstr "Salvo."
+
+#: apps/brand_profile/views.py:192 apps/brand_profile/views.py:251
+msgid "Removed."
+msgstr "Removido."
+
+#: apps/brand_profile/views.py:204
+msgid "Order changed."
+msgstr "Ordem alterada."
+
+#: apps/brand_profile/views.py:216
+msgid "Offer duplicated."
+msgstr "Oferta duplicada."
+
+#: apps/brand_profile/views.py:278 apps/brand_profile/views.py:301
+msgid "Suggestion accepted."
+msgstr "Sugestão aceita."
+
+#: apps/brand_profile/views.py:300
+msgid ""
+"This suggestion no longer fits as it is. Open it to adjust before accepting."
+msgstr ""
+"Esta sugestão não cabe mais como está. Abra para ajustar antes de aceitar."
+
+#: apps/brand_profile/views.py:309
+msgid "Suggestion dismissed."
+msgstr "Sugestão dispensada."
+
+#: apps/brand_profile/views.py:317
+msgid "Profile marked as reviewed."
+msgstr "Perfil marcado como revisado."
 
 #: apps/calendar/holidays.py:23
 msgid "Special offer for the date"
@@ -5889,18 +6667,6 @@ msgstr "Ícone"
 msgid "Text of the template"
 msgstr "Texto do modelo"
 
-#: apps/composer/forms.py:255 apps/social_accounts/whatsapp_templates.py:56
-#: templates/calendar/partials/_staff_date_rows.html:33
-#: templates/composer/compose.html:1763
-#: templates/composer/partials/template_gallery.html:35
-#: templates/composer/partials/template_gallery.html:126
-#: templates/composer/staff_idea_templates.html:44
-#: templates/social_accounts/account_select.html:74
-#: templates/social_accounts/list.html:82
-#: templates/social_accounts/partials/_whatsapp_templates_list.html:19
-msgid "Category"
-msgstr "Categoria"
-
 #: apps/composer/forms.py:256 templates/social_accounts/staff_platforms.html:42
 #: templates/social_accounts/staff_platforms.html:68
 msgid "Shown to customers"
@@ -5993,10 +6759,6 @@ msgstr "Anúncio"
 #: apps/composer/idea_icons.py:29
 msgid "Sale"
 msgstr "Venda"
-
-#: apps/composer/idea_icons.py:33
-msgid "Offer"
-msgstr "Oferta"
 
 #: apps/composer/idea_icons.py:37 templates/billing/staff_coupons.html:35
 #: templates/billing/staff_coupons.html:82
@@ -6568,7 +7330,7 @@ msgstr "Ideias que não serão utilizadas."
 
 #: apps/composer/views.py:4367 apps/media_library/cropping.py:32
 #: apps/media_library/services.py:1123 apps/media_library/views.py:409
-#: apps/tasks/views.py:1052
+#: apps/tasks/views.py:1040
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
@@ -6783,7 +7545,7 @@ msgstr "A foto deve ter menos de 2 MB."
 msgid "Could not read the image file."
 msgstr "Não foi possível ler o arquivo de imagem."
 
-#: apps/contacts/models.py:36 apps/notifications/models.py:37
+#: apps/contacts/models.py:36 apps/notifications/models.py:38
 #: templates/account/confirm_email_verification_code.html:139
 #: templates/accounts/settings.html:68
 #: templates/intelligence/billing_settings.html:118
@@ -6842,11 +7604,6 @@ msgstr "Importação"
 #: apps/contacts/models.py:79
 msgid "Referral"
 msgstr "Indicação"
-
-#: apps/contacts/models.py:80
-#: apps/social_accounts/google_business_profile.py:57
-msgid "Website"
-msgstr "Site"
 
 #: apps/contacts/models.py:81
 msgctxt "contact source"
@@ -6931,12 +7688,6 @@ msgstr "Últimos 90 dias"
 #: apps/contacts/views.py:72
 msgid "Over 90 days ago"
 msgstr "Há mais de 90 dias"
-
-#: apps/contacts/views.py:73 templates/accounts/staff_team.html:66
-#: templates/billing/staff_account.html:249
-#: templates/billing/staff_console.html:385
-msgid "Never"
-msgstr "Nunca"
 
 #: apps/contacts/views.py:86 templates/workspaces/team.html:148
 msgid "name@company.com"
@@ -7339,11 +8090,6 @@ msgstr "Link para cancelar a exclusão"
 msgid "Link to connect accounts"
 msgstr "Link para conectar contas"
 
-#: apps/email_center/catalog.py:354 apps/email_center/catalog.py:372
-#: templates/billing/staff_account.html:157
-msgid "Brand"
-msgstr "Marca"
-
 #: apps/email_center/catalog.py:355
 msgid "Connection link"
 msgstr "Link de conexão"
@@ -7426,7 +8172,7 @@ msgstr "Novo afiliado"
 
 #: apps/email_center/catalog.py:438 apps/email_center/catalog.py:445
 #: templates/affiliates/panel.html:14 templates/affiliates/panel.html:19
-#: templates/base.html:778 templates/layouts/settings.html:57
+#: templates/base.html:785 templates/layouts/settings.html:57
 msgid "Affiliate panel"
 msgstr "Painel do afiliado"
 
@@ -8297,7 +9043,7 @@ msgstr "Contato de cobrança atualizado."
 msgid "Provide a title, a thumbnail, or both."
 msgstr "Informe um título, uma miniatura ou os dois."
 
-#: apps/media_library/cropping.py:49 apps/tasks/views.py:710
+#: apps/media_library/cropping.py:49 apps/tasks/views.py:698
 msgid "Only images can be cropped."
 msgstr "Só imagens podem ser cortadas."
 
@@ -8620,19 +9366,23 @@ msgstr "Prazo de tarefa chegando"
 msgid "Arts delivered for review"
 msgstr "Artes entregues para revisão"
 
-#: apps/notifications/models.py:32
+#: apps/notifications/models.py:31
+msgid "Brand profile due for review"
+msgstr "Perfil da marca para revisar"
+
+#: apps/notifications/models.py:33
 msgid "Tips and reminders"
 msgstr "Dicas e lembretes"
 
-#: apps/notifications/models.py:36
+#: apps/notifications/models.py:37
 msgid "In-App"
 msgstr "No app"
 
-#: apps/notifications/models.py:38 templates/automations/flow_builder.html:1957
+#: apps/notifications/models.py:39 templates/automations/flow_builder.html:1957
 msgid "Webhook"
 msgstr "Webhook"
 
-#: apps/notifications/models.py:43
+#: apps/notifications/models.py:44
 msgid "Delivered"
 msgstr "Entregue"
 
@@ -8975,7 +9725,7 @@ msgstr "Anúncios"
 msgid "Social Accounts"
 msgstr "Contas sociais"
 
-#: apps/onboarding/models.py:132 templates/base.html:676
+#: apps/onboarding/models.py:132 templates/base.html:683
 #: templates/radar/index.html:3 templates/radar/index.html:8
 #: templates/radar/shopee.html:37
 msgid "Radar"
@@ -11042,7 +11792,7 @@ msgstr "Marketing: ofertas, novidades e convites"
 msgid "Portuguese (Brazil)"
 msgstr "Português (Brasil)"
 
-#: apps/social_accounts/whatsapp_templates.py:28 config/settings/base.py:317
+#: apps/social_accounts/whatsapp_templates.py:28 config/settings/base.py:318
 msgid "English (US)"
 msgstr "Inglês (EUA)"
 
@@ -11058,7 +11808,7 @@ msgstr "Use só letras minúsculas, números e sublinhados."
 msgid "Lowercase letters, numbers and underscores, for example order_shipped."
 msgstr "Letras minúsculas, números e sublinhados, por exemplo pedido_enviado."
 
-#: apps/social_accounts/whatsapp_templates.py:61 templates/base.html:797
+#: apps/social_accounts/whatsapp_templates.py:61 templates/base.html:804
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:20
 #: templates/support/staff_chat_console.html:276
 #: templates/support/staff_chat_history_detail.html:51
@@ -11487,15 +12237,15 @@ msgstr "Prazo amanhã: %(title)s"
 msgid "Other to-dos"
 msgstr "Outras tarefas"
 
-#: apps/tasks/views.py:185
+#: apps/tasks/views.py:173
 msgid "The task could not be moved. Try again."
 msgstr "Não foi possível mover a tarefa. Tente novamente."
 
-#: apps/tasks/views.py:186
+#: apps/tasks/views.py:174
 msgid "The image could not be saved. Try again."
 msgstr "Não foi possível salvar a imagem. Tente novamente."
 
-#: apps/tasks/views.py:194 templates/accounts/staff_team.html:85
+#: apps/tasks/views.py:182 templates/accounts/staff_team.html:85
 #: templates/accounts/staff_team.html:87
 #: templates/ads/partials/_creative_source.html:24
 #: templates/ads/partials/_interest_pick.html:19
@@ -11507,6 +12257,10 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/billing/checkout.html:233 templates/bio/editor.html:107
 #: templates/bio/editor.html:662 templates/bio/editor.html:731
 #: templates/bio/editor.html:751
+#: templates/brand_profile/partials/_item_actions.html:14
+#: templates/brand_profile/partials/_item_actions.html:15
+#: templates/brand_profile/partials/_profile_image.html:12
+#: templates/brand_profile/partials/_profile_image.html:13
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
 #: templates/composer/compose.html:1294
@@ -11520,135 +12274,135 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 msgid "Remove"
 msgstr "Remover"
 
-#: apps/tasks/views.py:195 templates/tasks/partials/_task_modal.html:80
+#: apps/tasks/views.py:183 templates/tasks/partials/_task_modal.html:80
 #: templates/tasks/partials/_task_modal.html:208
 msgid "Checklist title"
 msgstr "Título da checklist"
 
-#: apps/tasks/views.py:196 templates/tasks/partials/_task_modal.html:91
+#: apps/tasks/views.py:184 templates/tasks/partials/_task_modal.html:91
 #: templates/tasks/partials/_task_modal.html:179
 msgid "Add an item"
 msgstr "Adicionar item"
 
-#: apps/tasks/views.py:243
+#: apps/tasks/views.py:231
 msgid "The start date can't be after the due date."
 msgstr "A data de início não pode ser depois do prazo."
 
-#: apps/tasks/views.py:327 templates/tasks/board.html:70
+#: apps/tasks/views.py:315 templates/tasks/board.html:70
 #: templates/workspaces/dashboard.html:165
 msgid "My tasks"
 msgstr "Minhas tarefas"
 
-#: apps/tasks/views.py:398
+#: apps/tasks/views.py:386
 msgid "Art request created."
 msgstr "Solicitação de arte criada."
 
-#: apps/tasks/views.py:401
+#: apps/tasks/views.py:389
 msgid "Task created."
 msgstr "Tarefa criada."
 
-#: apps/tasks/views.py:417
+#: apps/tasks/views.py:405
 msgid "Give the task a title."
 msgstr "Dê um título à tarefa."
 
-#: apps/tasks/views.py:422
+#: apps/tasks/views.py:410
 msgid "Choose at least one format."
 msgstr "Escolha pelo menos um formato."
 
-#: apps/tasks/views.py:486
+#: apps/tasks/views.py:474
 msgid "Nothing to preview."
 msgstr "Nada para pré-visualizar."
 
-#: apps/tasks/views.py:562
+#: apps/tasks/views.py:550
 msgid "Task saved."
 msgstr "Tarefa salva."
 
-#: apps/tasks/views.py:573
+#: apps/tasks/views.py:561
 msgid "Task deleted."
 msgstr "Tarefa excluída."
 
-#: apps/tasks/views.py:586
+#: apps/tasks/views.py:574
 msgid "This task can't move to that stage from where it is."
 msgstr "Esta tarefa não pode ir para essa etapa de onde está."
 
-#: apps/tasks/views.py:588
+#: apps/tasks/views.py:576
 msgid "Production started."
 msgstr "Produção iniciada."
 
-#: apps/tasks/views.py:589
+#: apps/tasks/views.py:577
 msgid "Task sent for review."
 msgstr "Tarefa enviada para revisão."
 
-#: apps/tasks/views.py:590
+#: apps/tasks/views.py:578
 msgid "Changes requested."
 msgstr "Alterações solicitadas."
 
-#: apps/tasks/views.py:591
+#: apps/tasks/views.py:579
 msgid "Task approved."
 msgstr "Tarefa aprovada."
 
-#: apps/tasks/views.py:679
+#: apps/tasks/views.py:667
 msgid "Comments are written while the task is in review."
 msgstr "Os comentários são feitos com a tarefa em revisão."
 
-#: apps/tasks/views.py:788
+#: apps/tasks/views.py:776
 msgid "Give the column a name."
 msgstr "Dê um nome à coluna."
 
-#: apps/tasks/views.py:825
+#: apps/tasks/views.py:813
 msgid "The board needs at least one column."
 msgstr "O quadro precisa de pelo menos uma coluna."
 
-#: apps/tasks/views.py:829
+#: apps/tasks/views.py:817
 #, python-format
 msgid "Column deleted. Its tasks went to %(column)s."
 msgstr "Coluna excluída. As tarefas dela foram para %(column)s."
 
-#: apps/tasks/views.py:912
+#: apps/tasks/views.py:900
 #, python-format
 msgid "From the idea “%(title)s”"
 msgstr "Da ideia “%(title)s”"
 
-#: apps/tasks/views.py:919
+#: apps/tasks/views.py:907
 #, python-format
 msgid "From the template “%(title)s”"
 msgstr "Do modelo “%(title)s”"
 
-#: apps/tasks/views.py:952
+#: apps/tasks/views.py:940
 #, python-format
 msgid "From the special date “%(title)s”"
 msgstr "Da data comemorativa “%(title)s”"
 
-#: apps/tasks/views.py:1001
+#: apps/tasks/views.py:989
 msgid "Art request settings saved."
 msgstr "Configurações de artes salvas."
 
-#: apps/tasks/views.py:1038
+#: apps/tasks/views.py:1026
 msgid "Choose the file of the art."
 msgstr "Escolha o arquivo da arte."
 
-#: apps/tasks/views.py:1047 apps/tasks/views.py:1051 apps/tasks/views.py:1055
+#: apps/tasks/views.py:1035 apps/tasks/views.py:1039 apps/tasks/views.py:1043
 msgid "The art was not uploaded."
 msgstr "A arte não foi enviada."
 
-#: apps/tasks/views.py:1079
+#: apps/tasks/views.py:1067
 msgid "The art's proportions don't match the format"
 msgstr "A proporção da arte não bate com o formato"
 
-#: apps/tasks/views.py:1080
+#: apps/tasks/views.py:1068
 #, python-format
 msgid "Expected %(w)s × %(h)s, received %(rw)s × %(rh)s."
 msgstr "Esperado %(w)s × %(h)s, recebido %(rw)s × %(rh)s."
 
-#: apps/tasks/views.py:1098
+#: apps/tasks/views.py:1086
 msgid "Approve the task before creating its post."
 msgstr "Aprove a tarefa antes de criar a publicação."
 
-#: apps/tasks/views.py:1104
+#: apps/tasks/views.py:1092
 msgid "There is no delivered art to publish."
 msgstr "Não há arte entregue para publicar."
 
-#: apps/tasks/views.py:1105
+#: apps/tasks/views.py:1093
 msgid ""
 "Deliver a publishable format for an account connected to this workspace."
 msgstr "Entregue um formato publicável para uma conta conectada a esta marca."
@@ -11765,7 +12519,7 @@ msgstr "Meta do mês salva."
 msgid "Monthly goal removed."
 msgstr "Meta do mês removida."
 
-#: config/settings/base.py:316
+#: config/settings/base.py:317
 msgid "Português (Brasil)"
 msgstr "Português (Brasil)"
 
@@ -12480,11 +13234,13 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/automations/flow_builder.html:1828
 #: templates/automations/flow_builder.html:2042
 #: templates/automations/flow_new.html:206 templates/automations/form.html:392
-#: templates/base.html:1234 templates/base.html:1291
+#: templates/base.html:1241 templates/base.html:1298
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
 #: templates/billing/partials/_staff_brand_courtesy_form.html:31
 #: templates/billing/staff_console.html:397 templates/bio/editor.html:845
-#: templates/bio/overview.html:99 templates/calendar/calendar.html:576
+#: templates/bio/overview.html:99
+#: templates/brand_profile/partials/_form_window.html:34
+#: templates/calendar/calendar.html:576
 #: templates/calendar/partials/_delete_post_modal.html:56
 #: templates/calendar/partials/_post_card.html:54
 #: templates/calendar/partials/event_form.html:127
@@ -12789,6 +13545,7 @@ msgstr ""
 #: templates/affiliates/_edit_affiliate_modal.html:21
 #: templates/automations/flow_builder.html:264
 #: templates/automations/flow_builder.html:1592
+#: templates/brand_profile/partials/_form_window.html:35
 #: templates/calendar/partials/_post_card.html:53
 #: templates/calendar/staff_dates.html:65 templates/composer/categories.html:44
 #: templates/composer/categories.html:90 templates/composer/compose.html:816
@@ -12887,7 +13644,7 @@ msgstr ""
 "Crie uma marca para começar a agendar publicações, gerenciar conteúdo e "
 "colaborar com sua equipe."
 
-#: templates/accounts/dashboard.html:55 templates/base.html:1229
+#: templates/accounts/dashboard.html:55 templates/base.html:1236
 #: templates/workspaces/list.html:65
 msgid "Workspace name"
 msgstr "Nome da marca"
@@ -12922,6 +13679,7 @@ msgstr "Copiar"
 #: templates/billing/staff_account.html:38
 #: templates/billing/staff_console.html:363 templates/bio/overview.html:47
 #: templates/bio/public.html:382
+#: templates/brand_profile/partials/_essentials.html:193
 #: templates/calendar/partials/_post_card.html:117
 #: templates/composer/manual_publish.html:46
 msgid "Copied"
@@ -12939,7 +13697,9 @@ msgstr "Sua foto, dados pessoais, endereço e senha."
 msgid "Personal details"
 msgstr "Dados pessoais"
 
-#: templates/accounts/settings.html:36 templates/contacts/form.html:64
+#: templates/accounts/settings.html:36
+#: templates/brand_profile/partials/_offer.html:162
+#: templates/contacts/form.html:64
 msgid "Remove photo"
 msgstr "Remover foto"
 
@@ -12957,7 +13717,7 @@ msgstr "Enviar foto"
 msgid "Role"
 msgstr "Função"
 
-#: templates/accounts/settings.html:75 templates/base.html:721
+#: templates/accounts/settings.html:75 templates/base.html:728
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -12969,7 +13729,7 @@ msgstr "Função"
 msgid "Owner"
 msgstr "Proprietário"
 
-#: templates/accounts/settings.html:75 templates/base.html:721
+#: templates/accounts/settings.html:75 templates/base.html:728
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -12982,7 +13742,7 @@ msgstr "Proprietário"
 msgid "Admin"
 msgstr "Administrador"
 
-#: templates/accounts/settings.html:75 templates/base.html:721
+#: templates/accounts/settings.html:75 templates/base.html:728
 #: templates/billing/partials/_staff_role_label.html:3
 #: templates/billing/staff_console.html:229
 #: templates/billing/staff_console.html:292
@@ -13780,7 +14540,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:76 templates/bio/public.html:374
-#: templates/bio/public.html:400
+#: templates/bio/public.html:400 templates/brand_profile/index.html:31
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -13913,6 +14673,7 @@ msgstr "Desempenho"
 #: templates/ads/partials/_campaigns_table.html:23
 #: templates/ads/partials/_campaigns_table.html:72
 #: templates/billing/account_billing.html:65
+#: templates/brand_profile/partials/_offer.html:35
 #: templates/composer/partials/_special_dates_tab.html:285
 #: templates/composer/partials/template_gallery.html:404
 #: templates/contacts/partials/_row.html:58
@@ -15591,6 +16352,8 @@ msgstr "Pagar saque"
 #: templates/api_keys/_key_row.html:66
 #: templates/approvals/partials/_approval_row.html:111
 #: templates/automations/staff_template_list.html:121
+#: templates/brand_profile/partials/_card_header.html:29
+#: templates/brand_profile/partials/_item_actions.html:9
 #: templates/calendar/partials/_list_row.html:115
 #: templates/calendar/partials/_post_actions_menu.html:28
 #: templates/calendar/partials/_post_card.html:163
@@ -17246,11 +18009,6 @@ msgid ""
 msgstr ""
 "Vai junto, para quem receber saber a que ponto do fluxo a pessoa chegou."
 
-#: templates/automations/flow_builder.html:1186
-#: templates/composer/compose.html:1232 templates/composer/compose.html:1375
-msgid "Advanced"
-msgstr "Avançado"
-
 #: templates/automations/flow_builder.html:1191
 msgid "Headers"
 msgstr "Cabeçalhos"
@@ -18686,6 +19444,7 @@ msgid "Position"
 msgstr "Posição"
 
 #: templates/automations/staff_template_list.html:128
+#: templates/brand_profile/partials/_offer.html:40
 msgid "Duplicate"
 msgstr "Duplicar"
 
@@ -18698,7 +19457,9 @@ msgstr ""
 msgid "Name one above to start drawing it on the canvas."
 msgstr "Dê um nome acima para começar a desenhá-lo na tela."
 
-#: templates/base.html:324 templates/partials/_review_banner.html:22
+#: templates/base.html:324
+#: templates/brand_profile/partials/_suggestions.html:39
+#: templates/partials/_review_banner.html:22
 msgid "Dismiss"
 msgstr "Dispensar"
 
@@ -18775,54 +19536,59 @@ msgctxt "menu"
 msgid "Engage"
 msgstr "Engajar"
 
-#: templates/base.html:668 templates/billing/checkout.html:709
+#: templates/base.html:671
+msgctxt "menu"
+msgid "Brand profile"
+msgstr "Perfil da marca"
+
+#: templates/base.html:675 templates/billing/checkout.html:709
 #: templates/bio/public.html:391
 msgid "More"
 msgstr "Mais"
 
-#: templates/base.html:683 templates/notifications/history.html:4
+#: templates/base.html:690 templates/notifications/history.html:4
 #: templates/notifications/history.html:12
 #: templates/notifications/partials/drawer.html:5
 msgid "Notifications"
 msgstr "Notificações"
 
-#: templates/base.html:687
+#: templates/base.html:694
 msgid "Help and support"
 msgstr "Ajuda e suporte"
 
-#: templates/base.html:692 templates/intelligence/playground.html:4
+#: templates/base.html:699 templates/intelligence/playground.html:4
 #: templates/intelligence/playground.html:9
 msgid "Intelligence"
 msgstr "Inteligência"
 
-#: templates/base.html:702
+#: templates/base.html:709
 msgid "Moti, the Connekt Flow robot, working on a laptop"
 msgstr "Moti, o robô do Connekt Flow, trabalhando no notebook"
 
-#: templates/base.html:725 templates/base.html:811
+#: templates/base.html:732 templates/base.html:818
 #: templates/billing/subscribe_modal.html:250
 #: templates/client_portal/portal_base.html:69
 #: templates/partials/_setup_header.html:35
 msgid "Log out"
 msgstr "Sair"
 
-#: templates/base.html:764
+#: templates/base.html:771
 msgid "My profile"
 msgstr "Meu perfil"
 
-#: templates/base.html:771
+#: templates/base.html:778
 msgid "Manage organization"
 msgstr "Gerenciar organização"
 
-#: templates/base.html:832
+#: templates/base.html:839
 msgid "Toggle menu"
 msgstr "Alternar menu"
 
-#: templates/base.html:1225 templates/organizations/workspaces.html:174
+#: templates/base.html:1232 templates/organizations/workspaces.html:174
 msgid "Create workspace"
 msgstr "Criar marca"
 
-#: templates/base.html:1238 templates/base.html:1294
+#: templates/base.html:1245 templates/base.html:1301
 #: templates/calendar/queues.html:64 templates/composer/compose.html:1195
 #: templates/composer/create_landing.html:4
 #: templates/composer/create_landing.html:288
@@ -18834,11 +19600,11 @@ msgstr "Criar marca"
 msgid "Create"
 msgstr "Criar"
 
-#: templates/base.html:1265 templates/organizations/workspaces.html:15
+#: templates/base.html:1272 templates/organizations/workspaces.html:15
 msgid "Create organization"
 msgstr "Criar organização"
 
-#: templates/base.html:1266
+#: templates/base.html:1273
 msgid ""
 "For another company of yours. It has its own brands, team and billing data, "
 "separate from the others."
@@ -18846,30 +19612,30 @@ msgstr ""
 "Para outra empresa sua. Ela tem marcas, equipe e dados de cobrança próprios, "
 "separados das outras."
 
-#: templates/base.html:1269 templates/organizations/settings.html:28
+#: templates/base.html:1276 templates/organizations/settings.html:28
 msgid "Organization Name"
 msgstr "Nome da organização"
 
-#: templates/base.html:1274 templates/billing/checkout.html:322
+#: templates/base.html:1281 templates/billing/checkout.html:322
 #: templates/billing/subscribe_modal.html:216
 #: templates/organizations/settings.html:42
 msgid "CPF or CNPJ"
 msgstr "CPF ou CNPJ"
 
-#: templates/base.html:1279 templates/billing/checkout.html:330
+#: templates/base.html:1286 templates/billing/checkout.html:330
 #: templates/billing/subscribe_modal.html:219
 #: templates/organizations/settings.html:47
 msgid "Phone with area code"
 msgstr "Telefone com DDD"
 
-#: templates/base.html:1284
+#: templates/base.html:1291
 msgid ""
 "Of the organization. They go on its invoices and are what the free trial "
 "asks for."
 msgstr ""
 "Da organização. Eles vão nas faturas dela e são o que o teste grátis pede."
 
-#: templates/base.html:1285
+#: templates/base.html:1292
 msgid "Name of its first brand"
 msgstr "Nome da primeira marca dela"
 
@@ -21951,10 +22717,6 @@ msgid "The text color adjusts itself so it stays readable."
 msgstr "A cor do texto se ajusta sozinha para continuar legível."
 
 #: templates/bio/editor.html:336
-msgid "Typography"
-msgstr "Tipografia"
-
-#: templates/bio/editor.html:336
 msgid "Choose the fonts of your page."
 msgstr "Escolha as fontes da sua página."
 
@@ -22177,12 +22939,14 @@ msgstr "Nenhuma pergunta adicionada ainda."
 
 #: templates/bio/editor.html:729 templates/bio/editor.html:749
 #: templates/bio/editor.html:781
+#: templates/brand_profile/partials/_offer.html:43
 #: templates/funnels/partials/_settings_list.html:38
 msgid "Move up"
 msgstr "Mover para cima"
 
 #: templates/bio/editor.html:730 templates/bio/editor.html:750
 #: templates/bio/editor.html:782
+#: templates/brand_profile/partials/_offer.html:47
 #: templates/funnels/partials/_settings_list.html:44
 msgid "Move down"
 msgstr "Mover para baixo"
@@ -22489,6 +23253,500 @@ msgstr "Pronto! Sua inscrição foi feita."
 #, python-format
 msgid "Leave your name and e-mail to hear from %(brand)s."
 msgstr "Deixe seu nome e e-mail para receber novidades de %(brand)s."
+
+#: templates/brand_profile/index.html:3 templates/brand_profile/index.html:7
+msgid "Brand profile"
+msgstr "Perfil da marca"
+
+#: templates/brand_profile/index.html:8
+msgid ""
+"What AI agents need to know about the brand to write content that sounds "
+"like it."
+msgstr ""
+"O que os agentes de IA precisam saber sobre a marca para escrever conteúdo "
+"com a cara dela."
+
+#: templates/brand_profile/index.html:28
+msgid "Edit profile"
+msgstr "Editar perfil"
+
+#: templates/brand_profile/partials/_body.html:21
+#, python-format
+msgid "%(done)s of %(total)s filled in"
+msgstr "%(done)s de %(total)s preenchidos"
+
+#: templates/brand_profile/partials/_body.html:30
+#, python-format
+msgid "Reviewed on %(date)s."
+msgstr "Revisado em %(date)s."
+
+#: templates/brand_profile/partials/_body.html:31
+msgid "Review due"
+msgstr "Revisão vencida"
+
+#: templates/brand_profile/partials/_body.html:32
+#, python-format
+msgid "Next review on %(date)s."
+msgstr "Próxima revisão em %(date)s."
+
+#: templates/brand_profile/partials/_body.html:34
+msgid "Not reviewed yet."
+msgstr "Ainda não revisado."
+
+#: templates/brand_profile/partials/_body.html:40
+msgid "Mark as reviewed"
+msgstr "Marcar como revisado"
+
+#: templates/brand_profile/partials/_body.html:46
+msgid "Profile sections"
+msgstr "Seções do perfil"
+
+#: templates/brand_profile/partials/_card_header.html:11
+#: templates/brand_profile/partials/_card_header.html:13
+msgid "Filled in"
+msgstr "Preenchido"
+
+#: templates/brand_profile/partials/_card_header.html:16
+#: templates/brand_profile/partials/_card_header.html:18
+msgid "To fill in"
+msgstr "A preencher"
+
+#: templates/brand_profile/partials/_card_header.html:29
+#, python-format
+msgid "Edit %(title)s"
+msgstr "Editar %(title)s"
+
+#: templates/brand_profile/partials/_content.html:13
+msgid "What the content has to achieve and how it gets there."
+msgstr "O que o conteúdo precisa alcançar e como chega lá."
+
+#: templates/brand_profile/partials/_content.html:18
+#: templates/brand_profile/partials/_essentials.html:47
+#: templates/brand_profile/partials/_essentials.html:58
+#: templates/brand_profile/partials/_essentials.html:69
+#: templates/brand_profile/partials/_visual.html:91
+#: templates/brand_profile/partials/_visual.html:122
+msgid "Nothing written yet."
+msgstr "Nada escrito ainda."
+
+#: templates/brand_profile/partials/_content.html:24
+msgid "Content pillars"
+msgstr "Pilares de conteúdo"
+
+#: templates/brand_profile/partials/_content.html:24
+msgid ""
+"The subjects the brand always comes back to. They are the brand's content "
+"categories."
+msgstr ""
+"Os assuntos aos quais a marca sempre volta. São as categorias de conteúdo da "
+"marca."
+
+#: templates/brand_profile/partials/_content.html:31
+msgid "No category yet."
+msgstr "Nenhuma categoria ainda."
+
+#: templates/brand_profile/partials/_content.html:34
+msgid "Manage categories"
+msgstr "Gerenciar categorias"
+
+#: templates/brand_profile/partials/_content.html:40
+msgid "The formats the brand publishes in."
+msgstr "Os formatos em que a marca publica."
+
+#: templates/brand_profile/partials/_content.html:45
+msgid "No format chosen yet."
+msgstr "Nenhum formato escolhido ainda."
+
+#: templates/brand_profile/partials/_content.html:51
+msgid "How often and on which days the brand publishes."
+msgstr "Com que frequência e em quais dias a marca publica."
+
+#: templates/brand_profile/partials/_content.html:55
+#, python-format
+msgid "%(counter)s post a month"
+msgid_plural "%(counter)s posts a month"
+msgstr[0] "%(counter)s publicação por mês"
+msgstr[1] "%(counter)s publicações por mês"
+
+#: templates/brand_profile/partials/_content.html:56
+#, python-format
+msgid "about %(counter)s a week"
+msgid_plural "about %(counter)s a week"
+msgstr[0] "cerca de %(counter)s por semana"
+msgstr[1] "cerca de %(counter)s por semana"
+
+#: templates/brand_profile/partials/_content.html:59
+msgid "No monthly goal yet."
+msgstr "Nenhuma meta mensal ainda."
+
+#: templates/brand_profile/partials/_content.html:68
+msgid "Series and subjects that return from time to time."
+msgstr "Séries e assuntos que voltam de tempos em tempos."
+
+#: templates/brand_profile/partials/_content.html:73
+msgid "No theme yet."
+msgstr "Nenhum tema ainda."
+
+#: templates/brand_profile/partials/_content.html:80
+msgid "What every text of the brand does and never does."
+msgstr "O que todo texto da marca faz e o que nunca faz."
+
+#: templates/brand_profile/partials/_content.html:85
+msgid "Always"
+msgstr "Sempre"
+
+#: templates/brand_profile/partials/_content.html:101
+msgid "No rule yet."
+msgstr "Nenhuma regra ainda."
+
+#: templates/brand_profile/partials/_content.html:106
+msgid "Important dates"
+msgstr "Datas importantes"
+
+#: templates/brand_profile/partials/_content.html:106
+msgid "The brand's next events and special dates, from the calendar."
+msgstr "Os próximos eventos e datas especiais da marca, vindos do calendário."
+
+#: templates/brand_profile/partials/_content.html:114
+msgid "Has a post"
+msgstr "Tem publicação"
+
+#: templates/brand_profile/partials/_content.html:119
+msgid "No date coming up."
+msgstr "Nenhuma data próxima."
+
+#: templates/brand_profile/partials/_content.html:121
+msgid "Open the calendar"
+msgstr "Abrir o calendário"
+
+#: templates/brand_profile/partials/_essentials.html:11
+msgid "What the brand is and where it works."
+msgstr "O que a marca é e onde atua."
+
+#: templates/brand_profile/partials/_essentials.html:27
+msgid "Say in one or two sentences what the brand does."
+msgstr "Diga em uma ou duas frases o que a marca faz."
+
+#: templates/brand_profile/partials/_essentials.html:42
+msgid "Products, services or solutions the content talks about."
+msgstr "Produtos, serviços ou soluções de que o conteúdo fala."
+
+#: templates/brand_profile/partials/_essentials.html:53
+msgid "The ideal customer, in one sentence."
+msgstr "O cliente ideal, em uma frase."
+
+#: templates/brand_profile/partials/_essentials.html:64
+msgid "Why customers choose the brand."
+msgstr "Por que os clientes escolhem a marca."
+
+#: templates/brand_profile/partials/_essentials.html:75
+msgid "What the content is for now."
+msgstr "Para que serve o conteúdo agora."
+
+#: templates/brand_profile/partials/_essentials.html:80
+msgid "No objective chosen yet."
+msgstr "Nenhum objetivo escolhido ainda."
+
+#: templates/brand_profile/partials/_essentials.html:86
+msgctxt "focus"
+msgid "Expired"
+msgstr "Vencido"
+
+#: templates/brand_profile/partials/_essentials.html:87
+#, python-format
+msgid "It ended on %(date)s and no longer guides the content."
+msgstr "Terminou em %(date)s e não orienta mais o conteúdo."
+
+#: templates/brand_profile/partials/_essentials.html:88
+#, python-format
+msgid "Valid until %(date)s."
+msgstr "Válido até %(date)s."
+
+#: templates/brand_profile/partials/_essentials.html:89
+msgid "No end date."
+msgstr "Sem data final."
+
+#: templates/brand_profile/partials/_essentials.html:97
+msgid "How the brand sounds when it writes."
+msgstr "Como a marca soa quando escreve."
+
+#: templates/brand_profile/partials/_essentials.html:104
+msgid "No traits chosen yet."
+msgstr "Nenhum traço escolhido ainda."
+
+#: templates/brand_profile/partials/_essentials.html:107
+#, python-format
+msgid "%(level)s of 5"
+msgstr "%(level)s de 5"
+
+#: templates/brand_profile/partials/_essentials.html:123
+msgid "Where the content sends people."
+msgstr "Para onde o conteúdo leva as pessoas."
+
+#: templates/brand_profile/partials/_essentials.html:128
+msgid "No default link yet."
+msgstr "Nenhum link padrão ainda."
+
+#: templates/brand_profile/partials/_essentials.html:148
+#, python-format
+msgid ""
+"Real posts or captions that sound like the brand. Agents learn the most from "
+"these: add at least %(total)s."
+msgstr ""
+"Publicações ou legendas reais que têm a cara da marca. É com elas que os "
+"agentes mais aprendem: adicione pelo menos %(total)s."
+
+#: templates/brand_profile/partials/_essentials.html:161
+msgid "Remove this reference text?"
+msgstr "Remover este texto de referência?"
+
+#: templates/brand_profile/partials/_essentials.html:168
+msgid "No reference text yet."
+msgstr "Nenhum texto de referência ainda."
+
+#: templates/brand_profile/partials/_essentials.html:172
+msgid "Add text"
+msgstr "Adicionar texto"
+
+#: templates/brand_profile/partials/_essentials.html:184
+msgid "Ask your agent to fill it in"
+msgstr "Peça ao seu agente para preencher"
+
+#: templates/brand_profile/partials/_essentials.html:185
+msgid ""
+"An AI agent connected to this brand can read your website and your posts and "
+"suggest each part of the profile. Nothing is written until you accept it "
+"here."
+msgstr ""
+"Um agente de IA conectado a esta marca pode ler seu site e suas publicações "
+"e sugerir cada parte do perfil. Nada é gravado até você aceitar aqui."
+
+#: templates/brand_profile/partials/_essentials.html:188
+#, python-format
+msgid ""
+"Read the brand profile of %(brand)s in Connekt Flow, see what is missing and "
+"suggest how to fill it in, based on the brand's website and on its latest "
+"posts. Send one suggestion per section."
+msgstr ""
+"Leia o perfil da marca %(brand)s no Connekt Flow, veja o que está faltando e "
+"sugira como preencher, com base no site da marca e nas últimas publicações. "
+"Envie uma sugestão por seção."
+
+#: templates/brand_profile/partials/_essentials.html:192
+msgid "Copy request"
+msgstr "Copiar pedido"
+
+#: templates/brand_profile/partials/_essentials.html:195
+msgid "Connect an AI agent"
+msgstr "Conectar um agente de IA"
+
+#: templates/brand_profile/partials/_item_actions.html:9
+#, python-format
+msgid "Edit %(name)s"
+msgstr "Editar %(name)s"
+
+#: templates/brand_profile/partials/_item_actions.html:15
+#: templates/brand_profile/partials/_profile_image.html:13
+#: templates/calendar/partials/_staff_date_rows.html:18
+#: templates/radar/staff_market_hashtags.html:70
+#: templates/tasks/partials/_task_assignees.html:22
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Remover %(name)s"
+
+#: templates/brand_profile/partials/_offer.html:10
+#: templates/radar/shopee.html:64
+msgid "Offers"
+msgstr "Ofertas"
+
+#: templates/brand_profile/partials/_offer.html:10
+msgid ""
+"Each product or service, with what makes people buy it and what holds them "
+"back."
+msgstr ""
+"Cada produto ou serviço, com o que leva as pessoas a comprar e o que as faz "
+"hesitar."
+
+#: templates/brand_profile/partials/_offer.html:31
+msgid "Remove this offer?"
+msgstr "Remover esta oferta?"
+
+#: templates/brand_profile/partials/_offer.html:35
+#, python-format
+msgid "More actions for %(name)s"
+msgstr "Mais ações para %(name)s"
+
+#: templates/brand_profile/partials/_offer.html:67
+msgid "No offer yet."
+msgstr "Nenhuma oferta ainda."
+
+#: templates/brand_profile/partials/_offer.html:71
+msgid "Add offer"
+msgstr "Adicionar oferta"
+
+#: templates/brand_profile/partials/_offer.html:77
+msgid "Proofs"
+msgstr "Provas"
+
+#: templates/brand_profile/partials/_offer.html:77
+msgid ""
+"Results, testimonials, customers and certifications the content can lean on."
+msgstr ""
+"Resultados, depoimentos, clientes e certificações em que o conteúdo pode se "
+"apoiar."
+
+#: templates/brand_profile/partials/_offer.html:86
+msgid "Agents do not receive this proof."
+msgstr "Os agentes não recebem esta prova."
+
+#: templates/brand_profile/partials/_offer.html:86
+msgid "Not to be cited"
+msgstr "Não citar"
+
+#: templates/brand_profile/partials/_offer.html:94
+msgid "Remove this proof?"
+msgstr "Remover esta prova?"
+
+#: templates/brand_profile/partials/_offer.html:101
+msgid "No proof yet."
+msgstr "Nenhuma prova ainda."
+
+#: templates/brand_profile/partials/_offer.html:105
+msgid "Add proof"
+msgstr "Adicionar prova"
+
+#: templates/brand_profile/partials/_offer.html:111
+msgid "Personas"
+msgstr "Personas"
+
+#: templates/brand_profile/partials/_offer.html:111
+msgid ""
+"The kinds of customer the brand writes for, with what hurts and what they "
+"want."
+msgstr ""
+"Os tipos de cliente para quem a marca escreve, com suas dores e o que "
+"desejam."
+
+#: templates/brand_profile/partials/_offer.html:134
+msgid "Remove this persona?"
+msgstr "Remover esta persona?"
+
+#: templates/brand_profile/partials/_offer.html:149
+msgid "Where they are"
+msgstr "Onde está"
+
+#: templates/brand_profile/partials/_offer.html:158
+#: templates/contacts/form.html:50
+msgid "Change photo"
+msgstr "Trocar foto"
+
+#: templates/brand_profile/partials/_offer.html:158
+msgid "Choose photo"
+msgstr "Escolher foto"
+
+#: templates/brand_profile/partials/_offer.html:170
+msgid "No persona yet."
+msgstr "Nenhuma persona ainda."
+
+#: templates/brand_profile/partials/_offer.html:174
+msgid "Add persona"
+msgstr "Adicionar persona"
+
+#: templates/brand_profile/partials/_profile_image.html:12
+msgid "Take this image out of the profile?"
+msgstr "Tirar esta imagem do perfil?"
+
+#: templates/brand_profile/partials/_profile_image.html:12
+msgid "It stays in the gallery."
+msgstr "Ela continua na galeria."
+
+#: templates/brand_profile/partials/_suggestions.html:14
+#, python-format
+msgid "%(counter)s suggestion from your agents"
+msgid_plural "%(counter)s suggestions from your agents"
+msgstr[0] "%(counter)s sugestão dos seus agentes"
+msgstr[1] "%(counter)s sugestões dos seus agentes"
+
+#: templates/brand_profile/partials/_suggestions.html:15
+msgid "Nothing enters the profile before you accept it."
+msgstr "Nada entra no perfil antes de você aceitar."
+
+#: templates/brand_profile/partials/_suggestions.html:30
+msgid "Why"
+msgstr "Motivo"
+
+#: templates/brand_profile/partials/_suggestions.html:34
+msgid "Accept"
+msgstr "Aceitar"
+
+#: templates/brand_profile/partials/_suggestions.html:37
+msgid "Edit and accept"
+msgstr "Editar e aceitar"
+
+#: templates/brand_profile/partials/_visual.html:12
+#: templates/workspaces/settings.html:53
+msgid "Logo"
+msgstr "Logo"
+
+#: templates/brand_profile/partials/_visual.html:12
+msgid "The brand's logo and the variations of it that may be used."
+msgstr "A logo da marca e as variações dela que podem ser usadas."
+
+#: templates/brand_profile/partials/_visual.html:18
+msgid "Main"
+msgstr "Principal"
+
+#: templates/brand_profile/partials/_visual.html:25
+msgid "No logo yet."
+msgstr "Nenhuma logo ainda."
+
+#: templates/brand_profile/partials/_visual.html:33
+msgid "Add variation from the gallery"
+msgstr "Adicionar variação da galeria"
+
+#: templates/brand_profile/partials/_visual.html:41
+msgid "The two main colours and the ones that go with them."
+msgstr "As duas cores principais e as que as acompanham."
+
+#: templates/brand_profile/partials/_visual.html:65
+msgid "No colour yet."
+msgstr "Nenhuma cor ainda."
+
+#: templates/brand_profile/partials/_visual.html:71
+msgid "The typefaces of the brand's titles and texts."
+msgstr "As fontes dos títulos e dos textos da marca."
+
+#: templates/brand_profile/partials/_visual.html:75
+msgid "Titles"
+msgstr "Títulos"
+
+#: templates/brand_profile/partials/_visual.html:76
+msgid "Texts"
+msgstr "Textos"
+
+#: templates/brand_profile/partials/_visual.html:79
+msgid "No typeface yet."
+msgstr "Nenhuma fonte ainda."
+
+#: templates/brand_profile/partials/_visual.html:86
+msgid "How the brand's photos, videos and arts look."
+msgstr "Como são as fotos, os vídeos e as artes da marca."
+
+#: templates/brand_profile/partials/_visual.html:95
+msgid "Reference images"
+msgstr "Imagens de referência"
+
+#: templates/brand_profile/partials/_visual.html:103
+msgid "No reference image yet."
+msgstr "Nenhuma imagem de referência ainda."
+
+#: templates/brand_profile/partials/_visual.html:110
+msgid "Add images from the gallery"
+msgstr "Adicionar imagens da galeria"
+
+#: templates/brand_profile/partials/_visual.html:117
+msgid "What may and may not be done with the brand's identity."
+msgstr "O que pode e o que não pode ser feito com a identidade da marca."
 
 #: templates/calendar/calendar.html:9
 msgid "Publishing calendar"
@@ -22866,13 +24124,6 @@ msgstr "Próximas publicações"
 #: templates/calendar/partials/_side_panel.html:66
 msgid "Nothing scheduled from now on."
 msgstr "Nada agendado daqui em diante."
-
-#: templates/calendar/partials/_staff_date_rows.html:18
-#: templates/radar/staff_market_hashtags.html:70
-#: templates/tasks/partials/_task_assignees.html:22
-#, python-format
-msgid "Remove %(name)s"
-msgstr "Remover %(name)s"
 
 #: templates/calendar/partials/_staff_date_rows.html:22
 msgid "No dates here yet."
@@ -26526,10 +27777,6 @@ msgstr[1] "Interações (%(counter)s)"
 msgid "Personal information"
 msgstr "Informações pessoais"
 
-#: templates/contacts/form.html:50
-msgid "Change photo"
-msgstr "Trocar foto"
-
 #: templates/contacts/form.html:81
 msgid "Communication channels"
 msgstr "Canais de comunicação"
@@ -27693,10 +28940,6 @@ msgstr "Adicionar etapa"
 #: templates/funnels/partials/_stage_fields.html:6
 msgid "e.g. Proposal"
 msgstr "ex.: Proposta"
-
-#: templates/funnels/partials/_stage_fields.html:15
-msgid "Kind"
-msgstr "Tipo"
 
 #: templates/funnels/settings.html:14
 msgid ""
@@ -29504,10 +30747,6 @@ msgstr "Subpontuações"
 #: templates/intelligence/_score_video_hook_result.html:83
 msgid "Transcript"
 msgstr "Transcrição"
-
-#: templates/intelligence/_score_video_hook_result.html:92
-msgid "Visual"
-msgstr "Visual"
 
 #: templates/intelligence/_score_video_hook_result.html:105
 msgid "Strengths"
@@ -32246,10 +33485,6 @@ msgstr "Conectar %(source)s"
 msgid "Commissions and orders"
 msgstr "Comissões e pedidos"
 
-#: templates/radar/shopee.html:64
-msgid "Offers"
-msgstr "Ofertas"
-
 #: templates/radar/shopee.html:83
 msgid "All niches"
 msgstr "Todos os nichos"
@@ -33874,11 +35109,6 @@ msgstr "atendida por %(name)s"
 msgid "Answer in the console"
 msgstr "Atender no console"
 
-#: templates/support/staff_chat_history_detail.html:36
-#: templates/support/staff_ticket_detail.html:77
-msgid "Customer"
-msgstr "Cliente"
-
 #: templates/support/staff_faq_edit.html:7
 #: templates/support/staff_faq_edit.html:13
 msgid "Edit question"
@@ -34836,10 +36066,6 @@ msgstr "Meta de %(month)s"
 msgid "Change goal"
 msgstr "Alterar meta"
 
-#: templates/workspaces/partials/_dashboard_goal.html:29
-msgid "Posts per month"
-msgstr "Posts por mês"
-
 #: templates/workspaces/partials/_dashboard_goal.html:31
 msgid "e.g. 20"
 msgstr "ex.: 20"
@@ -34968,10 +36194,6 @@ msgstr "Logo da marca"
 #: templates/workspaces/settings.html:42
 msgid "Remove logo"
 msgstr "Remover logo"
-
-#: templates/workspaces/settings.html:53
-msgid "Logo"
-msgstr "Logo"
 
 #: templates/workspaces/settings.html:54
 msgid "JPEG, PNG, WebP, or GIF. Max 2 MB."
@@ -35130,6 +36352,12 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 msgid "Send invitation"
 msgstr "Enviar convite"
 
+#~ msgid "Reference text saved."
+#~ msgstr "Texto de referência salvo."
+
+#~ msgid "Reference text removed."
+#~ msgstr "Texto de referência removido."
+
 #~ msgid "Style extras"
 #~ msgstr "Extras de estilo"
 
@@ -35138,9 +36366,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Show the name"
 #~ msgstr "Mostrar o nome"
-
-#~ msgid "Show the description"
-#~ msgstr "Mostrar a descrição"
 
 #~ msgid "You adjusted colors, corners or font on top of this look."
 #~ msgstr "Você ajustou cores, cantos ou fonte por cima deste visual."
@@ -35406,9 +36631,6 @@ msgstr "Enviar convite"
 #~ msgstr ""
 #~ "Nada foi enviado para %(platform)s — %(why)s Seu texto continua na caixa."
 
-#~ msgid "Connect an ad account"
-#~ msgstr "Conectar uma conta de anúncios"
-
 #~ msgctxt "ad account"
 #~ msgid "Active"
 #~ msgstr "Ativa"
@@ -35667,9 +36889,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Manage exemption"
 #~ msgstr "Gerenciar isenção"
-
-#~ msgid "Edit account"
-#~ msgstr "Editar conta"
 
 #~ msgid "Workspaces exempt from charges"
 #~ msgstr "Marcas isentas de cobrança"
@@ -36198,10 +37417,6 @@ msgstr "Enviar convite"
 #~ msgid "Connect with Facebook"
 #~ msgstr "Conectar com o Facebook"
 
-#, python-format
-#~ msgid "Arts: %(title)s"
-#~ msgstr "Artes: %(title)s"
-
 #~ msgid "Give the request a title."
 #~ msgstr "Dê um título à solicitação."
 
@@ -36726,14 +37941,8 @@ msgstr "Enviar convite"
 #~ msgid "select files"
 #~ msgstr "selecione os arquivos"
 
-#~ msgid "Publishing format"
-#~ msgstr "Formato de publicação"
-
 #~ msgid "Publish as"
 #~ msgstr "Publicar como"
-
-#~ msgid "Feed post"
-#~ msgstr "Publicação no feed"
 
 #~ msgid "Story — notify me to publish manually"
 #~ msgstr "Story — me avisar para publicar manualmente"
@@ -36853,9 +38062,6 @@ msgstr "Enviar convite"
 #~ "Você está recebendo este e-mail porque pediu um saque no seu painel de "
 #~ "afiliado."
 
-#~ msgid "The receipt of the transfer is attached."
-#~ msgstr "O comprovante da transferência está em anexo."
-
 #~ msgid ""
 #~ "We made the transfer of your withdrawal. The receipt is attached to this "
 #~ "e-mail."
@@ -36932,9 +38138,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Ask for help, maintenance or information, or report a bug."
 #~ msgstr "Peça ajuda, manutenção ou informação, ou reporte um erro."
-
-#~ msgid "No frequent questions yet."
-#~ msgstr "Ainda não há dúvidas frequentes."
 
 #~ msgid "Resolved"
 #~ msgstr "Resolvidos"

@@ -1,0 +1,198 @@
+{% load i18n %}
+{% comment %}
+The essentials tab: one card per essential, the reference texts and how to have
+an AI agent fill the profile in.
+
+Expects: workspace, profile, references, can_add_reference, min_references,
+done (card key -> written or not), current_focus, contacts, can_edit.
+{% endcomment %}
+<section class="a-card p-5">
+    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='brand' as edit_url %}
+    {% translate "Brand" as title %}{% translate "What the brand is and where it works." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with is_done=done.brand %}
+    <div class="mt-4 flex flex-wrap items-start gap-4">
+        {% if workspace.icon %}
+        <img src="{{ workspace.icon.url }}" alt="" class="w-16 h-16 rounded-xl object-cover flex-shrink-0 border border-neutral-300">
+        {% else %}
+        <span class="w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-800 text-xl font-semibold">{{ workspace.name|slice:":1"|upper }}</span>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <p class="text-lg font-semibold text-neutral-950">{{ workspace.name }}</p>
+                {% if profile.category %}<span class="pill pill-brand">{{ profile.category }}</span>{% endif %}
+            </div>
+            {% if workspace.description %}
+            <p class="text-sm text-neutral-800 mt-1">{{ workspace.description }}</p>
+            {% else %}
+            <p class="text-sm text-neutral-500 mt-1">{% translate "Say in one or two sentences what the brand does." %}</p>
+            {% endif %}
+            {% if profile.service_area %}
+            <p class="text-sm text-neutral-600 mt-2"><span class="font-medium text-neutral-800">{% translate "Where it serves" %}:</span> {{ profile.service_area }}</p>
+            {% endif %}
+            {% if profile.about %}
+            <p class="text-sm text-neutral-600 mt-2 whitespace-pre-line">{{ profile.about }}</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<div class="grid gap-4 lg:grid-cols-2">
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='offer' as edit_url %}
+        {% translate "What it sells" as title %}{% translate "Products, services or solutions the content talks about." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.offer %}
+        {% if profile.offer_summary %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.offer_summary }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='audience' as edit_url %}
+        {% translate "Who it is for" as title %}{% translate "The ideal customer, in one sentence." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.audience %}
+        {% if profile.audience_summary %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.audience_summary }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='differentiator' as edit_url %}
+        {% translate "Differentiator" as title %}{% translate "Why customers choose the brand." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.differentiator %}
+        {% if profile.differentiator %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.differentiator }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='objective' as edit_url %}
+        {% translate "Objective and focus" as title %}{% translate "What the content is for now." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.objective %}
+        {% if profile.objective %}
+        <p class="mt-4 text-sm text-neutral-800"><span class="font-medium">{% translate "Objective" %}:</span> {{ profile.get_objective_display }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No objective chosen yet." %}</p>
+        {% endif %}
+        {% if profile.focus %}
+        <div class="mt-3 p-3 rounded-lg {% if current_focus %}bg-brand-50{% else %}bg-neutral-100{% endif %}">
+            <p class="text-sm {% if current_focus %}text-neutral-950{% else %}text-neutral-600{% endif %}">{{ profile.focus }}</p>
+            <p class="text-xs text-neutral-600 mt-1">
+                {% if not current_focus %}<span class="pill pill-neutral"><i></i>{% translate "Expired" context "focus" %}</span>
+                {% blocktranslate with date=profile.focus_until|date:"SHORT_DATE_FORMAT" %}It ended on {{ date }} and no longer guides the content.{% endblocktranslate %}
+                {% elif profile.focus_until %}{% blocktranslate with date=profile.focus_until|date:"SHORT_DATE_FORMAT" %}Valid until {{ date }}.{% endblocktranslate %}
+                {% else %}{% translate "No end date." %}{% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='tone' as edit_url %}
+        {% translate "Tone of voice" as title %}{% translate "How the brand sounds when it writes." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.tone %}
+        {% if profile.tone_traits %}
+        <div class="mt-4 flex flex-wrap gap-2">
+            {% for trait in profile.tone_traits %}<span class="pill pill-brand">{{ trait }}</span>{% endfor %}
+        </div>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No traits chosen yet." %}</p>
+        {% endif %}
+        <dl class="mt-3 text-sm space-y-1">
+            {% if profile.formality %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Formality" %}:</dt><dd class="text-neutral-800">{% blocktranslate with level=profile.formality %}{{ level }} of 5{% endblocktranslate %}</dd></div>{% endif %}
+            {% if profile.treatment %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "How to address the reader" %}:</dt><dd class="text-neutral-800">{{ profile.get_treatment_display }}</dd></div>{% endif %}
+            {% if profile.emoji_use %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Emojis" %}:</dt><dd class="text-neutral-800">{{ profile.get_emoji_use_display }}</dd></div>{% endif %}
+        </dl>
+        {% if profile.words_use %}
+        <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to use" %}</p>
+        <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_use %}<span class="pill pill-success">{{ word }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if profile.words_avoid %}
+        <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to avoid" %}</p>
+        <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_avoid %}<span class="pill pill-error">{{ word }}</span>{% endfor %}</div>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='link' as edit_url %}
+        {% translate "Default link and call to action" as title %}{% translate "Where the content sends people." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.link %}
+        {% if profile.default_link %}
+        <p class="mt-4 text-sm break-all"><a href="{{ profile.default_link }}" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-700 hover:text-brand-800">{{ profile.default_link }}</a></p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No default link yet." %}</p>
+        {% endif %}
+        {% if profile.default_cta %}
+        <p class="mt-2 text-sm text-neutral-800"><span class="font-medium">{% translate "Call to action" %}:</span> {{ profile.default_cta }}</p>
+        {% endif %}
+        {% if contacts %}
+        <ul class="mt-3 pt-3 border-t border-neutral-100 text-sm space-y-1.5">
+            {% for contact in contacts %}
+            <li class="flex gap-2 min-w-0">
+                <span class="font-medium text-neutral-800 flex-shrink-0">{{ contact.label }}:</span>
+                <a href="{{ contact.url }}" target="_blank" rel="noopener noreferrer" class="text-brand-700 hover:text-brand-800 truncate">{{ contact.value }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </section>
+</div>
+
+<section class="a-card p-5">
+    {% translate "Reference texts" as title %}
+    {% blocktranslate asvar hint with total=min_references %}Real posts or captions that sound like the brand. Agents learn the most from these: add at least {{ total }}.{% endblocktranslate %}
+    {% include "brand_profile/partials/_card_header.html" with is_done=done.references can_edit=False %}
+    {% if references %}
+    <ul class="mt-4 divide-y divide-neutral-100">
+        {% for reference in references %}
+        <li class="py-3 flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-neutral-950">{{ reference.title }}</p>
+                <p class="text-sm text-neutral-600 mt-0.5">{{ reference.body|truncatechars:220 }}</p>
+            </div>
+            {% if can_edit %}
+            {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='reference' item_id=reference.id as item_edit_url %}
+            {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='reference' item_id=reference.id as item_delete_url %}
+            {% translate "Remove this reference text?" as item_question %}
+            {% include "brand_profile/partials/_item_actions.html" with name=reference.title %}
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No reference text yet." %}</p>
+    {% endif %}
+    {% if can_edit and can_add_reference %}
+    {% url 'brand_profile:item_add' workspace_id=workspace.id kind='reference' as add_url %}
+    {% translate "Add text" as label %}
+    {% include "brand_profile/partials/_add_button.html" %}
+    {% endif %}
+</section>
+
+{% if can_edit %}
+<section class="a-card p-5" x-data="{ copied: false }">
+    <div class="flex items-start gap-3">
+        <span class="tile bg-brand-50 text-brand-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+            <h2 class="text-base font-semibold text-neutral-950">{% translate "Ask your agent to fill it in" %}</h2>
+            <p class="text-xs text-neutral-600 mt-0.5">{% translate "An AI agent connected to this brand can read your website and your posts and suggest each part of the profile. Nothing is written until you accept it here." %}</p>
+        </div>
+    </div>
+    <p class="mt-4 p-3 rounded-lg bg-neutral-100 text-sm text-neutral-800" x-ref="prompt">{% blocktranslate with brand=workspace.name %}Read the brand profile of {{ brand }} in Connekt Flow, see what is missing and suggest how to fill it in, based on the brand's website and on its latest posts. Send one suggestion per section.{% endblocktranslate %}</p>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" class="btn-soft text-sm" @click="navigator.clipboard.writeText($refs.prompt.textContent.trim()).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>
+            <span x-show="!copied">{% translate "Copy request" %}</span>
+            <span x-show="copied" x-cloak>{% translate "Copied" %}</span>
+        </button>
+        <a href="{% url 'accounts:agent_access' %}" class="text-sm font-medium text-brand-700 hover:text-brand-800">{% translate "Connect an AI agent" %}</a>
+    </div>
+</section>
+{% endif %}

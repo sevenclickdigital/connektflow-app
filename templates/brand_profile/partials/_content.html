@@ -1,0 +1,122 @@
+{% load i18n %}
+{% comment %}
+The content tab: what the content is for, what it talks about, in which
+formats, how often and by which rules. The pillars and the dates are the
+brand's own, kept elsewhere (the categories page, the calendar) and only shown
+here.
+
+Expects: workspace, profile, pillars, formats, weekdays, monthly_goal,
+weekly_goal, dates, can_manage_pillars, can_edit.
+{% endcomment %}
+<section class="a-card p-5">
+    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='strategy' as edit_url %}
+    {% translate "Content strategy" as title %}{% translate "What the content has to achieve and how it gets there." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True %}
+    {% if profile.strategy %}
+    <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.strategy }}</p>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+    {% endif %}
+</section>
+
+<div class="grid gap-4 lg:grid-cols-2">
+    <section class="a-card p-5">
+        {% translate "Content pillars" as title %}{% translate "The subjects the brand always comes back to. They are the brand's content categories." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+        {% if pillars %}
+        <div class="mt-4 flex flex-wrap gap-2">
+            {% for pillar in pillars %}<span class="pill pill-neutral"><i style="background: {{ pillar.color }}"></i>{{ pillar.name }}</span>{% endfor %}
+        </div>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No category yet." %}</p>
+        {% endif %}
+        {% if can_manage_pillars %}
+        <a href="{% url 'composer:category_list' workspace_id=workspace.id %}" class="inline-block mt-4 text-sm font-medium text-brand-700 hover:text-brand-800">{% translate "Manage categories" %}</a>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='formats' as edit_url %}
+        {% translate "Content formats" as title %}{% translate "The formats the brand publishes in." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if formats %}
+        <div class="mt-4 flex flex-wrap gap-2">{% for format in formats %}<span class="pill pill-brand">{{ format }}</span>{% endfor %}</div>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No format chosen yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='rhythm' as edit_url %}
+        {% translate "Publishing rhythm" as title %}{% translate "How often and on which days the brand publishes." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if monthly_goal %}
+        <p class="mt-4 text-sm text-neutral-800">
+            {% blocktranslate count counter=monthly_goal %}{{ counter }} post a month{% plural %}{{ counter }} posts a month{% endblocktranslate %}
+            <span class="text-neutral-600">· {% blocktranslate count counter=weekly_goal %}about {{ counter }} a week{% plural %}about {{ counter }} a week{% endblocktranslate %}</span>
+        </p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No monthly goal yet." %}</p>
+        {% endif %}
+        {% if weekdays %}
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for day in weekdays %}<span class="pill pill-neutral">{{ day }}</span>{% endfor %}</div>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='themes' as edit_url %}
+        {% translate "Recurring themes" as title %}{% translate "Series and subjects that return from time to time." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if profile.themes %}
+        <ul class="mt-4 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for theme in profile.themes %}<li>{{ theme }}</li>{% endfor %}</ul>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No theme yet." %}</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="a-card p-5">
+    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='rules' as edit_url %}
+    {% translate "Writing rules" as title %}{% translate "What every text of the brand does and never does." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True %}
+    {% if profile.dos or profile.donts or profile.extra_ctas %}
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+        <div>
+            <p class="text-xs font-medium text-[var(--success-700)]">{% translate "Always" %}</p>
+            {% if profile.dos %}<ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for rule in profile.dos %}<li>{{ rule }}</li>{% endfor %}</ul>
+            {% else %}<p class="mt-1 text-sm text-neutral-500">—</p>{% endif %}
+        </div>
+        <div>
+            <p class="text-xs font-medium text-[var(--error-700)]">{% translate "Never" %}</p>
+            {% if profile.donts %}<ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for rule in profile.donts %}<li>{{ rule }}</li>{% endfor %}</ul>
+            {% else %}<p class="mt-1 text-sm text-neutral-500">—</p>{% endif %}
+        </div>
+        <div>
+            <p class="text-xs font-medium text-neutral-600">{% translate "Other calls to action" %}</p>
+            {% if profile.extra_ctas %}<ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for cta in profile.extra_ctas %}<li>{{ cta }}</li>{% endfor %}</ul>
+            {% else %}<p class="mt-1 text-sm text-neutral-500">—</p>{% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No rule yet." %}</p>
+    {% endif %}
+</section>
+
+<section class="a-card p-5">
+    {% translate "Important dates" as title %}{% translate "The brand's next events and special dates, from the calendar." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if dates %}
+    <ul class="mt-4 divide-y divide-neutral-100">
+        {% for entry in dates %}
+        <li class="py-2 flex items-center gap-3 text-sm">
+            <span class="w-24 flex-shrink-0 font-medium text-neutral-800">{{ entry.date|date:"SHORT_DATE_FORMAT" }}</span>
+            <span class="min-w-0 flex-1 text-neutral-800 truncate">{{ entry.name }}</span>
+            {% if entry.has_post %}<span class="pill pill-success"><i></i>{% translate "Has a post" %}</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No date coming up." %}</p>
+    {% endif %}
+    <a href="{% url 'calendar:calendar' workspace_id=workspace.id %}" class="inline-block mt-4 text-sm font-medium text-brand-700 hover:text-brand-800">{% translate "Open the calendar" %}</a>
+</section>

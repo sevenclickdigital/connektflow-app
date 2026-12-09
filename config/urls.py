@@ -62,6 +62,7 @@ urlpatterns = [
     path("workspace/<uuid:workspace_id>/contacts/", include("apps.contacts.urls")),
     path("workspace/<uuid:workspace_id>/funnels/", include("apps.funnels.urls")),
     path("workspace/<uuid:workspace_id>/bio/", include("apps.bio.urls")),
+    path("workspace/<uuid:workspace_id>/brand-profile/", include("apps.brand_profile.urls")),
     path("workspace/<uuid:workspace_id>/inbox/", include("apps.inbox.urls")),
     path("workspace/<uuid:workspace_id>/automations/", include("apps.automations.urls")),
     path("workspace/<uuid:workspace_id>/analytics/", include("apps.analytics.urls")),

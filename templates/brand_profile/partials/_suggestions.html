@@ -1,0 +1,44 @@
+{% load i18n %}
+{% comment %}
+What AI agents proposed for the profile and nobody answered yet. Accepting
+writes the values as proposed; the pencil opens them in the section's form, to
+change before accepting. Expects workspace and pending_suggestions
+(suggestions.pending).
+{% endcomment %}
+<section class="a-card p-5 border-brand-300">
+    <div class="flex items-start gap-3">
+        <span class="tile bg-brand-50 text-brand-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+            <h2 class="text-base font-semibold text-neutral-950">{% blocktranslate count counter=pending_suggestions|length %}{{ counter }} suggestion from your agents{% plural %}{{ counter }} suggestions from your agents{% endblocktranslate %}</h2>
+            <p class="text-xs text-neutral-600 mt-0.5">{% translate "Nothing enters the profile before you accept it." %}</p>
+        </div>
+    </div>
+    <ul class="mt-4 divide-y divide-neutral-100">
+        {% for row in pending_suggestions %}
+        <li class="py-3 flex flex-wrap items-start gap-3">
+            <div class="min-w-0 flex-1 basis-64">
+                <p class="text-sm font-semibold text-neutral-950">{{ row.title }}
+                    {% if row.suggestion.source %}<span class="font-normal text-neutral-600">· {{ row.suggestion.source }}</span>{% endif %}
+                </p>
+                <dl class="mt-1 text-sm space-y-1">
+                    {% for field in row.fields %}
+                    <div><dt class="inline font-medium text-neutral-800">{{ field.label }}:</dt> <dd class="inline text-neutral-800 break-words">{{ field.value|default:"—"|truncatechars:400 }}</dd></div>
+                    {% endfor %}
+                </dl>
+                {% if row.suggestion.reason %}<p class="mt-1.5 text-xs text-neutral-600">{% translate "Why" %}: {{ row.suggestion.reason }}</p>{% endif %}
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" class="btn-brand text-sm"
+                        hx-post="{% url 'brand_profile:suggestion_accept' workspace_id=workspace.id suggestion_id=row.suggestion.id %}" hx-swap="none">{% translate "Accept" %}</button>
+                <button type="button" class="btn-outline text-sm"
+                        hx-get="{% url 'brand_profile:suggestion_review' workspace_id=workspace.id suggestion_id=row.suggestion.id %}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+                        @click="$refs.window.innerHTML = ''; editing = true">{% translate "Edit and accept" %}</button>
+                <button type="button" class="btn-ghost text-sm"
+                        hx-post="{% url 'brand_profile:suggestion_dismiss' workspace_id=workspace.id suggestion_id=row.suggestion.id %}" hx-swap="none">{% translate "Dismiss" %}</button>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>

@@ -1,0 +1,33 @@
+{% load i18n %}
+{% comment %}
+The top of a card: whether it is written, its title, what it is for and, for
+who may edit, the pencil that opens its form in the page's window. Expects
+title, hint, edit_url, can_edit and is_done; plain=True leaves the written
+mark out, for the cards that do not count for completeness.
+{% endcomment %}
+<div class="flex items-start gap-3">
+    {% if plain %}
+    {% elif is_done %}
+    <span class="tile bg-[var(--success-50)] text-[var(--success-700)]" title="{% translate 'Filled in' %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+        <span class="sr-only">{% translate "Filled in" %}</span>
+    </span>
+    {% else %}
+    <span class="tile bg-neutral-100 text-neutral-500" title="{% translate 'To fill in' %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>
+        <span class="sr-only">{% translate "To fill in" %}</span>
+    </span>
+    {% endif %}
+    <div class="min-w-0 flex-1">
+        <h2 class="text-base font-semibold text-neutral-950">{{ title }}</h2>
+        <p class="text-xs text-neutral-600 mt-0.5">{{ hint }}</p>
+    </div>
+    {% if can_edit %}
+    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
+            hx-get="{{ edit_url }}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+            @click="$refs.window.innerHTML = ''; editing = true"
+            title="{% translate 'Edit' %}" aria-label="{% blocktranslate %}Edit {{ title }}{% endblocktranslate %}">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/></svg>
+    </button>
+    {% endif %}
+</div>

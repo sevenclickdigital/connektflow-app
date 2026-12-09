@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Brand profile" %} - Connekt Flow{% endblock %}
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% translate "Brand profile" %}</h1>
+        <p class="page-description">{% translate "What AI agents need to know about the brand to write content that sounds like it." %}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% comment %}
+The edit window is one for the whole page: a card's pencil fetches its form
+into it, and a save answers with "brandProfileChanged", which closes the window
+here and makes the body fetch itself again.
+
+The gallery window is one too: a button names in pickFor the address that takes
+the images, and what is picked there (mediaPicked) is posted to it.
+{% endcomment %}
+<div x-data="{ editing: false, showMediaPicker: false, pickFor: null }"
+     @brand-profile-changed.camel.window="editing = false"
+     @media-picked.camel.window="showMediaPicker = false; if (pickFor && $event.detail.assets.length) htmx.ajax('POST', pickFor, { swap: 'none', values: { asset: $event.detail.assets.map(asset => asset.asset_id).join(',') } }); pickFor = null">
+    {% include "brand_profile/partials/_body.html" %}
+
+    {% if can_edit %}
+    <div x-show="editing" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-label="{% translate 'Edit profile' %}"
+         x-transition.opacity @keydown.escape.window="editing = false">
+        <div class="modal-panel is-lg" @click.away="editing = false">
+            <button type="button" class="modal-close" @click="editing = false" aria-label="{% translate 'Close' %}">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div id="brand-profile-window" x-ref="window"></div>
+        </div>
+    </div>
+
+    {% url 'composer:idea_media_picker' workspace_id=workspace.id as picker_base_url %}
+    {% with picker_open_url=picker_base_url|add:"?type=image" %}
+    {% include "composer/partials/_media_picker_modal.html" %}
+    {% endwith %}
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% load i18n %}
+{% comment %}
+The offer and audience tab: each thing the brand sells, what backs it up and
+the kinds of customer it writes for.
+
+Expects: workspace, offers, proofs, personas (each with photo_url), can_add
+(kind -> whether its list still has room), can_edit.
+{% endcomment %}
+<section class="a-card p-5">
+    {% translate "Offers" as title %}{% translate "Each product or service, with what makes people buy it and what holds them back." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if offers %}
+    <ul class="mt-4 grid gap-3 lg:grid-cols-2">
+        {% for offer in offers %}
+        <li class="rounded-xl border border-neutral-300 p-4">
+            <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-neutral-950">{{ offer.name }}</p>
+                    {% if offer.price_policy != "none" and offer.price_text %}<p class="text-sm text-brand-800 mt-0.5">{{ offer.price_text }}</p>{% endif %}
+                </div>
+                {% if can_edit %}
+                {% comment %}
+                The menu is fixed to the window beside its button (placeMenu); any scroll closes it.
+                It is hidden, not removed, so its buttons are still there when the request leaves.
+                {% endcomment %}
+                <div class="flex items-center flex-shrink-0" x-data="{ menu: false }" @click.outside="menu = false"
+                     @scroll.window.capture="menu = false" @resize.window="menu = false">
+                    {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='offering' item_id=offer.id as item_edit_url %}
+                    {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='offering' item_id=offer.id as item_delete_url %}
+                    {% translate "Remove this offer?" as item_question %}
+                    {% include "brand_profile/partials/_item_actions.html" with name=offer.name %}
+                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
+                            @click="menu = !menu; if (menu) placeMenu($el, $refs.menu)" :aria-expanded="menu.toString()"
+                            title="{% translate 'More actions' %}" aria-label="{% blocktranslate with name=offer.name %}More actions for {{ name }}{% endblocktranslate %}">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                    </button>
+                    <div x-ref="menu" x-show="menu" x-cloak class="fixed z-40 w-48 rounded-xl border border-neutral-300 bg-white shadow-lg py-1 text-sm" @click="menu = false">
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-post="{% url 'brand_profile:offer_duplicate' workspace_id=workspace.id item_id=offer.id %}" hx-swap="none">{% translate "Duplicate" %}</button>
+                        {% if not forloop.first %}
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-post="{% url 'brand_profile:offer_move' workspace_id=workspace.id item_id=offer.id direction='up' %}" hx-swap="none">{% translate "Move up" %}</button>
+                        {% endif %}
+                        {% if not forloop.last %}
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-post="{% url 'brand_profile:offer_move' workspace_id=workspace.id item_id=offer.id direction='down' %}" hx-swap="none">{% translate "Move down" %}</button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% if offer.description %}<p class="text-sm text-neutral-800 mt-2 whitespace-pre-line">{{ offer.description }}</p>{% endif %}
+            <dl class="mt-2 text-sm space-y-1">
+                {% if offer.audience %}<div><dt class="inline font-medium text-neutral-800">{% translate "Who it is for" %}:</dt> <dd class="inline text-neutral-800">{{ offer.audience }}</dd></div>{% endif %}
+                {% if offer.problem %}<div><dt class="inline font-medium text-neutral-800">{% translate "Problem it solves" %}:</dt> <dd class="inline text-neutral-800">{{ offer.problem }}</dd></div>{% endif %}
+                {% if offer.differentiator %}<div><dt class="inline font-medium text-neutral-800">{% translate "Differentiator" %}:</dt> <dd class="inline text-neutral-800">{{ offer.differentiator }}</dd></div>{% endif %}
+            </dl>
+            {% if offer.objections %}
+            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Common objections" %}</p>
+            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for objection in offer.objections %}<li>{{ objection }}</li>{% endfor %}</ul>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No offer yet." %}</p>
+    {% endif %}
+    {% if can_edit and can_add.offering %}
+    {% url 'brand_profile:item_add' workspace_id=workspace.id kind='offering' as add_url %}
+    {% translate "Add offer" as label %}
+    {% include "brand_profile/partials/_add_button.html" %}
+    {% endif %}
+</section>
+
+<section class="a-card p-5">
+    {% translate "Proofs" as title %}{% translate "Results, testimonials, customers and certifications the content can lean on." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if proofs %}
+    <ul class="mt-4 divide-y divide-neutral-100">
+        {% for proof in proofs %}
+        <li class="py-3 flex items-start gap-3">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="pill pill-neutral">{{ proof.get_kind_display }}</span>
+                    {% if not proof.can_cite %}<span class="pill pill-warning" title="{% translate 'Agents do not receive this proof.' %}"><i></i>{% translate "Not to be cited" %}</span>{% endif %}
+                </div>
+                <p class="text-sm text-neutral-800 mt-1.5 whitespace-pre-line">{{ proof.text }}</p>
+                {% if proof.author %}<p class="text-xs text-neutral-600 mt-1">{{ proof.author }}</p>{% endif %}
+            </div>
+            {% if can_edit %}
+            {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='proof' item_id=proof.id as item_edit_url %}
+            {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='proof' item_id=proof.id as item_delete_url %}
+            {% translate "Remove this proof?" as item_question %}
+            {% include "brand_profile/partials/_item_actions.html" with name=proof.get_kind_display %}
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No proof yet." %}</p>
+    {% endif %}
+    {% if can_edit and can_add.proof %}
+    {% url 'brand_profile:item_add' workspace_id=workspace.id kind='proof' as add_url %}
+    {% translate "Add proof" as label %}
+    {% include "brand_profile/partials/_add_button.html" %}
+    {% endif %}
+</section>
+
+<section class="a-card p-5">
+    {% translate "Personas" as title %}{% translate "The kinds of customer the brand writes for, with what hurts and what they want." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if personas %}
+    <ul class="mt-4 grid gap-3 lg:grid-cols-2">
+        {% for persona in personas %}
+        <li class="rounded-xl border border-neutral-300 p-4">
+            <div class="flex items-start gap-3">
+                {% if persona.photo_url %}
+                <img src="{{ persona.photo_url }}" alt="" class="w-12 h-12 rounded-full object-cover flex-shrink-0 border border-neutral-300">
+                {% else %}
+                <span class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-800 font-semibold">{{ persona.name|slice:":1"|upper }}</span>
+                {% endif %}
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-neutral-950">{{ persona.name }}</p>
+                    <div class="mt-1 flex flex-wrap gap-1.5">
+                        {% if persona.segment %}<span class="pill pill-neutral">{{ persona.segment }}</span>{% endif %}
+                        {% if persona.knowledge %}<span class="pill pill-info">{{ persona.get_knowledge_display }}</span>{% endif %}
+                    </div>
+                </div>
+                {% if can_edit %}
+                <div class="flex items-center flex-shrink-0">
+                    {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='persona' item_id=persona.id as item_edit_url %}
+                    {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='persona' item_id=persona.id as item_delete_url %}
+                    {% translate "Remove this persona?" as item_question %}
+                    {% include "brand_profile/partials/_item_actions.html" with name=persona.name %}
+                </div>
+                {% endif %}
+            </div>
+            {% if persona.summary %}<p class="text-sm text-neutral-800 mt-3 whitespace-pre-line">{{ persona.summary }}</p>{% endif %}
+            {% if persona.pains %}
+            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Pains" %}</p>
+            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for pain in persona.pains %}<li>{{ pain }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if persona.desires %}
+            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Desires" %}</p>
+            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for desire in persona.desires %}<li>{{ desire }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if persona.channels %}
+            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Where they are" %}</p>
+            <div class="mt-1 flex flex-wrap gap-1.5">{% for channel in persona.channels %}<span class="pill pill-neutral">{{ channel }}</span>{% endfor %}</div>
+            {% endif %}
+            {% if persona.notes %}<p class="text-sm text-neutral-600 mt-3 whitespace-pre-line">{{ persona.notes }}</p>{% endif %}
+            {% if can_edit %}
+            <div class="mt-3 pt-3 border-t border-neutral-100 flex flex-wrap gap-3 text-sm">
+                <button type="button" class="font-medium text-brand-700 hover:text-brand-800 cursor-pointer"
+                        data-url="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}"
+                        @click="pickFor = $el.dataset.url; showMediaPicker = true">
+                    {% if persona.photo_url %}{% translate "Change photo" %}{% else %}{% translate "Choose photo" %}{% endif %}
+                </button>
+                {% if persona.photo_url %}
+                <button type="button" class="text-neutral-600 hover:text-neutral-950 cursor-pointer"
+                        hx-post="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}" hx-swap="none">{% translate "Remove photo" %}</button>
+                {% endif %}
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No persona yet." %}</p>
+    {% endif %}
+    {% if can_edit and can_add.persona %}
+    {% url 'brand_profile:item_add' workspace_id=workspace.id kind='persona' as add_url %}
+    {% translate "Add persona" as label %}
+    {% include "brand_profile/partials/_add_button.html" %}
+    {% endif %}
+</section>

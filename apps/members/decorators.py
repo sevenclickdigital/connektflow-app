@@ -66,6 +66,19 @@ def require_workspace_role(min_role):
     return decorator
 
 
+def require_team_member(view_func):
+    """Any workspace member except the client, who works through the portal instead."""
+
+    @functools.wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        membership = request.workspace_membership
+        if not membership or membership.workspace_role == "client":
+            raise PermissionDenied("This page is for the brand's team.")
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
 def require_permission(permission_key):
     """Decorator that checks a specific permission key against effective permissions.
 

@@ -1,0 +1,37 @@
+{% load i18n %}
+{% comment %}
+What the page's edit window shows: one card's form. A save that fails comes
+back here with its errors; one that works answers 204 and the page closes the
+window. Choice fields drawn as tick boxes or radios show as chips.
+Expects form, title, action.
+{% endcomment %}
+<form hx-post="{{ action }}" hx-target="#brand-profile-window" hx-swap="innerHTML">
+    <div class="modal-header">
+        <div class="modal-title">{{ title }}</div>
+    </div>
+    <div class="modal-body">
+        {% for error in form.non_field_errors %}
+        <div class="alert-error">{{ error }}</div>
+        {% endfor %}
+        {% for field in form %}
+        {% if field.widget_type == "checkboxselectmultiple" or field.widget_type == "radioselect" %}
+        <fieldset>
+            <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ field.label }}</legend>
+            <div class="flex flex-wrap gap-2">
+                {% for choice in field %}
+                <label class="chip">{{ choice.tag }}{{ choice.choice_label }}</label>
+                {% endfor %}
+            </div>
+            {% if field.help_text %}<p class="text-xs mt-1.5 text-neutral-600">{{ field.help_text }}</p>{% endif %}
+            {% for error in field.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </fieldset>
+        {% else %}
+        {% include "components/_form_field.html" with field=field hide_optional=True %}
+        {% endif %}
+        {% endfor %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-outline" @click="editing = false">{% translate "Cancel" %}</button>
+        <button type="submit" class="btn-brand">{% translate "Save" %}</button>
+    </div>
+</form>

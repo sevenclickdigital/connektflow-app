@@ -1,0 +1,266 @@
+"""The brand profile: who reads and writes it, what each card accepts and what counts as complete."""
+
+import json
+from datetime import timedelta
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.brand_profile import services
+from apps.brand_profile.models import BrandProfile, BrandReferenceText
+from apps.composer.models import Post
+from apps.members.models import WorkspaceMembership
+from apps.workspaces.models import Workspace
+
+Role = WorkspaceMembership.WorkspaceRole
+
+
+@pytest.fixture
+def workspace(db, organization):
+    return Workspace.objects.create(name="Padaria Ana", organization=organization)
+
+
+@pytest.fixture
+def other_workspace(db, organization):
+    return Workspace.objects.create(name="Outra Marca", organization=organization)
+
+
+def _member(client, user, workspace, role):
+    WorkspaceMembership.objects.create(user=user, workspace=workspace, workspace_role=role)
+    client.force_login(user)
+    return client
+
+
+@pytest.fixture
+def owner(client, workspace, org_owner, user):
+    return _member(client, user, workspace, Role.OWNER)
+
+
+def _url(name, workspace, **kwargs):
+    return reverse(f"brand_profile:{name}", kwargs={"workspace_id": workspace.id, **kwargs})
+
+
+def _save(client, workspace, card, data):
+    return client.post(_url("card_edit", workspace, card=card), data, HTTP_HX_REQUEST="true")
+
+
+def _toast(response):
+    return json.loads(response.headers["HX-Trigger"])
+
+
+@pytest.mark.django_db
+class TestAccess:
+    def test_the_page_opens_and_creates_the_brands_profile(self, owner, workspace):
+        response = owner.get(_url("index", workspace))
+        assert response.status_code == 200
+        assert BrandProfile.objects.filter(workspace=workspace).count() == 1
+
+    def test_a_client_does_not_see_the_profile(self, client, workspace, org_owner, user):
+        _member(client, user, workspace, Role.CLIENT)
+        assert client.get(_url("index", workspace)).status_code == 403
+
+    @pytest.mark.parametrize("role", [Role.EDITOR, Role.CONTRIBUTOR, Role.VIEWER])
+    def test_the_team_reads_but_only_owners_and_managers_write(self, client, workspace, org_owner, user, role):
+        _member(client, user, workspace, role)
+        page = client.get(_url("index", workspace))
+        assert page.status_code == 200
+        assert "brand-profile-window" not in page.content.decode()
+
+        assert client.get(_url("card_edit", workspace, card="offer")).status_code == 403
+        assert _save(client, workspace, "offer", {"offer_summary": "Pães"}).status_code == 403
+        assert client.post(_url("item_add", workspace, kind="reference"), {"body": "Texto"}).status_code == 403
+        assert client.post(_url("mark_reviewed", workspace)).status_code == 403
+        assert services.profile_for(workspace).offer_summary == ""
+
+    def test_a_manager_writes(self, client, workspace, org_owner, user):
+        _member(client, user, workspace, Role.MANAGER)
+        assert _save(client, workspace, "offer", {"offer_summary": "Pães"}).status_code == 204
+
+    def test_another_brands_profile_is_out_of_reach(self, owner, other_workspace):
+        assert owner.get(_url("index", other_workspace)).status_code in (403, 404)
+        assert _save(owner, other_workspace, "offer", {"offer_summary": "Invasão"}).status_code in (403, 404)
+        assert not BrandProfile.objects.filter(workspace=other_workspace).exists()
+
+    def test_another_brands_reference_text_cannot_be_changed_or_removed(self, owner, workspace, other_workspace):
+        theirs = BrandReferenceText.objects.create(
+            profile=services.profile_for(other_workspace), title="Deles", body="Texto deles"
+        )
+        edit = owner.post(
+            _url("item_edit", workspace, kind="reference", item_id=theirs.id), {"title": "Meu", "body": "Meu"}
+        )
+        assert edit.status_code == 404
+        assert owner.post(_url("item_delete", workspace, kind="reference", item_id=theirs.id)).status_code == 404
+        theirs.refresh_from_db()
+        assert theirs.title == "Deles"
+
+    def test_an_unknown_card_does_not_exist(self, owner, workspace):
+        assert owner.get(_url("card_edit", workspace, card="references")).status_code == 404
+
+
+@pytest.mark.django_db
+class TestCards:
+    def test_a_save_answers_with_a_toast_and_the_refresh_event(self, owner, workspace):
+        response = _save(owner, workspace, "differentiator", {"differentiator": "Pão quente o dia todo"})
+        assert response.status_code == 204
+        trigger = _toast(response)
+        assert trigger["showToast"]["tone"] == "success"
+        assert trigger["brandProfileChanged"] is True
+        assert services.profile_for(workspace).differentiator == "Pão quente o dia todo"
+
+    def test_the_brand_card_writes_the_brands_own_description(self, owner, workspace):
+        _save(owner, workspace, "brand", {"category": "Padaria", "description": "Pães artesanais.", "about": ""})
+        workspace.refresh_from_db()
+        assert workspace.description == "Pães artesanais."
+        assert services.profile_for(workspace).category == "Padaria"
+
+    def test_the_tone_joins_ticked_and_typed_traits_and_cleans_the_words(self, owner, workspace):
+        response = _save(
+            owner,
+            workspace,
+            "tone",
+            {
+                "tone_traits": ["Amigável"],
+                "other_traits": "Caseira, caseira",
+                "formality": "2",
+                "treatment": "voce",
+                "emoji_use": "little",
+                "words_use": "quentinho,  feito à mão\nfresco",
+                "words_avoid": "barato; barato",
+            },
+        )
+        assert response.status_code == 204
+        profile = services.profile_for(workspace)
+        assert profile.tone_traits == ["Amigável", "Caseira"]
+        assert profile.formality == 2
+        assert profile.words_use == ["quentinho", "feito à mão", "fresco"]
+        assert profile.words_avoid == ["barato"]
+
+    def test_more_traits_than_the_voice_can_hold_are_refused(self, owner, workspace):
+        response = _save(owner, workspace, "tone", {"other_traits": "a, b, c, d, e, f"})
+        assert response.status_code == 200
+        assert services.profile_for(workspace).tone_traits == []
+
+    def test_a_link_that_would_run_in_the_page_is_refused(self, owner, workspace):
+        response = _save(owner, workspace, "link", {"default_link": "javascript:alert(1)"})
+        assert response.status_code == 200
+        assert services.profile_for(workspace).default_link == ""
+
+    def test_the_link_gets_its_scheme_and_handles_become_addresses(self, owner, workspace):
+        response = _save(
+            owner,
+            workspace,
+            "link",
+            {"default_link": "padariaana.com/contato", "instagram": "@padariaana", "whatsapp": "(43) 99999-0000"},
+        )
+        assert response.status_code == 204
+        profile = services.profile_for(workspace)
+        assert profile.default_link == "https://padariaana.com/contato"
+        links = {link["kind"]: link["url"] for link in services.contact_links(profile)}
+        assert links == {"instagram": "https://instagram.com/padariaana", "whatsapp": "https://wa.me/43999990000"}
+
+    def test_a_focus_without_text_keeps_no_end_date(self, owner, workspace):
+        _save(owner, workspace, "objective", {"objective": "sales", "focus": "", "focus_until": "2030-01-01"})
+        profile = services.profile_for(workspace)
+        assert profile.objective == "sales"
+        assert profile.focus_until is None
+
+
+@pytest.mark.django_db
+class TestReferenceTexts:
+    def test_a_published_posts_caption_becomes_the_text(self, owner, workspace):
+        post = Post.objects.create(
+            workspace=workspace, title="Fornada", caption="Saiu pão quentinho!", published_at=timezone.now()
+        )
+        response = owner.post(_url("item_add", workspace, kind="reference"), {"post": str(post.id)})
+        assert response.status_code == 204
+        reference = BrandReferenceText.objects.get(profile__workspace=workspace)
+        assert (reference.title, reference.body) == ("Fornada", "Saiu pão quentinho!")
+
+    def test_another_brands_post_is_not_offered(self, owner, workspace, other_workspace):
+        post = Post.objects.create(workspace=other_workspace, caption="Legenda alheia", published_at=timezone.now())
+        response = owner.post(_url("item_add", workspace, kind="reference"), {"post": str(post.id)})
+        assert response.status_code == 200
+        assert not BrandReferenceText.objects.exists()
+
+    def test_a_text_is_needed(self, owner, workspace):
+        assert owner.post(_url("item_add", workspace, kind="reference"), {"title": "Vazio"}).status_code == 200
+        assert not BrandReferenceText.objects.exists()
+
+    def test_the_list_stops_at_its_limit(self, owner, workspace):
+        profile = services.profile_for(workspace)
+        for number in range(services.MAX_REFERENCE_TEXTS):
+            BrandReferenceText.objects.create(profile=profile, title=f"Texto {number}", body="Corpo")
+        response = owner.post(_url("item_add", workspace, kind="reference"), {"body": "Mais um"})
+        assert response.status_code == 200
+        assert profile.reference_texts.count() == services.MAX_REFERENCE_TEXTS
+        # One already kept can still be changed.
+        first = profile.reference_texts.first()
+        edit = owner.post(
+            _url("item_edit", workspace, kind="reference", item_id=first.id), {"title": "Novo", "body": "Corpo"}
+        )
+        assert edit.status_code == 204
+
+    def test_a_text_is_removed(self, owner, workspace):
+        reference = BrandReferenceText.objects.create(profile=services.profile_for(workspace), title="T", body="B")
+        assert owner.post(_url("item_delete", workspace, kind="reference", item_id=reference.id)).status_code == 204
+        assert not BrandReferenceText.objects.exists()
+
+
+@pytest.mark.django_db
+class TestEssentials:
+    def test_an_empty_profile_has_nothing_done(self, workspace):
+        cards = services.essentials(services.profile_for(workspace))
+        assert [card["key"] for card in cards] == list(services.ESSENTIALS)
+        assert services.completeness(cards) == {"done": 0, "total": 8, "percent": 0}
+
+    def test_each_card_counts_once_its_required_part_is_written(self, workspace):
+        workspace.description = "Pães artesanais."
+        workspace.save()
+        profile = services.profile_for(workspace)
+        profile.category = "Padaria"
+        profile.objective = "sales"
+        profile.tone_traits = ["Caseira"]
+        profile.save()
+        BrandReferenceText.objects.create(profile=profile, title="Um", body="Texto")
+        done = {card["key"] for card in services.essentials(profile) if card["done"]}
+        assert done == {"brand", "objective", "tone"}
+
+        BrandReferenceText.objects.create(profile=profile, title="Dois", body="Texto")
+        cards = services.essentials(profile)
+        assert services.completeness(cards) == {"done": 4, "total": 8, "percent": 50}
+
+    def test_a_focus_past_its_last_day_no_longer_guides(self, workspace):
+        profile = services.profile_for(workspace)
+        today = timezone.localdate()
+        profile.focus = "Lançamento"
+        assert services.current_focus(profile) == "Lançamento"
+        profile.focus_until = today
+        assert services.current_focus(profile) == "Lançamento"
+        profile.focus_until = today - timedelta(days=1)
+        assert services.current_focus(profile) == ""
+
+    def test_the_review_falls_due_after_its_interval(self, owner, workspace):
+        assert services.review_state(services.profile_for(workspace)) == {
+            "reviewed_at": None,
+            "next_review_at": None,
+            "due": False,
+        }
+        assert owner.post(_url("mark_reviewed", workspace)).status_code == 204
+        profile = services.profile_for(workspace)
+        state = services.review_state(profile)
+        assert state["due"] is False
+        assert state["next_review_at"] == profile.reviewed_at + services.REVIEW_INTERVAL
+        later = profile.reviewed_at + services.REVIEW_INTERVAL
+        assert services.review_state(profile, now=later)["due"] is True
+
+
+@pytest.mark.django_db
+def test_two_people_of_different_brands_keep_separate_profiles(client, organization, workspace, other_workspace):
+    ana = User.objects.create_user(email="ana@example.com", password="x", name="Ana", tos_accepted_at=timezone.now())
+    _member(client, ana, workspace, Role.OWNER)
+    _save(client, workspace, "offer", {"offer_summary": "Pães"})
+    assert services.profile_for(workspace).offer_summary == "Pães"
+    assert not BrandProfile.objects.filter(workspace=other_workspace).exists()
+    assert client.get(_url("index", other_workspace)).status_code in (403, 404)

@@ -938,6 +938,8 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `create_idea` | Save an idea (column, tags, target date) | `create_posts` |
 | `update_idea` | Change an idea's title, description, tags or target date | `create_posts` |
 | `move_idea` | Move an idea to a column, or to another place in its own | `create_posts` |
+| `get_brand_profile` | What the brand is, sells and sounds like: essentials, tone, offers, proofs, personas, content and visual identity | `create_posts` |
+| `suggest_brand_profile` | Propose a change to the brand profile; it waits for an owner or manager to accept it on the profile page | `create_posts` |
 
 **Brands.** Every tool except `list_brands` works inside one brand and takes its id as `brand_id`. A connection that reaches a single brand (an API key, or a person who ticked one brand) may leave it out; one that reaches several must name it on every call, and a call that names none is refused rather than sent to a default. A brand outside the connection's reach is refused the same way, and so is one whose subscription is not active, without closing the others. The handshake's `instructions` tell the agent to call `list_brands` first and to ask the user which brand the work is for.
 

@@ -105,6 +105,7 @@ EMAIL_TASK_NAMES = frozenset(
         "apps.notifications.tasks.send_batched_email_digests",
         "apps.notifications.tasks.retry_failed_deliveries",
         "apps.tasks.tasks.send_task_due_reminders",
+        "apps.brand_profile.tasks.send_brand_profile_review_reminders",
         "apps.approvals.tasks.run_approval_reminders_cycle",
     }
 )
