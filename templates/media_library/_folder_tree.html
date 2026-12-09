@@ -4,10 +4,10 @@
 <div x-data="{ folderToDelete: null, folderDeleteName: '', folderDeleteUrl: '' }">
 
 {% for folder in folders %}
-<div class="ml-folder-group">
+{% comment %}``expanded`` is read by the folder's row and by its subfolders below, so it lives on the group.{% endcomment %}
+<div class="ml-folder-group" x-data="{ expanded: true }">
   <a href="{% url 'media_library:index' workspace_id=workspace.id %}?folder={{ folder.id }}"
-     class="ml-folder-item flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm cursor-pointer group {% if current_folder == folder.id|slugify %}active{% endif %}"
-     x-data="{ editing: false, expanded: true }">
+     class="ml-folder-item flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm cursor-pointer group {% if current_folder == folder.id|slugify %}active{% endif %}">
     <svg class="w-3.5 h-3.5 flex-shrink-0 transition-transform"
          :class="expanded ? 'rotate-90' : ''"
          @click.prevent="expanded = !expanded"

@@ -1,0 +1,31 @@
+{% load i18n %}
+{% comment %}
+What the library page draws under its title, and what its searches, sorts and pages bring back:
+the folders of the place open, as cards, then its files (_asset_grid.html).
+
+Context: workspace, page, folder_cards (each with file_count; empty while a search or a filter
+lists files only), plus the filter params from media_library.views.filtered_assets.
+{% endcomment %}
+{% if folder_cards %}
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3{% if page.object_list %} mb-6{% endif %}">
+  {% for folder in folder_cards %}
+  <a href="{% url 'media_library:index' workspace_id=workspace.id %}?folder={{ folder.id }}"
+     class="ml-asset-card flex items-center gap-3 p-3 min-w-0" title="{{ folder.name }}">
+    <span class="w-10 h-10 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+    </span>
+    <span class="min-w-0">
+      <span class="block text-sm font-semibold text-neutral-900 truncate">{{ folder.name }}</span>
+      <span class="block text-xs text-neutral-600">{% if folder.file_count %}{% blocktranslate count counter=folder.file_count %}{{ counter }} file{% plural %}{{ counter }} files{% endblocktranslate %}{% else %}{% translate "Empty" context "media folder" %}{% endif %}</span>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if page.object_list or not folder_cards %}
+  {% if folder_cards and at_root %}
+  <h3 class="text-sm font-semibold text-neutral-900 mb-3">{% translate "Files outside folders" %}</h3>
+  {% endif %}
+  {% include "media_library/_asset_grid.html" %}
+{% endif %}

@@ -226,7 +226,9 @@ class AssetVersionTests(TestCase):
         )
 
         html = self.client.get(
-            reverse("composer:media_picker", kwargs={"workspace_id": self.workspace.id}), HTTP_HX_REQUEST="true"
+            reverse("composer:media_picker", kwargs={"workspace_id": self.workspace.id}),
+            {"folder": ""},
+            HTTP_HX_REQUEST="true",
         ).content.decode()
 
         self.assertIn(f"@click=\"openPreview('{self.original.id}', $el.dataset)\"", html)

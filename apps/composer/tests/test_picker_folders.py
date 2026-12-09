@@ -1,6 +1,7 @@
 """Folders in the composer's media picker.
 
-The picker uploads into the folder it has open and creates folders through
+The picker uploads into the folder it has open (a file sent with none goes to
+"Posts") and creates folders through
 media_library.services.create_folder, which must refuse a duplicate sibling
 name even at the top level (the database constraint cannot: PostgreSQL never
 treats two NULL parents as equal).
@@ -32,6 +33,13 @@ class PickerUploadIntoFolderTests(UploadQuotaTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(MediaAsset.objects.get(workspace=self.workspace).folder, folder)
+
+    def test_an_upload_with_no_folder_lands_in_posts(self):
+        response = self.client.post(self._url(), {"file": _upload()})
+
+        self.assertEqual(response.status_code, 200)
+        folder = MediaAsset.objects.get(workspace=self.workspace).folder
+        self.assertEqual((folder.name, folder.parent_folder), ("Posts", None))
 
     def test_a_folder_of_another_workspace_is_refused(self):
         other_org = Organization.objects.create(name="Other Org")

@@ -143,6 +143,19 @@ rules have to arrive with it.
           <svg class="w-4 h-4 shrink-0" style="color: var(--text-ghost, #94A3B8);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
           <span class="truncate">{{ subfolder.name }}</span>
         </button>
+        {% for sub2 in subfolder.subfolders.all %}
+        <button type="button" data-folder-id="{{ sub2.id }}"
+                @click="folder = '{{ sub2.id }}'"
+                class="ml-folder-item w-full text-left flex items-center gap-2 pl-11 pr-3 py-1.5 rounded-lg text-sm cursor-pointer"
+                :class="folder === '{{ sub2.id }}' && 'active'"
+                hx-get="{{ picker_url }}?folder={{ sub2.id }}"
+                hx-target="#picker-asset-grid"
+                hx-swap="innerHTML"
+                hx-include="[name='q'], [name='picker-sort'], [name='picker-type']">
+          <svg class="w-4 h-4 shrink-0" style="color: var(--text-ghost, #94A3B8);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span class="truncate">{{ sub2.name }}</span>
+        </button>
+        {% endfor %}
         {% endfor %}
         {% endfor %}
       </div>
@@ -312,73 +325,8 @@ rules have to arrive with it.
   </div>
 
   {% if stock_photos %}
-  {% comment %}
-  Free photos from Unsplash, over the gallery: search, pick, and "Add" stores the
-  picked ones in the folder open behind (composer.views.unsplash_import with
-  ``gallery``). Each photo carries the credit Unsplash's guidelines ask for.
-  {% endcomment %}
   <div x-show="stockOpen" x-cloak class="absolute inset-0 z-10 bg-white flex flex-col">
-    <div class="px-4 sm:px-6 py-3 border-b border-neutral-100 shrink-0 space-y-3">
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn-ghost !px-3 !py-2" @click="stockOpen = false">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          {% translate "Content library" %}
-        </button>
-        <input type="search" x-ref="stockQuery" x-model="stockQuery" class="form-input-styled flex-1 min-w-0" placeholder="{% translate 'Search free photos…' %}"
-               aria-label="{% translate 'Search free photos…' %}" @keydown.enter.prevent="searchStock(stockQuery)">
-        <button type="button" class="btn-brand" @click="searchStock(stockQuery)">{% translate "Search" %}</button>
-      </div>
-      <div class="flex gap-1.5 overflow-x-auto pb-1">
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('nature')">{% translate "Nature" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('food')">{% translate "Food" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('city')">{% translate "City" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('people')">{% translate "People" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('workspace')">{% translate "Work" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('travel')">{% translate "Travel" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('texture')">{% translate "Texture" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('flowers')">{% translate "Flowers" %}</button>
-        <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('abstract background')">{% translate "Abstract" %}</button>
-      </div>
-    </div>
-
-    <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
-      <div x-show="stockLoading" class="flex items-center justify-center py-12 text-neutral-500">
-        <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-      </div>
-      <p x-show="!stockLoading && stockError" class="py-12 text-center text-sm text-neutral-600" x-text="stockError"></p>
-      <p x-show="!stockLoading && !stockError && stockSearched && !stockResults.length" class="py-12 text-center text-sm text-neutral-600">{% translate "No photos found. Try another search." %}</p>
-      <div x-show="!stockLoading && !stockError" class="columns-2 sm:columns-3 lg:columns-4 gap-3">
-        <template x-for="photo in stockResults" :key="photo.id">
-          <div class="mb-3 break-inside-avoid">
-            <button type="button" class="relative block w-full rounded-lg overflow-hidden" :class="stockPicked[photo.id] ? 'ring-2 ring-inset ring-brand-700' : ''"
-                    :aria-pressed="!!stockPicked[photo.id]" :style="'background: ' + (photo.color || '#E5E7EB')" @click="toggleStock(photo)">
-              <img :src="photo.thumb" :alt="photo.alt" loading="lazy" class="block w-full h-auto">
-              <span class="absolute top-2 left-2 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" :class="stockPicked[photo.id] ? 'bg-brand-700 border-brand-700' : 'bg-black/25 border-white/90'">
-                <svg x-show="stockPicked[photo.id]" class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              </span>
-            </button>
-            <p class="mt-1 text-[11px] text-neutral-600 truncate">
-              {% translate "Photo by" context "Unsplash credit" %}
-              <a :href="photo.photographer_link" target="_blank" rel="noopener noreferrer" class="underline hover:text-neutral-950" x-text="photo.photographer"></a>
-              {% translate "on" context "Unsplash credit" %}
-              <a :href="stockLink" target="_blank" rel="noopener noreferrer" class="underline hover:text-neutral-950">Unsplash</a>
-            </p>
-          </div>
-        </template>
-      </div>
-    </div>
-
-    <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-t border-neutral-100 shrink-0 bg-[var(--surface-1)]">
-      <span class="text-sm text-neutral-600" x-text="stockCount === 0 ? '{% translate "No photo selected" %}' : stockCount === 1 ? '{% translate "1 selected" %}' : stockCount + ' {% translate "selected" %}'"></span>
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn-ghost" @click="stockOpen = false">{% translate "Cancel" %}</button>
-        <button type="button" class="btn-brand" :disabled="!stockCount || stockImporting" :class="(!stockCount || stockImporting) && 'opacity-40 cursor-not-allowed'"
-                @click="importStock('{% url "composer:unsplash_import" workspace_id=workspace.id %}')">
-          <span x-show="!stockImporting">{% if picker_target %}{% translate "Use photo" %}{% else %}{% translate "Add to gallery" %}{% endif %}</span>
-          <span x-show="stockImporting" x-cloak>{% translate "Adding…" %}</span>
-        </button>
-      </div>
-    </div>
+    {% include "media_library/_stock_photos.html" %}
   </div>
   {% endif %}
 
@@ -444,6 +392,7 @@ rules have to arrive with it.
   </template>
 </div>
 
+{% include "media_library/_stock_photos_js.html" %}
 <script nonce="{{ request.csp_nonce }}">
   {% comment %}
   Defined on each load of this partial rather than in compose.html: the modal
@@ -579,75 +528,22 @@ rules have to arrive with it.
           });
       },
 
-      // Free photos (Unsplash): the search over the gallery, and what was picked there.
-      stockOpen: false,
-      stockQuery: '',
-      stockResults: [],
-      stockPicked: {},
-      stockLink: '',
-      stockLoading: false,
-      stockSearched: false,
-      stockError: '',
-      stockImporting: false,
-      get stockCount() { return Object.keys(this.stockPicked).length; },
-
-      openStock() {
-        this.stockOpen = true;
-        if (!this.stockSearched) this.searchStock('nature');
-        this.$nextTick(() => this.$refs.stockQuery?.focus());
-      },
-
-      searchStock(query) {
-        query = (query || '').trim();
-        if (!query) return;
-        this.stockLoading = true;
-        this.stockError = '';
-        this.stockPicked = {};
-        fetch('{% url "composer:unsplash_search" workspace_id=workspace.id %}?q=' + encodeURIComponent(query))
-          .then(r => r.json().then(data => ({ ok: r.ok, data })))
-          .then(({ ok, data }) => {
-            this.stockResults = ok ? (data.results || []) : [];
-            this.stockLink = data.unsplash_link || '';
-            this.stockError = ok ? '' : (data.error || '{% translate "Unsplash search failed. Try again." %}');
-          })
-          .catch(() => { this.stockResults = []; this.stockError = '{% translate "Unsplash search failed. Try again." %}'; })
-          .finally(() => { this.stockLoading = false; this.stockSearched = true; });
-      },
-
-      toggleStock(photo) {
-        if (this.stockPicked[photo.id]) delete this.stockPicked[photo.id];
-        else this.stockPicked[photo.id] = photo;
-      },
-
-      // Stores the picked photos in the folder on screen. A page that keeps its own
-      // files gets them at once, like an upload; otherwise they come back selected
-      // in the grid, for "Insert" to attach.
-      importStock(url) {
-        if (!this.stockCount || this.stockImporting) return;
-        this.stockImporting = true;
-        fetch(url, {
-          method: 'POST',
-          headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ photos: Object.values(this.stockPicked), gallery: true, folder_id: this.folder || null }),
-        })
-          .then(r => r.json().then(data => ({ ok: r.ok, data })))
-          .then(({ ok, data }) => {
-            if (!ok) { this.stockError = data.error || '{% translate "Could not import the selected photos." %}'; return; }
-            this.stockPicked = {};
-            this.stockOpen = false;
-            htmx.trigger('body', 'uploadsComplete');
-            {% if picker_target %}
-            this.handOver(data.assets);
-            {% else %}
-            data.assets.forEach(asset => {
-              this.pickedMedia[asset.asset_id] = asset;
-              this.pickedGroup[asset.asset_id] = asset.asset_id;
-              if (!this.picked.includes(asset.asset_id)) this.picked.push(asset.asset_id);
-            });
-            {% endif %}
-          })
-          .catch(() => { this.stockError = '{% translate "Could not import the selected photos." %}'; })
-          .finally(() => { this.stockImporting = false; });
+      // Free photos (Unsplash), over the gallery: stored in the folder on screen. A page that
+      // keeps its own files gets them at once, like an upload; otherwise they come back
+      // selected in the grid, for "Insert" to attach.
+      ...window.stockPhotos(),
+      stockFolder() { return this.folder; },
+      stockImported(assets) {
+        htmx.trigger('body', 'uploadsComplete');
+        {% if picker_target %}
+        this.handOver(assets);
+        {% else %}
+        assets.forEach(asset => {
+          this.pickedMedia[asset.asset_id] = asset;
+          this.pickedGroup[asset.asset_id] = asset.asset_id;
+          if (!this.picked.includes(asset.asset_id)) this.picked.push(asset.asset_id);
+        });
+        {% endif %}
       },
 
       // Gives the page the chosen files, when nothing here attaches them.
@@ -655,14 +551,16 @@ rules have to arrive with it.
         if (assets.length) document.body.dispatchEvent(new CustomEvent('mediaPicked', { detail: { assets }, bubbles: true }));
       },
 
-      // Creates a top-level folder through the gallery's endpoint, refreshes
-      // the folder list in place and opens the new folder.
+      // Creates a folder inside the one open (at the top level from "All media")
+      // through the gallery's endpoint, refreshes the folder list in place and
+      // opens the new folder.
       createFolder(url, pickerUrl, errorMessage) {
         const name = this.newFolderName.trim();
         if (!name || this.creatingFolder) return;
         this.creatingFolder = true;
         const body = new FormData();
         body.append('name', name);
+        if (this.folder) body.append('parent_folder_id', this.folder);
         fetch(url, {
           method: 'POST',
           headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },

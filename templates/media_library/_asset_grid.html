@@ -26,7 +26,7 @@ library's alone — picking happens on thumbnails.
 {% if page.object_list %}
 <div {% if not picker_mode %}x-show="viewMode === 'grid'"{% endif %}
      class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3"
-     hx-get="{{ grid_url }}?page=1&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}"
+     hx-get="{{ grid_url }}?page=1&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}{% if show_all %}&all=1{% endif %}"
      hx-trigger="uploadsComplete from:body"
      hx-target="{% if picker_mode %}#picker-asset-grid{% else %}#asset-grid{% endif %}"
      hx-swap="innerHTML">
@@ -61,7 +61,7 @@ library's alone — picking happens on thumbnails.
   <a {% if not picker_mode %}href="?page={{ page.previous_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}"{% endif %}
      class="px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors cursor-pointer"
      style="border-color: var(--border, #E5E7EB); color: var(--text-secondary, #475569);"
-     hx-get="{{ grid_url }}?page={{ page.previous_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}"
+     hx-get="{{ grid_url }}?page={{ page.previous_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}{% if show_all %}&all=1{% endif %}"
      hx-target="{% if picker_mode %}#picker-asset-grid{% else %}#asset-grid{% endif %}"
      hx-swap="innerHTML">
     {% translate "Previous" %}
@@ -76,7 +76,7 @@ library's alone — picking happens on thumbnails.
   <a {% if not picker_mode %}href="?page={{ page.next_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}"{% endif %}
      class="px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors cursor-pointer"
      style="border-color: var(--border, #E5E7EB); color: var(--text-secondary, #475569);"
-     hx-get="{{ grid_url }}?page={{ page.next_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}"
+     hx-get="{{ grid_url }}?page={{ page.next_page_number }}&q={{ query|urlencode }}&sort={{ current_sort|urlencode }}{% if current_type %}&type={{ current_type }}{% endif %}{% if current_folder %}&folder={{ current_folder }}{% endif %}{% if is_starred %}&starred=1{% endif %}{% if show_all %}&all=1{% endif %}"
      hx-target="{% if picker_mode %}#picker-asset-grid{% else %}#asset-grid{% endif %}"
      hx-swap="innerHTML">
     {% translate "Next" %}

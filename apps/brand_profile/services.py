@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -18,7 +18,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.bio.blocks import NETWORKS, normalize_url, social_url
 from apps.bio.themes import FONTS as BIO_FONTS
 from apps.media_library.models import MediaAsset
-from apps.media_library.services import open_image, top_level_folder
+from apps.media_library.services import open_image, system_folder
 
 from .models import FORMATS, BrandOffer, BrandPersona, BrandProfile, BrandProfileAsset
 
@@ -284,14 +284,8 @@ def duplicate_offer(offer: BrandOffer, limit: int) -> BrandOffer:
 
 
 def media_folder(workspace):
-    """The gallery folder the profile's images are sent to ("Brand", in the site's language).
-
-    Written once in the site's language, so every member finds the same folder
-    whatever language they use. An image from any other folder serves as well.
-    """
-    with translation.override(settings.LANGUAGE_CODE):
-        name = gettext("Brand")
-    return top_level_folder(workspace, name)
+    """The gallery folder the profile's images are sent to ("Brand"). An image from any other folder serves as well."""
+    return system_folder(workspace, "brand")
 
 
 def gallery_images(workspace, ids) -> dict[str, MediaAsset]:
@@ -551,7 +545,6 @@ def profile_for_agents(profile: BrandProfile) -> dict:
 
 def send_review_reminders(now=None) -> int:
     """Tell each brand's owners and managers that its profile is due for review. Once per review."""
-    from django.conf import settings
     from django.db.models import F, Q
     from django.urls import reverse
     from django.utils.translation import override

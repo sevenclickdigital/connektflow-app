@@ -286,7 +286,8 @@ not posted with the campaign. What is picked or uploaded there comes back in
 ``mediaPicked``; an upload is kept in the gallery.
 {% endcomment %}
 {% url 'composer:idea_media_picker' workspace_id=workspace_id as picker_base_url %}
-{% with picker_open_url=picker_base_url|add:"?type=image" %}
+{% comment %}An empty ``folder`` keeps the window on the whole library instead of the "Posts" folder.{% endcomment %}
+{% with picker_open_url=picker_base_url|add:"?type=image&folder=" %}
 {% include "composer/partials/_media_picker_modal.html" %}
 {% endwith %}
 </div>

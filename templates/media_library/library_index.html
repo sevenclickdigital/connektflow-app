@@ -32,6 +32,12 @@ losing the navigation you were using and having to find your way back.
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/><path d="M12 11v6m-3-3h6"/></svg>
       {% translate "New folder" %}
     </button>
+    {% if stock_photos %}
+    <button type="button" class="btn-soft" @click="$dispatch('ml-stock')">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      {% translate "Free images" %}
+    </button>
+    {% endif %}
     <button type="button" class="btn-brand" @click="$dispatch('ml-upload')">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m-4-8l4-4 4 4"/></svg>
       {% translate "Upload" %}
@@ -49,6 +55,7 @@ the folder list and the grid, like ``inbox/feed.html``.
 <div x-data="{ ...mediaLibrary(), folderSidebarOpen: false }" class="ml-shell flex"
      @ml-new-folder.window="showNewFolder = true"
      @ml-upload.window="$refs.fileInput.click()"
+     {% if stock_photos %}@ml-stock.window="openStock()"{% endif %}
      @assets-changed.window="window.location.reload()">
 
   <!-- Mobile folder sidebar toggle -->
@@ -82,9 +89,16 @@ the folder list and the grid, like ``inbox/feed.html``.
         </button>
       </div>
 
-      <!-- All Media -->
+      {% comment %}Where the library opens: its folders as cards, and the files that are in none.{% endcomment %}
       <a href="{% url 'media_library:index' workspace_id=workspace.id %}"
-         class="ml-folder-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm cursor-pointer {% if not current_folder %}active{% endif %}">
+         class="ml-folder-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm cursor-pointer {% if at_root %}active{% endif %}">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        {% translate "Folders" %}
+      </a>
+
+      <!-- All Media -->
+      <a href="{% url 'media_library:index' workspace_id=workspace.id %}?all=1"
+         class="ml-folder-item flex items-center gap-2 px-3 py-2 rounded-lg text-sm cursor-pointer {% if not at_root and not current_folder and not is_starred %}active{% endif %}">
         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6a2 2 0 012-2h2l2 2h6a2 2 0 012 2v2M4 6v10a2 2 0 002 2h12a2 2 0 002-2V10a2 2 0 00-2-2H4z"/></svg>
         {% translate "All Media" %}
       </a>
@@ -181,7 +195,7 @@ the folder list and the grid, like ``inbox/feed.html``.
                placeholder="{% translate 'Search media...' %}"
                class="input-focus w-full pl-9 pr-4 py-2 text-sm border rounded-lg outline-none"
                style="border-color: var(--border, #E5E7EB); background: var(--surface-0, #FFF);"
-               hx-get="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% endif %}"
+               hx-get="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% elif show_all %}?all=1{% endif %}"
                hx-trigger="keyup changed delay:400ms"
                hx-target="#asset-grid"
                hx-include="[name='q']">
@@ -189,10 +203,10 @@ the folder list and the grid, like ``inbox/feed.html``.
 
       <!-- Type filters -->
       <div class="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
-        <a href="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% endif %}"
+        <a href="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% elif show_all %}?all=1{% endif %}"
            class="ml-filter-pill {% if not current_type %}active{% endif %}">{% translate "All" %}</a>
         {% for type_val, type_label in file_types %}
-        <a href="{% url 'media_library:index' workspace_id=workspace.id %}?type={{ type_val }}{% if current_folder %}&folder={{ current_folder }}{% endif %}"
+        <a href="{% url 'media_library:index' workspace_id=workspace.id %}?type={{ type_val }}{% if current_folder %}&folder={{ current_folder }}{% elif show_all %}&all=1{% endif %}"
            class="ml-filter-pill {% if current_type == type_val %}active{% endif %}">{{ type_label }}</a>
         {% endfor %}
       </div>
@@ -203,7 +217,7 @@ the folder list and the grid, like ``inbox/feed.html``.
       <select name="sort"
               class="text-xs border rounded-lg pl-3 pr-7 py-2 outline-none cursor-pointer appearance-none"
               style="border-color: var(--border, #E5E7EB); color: var(--text-secondary, #475569); background-image: url(&quot;data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2378716C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E&quot;); background-repeat: no-repeat; background-position: right 8px center;"
-              hx-get="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% endif %}"
+              hx-get="{% url 'media_library:index' workspace_id=workspace.id %}{% if current_folder %}?folder={{ current_folder }}{% elif show_all %}?all=1{% endif %}"
               hx-trigger="change"
               hx-target="#asset-grid"
               hx-include="[name='q'], [name='sort']">
@@ -295,12 +309,12 @@ the folder list and the grid, like ``inbox/feed.html``.
          @drop.prevent="handleDrop($event)">
 
       <h2 class="text-sm font-semibold text-neutral-900 truncate mb-4">
-          {% if current_folder_name %}{{ current_folder_name }}{% elif is_starred %}{% translate "Starred" %}{% else %}{% translate "All Media" %}{% endif %}
+          {% if current_folder_name %}{{ current_folder_name }}{% elif is_starred %}{% translate "Starred" %}{% elif at_root %}{% translate "Folders" %}{% else %}{% translate "All Media" %}{% endif %}
       </h2>
 
       <!-- Asset Grid -->
       <div id="asset-grid">
-        {% include "media_library/_asset_grid.html" %}
+        {% include "media_library/_library_body.html" %}
       </div>
     </div>
   </div>
@@ -385,6 +399,16 @@ the folder list and the grid, like ``inbox/feed.html``.
   {% endif %}
   {% endwith %}
 
+  {% if stock_photos %}
+  <div x-show="stockOpen" x-cloak class="modal-overlay z-[80]" role="dialog" aria-modal="true" aria-label="{% translate 'Free images' %}"
+       x-transition.opacity @keydown.escape.window="stockOpen = false">
+    <div class="relative bg-white rounded-2xl shadow-xl border border-neutral-300 flex flex-col w-full max-w-[1100px] h-[calc(100vh-2rem)] sm:h-[85vh] overflow-hidden"
+         @click.outside="stockOpen = false">
+      {% include "media_library/_stock_photos.html" %}
+    </div>
+  </div>
+  {% endif %}
+
   <!-- ═══════ DETAIL MODAL ═══════ -->
   <div x-show="detailOpen" x-cloak
        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6"
@@ -421,6 +445,7 @@ the folder list and the grid, like ``inbox/feed.html``.
 {{ lbl_ml_network_error|json_script:"ml-network-error" }}
 {{ lbl_ml_max_files|json_script:"ml-max-files" }}
 <script src="{% static 'js/media-library.js' %}"></script>
+{% if stock_photos %}{% include "media_library/_stock_photos_js.html" %}{% endif %}
 <script nonce="{{ request.csp_nonce }}">
 function mediaLibrary() {
   return {
@@ -438,6 +463,12 @@ function mediaLibrary() {
     detailOpen: false,
     showNewFolder: false,
     currentFolder: '{{ current_folder|default:"" }}',
+    {% if stock_photos %}
+    // Free photos (Unsplash): stored in the folder open, then the page is drawn again with them.
+    ...window.stockPhotos(),
+    stockFolder() { return this.currentFolder; },
+    stockImported() { window.location.reload(); },
+    {% endif %}
 
     handleFiles(files) {
       if (!files || files.length === 0) return;

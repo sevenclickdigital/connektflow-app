@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
@@ -24,6 +25,7 @@ from .services import (
     create_asset,
     create_folder,
     delete_asset,
+    ensure_system_folders,
     restore_version,
 )
 from .tasks import process_media_asset
@@ -75,6 +77,7 @@ def filtered_assets(request, workspace):
     folder_id = request.GET.get("folder")
     if folder_id:
         qs = qs.filter(folder_id=folder_id)
+    show_all = request.GET.get("all") == "1"
 
     starred = request.GET.get("starred") == "1"
     if starred:
@@ -97,6 +100,9 @@ def filtered_assets(request, workspace):
         "current_type": file_type,
         "current_sort": sort,
         "is_starred": starred,
+        "show_all": show_all,
+        # Nothing narrows the list: the library page shows folders here, not every file.
+        "at_root": not (folder_id or starred or uploader or query or file_type or show_all),
     }
 
 
@@ -105,19 +111,49 @@ def filtered_assets(request, workspace):
 # ──────────────────────────────────────────────────────────────
 
 
+def _folder_cards(workspace, filters):
+    """The folders drawn as cards above the files: the top-level ones at the root, a folder's own inside it.
+
+    None while a search, a type filter, the favorites or "All media" is on, which list files only.
+    """
+    if filters["at_root"]:
+        parent = None
+    elif filters["current_folder"] and not (filters["query"] or filters["current_type"]):
+        parent = filters["current_folder"]
+    else:
+        return []
+    return list(
+        MediaFolder.objects.filter(workspace=workspace, parent_folder=parent)
+        .annotate(file_count=Count("assets", filter=Q(assets__original__isnull=True)))
+        .order_by("name")
+    )
+
+
 @login_required
 def library_index(request, workspace_id):
     workspace = _get_workspace_or_404(request, workspace_id)
+    if not request.htmx:
+        ensure_system_folders(workspace)
 
     qs, filters = filtered_assets(request, workspace)
-    query = filters["query"]
+    if filters["at_root"]:
+        qs = qs.filter(folder__isnull=True)
     folder_id = filters["current_folder"]
-    file_type = filters["current_type"]
-    sort = filters["current_sort"]
 
     # Pagination
     paginator = Paginator(qs, ASSETS_PER_PAGE)
     page = paginator.get_page(request.GET.get("page", 1))
+
+    grid = {
+        "page": page,
+        "workspace": workspace,
+        "folder_cards": _folder_cards(workspace, filters),
+        **filters,
+    }
+
+    # HTMX partial response
+    if request.htmx:
+        return render(request, "media_library/_library_body.html", grid)
 
     # Folders for sidebar
     folders = MediaFolder.objects.filter(
@@ -129,30 +165,12 @@ def library_index(request, workspace_id):
         if folder_id
         else None
     )
-
-    # HTMX partial response
-    if request.htmx:
-        return render(
-            request,
-            "media_library/_asset_grid.html",
-            {
-                "page": page,
-                "workspace": workspace,
-                "query": query,
-                "current_sort": sort,
-            },
-        )
+    permissions = request.workspace_membership.effective_permissions
 
     context = {
-        "workspace": workspace,
-        "page": page,
+        **grid,
         "folders": folders,
-        "query": query,
-        "current_folder": folder_id,
         "current_folder_name": current_folder_name,
-        "current_type": file_type,
-        "current_sort": sort,
-        "is_starred": filters["is_starred"],
         "file_types": MediaAsset.MediaType.choices,
         "accepted_file_types": get_accepted_file_types(),
         "max_bulk_upload": getattr(settings, "MEDIA_LIBRARY_MAX_BULK_UPLOAD", 50),
@@ -162,6 +180,10 @@ def library_index(request, workspace_id):
         "storage": storage_status(workspace),
         # The bulk "Move" window's choices (selected files, library_index.html).
         "move_folders": _folder_choices(workspace),
+        # Free photos from Unsplash, stored in the folder open (composer.views.unsplash_import).
+        "stock_photos": bool(settings.UNSPLASH_ACCESS_KEY)
+        and permissions.get("upload_media", False)
+        and permissions.get("create_posts", False),
     }
     return render(request, "media_library/library_index.html", context)
 

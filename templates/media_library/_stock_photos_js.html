@@ -1,0 +1,71 @@
+{% comment %}
+The state and actions of the free photos search (_stock_photos.html), to spread into the Alpine
+scope that draws it. That scope adds ``stockFolder()`` (the id of the folder the photos are stored
+in, or '') and ``stockImported(assets)`` (called with the stored files). Context: workspace.
+{% endcomment %}
+<script nonce="{{ request.csp_nonce }}">
+  window.stockPhotos = window.stockPhotos || function () {
+    return {
+      stockOpen: false,
+      stockQuery: '',
+      stockResults: [],
+      stockPicked: {},
+      stockLink: '',
+      stockLoading: false,
+      stockSearched: false,
+      stockError: '',
+      stockImporting: false,
+      // A method, not a getter: spreading this object into a scope would freeze a getter's value.
+      stockCount() { return Object.keys(this.stockPicked).length; },
+
+      openStock() {
+        this.stockOpen = true;
+        if (!this.stockSearched) this.searchStock('nature');
+        this.$nextTick(() => this.$refs.stockQuery?.focus());
+      },
+
+      searchStock(query) {
+        query = (query || '').trim();
+        if (!query) return;
+        const failed = this.$refs.stockPanel.dataset.searchError;
+        this.stockLoading = true;
+        this.stockError = '';
+        this.stockPicked = {};
+        fetch('{% url "composer:unsplash_search" workspace_id=workspace.id %}?q=' + encodeURIComponent(query))
+          .then(r => r.json().then(data => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            this.stockResults = ok ? (data.results || []) : [];
+            this.stockLink = data.unsplash_link || '';
+            this.stockError = ok ? '' : (data.error || failed);
+          })
+          .catch(() => { this.stockResults = []; this.stockError = failed; })
+          .finally(() => { this.stockLoading = false; this.stockSearched = true; });
+      },
+
+      toggleStock(photo) {
+        if (this.stockPicked[photo.id]) delete this.stockPicked[photo.id];
+        else this.stockPicked[photo.id] = photo;
+      },
+
+      importStock() {
+        if (!this.stockCount() || this.stockImporting) return;
+        const failed = this.$refs.stockPanel.dataset.importError;
+        this.stockImporting = true;
+        fetch('{% url "composer:unsplash_import" workspace_id=workspace.id %}', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ photos: Object.values(this.stockPicked), gallery: true, folder_id: this.stockFolder() || null }),
+        })
+          .then(r => r.json().then(data => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            if (!ok) { this.stockError = data.error || failed; return; }
+            this.stockPicked = {};
+            this.stockOpen = false;
+            this.stockImported(data.assets);
+          })
+          .catch(() => { this.stockError = failed; })
+          .finally(() => { this.stockImporting = false; });
+      },
+    };
+  };
+</script>

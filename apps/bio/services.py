@@ -21,7 +21,6 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
-from django.utils.translation import override
 
 from apps.media_library.models import MediaAsset
 
@@ -161,16 +160,10 @@ def update_block(block: BioBlock, *, patch=None, is_enabled=None) -> None:
 
 
 def media_folder(workspace):
-    """The gallery folder the page's pictures are sent to ("Link in bio", in the site's language).
+    """The gallery folder the page's pictures are sent to ("Link in bio"). A picture from any other folder serves as well."""
+    from apps.media_library.services import system_folder
 
-    Written once in the site's language, so every member finds the same folder
-    whatever language they use. A picture from any other folder serves as well.
-    """
-    from apps.media_library.services import top_level_folder
-
-    with override(settings.LANGUAGE_CODE):
-        name = str(_("Link in bio"))
-    return top_level_folder(workspace, name)
+    return system_folder(workspace, "bio")
 
 
 def _picture_urls(workspace, ids) -> dict[str, str]:

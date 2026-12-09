@@ -1,0 +1,77 @@
+{% load i18n %}
+{% comment %}
+Free photos from Unsplash: search, pick, and "Add" stores the picked ones in the folder open
+behind (composer.views.unsplash_import with ``gallery``). Each photo carries the credit
+Unsplash's guidelines ask for. Drawn inside an element shown by ``stockOpen``, in a scope that
+spreads ``stockPhotos()`` (_stock_photos_js.html) and says where the photos go (``stockFolder``)
+and what happens to them once stored (``stockImported``).
+
+Context: workspace, picker_target (optional: the photos are handed to the page, not kept for "Insert").
+{% endcomment %}
+<div x-ref="stockPanel" class="flex-1 min-h-0 flex flex-col"
+     data-search-error="{% translate 'Unsplash search failed. Try again.' %}"
+     data-import-error="{% translate 'Could not import the selected photos.' %}">
+  <div class="px-4 sm:px-6 py-3 border-b border-neutral-100 shrink-0 space-y-3">
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn-ghost !px-3 !py-2" @click="stockOpen = false">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        {% translate "Content library" %}
+      </button>
+      <input type="search" x-ref="stockQuery" x-model="stockQuery" class="form-input-styled flex-1 min-w-0" placeholder="{% translate 'Search free photos…' %}"
+             aria-label="{% translate 'Search free photos…' %}" @keydown.enter.prevent="searchStock(stockQuery)">
+      <button type="button" class="btn-brand" @click="searchStock(stockQuery)">{% translate "Search" %}</button>
+    </div>
+    <div class="flex gap-1.5 overflow-x-auto pb-1">
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('nature')">{% translate "Nature" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('food')">{% translate "Food" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('city')">{% translate "City" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('people')">{% translate "People" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('workspace')">{% translate "Work" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('travel')">{% translate "Travel" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('texture')">{% translate "Texture" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('flowers')">{% translate "Flowers" %}</button>
+      <button type="button" class="shrink-0 rounded-full border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-950 hover:border-brand-700" @click="searchStock('abstract background')">{% translate "Abstract" %}</button>
+    </div>
+  </div>
+
+  <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
+    <div x-show="stockLoading" class="flex items-center justify-center py-12 text-neutral-500">
+      <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+    </div>
+    <p x-show="!stockLoading && stockError" class="py-12 text-center text-sm text-neutral-600" x-text="stockError"></p>
+    <p x-show="!stockLoading && !stockError && stockSearched && !stockResults.length" class="py-12 text-center text-sm text-neutral-600">{% translate "No photos found. Try another search." %}</p>
+    <div x-show="!stockLoading && !stockError" class="columns-2 sm:columns-3 lg:columns-4 gap-3">
+      <template x-for="photo in stockResults" :key="photo.id">
+        <div class="mb-3 break-inside-avoid">
+          <button type="button" class="relative block w-full rounded-lg overflow-hidden" :class="stockPicked[photo.id] ? 'ring-2 ring-inset ring-brand-700' : ''"
+                  :aria-pressed="!!stockPicked[photo.id]" :style="'background: ' + (photo.color || '#E5E7EB')" @click="toggleStock(photo)">
+            <img :src="photo.thumb" :alt="photo.alt" loading="lazy" class="block w-full h-auto">
+            <span class="absolute top-2 left-2 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" :class="stockPicked[photo.id] ? 'bg-brand-700 border-brand-700' : 'bg-black/25 border-white/90'">
+              <svg x-show="stockPicked[photo.id]" class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+          </button>
+          <p class="mt-1 text-[11px] text-neutral-600 truncate">
+            {% translate "Photo by" context "Unsplash credit" %}
+            <a :href="photo.photographer_link" target="_blank" rel="noopener noreferrer" class="underline hover:text-neutral-950" x-text="photo.photographer"></a>
+            {% translate "on" context "Unsplash credit" %}
+            <a :href="stockLink" target="_blank" rel="noopener noreferrer" class="underline hover:text-neutral-950">Unsplash</a>
+          </p>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-t border-neutral-100 shrink-0 bg-[var(--surface-1)]">
+    <span class="text-sm text-neutral-600"
+          data-none="{% translate 'No photo selected' %}" data-one="{% translate '1 selected' %}" data-many="{% translate 'selected' %}"
+          x-text="stockCount() === 0 ? $el.dataset.none : stockCount() === 1 ? $el.dataset.one : stockCount() + ' ' + $el.dataset.many"></span>
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn-ghost" @click="stockOpen = false">{% translate "Cancel" %}</button>
+      <button type="button" class="btn-brand" :disabled="!stockCount() || stockImporting" :class="(!stockCount() || stockImporting) && 'opacity-40 cursor-not-allowed'"
+              @click="importStock()">
+        <span x-show="!stockImporting">{% if picker_target %}{% translate "Use photo" %}{% else %}{% translate "Add to gallery" %}{% endif %}</span>
+        <span x-show="stockImporting" x-cloak>{% translate "Adding…" %}</span>
+      </button>
+    </div>
+  </div>
+</div>

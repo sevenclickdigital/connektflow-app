@@ -17,6 +17,7 @@ from django.db import connection
 from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, override, pgettext_lazy
 
 from .models import MediaAsset, MediaAssetVersion, MediaFolder
 from .validators import validate_file
@@ -71,13 +72,30 @@ def create_folder(organization, workspace, name, parent_folder=None):
     return folder
 
 
-def top_level_folder(workspace, name):
-    """The workspace's top-level folder called ``name``, created the first time it is needed.
+# The folders the app files its own media in, by the part of the app that uses each.
+# They sit at the top level and are named in the site's language.
+SYSTEM_FOLDERS = {
+    "posts": pgettext_lazy("media folder", "Posts"),
+    "tasks": gettext_lazy("Tasks"),
+    "brand": gettext_lazy("Brand"),
+    "audio": pgettext_lazy("media folder", "Audio"),
+    "bio": gettext_lazy("Link in bio"),
+}
 
-    For folders other parts of the app file their media in (the task board's
-    arts go to "Tasks"). Looked up by name, so a folder the team renamed is not
-    found again and a new one is made.
+
+def _system_folder_names() -> dict[str, str]:
+    """Each system folder's name, written in the site's language so every member finds the same folder."""
+    with override(settings.LANGUAGE_CODE):
+        return {key: str(name) for key, name in SYSTEM_FOLDERS.items()}
+
+
+def system_folder(workspace, key):
+    """The workspace's folder for one part of the app (a key of ``SYSTEM_FOLDERS``), created when it is missing.
+
+    Looked up by name, so a folder the team renamed is not found again and a
+    new one is made.
     """
+    name = _system_folder_names()[key]
     folder = (
         MediaFolder.objects.filter(workspace=workspace, parent_folder__isnull=True, name=name)
         .order_by("created_at")
@@ -86,6 +104,21 @@ def top_level_folder(workspace, name):
     if folder is None:
         folder = MediaFolder.objects.create(organization=workspace.organization, workspace=workspace, name=name)
     return folder
+
+
+def ensure_system_folders(workspace):
+    """Create the system folders the workspace does not have yet, so the library always lists them."""
+    names = _system_folder_names().values()
+    existing = set(
+        MediaFolder.objects.filter(workspace=workspace, parent_folder__isnull=True, name__in=names).values_list(
+            "name", flat=True
+        )
+    )
+    MediaFolder.objects.bulk_create(
+        MediaFolder(organization=workspace.organization, workspace=workspace, name=name)
+        for name in names
+        if name not in existing
+    )
 
 
 def create_asset(

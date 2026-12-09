@@ -101,7 +101,8 @@ set it goes into, then the same ad card and preview as the new campaign form
 
 {% comment %}The media library as a window, outside the form so its search and filters are not posted with the ad.{% endcomment %}
 {% url 'composer:idea_media_picker' workspace_id=workspace_id as picker_base_url %}
-{% with picker_open_url=picker_base_url|add:"?type=image" %}
+{% comment %}An empty ``folder`` keeps the window on the whole library instead of the "Posts" folder.{% endcomment %}
+{% with picker_open_url=picker_base_url|add:"?type=image&folder=" %}
 {% include "composer/partials/_media_picker_modal.html" %}
 {% endwith %}
 </div>

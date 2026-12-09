@@ -1186,15 +1186,10 @@ def _sibling_workspace(user, workspace, requested_id):
 
 
 def automation_audio_folder(workspace):
-    """The media library folder the audios of the flows are filed in, in the site's language."""
-    from django.conf import settings
-    from django.utils.translation import override
+    """The media library folder the audios of the flows are filed in ("Audio")."""
+    from apps.media_library.services import system_folder
 
-    from apps.media_library.services import top_level_folder
-
-    with override(settings.LANGUAGE_CODE):
-        name = str(_("Automation audios"))
-    return top_level_folder(workspace, name)
+    return system_folder(workspace, "audio")
 
 
 def _audio_upload_folder(request, workspace):

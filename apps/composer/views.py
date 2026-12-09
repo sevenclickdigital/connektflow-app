@@ -2401,6 +2401,7 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     pill, sort or pagination; the full modal body otherwise.
     """
     from apps.media_library.models import MediaFolder
+    from apps.media_library.services import ensure_system_folders, system_folder
     from apps.media_library.validators import AUDIO_UPLOAD_ACCEPT, get_accepted_file_types
     from apps.media_library.views import ASSETS_PER_PAGE, filtered_assets
 
@@ -2409,6 +2410,17 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     post = None
     if post_id:
         post = get_object_or_404(Post, id=post_id, workspace=workspace)
+
+    # The grid alone for search/filter/sort/paginate; the whole body on open.
+    grid_only = request.headers.get("HX-Target") == "picker-asset-grid"
+    if not grid_only:
+        ensure_system_folders(workspace)
+        # Content being written opens on its own folder, "Posts"; a page that names a folder
+        # (``folder=``, even empty) opens where it says.
+        if target in ("", "idea") and "folder" not in request.GET:
+            opened = request.GET.copy()
+            opened["folder"] = str(system_folder(workspace, "posts").id)
+            request.GET = opened
 
     qs, filters = filtered_assets(request, workspace)
     file_types = [choice for choice in MediaAsset.MediaType.choices if choice[0] != MediaAsset.MediaType.AUDIO]
@@ -2437,10 +2449,9 @@ def media_picker(request, workspace_id, post_id=None, target=""):
         **filters,
     }
 
-    # The grid alone for search/filter/sort/paginate; the whole body on open.
     # Without the header check, typing in the search box would swap the modal's
     # own chrome (search field included) into the grid container.
-    if request.headers.get("HX-Target") == "picker-asset-grid":
+    if grid_only:
         return render(request, "media_library/_asset_grid.html", context)
 
     from apps.billing.storage_usage import storage_status
@@ -2895,9 +2906,13 @@ def unsplash_import(request, workspace_id, post_id=None):
 
     from apps.media_library.models import MediaAsset, MediaFolder
     from apps.media_library.quotas import enforce_upload_quotas
+    from apps.media_library.services import system_folder
 
+    # From the gallery window: the folder open there. Straight into a post: "Posts".
     folder = None
-    if to_gallery and _is_valid_uuid(folder_id):
+    if not to_gallery:
+        folder = system_folder(workspace, "posts")
+    elif _is_valid_uuid(folder_id):
         folder = MediaFolder.objects.filter(workspace=workspace, id=folder_id).first()
 
     post = None
@@ -3487,15 +3502,18 @@ def upload_media(request, workspace_id, post_id=None):
         return JsonResponse({"error": _("No file provided")}, status=400)
 
     from apps.media_library.models import MediaFolder
+    from apps.media_library.services import system_folder
 
-    # The media picker sends the folder it has open, so the file lands there.
-    folder = None
+    # The media picker sends the folder it has open, so the file lands there;
+    # a file sent with no folder (dropped on the composer) goes to "Posts".
     if folder_id := request.POST.get("folder_id"):
         try:
             folder_pk = uuid.UUID(folder_id)
         except ValueError:
             raise Http404 from None
         folder = get_object_or_404(MediaFolder, pk=folder_pk, workspace=workspace)
+    else:
+        folder = system_folder(workspace, "posts")
 
     try:
         asset = _create_idea_media_asset(workspace, request.user, uploaded_file, folder=folder)

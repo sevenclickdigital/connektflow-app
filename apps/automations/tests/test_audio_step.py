@@ -190,9 +190,11 @@ def test_the_gallery_window_opens_in_the_folder_of_the_flows_with_audios_only(ow
 @pytest.mark.django_db
 def test_opening_the_gallery_window_makes_the_folder_once(owner_client, workspace):  # noqa: F811
     owner_client.get(_url("flow_audio_picker", workspace))
+    folders = MediaFolder.objects.filter(workspace=workspace).count()
     owner_client.get(_url("flow_audio_picker", workspace))
 
-    assert MediaFolder.objects.filter(workspace=workspace).count() == 1
+    assert MediaFolder.objects.filter(workspace=workspace, name="Áudio").count() == 1
+    assert MediaFolder.objects.filter(workspace=workspace).count() == folders
 
 
 @pytest.mark.django_db

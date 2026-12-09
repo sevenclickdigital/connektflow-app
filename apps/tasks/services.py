@@ -80,16 +80,10 @@ def create_column(workspace, name, *, after=None) -> TaskColumn:
 
 
 def media_folder(workspace):
-    """The media library folder the task board files its uploads in ("Tasks", in the site's language).
+    """The media library folder the task board files its uploads in ("Tasks")."""
+    from apps.media_library.services import system_folder
 
-    Written once in the site's language, like the default column names, so every
-    member finds the same folder whatever language they use.
-    """
-    from apps.media_library.services import top_level_folder
-
-    with override(settings.LANGUAGE_CODE):
-        name = str(_("Tasks"))
-    return top_level_folder(workspace, name)
+    return system_folder(workspace, "tasks")
 
 
 def delete_column(column, actor) -> TaskColumn | None:

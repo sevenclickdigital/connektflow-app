@@ -1,5 +1,5 @@
 {% load i18n %}
-{% comment %}Modal for creating a new folder. Expects: workspace{% endcomment %}
+{% comment %}Modal for creating a new folder, inside the folder open or at the top level. Expects: workspace, current_folder (optional){% endcomment %}
 
 <div class="fixed inset-0 z-50 flex items-center justify-center" @keydown.escape.window="showNewFolder = false">
   <!-- Backdrop -->
@@ -13,7 +13,8 @@
     <form hx-post="{% url 'media_library:folder_create' workspace_id=workspace.id %}"
           hx-target="#folder-tree"
           hx-swap="innerHTML"
-          @htmx:after-request="showNewFolder = false">
+          @htmx:after-request="showNewFolder = false; if ($event.detail.successful) $dispatch('assets-changed')">
+      <input type="hidden" name="parent_folder_id" value="{{ current_folder|default:'' }}">
       <input type="text" name="name" placeholder="{% translate 'Folder name...' %}"
              class="input-focus w-full text-sm px-3 py-2 border rounded-lg outline-none mb-4"
              style="border-color: var(--border, #E5E7EB);"

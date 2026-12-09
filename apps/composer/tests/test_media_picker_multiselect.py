@@ -66,9 +66,10 @@ class MediaPickerTestCase(TestCase):
         return Post.objects.create(workspace=self.workspace, caption="hi")
 
     def _picker(self, **params):
+        # The whole library, as "All media" lists it: left alone, the window opens on "Posts".
         return self.client.get(
             reverse("composer:media_picker", kwargs={"workspace_id": self.workspace.id}),
-            params,
+            {"folder": "", **params},
         )
 
 
@@ -449,7 +450,7 @@ class IdeaMediaPickerTests(MediaPickerTestCase):
     def test_the_window_and_its_grid_stay_on_the_idea_picker(self):
         asset = self._asset()
 
-        response = self.client.get(self._url())
+        response = self.client.get(self._url(), {"folder": ""})
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["picker_target"], "idea")
