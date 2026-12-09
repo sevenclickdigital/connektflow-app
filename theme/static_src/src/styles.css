@@ -809,6 +809,171 @@ span.flatpickr-weekday {
   padding-right: 2.5rem;
 }
 
+/* Every <select> is drawn by Tom Select (static/js/select-fields.js). The
+   wrapper takes the select's own classes, so it is the visible field (border,
+   padding, width) and the control inside it only lays the chosen option out.
+   The library's stylesheet is not loaded: these rules are all of its look. */
+.ts-hidden-accessible {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+/* Not positioned: an icon laid over the field (absolute, before it) stays on top. */
+.ts-wrapper {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+.ts-wrapper.single {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2378716C' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem 1rem;
+  /* Whatever right padding the select's utilities ask for, the chosen option stops before the arrow. */
+  padding-right: 2rem !important;
+}
+.ts-wrapper.focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+.ts-wrapper.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.ts-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  outline: none;
+}
+.ts-wrapper.single .ts-control {
+  flex-wrap: nowrap;
+}
+.ts-wrapper.single .ts-control > .item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-control > input {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+.ts-control > input::placeholder {
+  color: var(--text-ghost);
+}
+.ts-wrapper.multi .ts-control > .item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--brand-900);
+  font-size: 0.8125rem;
+}
+.ts-wrapper.multi .ts-control > .item .remove {
+  color: inherit;
+  opacity: 0.6;
+  text-decoration: none;
+}
+.ts-wrapper.multi .ts-control > .item .remove:hover {
+  opacity: 1;
+}
+.ts-dropdown {
+  position: absolute;
+  z-index: 100000;
+  margin-top: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  /* As wide as its field, but a narrow field still gets a readable list. */
+  min-width: 11rem;
+}
+/* The search box is in the list (dropdown_input): its stand-in in the field stays out. */
+.ts-control > .items-placeholder {
+  display: none;
+}
+.ts-dropdown-content {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+.ts-dropdown .option {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.ts-dropdown .option.active {
+  background: var(--brand-50);
+  color: var(--brand-900);
+}
+.ts-dropdown .option.selected {
+  font-weight: 600;
+  color: var(--brand-800);
+}
+.ts-dropdown .option[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.ts-dropdown .optgroup-header {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.ts-dropdown .no-results {
+  padding: 0.5rem 0.75rem;
+  color: var(--text-secondary);
+}
+.ts-dropdown .highlight {
+  background: var(--brand-100);
+  border-radius: 2px;
+}
+.ts-dropdown .dropdown-input-wrap {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.ts-dropdown .dropdown-input {
+  width: 100%;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-0);
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+.ts-dropdown .dropdown-input:focus {
+  border-color: var(--primary);
+}
+/* Below 16px, iOS zooms the page in when the search box takes the focus. */
+@media (pointer: coarse) {
+  .ts-dropdown .dropdown-input {
+    font-size: 16px;
+  }
+}
+
 /* Toggle switch:
    <label class="bb-toggle"><input type="checkbox" …><span class="bb-toggle-track"></span></label> */
 .bb-toggle {

@@ -314,6 +314,8 @@
     {% translate "Something went wrong. Please try again." as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-generic-error" }}
     {% translate "Select date…" as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-select-date" }}
     {% translate "Select time…" as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-select-time" }}
+    {% translate "Search…" as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-search" }}
+    {% translate "Nothing found." as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-nothing-found" }}
     {% translate "Security token missing. Please reload the page." as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-csrf-missing" }}
     {% translate "Could not save the idea. Please try again." as bb_lbl %}{{ bb_lbl|json_script:"bb-lbl-idea-save-failed" }}
     <script nonce="{{ request.csp_nonce }}">
@@ -1005,6 +1007,9 @@
     <script src="{% static 'js/vendor/flatpickr.min.js' %}"></script>
     <script src="{% static 'js/vendor/flatpickr.pt.js' %}"></script>
     <script src="{% static 'js/period-picker.js' %}"></script>
+    <script src="{% static 'js/date-fields.js' %}"></script>
+    <script src="{% static 'js/vendor/tom-select.complete.min.js' %}"></script>
+    <script src="{% static 'js/select-fields.js' %}"></script>
     <script src="{% static 'js/vendor/chart.umd.min.js' %}"></script>
     <script src="{% static 'js/vendor/Sortable.min.js' %}"></script>
     <script nonce="{{ request.csp_nonce }}">
