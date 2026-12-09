@@ -22,8 +22,13 @@ here and makes the body fetch itself again.
 
 The gallery window is one too: a button names in pickFor the address that takes
 the images, and what is picked there (mediaPicked) is posted to it.
+
+The lists that open one item at a time (offers, proofs, personas, reference
+texts) remember the open one only until the page is loaded again: every load
+starts with all of them closed.
 {% endcomment %}
 <div x-data="{ editing: false, showMediaPicker: false, pickFor: null }"
+     x-init="['offer', 'proof', 'persona', 'reference'].forEach(list => sessionStorage.removeItem('cf:brand-' + list + '-open'))"
      @brand-profile-changed.camel.window="editing = false"
      @media-picked.camel.window="showMediaPicker = false; if (pickFor && $event.detail.assets.length) htmx.ajax('POST', pickFor, { swap: 'none', values: { asset: $event.detail.assets.map(asset => asset.asset_id).join(',') } }); pickFor = null">
     {% include "brand_profile/partials/_body.html" %}

@@ -113,9 +113,8 @@ focus has not started), contacts, can_edit.
     the open one all of it and, for who may edit, its menu (hidden, not
     removed, so its buttons are still there when the request leaves).
     {% endcomment %}
-    <ul class="mt-4 space-y-2" data-first="{{ references.0.id }}"
-        x-data="{ open: '' }"
-        x-init="open = sessionStorage.getItem('cf:brand-reference-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-reference=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
+    <ul class="mt-4 space-y-2" x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-reference-open') || ''; if (open && !$el.querySelector('[data-reference=&quot;' + CSS.escape(open) + '&quot;]')) open = ''">
         {% for reference in references %}
         <li class="rounded-xl border transition-colors" data-reference="{{ reference.id }}"
             x-data="{ id: '' }" x-init="id = $el.dataset.reference"

@@ -52,14 +52,13 @@ personas (each with photo_url), can_add
     {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False add_to=offer_add add_label=label %}
     {% if offers %}
     {% comment %}
-    One offer open at a time, the first to begin with: a closed one shows its
+    One offer open at a time, all closed to begin with: a closed one shows its
     name and the first two lines of its description. The open one is remembered
-    in the browser tab (sessionStorage), so it stays open when the list is
-    drawn again after a save.
+    (sessionStorage) while the page stays open, so it stays open when the list is
+    drawn again after a save; the page forgets it as it loads (index.html).
     {% endcomment %}
-    <ul class="mt-4 space-y-2" data-first="{{ offers.0.id }}"
-        x-data="{ open: '' }"
-        x-init="open = sessionStorage.getItem('cf:brand-offer-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-offer=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
+    <ul class="mt-4 space-y-2" x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-offer-open') || ''; if (open && !$el.querySelector('[data-offer=&quot;' + CSS.escape(open) + '&quot;]')) open = ''">
         {% for offer in offers %}
         <li class="@container rounded-xl border transition-colors" data-offer="{{ offer.id }}"
             x-data="{ id: '' }" x-init="id = $el.dataset.offer"
@@ -197,9 +196,8 @@ personas (each with photo_url), can_add
     from or, without that, by its kind, and a closed one shows the first two
     lines of its text.
     {% endcomment %}
-    <ul class="mt-4 space-y-2" data-first="{{ proofs.0.id }}"
-        x-data="{ open: '' }"
-        x-init="open = sessionStorage.getItem('cf:brand-proof-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-proof=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
+    <ul class="mt-4 space-y-2" x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-proof-open') || ''; if (open && !$el.querySelector('[data-proof=&quot;' + CSS.escape(open) + '&quot;]')) open = ''">
         {% for proof in proofs %}
         <li class="rounded-xl border transition-colors" data-proof="{{ proof.id }}"
             x-data="{ id: '' }" x-init="id = $el.dataset.proof"
@@ -263,9 +261,8 @@ personas (each with photo_url), can_add
     under its own key: a closed one shows the photo, the name, the segment and
     level, and the first two lines of who they are.
     {% endcomment %}
-    <ul class="mt-4 space-y-2" data-first="{{ personas.0.id }}"
-        x-data="{ open: '' }"
-        x-init="open = sessionStorage.getItem('cf:brand-persona-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-persona=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
+    <ul class="mt-4 space-y-2" x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-persona-open') || ''; if (open && !$el.querySelector('[data-persona=&quot;' + CSS.escape(open) + '&quot;]')) open = ''">
         {% for persona in personas %}
         <li class="@container rounded-xl border transition-colors" data-persona="{{ persona.id }}"
             x-data="{ id: '' }" x-init="id = $el.dataset.persona"
