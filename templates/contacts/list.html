@@ -55,7 +55,7 @@ fires `contactsChanged`, which reloads the results with the same filters.
 
     <div class="flex flex-wrap items-center gap-3 mb-4">
         <div class="min-w-0 flex-1">
-            {% include "calendar/partials/_platform_pills.html" with platform_model="channel" %}
+            {% include "calendar/partials/_platform_pills.html" with platform_model="channel" icons_only=True %}
         </div>
         <div class="flex items-center gap-2" x-data="{ menu: false }">
             <a href="{% url 'contacts:create' workspace_id=workspace_id %}" class="chip rounded-full px-4 active">

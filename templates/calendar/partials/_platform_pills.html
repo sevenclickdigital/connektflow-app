@@ -3,7 +3,8 @@
 "All" and one filter pill per connected platform; with no account connected "All" stays,
 alone, so the row keeps its first item. The enclosing Alpine component provides
 filterPlatform(code) and keeps the selection in platform_model.
-Context: social_accounts (ordered by platform), active_filters.platforms.
+Context: social_accounts (ordered by platform), active_filters.platforms;
+icons_only shows each platform as its badge alone, the name kept for the tooltip and screen readers.
 {% endcomment %}
 <div class="cal-filters-scroll flex-shrink-0 flex items-center gap-2 overflow-x-auto flex-nowrap" style="scrollbar-width: none;">
     <button type="button" class="chip rounded-full px-4{% if not active_filters.platforms %} active{% endif %}" :class="{ active: !{{ platform_model }} }"
@@ -12,10 +13,10 @@ Context: social_accounts (ordered by platform), active_filters.platforms.
     </button>
     {% regroup social_accounts by platform as platform_groups %}
     {% for group in platform_groups %}
-    <button type="button" class="chip rounded-full{% if group.grouper in active_filters.platforms %} active{% endif %}" :class="{ active: {{ platform_model }} === '{{ group.grouper }}' }"
+    <button type="button" class="chip rounded-full{% if icons_only %} px-1.5{% endif %}{% if group.grouper in active_filters.platforms %} active{% endif %}" :class="{ active: {{ platform_model }} === '{{ group.grouper }}' }"
             @click="filterPlatform('{{ group.grouper }}')" title="{{ group.list.0.get_platform_display }}">
         {% include "calendar/partials/_platform_badge.html" with platform=group.grouper %}
-        {{ group.list.0.get_platform_display }}
+        <span{% if icons_only %} class="sr-only"{% endif %}>{{ group.list.0.get_platform_display }}</span>
     </button>
     {% endfor %}
 </div>

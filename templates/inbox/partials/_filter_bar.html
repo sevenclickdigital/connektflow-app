@@ -1,6 +1,6 @@
 {% load i18n %}
 {% comment %}
-The inbox filter row: the calendar's channel pills (calendar/partials/_platform_pills.html),
+The inbox filter row: the calendar's channel pills, as icons only (calendar/partials/_platform_pills.html),
 the entry types ("All", then direct messages, comments and mentions with their unread count), and a search box.
 The row always stays on one line (styles.css): the channels scroll sideways inside what
 is left, and in a narrow row the search box is only its icon until it is clicked or holds a term.
@@ -14,7 +14,7 @@ type comes from _message_list.html (inbox-type-counts).
         <!-- Channels: the calendar's pills (filterPlatform / filters.platform in inboxController) -->
         <div class="inbox-channels"
              @wheel="if ($el.scrollWidth > $el.clientWidth && Math.abs($event.deltaY) > Math.abs($event.deltaX)) { $el.scrollLeft += $event.deltaY; $event.preventDefault(); }">
-            {% include "calendar/partials/_platform_pills.html" with platform_model="filters.platform" %}
+            {% include "calendar/partials/_platform_pills.html" with platform_model="filters.platform" icons_only=True %}
         </div>
 
         <span class="hidden lg:block flex-shrink-0 w-px h-6 bg-neutral-300" aria-hidden="true"></span>
