@@ -24,7 +24,9 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-cal-daynum { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: var(--neutral-700); }
     .task-cal-day.is-outside .task-cal-daynum { color: var(--neutral-500); font-weight: 500; }
     .task-cal-day.is-today .task-cal-daynum { background: var(--brand-700); color: white; }
-    .task-cal-add { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: var(--brand-700); color: white; cursor: pointer; opacity: 0; }
+    /* The same round "+" as a day of the posts calendar: bottom-right on hover, over the day's bars. */
+    .task-cal-add { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: 30px; height: 30px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--brand-700); color: white; cursor: pointer; opacity: 0; box-shadow: 0 2px 6px rgba(124, 58, 237, .35); transition: transform 100ms ease, background 100ms ease; }
+    .task-cal-add:hover { background: var(--brand-800); transform: scale(1.08); }
     .task-cal-day:hover .task-cal-add, .task-cal-add:focus-visible { opacity: 1; }
     .task-cal-bar { z-index: 1; align-self: center; min-width: 0; height: 22px; margin: 0 4px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border-radius: 6px; border-left: 3px solid var(--kanban-tone-ink); background: var(--kanban-tone-badge); color: var(--kanban-tone-ink); font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
     .task-cal-bar:hover { filter: brightness(.95); }
