@@ -223,6 +223,42 @@ class TestCards:
             {"label": "Agências", "url": "https://padariaana.com/agencias", "group": "Landing pages"},
         ]
 
+    def test_agents_read_when_to_use_each_link_and_a_blank_kind_follows_the_suggestion(self, owner, workspace):
+        data = {
+            "default_link": "padariaana.com",
+            "whatsapp": "(43) 99999-0000",
+            "whatsapp_use": " Só para encomendas de bolo ",
+            "instagram": "@padariaana",
+            "tiktok_use": "Sem endereço, não é guardado",
+            "other_label_1": "Formulário",
+            "other_url_1": "padariaana.com/contato",
+            "other_use_1": "Quando o conteúdo convida a pedir um orçamento",
+            "other_label_2": "Blog",
+            "other_url_2": "padariaana.com/blog",
+        }
+
+        assert _save(owner, workspace, "link", data).status_code == 204
+
+        profile = services.profile_for(workspace)
+        assert profile.contacts["uses"] == {"whatsapp": "Só para encomendas de bolo"}
+        agents = services.profile_for_agents(profile)
+        assert agents["contact_uses"] == {
+            "instagram": str(services.CONTACT_USES["instagram"]),
+            "whatsapp": "Só para encomendas de bolo",
+        }
+        assert agents["other_links"] == [
+            {
+                "label": "Formulário",
+                "url": "https://padariaana.com/contato",
+                "when_to_use": "Quando o conteúdo convida a pedir um orçamento",
+            },
+            {"label": "Blog", "url": "https://padariaana.com/blog"},
+        ]
+        assert agents["link_choice"]
+
+    def test_every_kind_of_address_has_a_suggested_use(self):
+        assert set(services.CONTACT_USES) == set(services.CONTACT_KINDS)
+
     def test_a_named_link_needs_a_name_and_a_safe_address(self, owner, workspace):
         for data in ({"other_url_1": "padariaana.com/blog"}, {"other_label_1": "Blog", "other_url_1": "javascript:x"}):
             assert _save(owner, workspace, "link", data).status_code == 200

@@ -168,6 +168,10 @@ def sections_reference() -> str:
             last = MAX_OTHER_LINKS
             fields += [*CONTACT_KINDS, f"other_label_1..other_label_{last}", f"other_url_1..other_url_{last}"]
             fields.append(f"other_group_1..other_group_{last} (optional: links sharing it are listed together)")
+            fields.append(
+                f"<address>_use (e.g. whatsapp_use) and other_use_1..other_use_{last} "
+                "(optional: when content should send people to that link)"
+            )
         if section == "typography":
             last = TypographyForm.EXTRA
             fields += [f"font_1..font_{last}", f"use_1..use_{last} (what the font is used for)"]

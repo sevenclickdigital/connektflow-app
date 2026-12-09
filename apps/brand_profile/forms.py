@@ -44,6 +44,8 @@ INPUT = {"class": "form-input-styled"}
 CHIP_INPUT = {"class": "sr-only"}
 
 MAX_TONE_TRAITS = 5
+#: The longest "when to use" of a link: one sentence.
+USE_LENGTH = 160
 
 #: No brand still in business is asked for a founding year before this one.
 FIRST_FOUNDING_YEAR = 1500
@@ -415,7 +417,10 @@ class LinkForm(forms.ModelForm):
     """Where a call to action leads, and the brand's addresses: one per kind it has, and links it names itself.
 
     A named link may say which group it belongs to (e.g. "Landing pages"), a
-    name typed freely: links that share it are listed together.
+    name typed freely: links that share it are listed together. Every address
+    may say when content should send people to it (``<kind>_use``,
+    ``other_use_N``), which is what agents choose a link by; a kind left blank
+    follows ``services.CONTACT_USES``, shown as the field's placeholder.
 
     The edit window draws it with ``fields_template``: the addresses in use
     show, and each other kind is a suggestion that uncovers its field.
@@ -443,6 +448,11 @@ class LinkForm(forms.ModelForm):
                 max_length=300,
                 initial=self.instance.contacts.get(kind, ""),
                 widget=forms.TextInput(attrs={**INPUT, "placeholder": placeholder}),
+            )
+            self.fields[f"{kind}_use"] = self._use_field(
+                _("%(name)s: when to use") % {"name": label},
+                initial=(self.instance.contacts.get("uses") or {}).get(kind, ""),
+                placeholder=services.CONTACT_USES.get(kind, ""),
             )
         others = self.instance.contacts.get("other") or []
         for number in range(1, services.MAX_OTHER_LINKS + 1):
@@ -488,14 +498,35 @@ class LinkForm(forms.ModelForm):
                     }
                 ),
             )
+            self.fields[f"other_use_{number}"] = self._use_field(
+                _("Link %(number)d: when to use") % {"number": number},
+                initial=kept.get("use", ""),
+                placeholder=_("e.g. When the content talks to agencies"),
+            )
 
     def main_fields(self) -> list:
         return [self["default_link"], self["default_cta"]]
 
+    @staticmethod
+    def _use_field(label, *, initial, placeholder) -> forms.CharField:
+        """When content should send people to a link, in the brand's words."""
+        return forms.CharField(
+            label=label,
+            required=False,
+            max_length=USE_LENGTH,
+            initial=initial,
+            widget=forms.TextInput(attrs={**INPUT, "placeholder": placeholder, "aria-label": label}),
+        )
+
     def kind_rows(self) -> list[dict]:
         """Each kind of address with its field; ``open`` when it holds something or has an error to show."""
         return [
-            {"kind": kind, "field": self[kind], "open": bool(self[kind].value() or self[kind].errors)}
+            {
+                "kind": kind,
+                "field": self[kind],
+                "use": self[f"{kind}_use"],
+                "open": bool(self[kind].value() or self[kind].errors),
+            }
             for kind in services.CONTACT_KINDS
         ]
 
@@ -508,6 +539,7 @@ class LinkForm(forms.ModelForm):
                     "group": self[f"other_group_{number}"],
                     "label": label,
                     "url": url,
+                    "use": self[f"other_use_{number}"],
                     "open": bool(label.value() or url.value() or label.errors or url.errors),
                 }
             )
@@ -523,6 +555,7 @@ class LinkForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         contacts = {}
+        uses = {}
         for kind in services.CONTACT_KINDS:
             value = (cleaned.get(kind) or "").strip()
             if not value:
@@ -531,6 +564,11 @@ class LinkForm(forms.ModelForm):
                 self.add_error(kind, _("This does not look like a valid address."))
                 continue
             contacts[kind] = normalize_url(value) if kind == "website" else value
+            use = (cleaned.get(f"{kind}_use") or "").strip()
+            if use:
+                uses[kind] = use
+        if uses:
+            contacts["uses"] = uses
         others = []
         for number in range(1, services.MAX_OTHER_LINKS + 1):
             label = (cleaned.get(f"other_label_{number}") or "").strip()
@@ -543,8 +581,8 @@ class LinkForm(forms.ModelForm):
             elif not label:
                 self.add_error(f"other_label_{number}", _("Give this link a name."))
             else:
-                group = (cleaned.get(f"other_group_{number}") or "").strip()
-                others.append({"label": label, "url": url, **({"group": group} if group else {})})
+                extra = {key: (cleaned.get(f"other_{key}_{number}") or "").strip() for key in ("group", "use")}
+                others.append({"label": label, "url": url, **{key: text for key, text in extra.items() if text}})
         if others:
             contacts["other"] = others
         cleaned["contacts"] = contacts

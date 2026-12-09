@@ -31,13 +31,36 @@ MAX_REFERENCE_TEXTS = 5
 
 #: The brand's other addresses, by the key ``BrandProfile.contacts`` keeps them under:
 #: its site and each network the link-in-bio knows. The key ``other`` holds the links
-#: the brand named itself, as ``{"label", "url"}`` and, for the ones of a group,
-#: ``"group"`` (``MAX_OTHER_LINKS`` at most).
+#: the brand named itself, as ``{"label", "url"}`` plus, when given, the ``"group"``
+#: it belongs to and the ``"use"`` it serves (``MAX_OTHER_LINKS`` at most); the key
+#: ``uses`` holds when to use each kind, for the ones the brand wrote itself.
 CONTACT_KINDS = {
     "website": _("Website"),
     **{network: spec["label"] for network, spec in NETWORKS.items()},
 }
 MAX_OTHER_LINKS = 12
+#: When content should send people to each kind of address, unless the brand says
+#: otherwise (``BrandProfile.contacts["uses"]``, by kind). Agents pick a link by it.
+CONTACT_USES = {
+    "website": _("To get to know the brand, its products and services."),
+    "instagram": _("To follow the brand and see its day-to-day content."),
+    "whatsapp": _("When the invitation is to talk to someone now: questions, quotes, orders."),
+    "facebook": _("To follow the brand's page and take part in its community."),
+    "tiktok": _("To watch the brand's short videos."),
+    "youtube": _("To watch longer videos: tutorials, demonstrations, lessons."),
+    "linkedin": _("For professional content: partnerships, jobs, news about the company."),
+    "x": _("For news and quick updates."),
+    "threads": _("For conversations and quick opinions."),
+    "pinterest": _("For inspiration and visual references."),
+    "telegram": _("To join the brand's channel or group and get its news first."),
+    "email": _("For formal contact: proposals, documents, support that needs a record."),
+}
+#: How an agent chooses among the brand's links, sent with them.
+LINK_CHOICE = (
+    "Send people to the link whose when_to_use fits what the content asks them to do and who it talks to "
+    "(contact_uses for the brand's addresses, when_to_use on each of other_links); "
+    "use default_link when none fits."
+)
 
 #: Every card kept on the profile itself, by the key its form goes by (``forms.CARD_FORMS``).
 CARD_TITLES = {
@@ -156,15 +179,26 @@ def sync_focus_campaign(profile: BrandProfile) -> None:
 
 
 def contact_links(profile: BrandProfile) -> list[dict]:
-    """The brand's addresses that were filled in, each with where it opens.
+    """The brand's addresses that were filled in, each with where it opens and when to use it.
 
-    The links it named itself come last, the ones of a group together under ``group``.
+    ``use`` is what the brand wrote or, for a kind it left blank, the suggestion
+    (``CONTACT_USES``). The links it named itself come last, the ones of a group
+    together under ``group``.
     """
     links = []
+    uses = profile.contacts.get("uses") or {}
     for kind, label in CONTACT_KINDS.items():
         value = str(profile.contacts.get(kind) or "")
         if value:
-            links.append({"kind": kind, "label": label, "value": value, "url": contact_url(kind, value)})
+            links.append(
+                {
+                    "kind": kind,
+                    "label": label,
+                    "value": value,
+                    "url": contact_url(kind, value),
+                    "use": uses.get(kind) or str(CONTACT_USES.get(kind, "")),
+                }
+            )
     others = profile.contacts.get("other") or []
     # Dict order: the links of no group first, then each group where its first link stands.
     groups = dict.fromkeys(["", *(link.get("group", "") for link in others)])
@@ -172,7 +206,14 @@ def contact_links(profile: BrandProfile) -> list[dict]:
         for link in others:
             if link.get("group", "") == group:
                 links.append(
-                    {"kind": "other", "label": link["label"], "value": link["url"], "url": link["url"], "group": group}
+                    {
+                        "kind": "other",
+                        "label": link["label"],
+                        "value": link["url"],
+                        "url": link["url"],
+                        "group": group,
+                        "use": link.get("use", ""),
+                    }
                 )
     return links
 
@@ -467,6 +508,7 @@ def profile_for_agents(profile: BrandProfile) -> dict:
     """
     workspace = profile.workspace
     references = list(profile.reference_texts.all())
+    links = contact_links(profile)
     return {
         "brand": {
             "name": workspace.name,
@@ -492,8 +534,18 @@ def profile_for_agents(profile: BrandProfile) -> dict:
         },
         "default_link": profile.default_link,
         "default_call_to_action": profile.default_cta,
-        "contacts": {link["kind"]: link["url"] for link in contact_links(profile) if link["kind"] != "other"},
-        "other_links": profile.contacts.get("other") or [],
+        "link_choice": LINK_CHOICE,
+        "contacts": {link["kind"]: link["url"] for link in links if link["kind"] != "other"},
+        "contact_uses": {link["kind"]: link["use"] for link in links if link["kind"] != "other" and link["use"]},
+        "other_links": [
+            {
+                "label": link["label"],
+                "url": link["url"],
+                **({"group": link["group"]} if link.get("group") else {}),
+                **({"when_to_use": link["use"]} if link.get("use") else {}),
+            }
+            for link in profile.contacts.get("other") or []
+        ],
         "reference_texts": [{"title": text.title, "body": text.body} for text in references],
         "offers": [
             {

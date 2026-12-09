@@ -34,7 +34,8 @@ register_tool(
         name="get_brand_profile",
         description=(
             "What the brand is and how it writes: what it sells and to whom, its objective and the focus of the "
-            "moment, tone of voice, words to use and to avoid, default link and call to action, reference texts, "
+            "moment, tone of voice, words to use and to avoid, default link and call to action, the brand's other "
+            "links with when to use each (link_choice says how to pick one), reference texts, "
             "offers, proofs it may cite, personas, content strategy and visual identity. Read it before writing "
             "anything for the brand. missing_essentials lists what the brand has not filled in yet."
         ),
