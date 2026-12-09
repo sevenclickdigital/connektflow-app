@@ -655,7 +655,7 @@ def special_dates_enabled(workspace) -> bool:
 
 
 def drafts_shown(workspace) -> bool:
-    """Whether the calendar shows draft posts (the toolbar's "Drafts" button)."""
+    """Whether the calendar shows draft posts (the "Drafts" box of the toolbar's "Show" menu)."""
     from apps.settings_manager.helpers import get_setting
 
     return bool(get_setting(workspace.id, DRAFTS_SETTING, workspace_org_id=workspace.organization_id))

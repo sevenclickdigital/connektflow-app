@@ -211,7 +211,7 @@ def _get_filtered_platform_posts(workspace, request):
     if statuses:
         qs = qs.filter(status__in=statuses)
 
-    # The toolbar's "Drafts" button hides drafts from the calendar (read once per request).
+    # The "Drafts" box of the toolbar's "Show" menu hides drafts from the calendar (read once per request).
     if not hasattr(request, "_calendar_shows_drafts"):
         request._calendar_shows_drafts = drafts_shown(workspace)
     if not request._calendar_shows_drafts:
@@ -404,7 +404,7 @@ def _channelless_posts(workspace, request):
 def _channelless_calendar_drafts(workspace, request, start, end):
     """The drafts with no account yet that the grids show from ``start`` to ``end`` (aware datetimes).
 
-    They follow the filters and the "Drafts" button as ``_get_filtered_platform_posts``
+    They follow the filters and the "Drafts" box of the "Show" menu as ``_get_filtered_platform_posts``
     does, and sit on the same day a draft with accounts would: the proposed
     one, else the day they were created.
     """
