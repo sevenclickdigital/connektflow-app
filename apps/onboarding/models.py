@@ -130,6 +130,7 @@ class PageHelpVideo(models.Model):
         ACCOUNTS = "accounts", _("Social Accounts")
         BRAND_PROFILE = "brand_profile", pgettext_lazy("menu", "Brand profile")
         MEDIA = "media", _("Gallery")
+        BIO = "bio", _("Link in bio")
         RADAR = "radar", _("Radar")
         SHOPEE = "shopee", _("Shopee Affiliates")
         INSTAGRAM_RESEARCH = "instagram_research", _("Instagram research")

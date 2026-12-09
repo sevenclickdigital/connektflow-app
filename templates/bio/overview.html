@@ -6,7 +6,8 @@
 {% block content %}
 {% comment %}
 Where "Link in bio" opens (apps.bio.views.overview): the page's numbers for a
-period, its address and publishing, and the way into the editor (bio:editor).
+period, its address, the way into the editor (bio:editor) and, in the "Edit link"
+dialog, the address and whether the page is published.
 State and the chart: `bioOverview` in static/js/bio-editor.js.
 {% endcomment %}
 <div x-data="bioOverview">
@@ -22,20 +23,14 @@ State and the chart: `bioOverview` in static/js/bio-editor.js.
             </h1>
             <p class="page-description">{% translate "One page with your links for the bio of your social profiles: see who visits it and what they click." %}</p>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-            <a class="btn-outline" :href="page.public_url" target="_blank" rel="noopener" x-show="page.is_published" x-cloak>{% translate "Open page" %}</a>
-            <a class="btn-brand" href="{% url 'bio:editor' workspace_id=workspace.id %}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-                {% translate "Edit page" %}
-            </a>
+        <div class="flex items-center gap-2">
+            {% include "composer/partials/_ideas_hero_toggle.html" with tab="bio" %}
         </div>
     </div>
 
-    {% if not has_blocks %}
-    <div class="alert-info mb-4">{% translate "Your page has no blocks yet. Open the editor to add your first links." %}</div>
-    {% endif %}
+    {% include "composer/partials/_ideas_hero.html" with tab="bio" %}
 
-    {# The link to share and whether the page is public; the address itself is changed in the dialog below. #}
+    {# The link to share and the way into the editor; the address and whether the page is public are changed in the dialog below. #}
     <section class="a-card p-5 mb-6">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-center">
             <div class="flex-1 min-w-0">
@@ -53,18 +48,12 @@ State and the chart: `bioOverview` in static/js/bio-editor.js.
                 </div>
                 <p class="text-xs mt-1.5 text-neutral-600">{% translate "Put this link in the bio of your social profiles." %}</p>
             </div>
-            <div class="lg:w-80 lg:pl-5 lg:border-l border-neutral-300">
-                <div class="flex items-center gap-3">
-                    <div class="flex-1">
-                        <div class="text-sm font-semibold text-neutral-950">{% translate "Page published" %}</div>
-                        <div class="text-xs text-neutral-600">{% translate "While it is off, the address shows a page-not-found notice." %}</div>
-                    </div>
-                    <button type="button" role="switch" :aria-checked="page.is_published" aria-label="{% translate 'Page published' %}"
-                            class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0" :class="page.is_published ? 'bg-brand-700' : 'bg-neutral-300'" @click="publish(!page.is_published)">
-                        <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.is_published ? 'translate-x-4' : ''"></span>
-                    </button>
-                </div>
-                <p class="text-xs mt-1.5 text-[var(--error-700)]" x-show="publishError" x-cloak x-text="publishError"></p>
+            <div class="flex items-center gap-2 flex-wrap lg:pl-5 lg:border-l border-neutral-300">
+                <a class="btn-outline" :href="page.public_url" target="_blank" rel="noopener" x-show="page.is_published" x-cloak>{% translate "Open page" %}</a>
+                <a class="btn-brand" href="{% url 'bio:editor' workspace_id=workspace.id %}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                    {% translate "Edit page" %}
+                </a>
             </div>
         </div>
     </section>
@@ -94,6 +83,20 @@ State and the chart: `bioOverview` in static/js/bio-editor.js.
                     </div>
                     <p class="text-xs mt-1.5 text-[var(--error-700)]" x-show="slugError" x-text="slugError"></p>
                     <p class="text-xs mt-1.5 text-neutral-600">{% translate "Letters, numbers, hyphens and underscores. If you change it, the old address stops working." %}</p>
+                </div>
+                {# Applied as it is switched, apart from the address's own save. #}
+                <div class="mt-5 pt-4 border-t border-neutral-300">
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1">
+                            <div class="text-sm font-semibold text-neutral-950">{% translate "Page published" %}</div>
+                            <div class="text-xs text-neutral-600">{% translate "While it is off, the address shows a page-not-found notice." %}</div>
+                        </div>
+                        <button type="button" role="switch" :aria-checked="page.is_published" aria-label="{% translate 'Page published' %}"
+                                class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0 cursor-pointer" :class="page.is_published ? 'bg-brand-700' : 'bg-neutral-300'" @click="publish(!page.is_published)">
+                            <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform" :class="page.is_published ? 'translate-x-4' : ''"></span>
+                        </button>
+                    </div>
+                    <p class="text-xs mt-1.5 text-[var(--error-700)]" x-show="publishError" x-cloak x-text="publishError"></p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-ghost" @click="editingLink = false">{% translate "Cancel" %}</button>
