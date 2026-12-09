@@ -68,6 +68,67 @@ def test_a_suggestion_waits_on_its_brand_and_writes_nothing(two_brands):
 
 
 @pytest.mark.django_db
+def test_an_offer_a_persona_and_a_proof_land_in_their_own_fields(two_brands):
+    """Each is an item with its fields, not text in a card: what the agent names is what the page shows."""
+    from apps.accounts.models import User
+    from apps.brand_profile import suggestions
+
+    client, first, _second = two_brands
+    proposed = {
+        "offering": {
+            "kind": "service",
+            "name": "Plano Agência",
+            "audience": "Agências",
+            "problem": "Planilhas espalhadas",
+            "price_policy": "range",
+            "price_text": "R$ 99 a R$ 499",
+            "objection_1": "É caro",
+            "answer_1": "Substitui três ferramentas",
+        },
+        "persona": {
+            "name": "Dona de agência",
+            "knowledge": "advanced",
+            "channels": ["Instagram", "LinkedIn"],
+            "pains": ["Aprovação lenta", "Retrabalho"],
+            "desires": ["Escalar sem contratar"],
+        },
+        "proof": {"kind": "testimonial", "text": "Metade do retrabalho.", "author": "Ana", "can_cite": True},
+    }
+    user = User.objects.get(email="profile@example.com")
+    for section, values in proposed.items():
+        answer = _text(_call(client, "suggest_brand_profile", _in(first, section=section, values=values))[1])
+        assert suggestions.accept(BrandProfileSuggestion.objects.get(pk=answer["suggestion_id"]), user).is_valid()
+
+    profile = services.profile_for(first)
+    offer, persona, proof = profile.offers.get(), profile.personas.get(), profile.proofs.get()
+    assert (offer.kind, offer.name, offer.audience, offer.problem) == (
+        "service",
+        "Plano Agência",
+        "Agências",
+        "Planilhas espalhadas",
+    )
+    assert (offer.price_policy, offer.price_text) == ("range", "R$ 99 a R$ 499")
+    assert offer.objections == [{"objection": "É caro", "answer": "Substitui três ferramentas"}]
+    assert (persona.name, persona.knowledge) == ("Dona de agência", "advanced")
+    assert (persona.channels, persona.pains, persona.desires) == (
+        ["Instagram", "LinkedIn"],
+        ["Aprovação lenta", "Retrabalho"],
+        ["Escalar sem contratar"],
+    )
+    assert (proof.kind, proof.text, proof.author, proof.can_cite) == (
+        "testimonial",
+        "Metade do retrabalho.",
+        "Ana",
+        True,
+    )
+    assert (profile.offer_summary, profile.audience_summary) == ("", "")
+    read = _text(_call(client, "get_brand_profile", _in(first))[1])
+    assert read["offers"][0]["name"] == "Plano Agência"
+    assert read["personas"][0]["pains"] == ["Aprovação lenta", "Retrabalho"]
+    assert read["proofs"][0]["author"] == "Ana"
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     "arguments",
     [

@@ -76,7 +76,11 @@ register_tool(
             "profile page until an owner or manager accepts, changes or dismisses it, so tell the user it is "
             "waiting there. One call per section. For a card, send only the fields to change (the others keep "
             "their value); for a list, the call proposes one new item. Lists of words or lines are arrays of "
-            "strings. Sections and their fields:\n" + suggestions.sections_reference()
+            "strings. Each product or service is an item of offering, each buyer profile an item of persona, "
+            "each case, testimonial, client or certification an item of proof, every one with its own fields: "
+            "never write them into the offer, audience or differentiator cards, which hold one short paragraph "
+            "each. An item can only be added: do not propose one get_brand_profile already lists. "
+            "Sections and their fields:\n" + suggestions.sections_reference()
         ),
         input_schema={
             "type": "object",
