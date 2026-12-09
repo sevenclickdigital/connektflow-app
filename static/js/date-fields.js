@@ -58,6 +58,12 @@
         var initial = el.value;
         var picker = window.flatpickr(el, options(el, portuguese));
         var shown = picker.altInput;
+        // The calendar lives in <body>, outside the window or menu its field is in: a
+        // click on it must not reach their "click outside" handlers, which would close them.
+        // (A click on a day already doesn't: the day is redrawn, and gone, before they look at it.)
+        if (picker.calendarContainer) {
+            picker.calendarContainer.addEventListener('click', function (event) { event.stopPropagation(); });
+        }
         // flatpickr hands the visible field the classes, not the inline style.
         shown.style.cssText = el.style.cssText;
         shown.placeholder = el.getAttribute('data-placeholder') || label(isTime ? 'select-time' : 'select-date');
