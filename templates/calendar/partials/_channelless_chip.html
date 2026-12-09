@@ -1,0 +1,24 @@
+{% load i18n tz %}
+{% comment %}
+Chip of a draft saved before any account was chosen (views.ChannellessDraft), on the
+month, week and day grids. It has no PlatformPost, so no card, drag or selection: a
+click opens the composer, where the accounts are picked once one is connected.
+Expects: pp, workspace, display_timezone; compact (the month grid) leaves the title to
+the tooltip.
+{% endcomment %}
+<a href="{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}"
+   class="post-chip{% if compact %} post-chip--compact{% endif %} status-draft" draggable="false"
+   title="{% translate 'No account yet' %} · {{ pp.post.title|default:pp.post.caption_snippet|default:_('(no caption)')|truncatechars:60 }}">
+    <span class="{% if compact %}chip-platform{% else %}w-4 h-4 rounded flex items-center justify-center flex-shrink-0 text-white{% endif %} bg-neutral-500">
+        {% include "calendar/partials/_no_account_icon.html" with cls="w-2.5 h-2.5" %}
+    </span>
+    {% if compact %}
+    <span class="chip-time">{{ pp.effective_at|timezone:display_timezone|time:"H:i" }}</span>
+    <span class="truncate">{% translate "No account yet" %}</span>
+    {% include "calendar/partials/_post_thumb.html" with post=pp.post classes="chip-thumb" %}
+    {% else %}
+    {% include "calendar/partials/_post_thumb.html" with post=pp.post classes="w-5 h-5 rounded" %}
+    <span class="truncate">{{ pp.post.title|default:pp.post.caption_snippet|default:_("(no caption)")|truncatechars:28 }}</span>
+    <span class="text-[9px] font-semibold uppercase tracking-wide opacity-70 flex-shrink-0">{% translate "No account yet" %}</span>
+    {% endif %}
+</a>

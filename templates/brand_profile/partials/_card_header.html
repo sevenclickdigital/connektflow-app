@@ -1,29 +1,40 @@
 {% load i18n %}
 {% comment %}
-The top of a card: whether it is written, its title, what it is for and, for
+The top of a card: its title, whether it is written, what it is for and, for
 who may edit, the pencil that opens its form in the page's window. Expects
 title, hint, edit_url, can_edit and is_done; plain=True leaves the written
-mark out, for the cards that do not count for completeness.
+mark out, for the cards that do not count for completeness. What is written
+gets a quiet tick and what is not a label, so the eye goes to what is missing.
+A list's card passes add_to and add_label instead: the button that opens an
+empty form for one more item (an empty list has it in its own box, _empty.html).
 {% endcomment %}
-<div class="flex items-start gap-3">
-    {% if plain %}
-    {% elif is_done %}
-    <span class="tile bg-[var(--success-50)] text-[var(--success-700)]" title="{% translate 'Filled in' %}">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-        <span class="sr-only">{% translate "Filled in" %}</span>
-    </span>
-    {% else %}
-    <span class="tile bg-neutral-100 text-neutral-500" title="{% translate 'To fill in' %}">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>
-        <span class="sr-only">{% translate "To fill in" %}</span>
-    </span>
-    {% endif %}
-    <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold text-neutral-950">{{ title }}</h2>
+<div class="flex {% if add_to %}flex-wrap{% endif %} items-start gap-3">
+    {% comment %}Beside a button the text keeps a width to itself: on a phone the button goes under it.{% endcomment %}
+    <div class="min-w-0 flex-1 {% if add_to %}basis-56{% endif %}">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 class="text-base font-semibold text-neutral-950">{{ title }}</h2>
+            {% if plain %}
+            {% elif is_done %}
+            <span class="inline-flex text-[var(--success-700)]" title="{% translate 'Filled in' %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+                <span class="sr-only">{% translate "Filled in" %}</span>
+            </span>
+            {% else %}
+            <span class="pill pill-warning"><i></i>{% translate "To fill in" %}</span>
+            {% endif %}
+        </div>
         <p class="text-xs text-neutral-600 mt-0.5">{{ hint }}</p>
     </div>
+    {% if add_to %}
+    <button type="button" class="btn-soft text-sm flex-shrink-0"
+            hx-get="{{ add_to }}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+            @click="$refs.window.innerHTML = ''; editing = true">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        {{ add_label }}
+    </button>
+    {% endif %}
     {% if can_edit %}
-    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
+    <button type="button" class="w-8 h-8 -mt-1 -mr-1 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
             hx-get="{{ edit_url }}" hx-target="#brand-profile-window" hx-swap="innerHTML"
             @click="$refs.window.innerHTML = ''; editing = true"
             title="{% translate 'Edit' %}" aria-label="{% blocktranslate %}Edit {{ title }}{% endblocktranslate %}">

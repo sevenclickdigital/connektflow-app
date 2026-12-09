@@ -1,12 +1,13 @@
 {% load i18n %}
 {% comment %}
 The body of the brand profile page: agents' suggestions waiting for an answer,
-how complete the essentials are, the review, the tabs and the open tab. It
-fetches itself again whenever the profile changes (views.PROFILE_CHANGED),
-keeping the tab.
+the brand's identity, the tabs beside how complete the essentials are and the
+review, and the open tab. It fetches itself again whenever the profile changes
+(views.PROFILE_CHANGED), keeping the tab.
 
-Expects: workspace, profile, tab, tabs, completeness, review, can_edit,
-pending_suggestions, and what the open tab's partial expects.
+Expects: workspace, profile, tab, tabs, completeness, missing (the
+essentials not written yet, each with label and tab), review, can_edit, pending_suggestions, and
+what the open tab's partial expects.
 {% endcomment %}
 <div id="brand-profile-body" class="space-y-4"
      hx-get="{% url 'brand_profile:index' workspace_id=workspace.id %}?partial=body&tab={{ tab }}"
@@ -14,42 +15,51 @@ pending_suggestions, and what the open tab's partial expects.
 
     {% if pending_suggestions %}{% include "brand_profile/partials/_suggestions.html" %}{% endif %}
 
-    <section class="a-card p-5 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div class="flex-1 min-w-[220px]">
-            <div class="flex items-baseline justify-between gap-3">
-                <h2 class="text-sm font-semibold text-neutral-950">{% translate "Essentials" %}</h2>
-                <span class="text-sm text-neutral-600">{% blocktranslate with done=completeness.done total=completeness.total %}{{ done }} of {{ total }} filled in{% endblocktranslate %}</span>
-            </div>
-            <div class="mt-2 h-2 rounded-full bg-neutral-100 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completeness.percent }}">
-                <span class="block h-full rounded-full bg-brand-600" style="width: {{ completeness.percent }}%"></span>
-            </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <p class="text-sm text-neutral-600">
-                {% if review.reviewed_at %}
-                {% blocktranslate with date=review.reviewed_at|date:"SHORT_DATE_FORMAT" %}Reviewed on {{ date }}.{% endblocktranslate %}
-                {% if review.due %}<span class="pill pill-warning"><i></i>{% translate "Review due" %}</span>
-                {% else %}{% blocktranslate with date=review.next_review_at|date:"SHORT_DATE_FORMAT" %}Next review on {{ date }}.{% endblocktranslate %}{% endif %}
-                {% else %}
-                {% translate "Not reviewed yet." %}
-                {% endif %}
-            </p>
-            {% if can_edit %}
-            <button type="button" class="btn-outline text-sm"
-                    hx-post="{% url 'brand_profile:mark_reviewed' workspace_id=workspace.id %}" hx-swap="none">
-                {% translate "Mark as reviewed" %}
-            </button>
-            {% endif %}
-        </div>
-    </section>
+    {% include "brand_profile/partials/_identity.html" %}
 
-    <div>
+    {% comment %}
+    One row for the tabs and, beside them, where the profile stands: how many
+    essentials are written, which are missing and the review.
+    {% endcomment %}
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <nav class="a-pill-group" aria-label="{% translate 'Profile sections' %}">
             {% for key, label in tabs %}
             <a href="{% url 'brand_profile:index' workspace_id=workspace.id %}?tab={{ key }}"
                {% if key == tab %}aria-current="page" class="active"{% endif %}>{{ label }}</a>
             {% endfor %}
         </nav>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-neutral-600">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="font-semibold text-neutral-950">{% translate "Essentials" %}</span>
+                <span class="w-24 flex-shrink-0 h-1.5 rounded-full bg-neutral-200 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completeness.percent }}">
+                    <span class="block h-full rounded-full bg-brand-600" style="width: {{ completeness.percent }}%"></span>
+                </span>
+                <span class="whitespace-nowrap">{% blocktranslate with done=completeness.done total=completeness.total %}{{ done }} of {{ total }} filled in{% endblocktranslate %}</span>
+                {% comment %}Plain text, not a pill: a long list has to wrap on a phone. Each name leads to its card's tab.{% endcomment %}
+                {% if missing %}
+                <span class="font-medium text-[var(--warning-700)]">{% translate "Still missing:" %}
+                    {% for card in missing %}<a href="{% url 'brand_profile:index' workspace_id=workspace.id %}?tab={{ card.tab }}" class="underline hover:no-underline">{{ card.label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                    {% if review.reviewed_at %}
+                    {% blocktranslate with date=review.reviewed_at|date:"SHORT_DATE_FORMAT" %}Reviewed on {{ date }}.{% endblocktranslate %}
+                    {% if review.due %}<span class="pill pill-warning"><i></i>{% translate "Review due" %}</span>
+                    {% else %}{% blocktranslate with date=review.next_review_at|date:"SHORT_DATE_FORMAT" %}Next review on {{ date }}.{% endblocktranslate %}{% endif %}
+                    {% else %}
+                    {% translate "Not reviewed yet." %}
+                    {% endif %}
+                </span>
+                {% if can_edit %}
+                <button type="button" class="font-semibold text-brand-700 hover:text-brand-800 cursor-pointer whitespace-nowrap"
+                        hx-post="{% url 'brand_profile:mark_reviewed' workspace_id=workspace.id %}" hx-swap="none">
+                    {% translate "Mark as reviewed" %}
+                </button>
+                {% endif %}
+            </div>
+        </div>
     </div>
 
     {% if tab == "offer" %}{% include "brand_profile/partials/_offer.html" %}

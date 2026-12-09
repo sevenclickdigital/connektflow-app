@@ -1,0 +1,35 @@
+{% load i18n %}
+{% comment %}
+The fields of the objective and focus card (forms.ObjectiveForm): the objective
+as chips, then the focus with its first and last day. Above the focus, the
+brand's next special dates: a click on one writes it as the focus, ending on
+its day and starting today unless a first day is already there. A focus with
+both days becomes a campaign on the calendar when saved.
+
+Expects form (its fields and upcoming_dates).
+{% endcomment %}
+{% include "brand_profile/partials/_chips_field.html" with field=form.objective %}
+<div class="space-y-4" data-today="{% now 'Y-m-d' %}" x-data="{ picked: '' }">
+    {% if form.upcoming_dates %}
+    <fieldset>
+        <legend class="block text-sm font-semibold text-neutral-950">{% translate "Coming special dates" %}</legend>
+        <p class="text-xs text-neutral-600 mt-0.5">{% translate "Click one to make it the focus of the moment. You can adjust the name and the days below." %}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+            {% for entry in form.upcoming_dates %}
+            <button type="button" class="chip max-w-full" data-name="{{ entry.name }}" data-date="{{ entry.date|date:'Y-m-d' }}"
+                    :class="picked === $el.dataset.date + $el.dataset.name && 'active'" :aria-pressed="(picked === $el.dataset.date + $el.dataset.name).toString()"
+                    @click="picked = $el.dataset.date + $el.dataset.name; const form = $el.closest('form'); form.elements.focus.value = $el.dataset.name; form.elements.focus_until.value = $el.dataset.date; if (!form.elements.focus_from.value || form.elements.focus_from.value > $el.dataset.date) form.elements.focus_from.value = $root.dataset.today > $el.dataset.date ? $el.dataset.date : $root.dataset.today; form.elements.focus.focus()">
+                <span class="text-neutral-600">{{ entry.date|date:"d/m" }}</span>
+                <span class="truncate">{{ entry.name }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {% endif %}
+    {% include "components/_form_field.html" with field=form.focus hide_optional=True %}
+    <div class="grid gap-4 sm:grid-cols-2">
+        {% include "components/_form_field.html" with field=form.focus_from hide_optional=True %}
+        {% include "components/_form_field.html" with field=form.focus_until hide_optional=True %}
+    </div>
+    <p class="text-xs text-neutral-600">{% translate "With a first and a last day, the focus also shows on the calendar as a campaign." %}</p>
+</div>

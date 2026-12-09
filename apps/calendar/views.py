@@ -359,6 +359,101 @@ _APPROVAL_TAB_STATUSES = [
 ]
 
 
+class ChannellessDraft:
+    """A post saved before any account was chosen, shaped like the PlatformPost rows the calendar lists.
+
+    Such a post has no PlatformPost and so no status of its own: it is a draft
+    until an account is picked in the composer. Templates tell it apart by
+    ``without_channel`` and leave out what needs a row (card, drag, selection).
+    """
+
+    without_channel = True
+    id = None
+    social_account = None
+    social_account_id = ""
+    status = PlatformPost.Status.DRAFT
+    scheduled_at = None
+
+    def __init__(self, post):
+        self.post = post
+        self.post_id = post.id
+        self.effective_at = post.effective_at
+        self.period_at = post.effective_at
+
+    def get_status_display(self):
+        return PlatformPost.Status.DRAFT.label
+
+
+def _channelless_posts(workspace, request):
+    """Posts with no PlatformPost, under the tag filter.
+
+    A channel or platform filter asks for an account, which these don't have,
+    so it leaves them all out.
+    """
+    if request.GET.getlist("platform") or _get_channel_filters(request):
+        return Post.objects.none()
+    return (
+        Post.objects.for_workspace(workspace.id)
+        .filter(platform_posts__isnull=True)
+        .filter(any_tag_q(request.GET.getlist("tag")))
+        .select_related("author")
+        .prefetch_related("media_attachments__media_asset")
+    )
+
+
+def _channelless_calendar_drafts(workspace, request, start, end):
+    """The drafts with no account yet that the grids show from ``start`` to ``end`` (aware datetimes).
+
+    They follow the filters and the "Drafts" button as ``_get_filtered_platform_posts``
+    does, and sit on the same day a draft with accounts would: the proposed
+    one, else the day they were created.
+    """
+    from django.db.models.functions import Coalesce
+
+    statuses = request.GET.getlist("status")
+    if statuses and PlatformPost.Status.DRAFT not in statuses:
+        return []
+    if not hasattr(request, "_calendar_shows_drafts"):
+        request._calendar_shows_drafts = drafts_shown(workspace)
+    if not request._calendar_shows_drafts:
+        return []
+    qs = _channelless_posts(workspace, request).annotate(
+        effective_at=Coalesce("scheduled_at", "proposed_publish_at", "created_at")
+    )
+    authors = request.GET.getlist("author")
+    if authors:
+        qs = qs.filter(author_id__in=authors)
+    categories = request.GET.getlist("category")
+    if categories:
+        qs = qs.filter(category_id__in=categories)
+    return [ChannellessDraft(post) for post in qs.filter(effective_at__gte=start, effective_at__lt=end)]
+
+
+def _channelless_list_drafts(workspace, request):
+    """The drafts with no account yet of the list and the board, in the month shown.
+
+    One with no date at all stays in every month, as the undated rows do.
+    """
+    from django.db.models import Q
+    from django.db.models.functions import Coalesce
+
+    start, end = _shown_month_bounds(request, workspace)
+    return (
+        _channelless_posts(workspace, request)
+        .annotate(effective_at=Coalesce("scheduled_at", "proposed_publish_at"))
+        .filter(Q(effective_at__gte=start, effective_at__lt=end) | Q(effective_at__isnull=True))
+    )
+
+
+def _with_channelless(platform_posts, drafts):
+    """``platform_posts`` and the drafts with no account yet as one list, by time."""
+    return sorted([*platform_posts, *drafts], key=lambda row: row.effective_at)
+
+
+def _day_start(day, tz):
+    return datetime.combine(day, time.min, tzinfo=tz)
+
+
 def _publish_tab_counts(workspace, request):
     """The four Publish tab-bar badge counts (queue / drafts / approvals / sent).
 
@@ -390,7 +485,7 @@ def _publish_tab_counts(workspace, request):
 
     return {
         "queue_count": _pp("queue"),
-        "drafts_count": _pp("drafts"),
+        "drafts_count": _pp("drafts") + _channelless_list_drafts(workspace, request).count(),
         "approvals_count": approvals.distinct().count(),
         "sent_count": _pp("sent"),
     }
@@ -573,19 +668,10 @@ def _get_tab_context(request, workspace, tab: str) -> dict:
     # (ZoneInfoNotFoundError / ValueError) on an unknown or empty value — that
     # would 500 the whole tab. Coerce to the first valid candidate.
     display_tz = _coerce_timezone(request.GET.get("tz"), workspace.effective_timezone)
-    has_connected_accounts = (
-        SocialAccount.objects.publishable()
-        .filter(
-            workspace=workspace,
-            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
-        )
-        .exists()
-    )
     membership = getattr(request, "workspace_membership", None)
     base_ctx = {
         "workspace": workspace,
         "display_timezone": display_tz,
-        "has_connected_accounts": has_connected_accounts,
         "can_create_posts": bool(membership and membership.effective_permissions.get("create_posts")),
     }
 
@@ -607,7 +693,13 @@ def _get_tab_context(request, workspace, tab: str) -> dict:
             .prefetch_related("post__media_attachments__media_asset")
             .order_by("-post__updated_at")
         )
-        return {**base_ctx, "platform_posts": platform_posts[:200]}
+        channelless = [
+            ChannellessDraft(post)
+            for post in _channelless_list_drafts(workspace, request).order_by("-updated_at")[:200]
+        ]
+        drafts: list[PlatformPost | ChannellessDraft] = [*platform_posts[:200], *channelless]
+        drafts.sort(key=lambda row: row.post.updated_at, reverse=True)
+        return {**base_ctx, "platform_posts": drafts[:200]}
 
     if tab == "sent":
         # "Pending failures" (the dashboard's "N posts failed · fix"): only the failures
@@ -754,8 +846,6 @@ def calendar_view(request, workspace_id):
         )
         .exists()
     )
-    # Without a connected channel calendar.html shows the invitation to connect
-    # one instead of any mode (see below).
     default_mode = "calendar"
     # These three reach inline JavaScript in calendar.html, so only known values pass.
     mode = request.GET.get("mode", default_mode)
@@ -827,12 +917,6 @@ def calendar_view(request, workspace_id):
         **publish_ctx,
     }
 
-    # Without a channel the page is the hero, the invitation to connect one and
-    # the side panel (calendar.html): none of the grids or tabs is built.
-    if not has_connected_accounts and not getattr(request, "htmx", False):
-        _list_side_panel_data(request, workspace, context)
-        return render(request, "calendar/calendar.html", context)
-
     # For list mode: fetch the active tab's data so the shell can render the
     # initial tab inline server-side (avoids a JS-triggered HTMX waterfall and
     # the resulting content shift).
@@ -855,6 +939,9 @@ def calendar_view(request, workspace_id):
             end=end,
             platforms=request.GET.getlist("platform"),
             tags=request.GET.getlist("tag"),
+            channelless=[
+                ChannellessDraft(post) for post in _channelless_list_drafts(workspace, request).order_by("-updated_at")
+            ],
         )
         # Filter changes reload only the columns; the toolbar and pills stay put.
         if is_htmx and request.GET.get("_columns"):
@@ -951,11 +1038,13 @@ def _month_view_data(request, workspace, target_date, context):
         .order_by("effective_at")
     )
 
-    # Group PlatformPosts by date in the display timezone
+    # Group the rows by date in the display timezone
+    channelless = _channelless_calendar_drafts(
+        workspace, request, _day_start(first_day, display_tz), _day_start(last_day + timedelta(days=1), display_tz)
+    )
     posts_by_date = defaultdict(list)
-    for pp in platform_posts:
-        if pp.effective_at:
-            posts_by_date[pp.effective_at.astimezone(display_tz).date()].append(pp)
+    for pp in _with_channelless([pp for pp in platform_posts if pp.effective_at], channelless):
+        posts_by_date[pp.effective_at.astimezone(display_tz).date()].append(pp)
 
     # Holiday overlay
     holidays_by_date = {}
@@ -1038,6 +1127,11 @@ def _side_panel_data(request, workspace, target_date, context):
         key=lambda e: (-e["count"], str(e["label"])),
     )
 
+    month_start = _day_start(first, display_tz)
+    channelless = len(
+        _channelless_calendar_drafts(workspace, request, month_start, _day_start(last + timedelta(days=1), display_tz))
+    )
+
     special_dates = 0
     if context.get("show_holidays"):
         special_dates = sum(len(entries) for entries in get_holidays_for_range(first, last, workspace).values())
@@ -1045,7 +1139,8 @@ def _side_panel_data(request, workspace, target_date, context):
     context.update(
         {
             "month_summary": {
-                "total": sum(p["count"] for p in platforms),
+                "total": sum(p["count"] for p in platforms) + channelless,
+                "without_channel": channelless,
                 "special_dates": special_dates,
                 "platforms": platforms,
             },
@@ -1110,15 +1205,20 @@ def _week_view_data(request, workspace, target_date, context):
         .order_by("effective_at")
     )
 
-    # Group PlatformPosts by (date, hour) in the display timezone
+    # Group the rows by (date, hour) in the display timezone
+    channelless = _channelless_calendar_drafts(
+        workspace,
+        request,
+        _day_start(week_days[0], display_tz),
+        _day_start(week_days[6] + timedelta(days=1), display_tz),
+    )
     week_days_set = set(week_days)
     posts_by_slot = defaultdict(list)
-    for pp in platform_posts:
-        if pp.effective_at:
-            local_dt = pp.effective_at.astimezone(display_tz)
-            if local_dt.date() in week_days_set:
-                key = (local_dt.date(), local_dt.hour)
-                posts_by_slot[key].append(pp)
+    for pp in _with_channelless([pp for pp in platform_posts if pp.effective_at], channelless):
+        local_dt = pp.effective_at.astimezone(display_tz)
+        if local_dt.date() in week_days_set:
+            key = (local_dt.date(), local_dt.hour)
+            posts_by_slot[key].append(pp)
 
     slots_by_hour = _get_calendar_slot_occurrences(workspace, request, display_tz, week_days, platform_posts)
     hours = list(range(0, 24))
@@ -1187,12 +1287,14 @@ def _day_view_data(request, workspace, target_date, context):
     )
 
     # Group by hour in the display timezone, filtering to the target date
+    channelless = _channelless_calendar_drafts(
+        workspace, request, _day_start(target_date, display_tz), _day_start(target_date + timedelta(days=1), display_tz)
+    )
     posts_by_hour = defaultdict(list)
-    for pp in platform_posts:
-        if pp.effective_at:
-            local_dt = pp.effective_at.astimezone(display_tz)
-            if local_dt.date() == target_date:
-                posts_by_hour[local_dt.hour].append(pp)
+    for pp in _with_channelless([pp for pp in platform_posts if pp.effective_at], channelless):
+        local_dt = pp.effective_at.astimezone(display_tz)
+        if local_dt.date() == target_date:
+            posts_by_hour[local_dt.hour].append(pp)
 
     slots_by_hour = _get_calendar_slot_occurrences(workspace, request, display_tz, [target_date], platform_posts)
     hours = list(range(0, 24))
@@ -1244,22 +1346,12 @@ def _list_view(request, workspace, target_date, context):
     """Render list/table view of posts."""
     posts = _get_filtered_posts(workspace, request).order_by("-scheduled_at", "-created_at")[:200]
 
-    has_connected_accounts = (
-        SocialAccount.objects.publishable()
-        .filter(
-            workspace=workspace,
-            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
-        )
-        .exists()
-    )
-
     context.update(
         {
             "posts": posts,
             "period_label": _("All Posts"),
             "prev_date": target_date.isoformat(),
             "next_date": target_date.isoformat(),
-            "has_connected_accounts": has_connected_accounts,
         }
     )
 
@@ -1344,7 +1436,9 @@ def day_posts(request, workspace_id):
         {
             "workspace": workspace,
             "day": day,
-            "platform_posts": platform_posts,
+            "platform_posts": _with_channelless(
+                platform_posts, _channelless_calendar_drafts(workspace, request, start, start + timedelta(days=1))
+            ),
             "display_timezone": display_timezone,
         },
     )

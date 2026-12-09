@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+import io
+import logging
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.dates import WEEKDAYS
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from apps.bio.blocks import NETWORKS, normalize_url, social_url
+from apps.bio.themes import FONTS as BIO_FONTS
 from apps.media_library.models import MediaAsset
+from apps.media_library.services import open_image, top_level_folder
 
 from .models import FORMATS, BrandOffer, BrandPersona, BrandProfile, BrandProfileAsset
 
@@ -23,11 +29,14 @@ REVIEW_INTERVAL = timedelta(days=90)
 MIN_REFERENCE_TEXTS = 2
 MAX_REFERENCE_TEXTS = 5
 
-#: The brand's other addresses, by the key ``BrandProfile.contacts`` keeps them under.
+#: The brand's other addresses, by the key ``BrandProfile.contacts`` keeps them under:
+#: its site and each network the link-in-bio knows. The key ``other`` holds the links
+#: the brand named itself, as ``{"label", "url"}`` (``MAX_OTHER_LINKS`` at most).
 CONTACT_KINDS = {
     "website": _("Website"),
-    **{network: NETWORKS[network]["label"] for network in ("instagram", "whatsapp", "linkedin")},
+    **{network: spec["label"] for network, spec in NETWORKS.items()},
 }
+MAX_OTHER_LINKS = 4
 
 #: Every card kept on the profile itself, by the key its form goes by (``forms.CARD_FORMS``).
 CARD_TITLES = {
@@ -63,6 +72,9 @@ ESSENTIALS = {
     "references": _("Reference texts"),
 }
 
+#: The essentials shown on a tab other than the first.
+ESSENTIAL_TABS = {"offer": "offer", "audience": "offer", "differentiator": "offer"}
+
 #: The page's tabs, in order.
 TABS = {
     "essentials": _("Essentials"),
@@ -71,8 +83,16 @@ TABS = {
     "visual": _("Visual"),
 }
 
+#: The logo's named versions. Each holds one image: picking another replaces it.
+LOGO_SLOTS = ("logo_light", "logo_dark", "icon")
 #: How many gallery images the profile shows per role (``BrandProfileAsset.Role``).
-ASSET_LIMITS = {"logo": 4, "reference": 8}
+ASSET_LIMITS = {**dict.fromkeys(LOGO_SLOTS, 1), "logo": 4, "reference": 8}
+#: The versions the app's own logo of the brand (``Workspace.icon``) is taken from, the first one filled.
+APP_LOGO_SLOTS = ("icon", "logo_light")
+#: The longest side, in pixels, of the copy kept as the app's logo: it is shown small everywhere.
+APP_LOGO_SIZE = 512
+
+logger = logging.getLogger(__name__)
 
 
 class ProfileError(Exception):
@@ -93,11 +113,43 @@ def profile_for(workspace) -> BrandProfile:
 
 
 def current_focus(profile: BrandProfile, today=None) -> str:
-    """The focus of the moment, or "" once its last day has passed."""
+    """The focus of the moment, or "" before its first day and once its last day has passed."""
     if not profile.focus:
         return ""
     today = today or timezone.localdate()
+    if profile.focus_from and profile.focus_from > today:
+        return ""
     return "" if profile.focus_until and profile.focus_until < today else profile.focus
+
+
+def sync_focus_campaign(profile: BrandProfile) -> None:
+    """Keep the calendar's campaign of the focus in step with it.
+
+    A focus with a first and a last day is one campaign on the brand's
+    calendar, from one to the other; changing the focus changes that campaign
+    and a focus without both days, or no focus, has none. Call it inside the
+    transaction that saves the profile.
+    """
+    from apps.calendar.models import CustomCalendarEvent
+
+    events = CustomCalendarEvent.objects.for_workspace(profile.workspace_id)
+    event = events.filter(pk=profile.focus_event_id).first() if profile.focus_event_id else None
+    if not (profile.focus and profile.focus_from and profile.focus_until):
+        if event:
+            event.delete()
+        if profile.focus_event_id:
+            profile.focus_event = None
+            profile.save(update_fields=["focus_event"])
+        return
+    if event is None:
+        event = CustomCalendarEvent(workspace_id=profile.workspace_id)
+    event.title = profile.focus
+    event.start_date, event.end_date = profile.focus_from, profile.focus_until
+    event.recurrence = CustomCalendarEvent.Recurrence.NONE
+    event.save()
+    if profile.focus_event_id != event.pk:
+        profile.focus_event = event
+        profile.save(update_fields=["focus_event"])
 
 
 def contact_links(profile: BrandProfile) -> list[dict]:
@@ -107,6 +159,8 @@ def contact_links(profile: BrandProfile) -> list[dict]:
         value = str(profile.contacts.get(kind) or "")
         if value:
             links.append({"kind": kind, "label": label, "value": value, "url": contact_url(kind, value)})
+    for link in profile.contacts.get("other") or []:
+        links.append({"kind": "other", "label": link["label"], "value": link["url"], "url": link["url"]})
     return links
 
 
@@ -116,7 +170,7 @@ def contact_url(kind: str, value) -> str:
 
 
 def essentials(profile: BrandProfile, reference_count: int | None = None) -> list[dict]:
-    """Each card of the essentials and whether its required part is written."""
+    """Each card of the essentials, whether its required part is written and the tab it is on."""
     if reference_count is None:
         reference_count = profile.reference_texts.count()
     done = {
@@ -129,13 +183,41 @@ def essentials(profile: BrandProfile, reference_count: int | None = None) -> lis
         "link": bool(profile.default_link),
         "references": reference_count >= MIN_REFERENCE_TEXTS,
     }
-    return [{"key": key, "label": label, "done": done[key]} for key, label in ESSENTIALS.items()]
+    return [
+        {"key": key, "label": label, "done": done[key], "tab": ESSENTIAL_TABS.get(key, "essentials")}
+        for key, label in ESSENTIALS.items()
+    ]
 
 
 def completeness(cards: list[dict]) -> dict:
     """How many of the essentials are written, and that as a percentage."""
     done = sum(1 for card in cards if card["done"])
     return {"done": done, "total": len(cards), "percent": round(done * 100 / len(cards))}
+
+
+def type_specimens(profile: BrandProfile) -> dict:
+    """The profile's two typefaces as the page can draw them.
+
+    The fonts are free text; one that names a family the app serves itself
+    (the link-in-bio's, ``apps.bio.themes.FONTS``) is written in it, with the
+    files to load in ``faces``. Any other is shown by name only. ``extras``
+    holds the other typefaces, each with its use.
+    """
+    hosted = {font["family"].casefold(): font for font in BIO_FONTS.values() if font.get("files")}
+    specimens: dict = {"faces": []}
+
+    def specimen(name: str) -> dict:
+        font = hosted.get(name.strip().casefold())
+        if font and not any(face["family"] == font["family"] for face in specimens["faces"]):
+            specimens["faces"] += [
+                {"family": font["family"], "path": f"fonts/{path}", "weight": weight} for path, weight in font["files"]
+            ]
+        return {"name": name, "stack": font["stack"] if font else ""}
+
+    specimens["heading"] = specimen(profile.heading_font)
+    specimens["body"] = specimen(profile.body_font)
+    specimens["extras"] = [{**specimen(extra["font"]), "use": extra.get("use", "")} for extra in profile.extra_fonts]
+    return specimens
 
 
 def review_state(profile: BrandProfile, now=None) -> dict:
@@ -184,13 +266,14 @@ def duplicate_offer(offer: BrandOffer, limit: int) -> BrandOffer:
     return BrandOffer.objects.create(
         profile_id=offer.profile_id,
         name=(gettext("%(name)s (copy)") % {"name": offer.name})[:name_length],
+        kind=offer.kind,
         description=offer.description,
         audience=offer.audience,
         problem=offer.problem,
         differentiator=offer.differentiator,
         price_policy=offer.price_policy,
         price_text=offer.price_text,
-        objections=list(offer.objections),
+        objections=offer.objection_pairs,
         position=(last.position + 1) if last else 0,
     )
 
@@ -198,6 +281,17 @@ def duplicate_offer(offer: BrandOffer, limit: int) -> BrandOffer:
 # ---------------------------------------------------------------------------
 # Gallery images
 # ---------------------------------------------------------------------------
+
+
+def media_folder(workspace):
+    """The gallery folder the profile's images are sent to ("Brand", in the site's language).
+
+    Written once in the site's language, so every member finds the same folder
+    whatever language they use. An image from any other folder serves as well.
+    """
+    with translation.override(settings.LANGUAGE_CODE):
+        name = gettext("Brand")
+    return top_level_folder(workspace, name)
 
 
 def gallery_images(workspace, ids) -> dict[str, MediaAsset]:
@@ -216,10 +310,66 @@ def gallery_images(workspace, ids) -> dict[str, MediaAsset]:
     return {str(image.id): image for image in images if image.file}
 
 
+def brand_facts(workspace) -> dict:
+    """What the top of the profile shows that the brand keeps outside it: the time
+    zone its calendar follows, by the name people call it, and the segments it follows."""
+    from apps.calendar.models import WorkspaceDateSegment
+    from apps.workspaces.views import BRAZIL_TIMEZONES
+
+    zone = workspace.effective_timezone
+    segments = WorkspaceDateSegment.objects.for_workspace(workspace.id).select_related("segment")
+    return {
+        "timezone": dict(BRAZIL_TIMEZONES).get(zone, zone),
+        "segments": sorted(str(link.segment) for link in segments),
+    }
+
+
+def sync_app_logo(profile: BrandProfile) -> None:
+    """Make the brand's logo across the app the one of its profile.
+
+    ``Workspace.icon`` (the sidebar, the brand picker, the top of the profile)
+    becomes a small PNG copy of the icon or, without one, of the light version
+    (``APP_LOGO_SLOTS``); with neither it is emptied. Call it after a change to
+    those versions. An image Pillow cannot read refuses the change.
+    """
+    links = {
+        link.role: link
+        for link in BrandProfileAsset.objects.filter(profile=profile, role__in=APP_LOGO_SLOTS).select_related("asset")
+    }
+    link = next((links[role] for role in APP_LOGO_SLOTS if role in links), None)
+    workspace = profile.workspace
+    copy = None
+    if link is not None:
+        try:
+            with open_image(link.asset.file) as image:
+                small = image.convert("RGBA")
+                small.thumbnail((APP_LOGO_SIZE, APP_LOGO_SIZE))
+                buffer = io.BytesIO()
+                small.save(buffer, format="PNG", optimize=True)
+        except Exception as error:
+            logger.warning("Brand logo %s could not be read: %s", link.asset_id, error)
+            raise ProfileError(gettext("This image could not be used as the logo. Try another one.")) from error
+        copy = ContentFile(buffer.getvalue(), name="logo.png")
+    if workspace.icon:
+        workspace.icon.delete(save=False)
+    workspace.icon = copy
+    workspace.save(update_fields=["icon", "updated_at"])
+
+
+def remove_asset(link: BrandProfileAsset) -> None:
+    """Take an image out of the profile (it stays in the gallery); the app's logo follows a version it came from."""
+    with transaction.atomic():
+        link.delete()
+        if link.role in APP_LOGO_SLOTS:
+            sync_app_logo(link.profile)
+
+
 def add_assets(profile: BrandProfile, role: str, asset_ids) -> int:
     """Show gallery images in the profile under ``role``; returns how many were added.
 
-    Images already there are skipped, and the list stops at the role's limit.
+    Images already there are skipped, and the list stops at the role's limit. A
+    named version of the logo (``LOGO_SLOTS``) takes the first image picked in
+    place of the one it had.
     """
     limit = ASSET_LIMITS.get(role)
     if limit is None:
@@ -227,6 +377,16 @@ def add_assets(profile: BrandProfile, role: str, asset_ids) -> int:
     images = gallery_images(profile.workspace, asset_ids)
     if not images:
         raise ProfileError(gettext("Choose an image from the gallery."))
+    if role in LOGO_SLOTS:
+        in_order = (images[str(value)] for value in asset_ids if str(value) in images)
+        image = next(in_order, None) or next(iter(images.values()))
+        with transaction.atomic():
+            # The profile's row is the lock: two picks at once must not both stay.
+            BrandProfile.objects.select_for_update().get(pk=profile.pk)
+            BrandProfileAsset.objects.filter(profile=profile, role=role).delete()
+            BrandProfileAsset.objects.create(profile=profile, asset=image, role=role)
+            sync_app_logo(profile)
+        return 1
     with transaction.atomic():
         kept = set(
             BrandProfileAsset.objects.select_for_update()
@@ -292,7 +452,7 @@ def persona_photos(profile: BrandProfile, personas) -> dict:
 def profile_for_agents(profile: BrandProfile) -> dict:
     """The whole profile as an agent reads it before writing for the brand.
 
-    A focus past its last day is left out, as are proofs that may not be cited.
+    A focus outside its days is left out, as are proofs that may not be cited.
     ``missing_essentials`` names what the brand has not written yet.
     """
     workspace = profile.workspace
@@ -303,6 +463,8 @@ def profile_for_agents(profile: BrandProfile) -> dict:
             "category": profile.category,
             "description": workspace.description,
             "service_area": profile.service_area,
+            "founded_year": profile.founded_year,
+            "team_size": profile.team_size,
             "about": profile.about,
         },
         "offer_summary": profile.offer_summary,
@@ -320,18 +482,20 @@ def profile_for_agents(profile: BrandProfile) -> dict:
         },
         "default_link": profile.default_link,
         "default_call_to_action": profile.default_cta,
-        "contacts": {link["kind"]: link["url"] for link in contact_links(profile)},
+        "contacts": {link["kind"]: link["url"] for link in contact_links(profile) if link["kind"] != "other"},
+        "other_links": profile.contacts.get("other") or [],
         "reference_texts": [{"title": text.title, "body": text.body} for text in references],
         "offers": [
             {
                 "name": offer.name,
+                "kind": offer.kind,
                 "description": offer.description,
                 "audience": offer.audience,
                 "problem": offer.problem,
                 "differentiator": offer.differentiator,
                 "price_policy": offer.price_policy,
                 "price": offer.price_text if offer.price_policy != BrandOffer.PricePolicy.NONE else "",
-                "objections": offer.objections,
+                "objections": offer.objection_pairs,
             }
             for offer in profile.offers.all()
         ],
@@ -370,6 +534,7 @@ def profile_for_agents(profile: BrandProfile) -> dict:
             "palette": profile.palette,
             "heading_font": profile.heading_font,
             "body_font": profile.body_font,
+            "extra_fonts": profile.extra_fonts,
             "image_style": profile.image_style,
             "image_style_notes": profile.image_style_notes,
             "guidelines": profile.guidelines,

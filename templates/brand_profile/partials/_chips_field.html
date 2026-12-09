@@ -1,0 +1,14 @@
+{% comment %}
+A choice field drawn as tick boxes or radios (the form gives them CHIP_INPUT),
+shown as a row of chips with the field's label, help and errors. Expects field.
+{% endcomment %}
+<fieldset>
+    <legend class="block text-sm font-semibold text-neutral-950 mb-2">{{ field.label }}</legend>
+    <div class="flex flex-wrap gap-2">
+        {% for choice in field %}
+        <label class="chip">{{ choice.tag }}{{ choice.choice_label }}</label>
+        {% endfor %}
+    </div>
+    {% if field.help_text %}<p class="text-xs mt-1.5 text-neutral-600">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+</fieldset>

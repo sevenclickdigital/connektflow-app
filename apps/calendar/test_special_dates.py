@@ -118,7 +118,6 @@ def test_the_workspace_can_hide_its_own_events_from_the_calendar(workspace, owne
     from apps.calendar.services import custom_events_enabled
     from apps.social_accounts.models import SocialAccount
 
-    # The grid is only built for a workspace with a connected channel.
     SocialAccount.objects.create(
         workspace=workspace,
         platform="instagram",

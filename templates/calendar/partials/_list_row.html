@@ -4,6 +4,8 @@ One row of the Publish list tabs (queue, drafts, sent): publication, channel, fo
 date and time, status and actions, laid out on the .pl-grid columns.
 Expects: pp (PlatformPost, effective_at annotated where the tab has one), workspace,
 display_timezone, can_create_posts; tab ("queue" | "drafts" | "sent") adds that tab's actions.
+On the drafts tab pp may be a draft with no account yet (views.ChannellessDraft): it has
+no channel or format to show.
 {% endcomment %}
 <div class="pl-row pl-grid" @click="window.location='{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}?account={{ pp.social_account_id }}'">
     <div @click.stop>
@@ -30,11 +32,18 @@ display_timezone, can_create_posts; tab ("queue" | "drafts" | "sent") adds that 
         <span class="min-w-0">
             <span class="block truncate text-sm font-semibold text-neutral-950">{{ pp.post.title|default:pp.post.caption_snippet|default:_("(no caption)") }}</span>
             <span class="block truncate text-xs text-neutral-600">
-                {% if pp.post.title and pp.post.caption_snippet %}{{ pp.post.caption_snippet }}{% else %}{{ pp.social_account.account_name|default:pp.social_account.account_handle }}{% endif %}
+                {% if pp.post.title and pp.post.caption_snippet %}{{ pp.post.caption_snippet }}{% elif pp.without_channel %}{% translate "No account yet" %}{% else %}{{ pp.social_account.account_name|default:pp.social_account.account_handle }}{% endif %}
             </span>
         </span>
     </div>
 
+    {% if pp.without_channel %}
+    <div class="pl-col-channel" title="{% translate 'No account yet' %}">
+        <span class="cal-pill-icon pl-channel-icon bg-neutral-500">{% include "calendar/partials/_no_account_icon.html" with cls="w-3.5 h-3.5" %}</span>
+    </div>
+
+    <div class="pl-col-format"><span class="text-neutral-400">—</span></div>
+    {% else %}
     <div class="pl-col-channel" title="{{ pp.social_account.account_name|default:pp.social_account.account_handle }}">
         {% include "calendar/partials/_platform_badge.html" with platform=pp.social_account.platform size="3.5" extra_class="pl-channel-icon" %}
     </div>
@@ -42,6 +51,7 @@ display_timezone, can_create_posts; tab ("queue" | "drafts" | "sent") adds that 
     <div class="pl-col-format">
         <span class="pl-format">{% include "partials/_format_icon.html" with format=pp.format show_default=True cls="w-3.5 h-3.5" %}{{ pp.get_format_display }}</span>
     </div>
+    {% endif %}
 
     <div class="pl-col-date">
         {% if pp.post.proposed_publish_at and not pp.scheduled_at and not pp.post.scheduled_at %}

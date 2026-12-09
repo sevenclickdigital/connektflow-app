@@ -1,0 +1,32 @@
+{% load i18n %}
+{% comment %}
+The fields of the typography form (forms.TypographyForm): the typefaces for
+titles and for texts, then the brand's other typefaces one per line, name and
+use together. The lines work like the colours' (_palette_fields.html).
+
+Expects form (main_fields, and extra_rows, each row with font, use, open).
+{% endcomment %}
+<div class="grid gap-3 sm:grid-cols-2">
+    {% for field in form.main_fields %}
+    {% include "components/_form_field.html" with field=field hide_optional=True %}
+    {% endfor %}
+</div>
+
+<fieldset x-data="{ full: false }" x-init="full = !$el.querySelector('[data-row][hidden]')" @row-closed="full = false">
+    <legend class="block text-sm font-semibold text-neutral-950">{% translate "Other fonts" %}</legend>
+    <div class="mt-2 space-y-2">
+        {% for row in form.extra_rows %}
+        <div x-data data-row{% if not row.open %} hidden{% endif %}>
+            <div class="flex items-center gap-2">
+                <div class="flex-1 min-w-0">{{ row.font }}</div>
+                <div class="flex-1 min-w-0">{{ row.use }}</div>
+                {% include "brand_profile/partials/_row_remove_button.html" %}
+            </div>
+            {% for error in row.font.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in row.use.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% translate "Add font" as label %}{% include "brand_profile/partials/_row_add_button.html" %}
+    <p class="text-xs text-neutral-600 mt-2">{% translate "A line left without a font is not kept." %}</p>
+</fieldset>

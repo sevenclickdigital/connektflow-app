@@ -11,8 +11,6 @@
     </div>
     <div class="flex flex-wrap items-center justify-end gap-2">
     {% include "composer/partials/_ideas_hero_toggle.html" with tab="calendar" %}
-    {# List / Calendar / Board only switch views of the calendar, which is not shown without a channel. #}
-    {% if has_connected_accounts %}
     <div class="a-pill-group" x-data="{ activeMode: '{{ mode|default:'calendar'|escapejs }}' }">
             <button class="{% if mode == 'list' %}active{% endif %}" :class="{ active: activeMode === 'list' }"
                     @click="activeMode = 'list'"
@@ -42,7 +40,6 @@
                 {% translate "Board" %}
             </button>
     </div>
-    {% endif %}
     </div>
 </div>
 {% endblock %}
@@ -108,6 +105,22 @@
     }
     button.cal-campaign { cursor: pointer; position: relative; z-index: 6; }
     button.cal-campaign:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px rgba(255, 255, 255, .6) inset; }
+    /* A campaign's band: the day-number strip, bled to the cell's edges so consecutive days join. */
+    .cal-layout--fit .cal-band { margin: -6px -8px 4px; padding: 3px 8px; }
+    .cal-band.is-start { border-bottom-left-radius: 10px; }
+    .cal-band.is-end { border-bottom-right-radius: 10px; }
+    /* Today's cell keeps its ring around the band. */
+    .cal-layout--fit .cal-day.today .cal-band { margin: -4px -6px 4px; padding: 1px 6px; }
+    .cal-day .cal-band .day-num { color: white; }
+    .cal-day.today .cal-band .day-num { background: white; color: var(--brand-800); }
+    .cal-band-title {
+        flex: 1 1 0; min-width: 0; align-self: stretch; text-align: left; border: 0; background: none; padding: 0;
+        color: white; font-size: 11px; font-weight: 600;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    button.cal-band-title { cursor: pointer; position: relative; z-index: 6; }
+    .cal-band:has(button.cal-band-title:hover) { filter: brightness(1.08); }
+    .cal-band .cal-day-count { background: rgba(255, 255, 255, .9); }
     .cal-day-count {
         font-size: 10.5px; font-weight: 600; line-height: 1; white-space: nowrap;
         padding: 3px 7px; border-radius: 9999px;
@@ -513,15 +526,12 @@
 {% block content %}
 {% include "composer/partials/_ideas_hero.html" with tab="calendar" %}
 {% if not has_connected_accounts %}
-{# Nothing can be published without a channel: the calendar gives way to the invitation to connect one; the side panel stays. #}
-{% url 'social_accounts:connect' workspace_id=workspace.id as connect_url %}
-<div class="cal-layout">
-    <div class="flex-1 min-w-0">
-        {% include "social_accounts/partials/_first_network_card.html" with connect_url=connect_url %}
-    </div>
-    {% include "calendar/partials/_side_panel.html" %}
+{% comment %}Without a channel the calendar still takes drafts (caption, art, day); only scheduling waits for one.{% endcomment %}
+<div class="alert-info mb-4 flex items-center justify-between gap-4 flex-wrap md:flex-nowrap">
+    <span class="min-w-0">{% translate "No network is connected yet. You can already prepare the content: write the caption, attach the art and pick the day. Scheduling opens as soon as an account is connected." %}</span>
+    <a href="{% url 'social_accounts:connect' workspace_id=workspace.id %}" class="btn-soft py-1.5 px-3 flex-shrink-0">{% translate "Connect account" %}</a>
 </div>
-{% else %}
+{% endif %}
 <div id="publish-body" class="flex-1 flex flex-col min-h-0">
     {% if mode == 'list' %}
         {% include "calendar/partials/publish_list_shell.html" %}
@@ -580,7 +590,6 @@ ticked (see the `sel` Alpine store).{% endcomment %}
         </div>
     </div>
 </div>
-{% endif %}
 {% endblock %}
 
 {% block extra_js %}

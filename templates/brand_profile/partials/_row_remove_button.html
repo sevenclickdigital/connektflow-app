@@ -1,0 +1,11 @@
+{% load i18n %}
+{% comment %}
+The button at the end of a line of a list of fields that grows (the colours,
+the typefaces): it empties the line, hides it and tells the list a line is
+free again. The line is the nearest x-data element and carries data-row.
+{% endcomment %}
+<button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-[var(--error-700)] hover:bg-neutral-100 cursor-pointer"
+        title="{% translate 'Remove' %}" aria-label="{% translate 'Remove' %}"
+        @click="$root.querySelectorAll('input[type=text]').forEach(input => input.value = ''); $root.querySelectorAll('input[type=color]').forEach(input => input.value = '#ffffff'); $root.hidden = true; $dispatch('row-closed')">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+</button>

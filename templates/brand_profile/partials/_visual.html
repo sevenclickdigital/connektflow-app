@@ -1,37 +1,71 @@
-{% load i18n %}
+{% load i18n static %}
 {% comment %}
-The visual tab: the logo and its variations, colours, typefaces, how the
-brand's images look and how the identity may be used. The images are the
-gallery's, only shown here: a button asks the page for the gallery window
-(pickFor names the address that takes what is picked).
+The visual tab: the logo's named versions (for light and for dark backgrounds,
+and the icon; one image each) and its other variations, colours, typefaces, how the
+brand's images look and how the identity may be used. A typeface the app
+serves itself is written in it (type_specimens); any other shows its name. The
+images are the gallery's, only shown here: a button asks the page for the
+gallery window (pickFor names the address that takes what is picked).
 
-Expects: workspace, profile, logos, visual_references (each id, url, name),
-can_add_image (role -> whether its list still has room), can_edit.
+Expects: workspace, profile, logo_slots (each role, label, image or None),
+logos, visual_references (each id, url, name),
+type_specimens (services.type_specimens), can_add_image (role -> whether its
+list still has room), can_edit.
 {% endcomment %}
 <section class="a-card p-5">
-    {% translate "Logo" as title %}{% translate "The brand's logo and the variations of it that may be used." as hint %}
+    {% translate "Logo" as title %}{% translate "The logo in each version it is used in, the icon, and other variations. The icon or, without one, the light version is the brand's logo across the app." as hint %}
     {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
-    <div class="mt-4 flex flex-wrap gap-3">
-        {% if workspace.icon %}
-        <figure class="w-28">
-            <img src="{{ workspace.icon.url }}" alt="" class="w-28 h-28 rounded-xl object-contain bg-neutral-100 border border-neutral-300">
-            <figcaption class="mt-1 text-xs text-neutral-600 text-center">{% translate "Main" %}</figcaption>
-        </figure>
-        {% endif %}
+    <ul class="mt-4 grid gap-3 sm:grid-cols-3">
+        {% for slot in logo_slots %}
+        {% url 'brand_profile:asset_add' workspace_id=workspace.id role=slot.role as slot_url %}
+        <li class="min-w-0">
+            <p class="text-xs font-medium text-neutral-600">{{ slot.label }}</p>
+            <div class="relative mt-1.5 h-32 rounded-xl border border-neutral-300 flex items-center justify-center overflow-hidden {% if slot.role == 'logo_dark' %}bg-neutral-950{% else %}bg-white{% endif %}">
+                {% if slot.image %}
+                <img src="{{ slot.image.url }}" alt="{{ slot.image.name }}" class="max-w-full max-h-full p-4 object-contain">
+                {% if can_edit %}
+                <button type="button" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center bg-white border border-neutral-300 text-neutral-600 hover:text-[var(--error-700)] cursor-pointer"
+                        hx-post="{% url 'brand_profile:asset_remove' workspace_id=workspace.id link_id=slot.image.id %}" hx-swap="none"
+                        hx-confirm="{% translate 'Take this image out of the profile?' %}" data-confirm-body="{% translate 'It stays in the gallery.' %}" data-confirm-label="{% translate 'Remove' %}"
+                        title="{% translate 'Remove' %}" aria-label="{% blocktranslate with name=slot.label %}Remove {{ name }}{% endblocktranslate %}">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+                {% endif %}
+                {% elif can_edit %}
+                <button type="button" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-xs font-medium cursor-pointer {% if slot.role == 'logo_dark' %}text-neutral-300 hover:text-white{% else %}text-neutral-600 hover:text-brand-700{% endif %}"
+                        data-url="{{ slot_url }}" @click="pickFor = $el.dataset.url; showMediaPicker = true">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    {% translate "Choose from the gallery" %}
+                </button>
+                {% else %}
+                <span class="text-xs {% if slot.role == 'logo_dark' %}text-neutral-400{% else %}text-neutral-500{% endif %}">{% translate "Not chosen yet." %}</span>
+                {% endif %}
+            </div>
+            {% if slot.image and can_edit %}
+            <button type="button" class="mt-1.5 text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer"
+                    data-url="{{ slot_url }}" @click="pickFor = $el.dataset.url; showMediaPicker = true">{% translate "Replace" %}</button>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+
+    {% if logos or can_edit and can_add_image.logo %}
+    <p class="mt-5 text-xs font-medium text-neutral-600">{% translate "Other variations" %}</p>
+    {% if logos %}
+    <div class="mt-2 flex flex-wrap gap-3">
         {% for image in logos %}
         {% include "brand_profile/partials/_profile_image.html" with fit="object-contain" %}
         {% endfor %}
-        {% if not workspace.icon and not logos %}
-        <p class="text-sm text-neutral-500">{% translate "No logo yet." %}</p>
-        {% endif %}
     </div>
+    {% endif %}
     {% if can_edit and can_add_image.logo %}
-    <button type="button" class="btn-soft text-sm mt-4"
+    <button type="button" class="btn-soft text-sm mt-3"
             data-url="{% url 'brand_profile:asset_add' workspace_id=workspace.id role='logo' %}"
             @click="pickFor = $el.dataset.url; showMediaPicker = true">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         {% translate "Add variation from the gallery" %}
     </button>
+    {% endif %}
     {% endif %}
 </section>
 
@@ -43,21 +77,21 @@ can_add_image (role -> whether its list still has room), can_edit.
         {% if workspace.primary_color or workspace.secondary_color or profile.palette %}
         <ul class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {% if workspace.primary_color %}
-            <li class="flex items-center gap-2 min-w-0">
-                <span class="w-9 h-9 rounded-lg border border-neutral-300 flex-shrink-0" style="background: {{ workspace.primary_color }}"></span>
-                <span class="min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{% translate "Main colour" %}</span><span class="block text-xs text-neutral-600">{{ workspace.primary_color }}</span></span>
+            <li class="rounded-xl border border-neutral-300 overflow-hidden">
+                <span class="block h-16" style="background: {{ workspace.primary_color }}"></span>
+                <span class="block px-3 py-2 min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{% translate "Main colour" %}</span><span class="block text-xs text-neutral-600">{{ workspace.primary_color }}</span></span>
             </li>
             {% endif %}
             {% if workspace.secondary_color %}
-            <li class="flex items-center gap-2 min-w-0">
-                <span class="w-9 h-9 rounded-lg border border-neutral-300 flex-shrink-0" style="background: {{ workspace.secondary_color }}"></span>
-                <span class="min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{% translate "Secondary colour" %}</span><span class="block text-xs text-neutral-600">{{ workspace.secondary_color }}</span></span>
+            <li class="rounded-xl border border-neutral-300 overflow-hidden">
+                <span class="block h-16" style="background: {{ workspace.secondary_color }}"></span>
+                <span class="block px-3 py-2 min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{% translate "Secondary colour" %}</span><span class="block text-xs text-neutral-600">{{ workspace.secondary_color }}</span></span>
             </li>
             {% endif %}
             {% for colour in profile.palette %}
-            <li class="flex items-center gap-2 min-w-0">
-                <span class="w-9 h-9 rounded-lg border border-neutral-300 flex-shrink-0" style="background: {{ colour.color }}"></span>
-                <span class="min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{{ colour.name|default:colour.color }}</span><span class="block text-xs text-neutral-600">{{ colour.color }}</span></span>
+            <li class="rounded-xl border border-neutral-300 overflow-hidden">
+                <span class="block h-16" style="background: {{ colour.color }}"></span>
+                <span class="block px-3 py-2 min-w-0"><span class="block text-sm font-medium text-neutral-950 truncate">{{ colour.name|default:colour.color }}</span><span class="block text-xs text-neutral-600">{{ colour.color }}</span></span>
             </li>
             {% endfor %}
         </ul>
@@ -70,10 +104,32 @@ can_add_image (role -> whether its list still has room), can_edit.
         {% url 'brand_profile:card_edit' workspace_id=workspace.id card='typography' as edit_url %}
         {% translate "Typography" as title %}{% translate "The typefaces of the brand's titles and texts." as hint %}
         {% include "brand_profile/partials/_card_header.html" with plain=True %}
-        {% if profile.heading_font or profile.body_font %}
-        <dl class="mt-4 text-sm space-y-1">
-            {% if profile.heading_font %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Titles" %}:</dt><dd class="text-neutral-800">{{ profile.heading_font }}</dd></div>{% endif %}
-            {% if profile.body_font %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Texts" %}:</dt><dd class="text-neutral-800">{{ profile.body_font }}</dd></div>{% endif %}
+        {% if profile.heading_font or profile.body_font or profile.extra_fonts %}
+        {% if type_specimens.faces %}
+        <style>
+            {% for face in type_specimens.faces %}@font-face { font-family: '{{ face.family }}'; font-style: normal; font-weight: {{ face.weight }}; font-display: swap; src: url("{% static face.path %}") format("woff2"); }
+            {% endfor %}
+        </style>
+        {% endif %}
+        <dl class="mt-4 space-y-4">
+            {% if type_specimens.heading.name %}
+            <div>
+                <dt class="text-xs font-medium text-neutral-600">{% translate "Titles" %}</dt>
+                <dd class="text-3xl font-bold leading-tight text-neutral-950 truncate"{% if type_specimens.heading.stack %} style="font-family: {{ type_specimens.heading.stack }}"{% endif %}>{{ type_specimens.heading.name }}</dd>
+            </div>
+            {% endif %}
+            {% if type_specimens.body.name %}
+            <div>
+                <dt class="text-xs font-medium text-neutral-600">{% translate "Texts" %}</dt>
+                <dd class="text-lg text-neutral-950 truncate"{% if type_specimens.body.stack %} style="font-family: {{ type_specimens.body.stack }}"{% endif %}>{{ type_specimens.body.name }}</dd>
+            </div>
+            {% endif %}
+            {% for extra in type_specimens.extras %}
+            <div>
+                <dt class="text-xs font-medium text-neutral-600">{{ extra.use|default:_("Other font") }}</dt>
+                <dd class="text-lg text-neutral-950 truncate"{% if extra.stack %} style="font-family: {{ extra.stack }}"{% endif %}>{{ extra.name }}</dd>
+            </div>
+            {% endfor %}
         </dl>
         {% else %}
         <p class="mt-4 text-sm text-neutral-500">{% translate "No typeface yet." %}</p>
@@ -90,7 +146,7 @@ can_add_image (role -> whether its list still has room), can_edit.
     {% elif not profile.image_style_notes %}
     <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
     {% endif %}
-    {% if profile.image_style_notes %}<p class="mt-3 text-sm text-neutral-800 whitespace-pre-line">{{ profile.image_style_notes }}</p>{% endif %}
+    {% if profile.image_style_notes %}<p class="mt-3 text-sm text-neutral-800 whitespace-pre-line max-w-3xl">{{ profile.image_style_notes }}</p>{% endif %}
 
     <p class="mt-5 text-xs font-medium text-neutral-600">{% translate "Reference images" %}</p>
     {% if visual_references %}
@@ -117,7 +173,7 @@ can_add_image (role -> whether its list still has room), can_edit.
     {% translate "Usage guidelines" as title %}{% translate "What may and may not be done with the brand's identity." as hint %}
     {% include "brand_profile/partials/_card_header.html" with plain=True %}
     {% if profile.guidelines %}
-    <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.guidelines }}</p>
+    <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line max-w-3xl">{{ profile.guidelines }}</p>
     {% else %}
     <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
     {% endif %}

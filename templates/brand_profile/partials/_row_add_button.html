@@ -1,0 +1,11 @@
+{% comment %}
+The button under a list of fields that grows: it uncovers the next hidden line
+(data-row) and goes away when none is left. Its list is the nearest x-data
+element, which holds full and hears row-closed (see _palette_fields.html).
+Expects label.
+{% endcomment %}
+<button type="button" class="btn-soft text-sm mt-3" x-show="!full"
+        @click="const row = $root.querySelector('[data-row][hidden]'); if (row) { row.hidden = false; row.querySelector('input[type=text]').focus() } full = !$root.querySelector('[data-row][hidden]')">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    {{ label }}
+</button>

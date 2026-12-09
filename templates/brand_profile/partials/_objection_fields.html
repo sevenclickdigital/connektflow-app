@@ -1,0 +1,29 @@
+{% load i18n %}
+{% comment %}
+The objections of an offer (forms.OfferingForm), each with how the brand
+answers it: what the customer says on top, the answer under it. The pairs work
+like the colours' lines (_palette_fields.html): the ones in use show, the
+button uncovers another and a pair's remove button empties and hides it.
+
+Expects form (objection_rows: objection, answer, open).
+{% endcomment %}
+<fieldset x-data="{ full: false }" x-init="full = !$el.querySelector('[data-row][hidden]')" @row-closed="full = false">
+    <legend class="block text-sm font-semibold text-neutral-950">{% translate "Common objections" %}</legend>
+    <p class="text-xs text-neutral-600 mt-0.5">{% translate "What makes people hesitate, and what the brand answers. Agents use the answer when they write." %}</p>
+    <div class="mt-2 space-y-2">
+        {% for row in form.objection_rows %}
+        <div x-data data-row{% if not row.open %} hidden{% endif %} class="rounded-xl border border-neutral-300 bg-neutral-50 p-2.5">
+            <div class="flex items-start gap-2">
+                <div class="flex-1 min-w-0 space-y-2">
+                    <div><label for="{{ row.objection.id_for_label }}" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Objection" %}</label>{{ row.objection }}</div>
+                    <div><label for="{{ row.answer.id_for_label }}" class="block text-xs font-medium text-neutral-600 mb-1">{% translate "Answer" context "objection" %}</label>{{ row.answer }}</div>
+                </div>
+                {% include "brand_profile/partials/_row_remove_button.html" %}
+            </div>
+            {% for error in row.objection.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in row.answer.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% translate "Add objection" as label %}{% include "brand_profile/partials/_row_add_button.html" %}
+</fieldset>

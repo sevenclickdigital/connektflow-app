@@ -72,11 +72,13 @@ def column(key) -> Column | None:
     return _BY_KEY.get(key)
 
 
-def board_columns(workspace, *, start=None, end=None, platforms=(), tags=()):
+def board_columns(workspace, *, start=None, end=None, platforms=(), tags=(), channelless=()):
     """Columns with their cards, each column's rows ordered by when they go out.
 
     ``start``/``end`` keep the cards dated in that range (published, scheduled or
     proposed) plus the undated ones; ``platforms`` and ``tags`` (any of them) narrow them further.
+    ``channelless`` are the drafts with no account yet, already filtered by the
+    caller: they have no PlatformPost, and close the Draft column.
     """
     rows = (
         PlatformPost.objects.filter(post__workspace=workspace)
@@ -101,6 +103,8 @@ def board_columns(workspace, *, start=None, end=None, platforms=(), tags=()):
     result = []
     for col in COLUMNS:
         cards = [pp for status in col.statuses for pp in by_status.get(status, [])]
+        if col.key == "draft":
+            cards.extend(channelless)
         if col.key == "published":
             cards.sort(key=lambda pp: pp.published_at or pp.updated_at, reverse=True)
         result.append({"column": col, "cards": cards[:COLUMN_LIMIT], "total": len(cards)})

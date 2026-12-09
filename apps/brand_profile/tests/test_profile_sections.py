@@ -1,5 +1,6 @@
 """The profile beyond its essentials: the lists, the gallery images, agents' suggestions and the review reminder."""
 
+import io
 import json
 from datetime import timedelta
 
@@ -7,6 +8,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from apps.brand_profile import services, suggestions
 from apps.brand_profile.forms import ITEM_FORMS
@@ -18,6 +20,8 @@ from apps.brand_profile.models import (
     BrandProof,
     BrandReferenceText,
 )
+from apps.calendar.models import DateSegment, WorkspaceDateSegment
+from apps.composer.models import ContentCategory
 from apps.media_library.models import MediaAsset
 from apps.members.models import WorkspaceMembership
 from apps.notifications.models import EventType, Notification
@@ -57,11 +61,13 @@ def _tone(response):
     return json.loads(response.headers["HX-Trigger"])["showToast"]["tone"]
 
 
-def _image(workspace, name="foto.png", media_type=MediaAsset.MediaType.IMAGE):
+def _image(workspace, name="foto.png", media_type=MediaAsset.MediaType.IMAGE, size=(4, 4)):
+    picture = io.BytesIO()
+    Image.new("RGB", size, "red").save(picture, format="PNG")
     return MediaAsset.objects.create(
         organization=workspace.organization,
         workspace=workspace,
-        file=SimpleUploadedFile(name, b"x"),
+        file=SimpleUploadedFile(name, picture.getvalue()),
         filename=name,
         media_type=media_type,
     )
@@ -96,7 +102,14 @@ class TestTabs:
                 "name_1": "Trigo",
                 "color_1": "#F5DEB3",
             },
-            "typography": {"heading_font": "Fraunces", "body_font": "Inter"},
+            "typography": {
+                "heading_font": "Fraunces",
+                "body_font": "Inter",
+                "font_1": "",
+                "use_1": "Sem fonte",
+                "font_3": "Caveat",
+                "use_3": "Citações",
+            },
             "image_style": {"image_style": "luz natural, close", "image_style_notes": "Sem banco de imagens."},
             "guidelines": {"guidelines": "Nunca distorcer a logo."},
         }
@@ -112,6 +125,8 @@ class TestTabs:
         assert profile.donts == ["Prometer emagrecimento"]
         assert workspace.primary_color == "#7C3AED"
         assert profile.palette == [{"name": "Trigo", "color": "#F5DEB3"}]
+        assert profile.extra_fonts == [{"font": "Caveat", "use": "Citações"}]
+        assert services.profile_for_agents(profile)["visual"]["extra_fonts"] == profile.extra_fonts
         assert profile.image_style == ["luz natural", "close"]
 
     def test_a_colour_that_is_not_a_code_is_refused(self, owner, workspace, profile):
@@ -127,18 +142,57 @@ class TestLists:
     def test_an_offer_is_added_changed_and_removed(self, owner, workspace, profile):
         data = {
             "name": "Cesta de café",
+            "kind": "product",
             "price_policy": "range",
             "price_text": "R$ 80 a 120",
             "objections": "É caro\nNão entrega",
         }
         assert owner.post(_url("item_add", workspace, kind="offering"), data).status_code == 204
         offer = profile.offers.get()
-        assert offer.objections == ["É caro", "Não entrega"]
+        assert offer.objections == [{"objection": "É caro", "answer": ""}, {"objection": "Não entrega", "answer": ""}]
+        assert services.profile_for_agents(profile)["offers"][0]["kind"] == "product"
+        # The window opens with the examples of the kind the offer has.
+        window = owner.get(_url("item_edit", workspace, kind="offering", item_id=offer.id)).content.decode()
+        assert 'placeholder="ex.: R$ 89,90"' in window
+        # An offer is a product or a service: it is not saved without saying which.
+        assert owner.post(_url("item_add", workspace, kind="offering"), {**data, "kind": ""}).status_code == 200
+        assert owner.post(_url("item_add", workspace, kind="offering"), {**data, "kind": "both"}).status_code == 200
+        assert profile.offers.count() == 1
 
         edit = owner.post(_url("item_edit", workspace, kind="offering", item_id=offer.id), {**data, "name": "Cesta"})
         assert edit.status_code == 204
         offer.refresh_from_db()
         assert offer.name == "Cesta"
+
+    def test_an_objection_is_kept_with_its_answer_and_agents_read_both(self, owner, workspace, profile):
+        # A sentence kept the old way is read as an objection and, after its question mark, the answer.
+        offer = BrandOffer.objects.create(
+            profile=profile, name="Site", objections=["O site é meu se eu cancelar? Sim, é do cliente.", "É caro"]
+        )
+        assert offer.objection_pairs == [
+            {"objection": "O site é meu se eu cancelar?", "answer": "Sim, é do cliente."},
+            {"objection": "É caro", "answer": ""},
+        ]
+        url = _url("item_edit", workspace, kind="offering", item_id=offer.id)
+        window = owner.get(url).content.decode()
+        assert 'value="O site é meu se eu cancelar?"' in window and 'value="Sim, é do cliente."' in window
+
+        data = {
+            "name": "Site",
+            "kind": "service",
+            "price_policy": "none",
+            "objection_2": "É caro",
+            "answer_2": "Parcelamos em 12 vezes.",
+        }
+        assert owner.post(url, data).status_code == 204
+        offer.refresh_from_db()
+        assert offer.objections == [{"objection": "É caro", "answer": "Parcelamos em 12 vezes."}]
+        assert services.profile_for_agents(profile)["offers"][0]["objections"] == offer.objections
+        # An answer on its own says nothing to an agent.
+        assert (
+            owner.post(url, {"name": "Site", "kind": "service", "price_policy": "none", "answer_1": "Sim."}).status_code
+            == 200
+        )
 
         assert owner.post(_url("item_delete", workspace, kind="offering", item_id=offer.id)).status_code == 204
         assert not profile.offers.exists()
@@ -158,7 +212,7 @@ class TestLists:
         offer = BrandOffer.objects.create(profile=profile, name="Cesta", objections=["É caro"])
         assert owner.post(_url("offer_duplicate", workspace, item_id=offer.id)).status_code == 204
         copy = profile.offers.last()
-        assert copy.pk != offer.pk and copy.objections == ["É caro"] and copy.position == 1
+        assert copy.pk != offer.pk and copy.objection_pairs == offer.objection_pairs and copy.position == 1
 
         limit = ITEM_FORMS["offering"].limit
         for number in range(limit - 2):
@@ -230,6 +284,27 @@ class TestImages:
         assert owner.post(_url("asset_remove", workspace, link_id=link.id)).status_code == 204
         assert profile.assets.count() == 1
         assert MediaAsset.objects.filter(pk=link.asset_id).exists()
+
+    def test_the_gallery_window_opens_on_the_brand_folder_made_once(self, owner, workspace, profile):
+        first = owner.get(_url("index", workspace), {"tab": "visual"})
+        second = owner.get(_url("index", workspace))
+        folder = services.media_folder(workspace)
+        assert folder.workspace_id == workspace.id and folder.parent_folder_id is None
+        assert first.context["brand_folder_id"] == second.context["brand_folder_id"] == str(folder.id)
+        assert f"folder={folder.id}" in first.content.decode()
+
+    def test_a_named_version_of_the_logo_keeps_one_image_and_a_new_pick_replaces_it(self, owner, workspace, profile):
+        first, second = _image(workspace, "claro.png"), _image(workspace, "novo.png")
+        for role in services.LOGO_SLOTS:
+            assert owner.post(_url("asset_add", workspace, role=role), {"asset": str(first.id)}).status_code == 204
+        assert owner.post(_url("asset_add", workspace, role="logo_dark"), {"asset": str(second.id)}).status_code == 204
+
+        images = services.profile_images(profile)
+        assert [image["name"] for image in images["logo_dark"]] == ["novo.png"]
+        assert [image["name"] for image in images["logo_light"]] == ["claro.png"]
+        assert [image["name"] for image in images["icon"]] == ["claro.png"]
+        page = owner.get(_url("index", workspace), {"tab": "visual"})
+        assert [slot["image"]["name"] for slot in page.context["logo_slots"]] == ["claro.png", "novo.png", "claro.png"]
 
     def test_another_brands_image_and_what_is_not_an_image_are_refused(
         self, owner, workspace, other_workspace, profile
@@ -443,3 +518,150 @@ class TestReviewReminder:
         other_workspace.save()
         assert services.send_review_reminders(now) == 0
         assert not self._reminders().exists()
+
+
+def test_only_a_typeface_the_app_serves_reaches_the_page_style(profile):
+    profile.heading_font, profile.body_font = "poppins", "Minha'; background: url(x)"
+
+    specimens = services.type_specimens(profile)
+
+    assert specimens["heading"]["stack"].startswith("'Poppins'")
+    assert {face["family"] for face in specimens["faces"]} == {"Poppins"}
+    assert specimens["body"] == {"name": "Minha'; background: url(x)", "stack": ""}
+
+
+def test_the_brand_card_keeps_the_founding_year_and_the_team_and_agents_read_them(owner, workspace, profile):
+    url = _url("card_edit", workspace, card="brand")
+    fields = {
+        "name": "Padaria Ana",
+        "timezone": "America/Sao_Paulo",
+        "category": "Padaria",
+        "description": "Pães todo dia.",
+        "service_area": "Curitiba",
+        "about": "",
+    }
+
+    response = owner.post(url, {**fields, "founded_year": "2019", "team_size": "5 a 10 pessoas"})
+
+    assert response.status_code == 204
+    profile.refresh_from_db()
+    assert (profile.founded_year, profile.team_size) == (2019, "5 a 10 pessoas")
+    brand = services.profile_for_agents(profile)["brand"]
+    assert (brand["founded_year"], brand["team_size"]) == (2019, "5 a 10 pessoas")
+
+    refused = owner.post(url, {**fields, "founded_year": str(timezone.localdate().year + 1), "team_size": ""})
+
+    assert refused.status_code == 200
+    profile.refresh_from_db()
+    assert profile.founded_year == 2019
+
+
+def test_the_brand_card_changes_the_name_the_time_zone_and_the_segments(owner, user, workspace, profile):
+    bakeries, pets = (DateSegment.objects.create(name=name) for name in ("Padarias de teste", "Pets de teste"))
+    retired = DateSegment.objects.create(name="Fora de linha", is_active=False)
+    WorkspaceDateSegment.objects.create(workspace=workspace, segment=pets)
+    url = _url("card_edit", workspace, card="brand")
+    window = owner.get(url).content.decode()
+    assert 'value="Padaria Ana"' in window and "Padarias de teste" in window and "Fora de linha" not in window
+
+    data = {"name": "Padaria da Ana", "timezone": "America/Manaus", "segments": [str(bakeries.id)], "about": ""}
+    assert owner.post(url, data).status_code == 204
+    workspace.refresh_from_db()
+    assert (workspace.name, workspace.timezone) == ("Padaria da Ana", "America/Manaus")
+    assert services.brand_facts(workspace) == {"timezone": "Manaus (UTC-4)", "segments": ["Padarias de teste"]}
+
+    # A brand needs a name, a time zone that exists and segments that are on offer.
+    for wrong in ({"name": ""}, {"timezone": "Mars/Olympus"}, {"segments": [str(retired.id)]}):
+        assert owner.post(url, {**data, **wrong}).status_code == 200
+    workspace.refresh_from_db()
+    assert workspace.name == "Padaria da Ana"
+
+    # A suggestion that names one field leaves the name, the time zone and the segments as they are.
+    suggestion = suggestions.propose(profile, "brand", {"category": "Padaria"})
+    assert suggestions.accept(suggestion, user).is_valid()
+    workspace.refresh_from_db()
+    assert (workspace.name, workspace.timezone) == ("Padaria da Ana", "America/Manaus")
+    assert services.brand_facts(workspace)["segments"] == ["Padarias de teste"]
+
+
+def test_the_logo_across_the_app_follows_the_profiles_icon_then_its_light_version(owner, workspace, profile):
+    light, icon = _image(workspace, "claro.png", size=(1200, 600)), _image(workspace, "icone.png")
+    dark = _image(workspace, "escuro.png")
+
+    assert owner.post(_url("asset_add", workspace, role="logo_dark"), {"asset": str(dark.id)}).status_code == 204
+    workspace.refresh_from_db()
+    assert not workspace.icon
+
+    assert owner.post(_url("asset_add", workspace, role="logo_light"), {"asset": str(light.id)}).status_code == 204
+    workspace.refresh_from_db()
+    with Image.open(workspace.icon) as copy:
+        assert copy.format == "PNG" and copy.size == (512, 256)
+
+    assert owner.post(_url("asset_add", workspace, role="icon"), {"asset": str(icon.id)}).status_code == 204
+    workspace.refresh_from_db()
+    with Image.open(workspace.icon) as copy:
+        assert copy.size == (4, 4)
+
+    link = BrandProfileAsset.objects.get(profile=profile, role="icon")
+    assert owner.post(_url("asset_remove", workspace, link_id=link.id)).status_code == 204
+    workspace.refresh_from_db()
+    with Image.open(workspace.icon) as copy:
+        assert copy.size == (512, 256)
+
+    link = BrandProfileAsset.objects.get(profile=profile, role="logo_light")
+    assert owner.post(_url("asset_remove", workspace, link_id=link.id)).status_code == 204
+    workspace.refresh_from_db()
+    assert not workspace.icon
+
+
+def test_an_image_that_cannot_be_read_does_not_become_the_logo(owner, workspace, profile):
+    broken = _image(workspace, "quebrada.png")
+    broken.file.save("quebrada.png", SimpleUploadedFile("quebrada.png", b"not an image"))
+
+    response = owner.post(_url("asset_add", workspace, role="icon"), {"asset": str(broken.id)})
+
+    assert _tone(response) == "error"
+    assert not BrandProfileAsset.objects.filter(profile=profile, role="icon").exists()
+    workspace.refresh_from_db()
+    assert not workspace.icon
+
+
+def test_the_general_settings_point_to_the_profile(owner, workspace):
+    page = owner.get(reverse("workspaces:settings", kwargs={"workspace_id": workspace.id})).content.decode()
+    assert _url("index", workspace) in page
+    assert 'name="timezone"' not in page and 'name="icon"' not in page
+
+
+def test_the_pillars_window_lists_only_this_brands_categories(owner, workspace, other_workspace):
+    ContentCategory.objects.create(workspace=workspace, name="Dicas")
+    ContentCategory.objects.create(workspace=other_workspace, name="Segredo")
+    window = owner.get(_url("pillars", workspace)).content.decode()
+    assert 'value="Dicas"' in window and "Segredo" not in window
+    # Another brand of the organization, where this person is not a member.
+    assert owner.get(_url("pillars", other_workspace)).status_code in (403, 404)
+
+
+def test_the_pillars_window_is_for_who_edits_the_profile(client, workspace, org_owner, user):
+    WorkspaceMembership.objects.create(user=user, workspace=workspace, workspace_role=Role.VIEWER)
+    client.force_login(user)
+    assert client.get(_url("pillars", workspace)).status_code == 403
+
+
+def test_a_pillar_with_a_name_the_brand_already_uses_is_refused(owner, workspace):
+    first = ContentCategory.objects.create(workspace=workspace, name="Dicas")
+    second = ContentCategory.objects.create(workspace=workspace, name="Bastidores")
+    routes = {"workspace_id": workspace.id}
+    created = owner.post(reverse("composer:category_create", kwargs=routes), {"name": "dicas", "color": "#112233"})
+    renamed = owner.post(
+        reverse("composer:category_edit", kwargs={**routes, "category_id": second.id}),
+        {"name": "Dicas", "color": "#112233"},
+    )
+    assert (_tone(created), _tone(renamed)) == ("error", "error")
+    assert ContentCategory.objects.filter(workspace=workspace).count() == 2
+    # Saving a category under its own name changes its colour.
+    kept = owner.post(
+        reverse("composer:category_edit", kwargs={**routes, "category_id": first.id}),
+        {"name": "Dicas", "color": "#112233"},
+    )
+    first.refresh_from_db()
+    assert kept.status_code == 204 and first.color == "#112233"

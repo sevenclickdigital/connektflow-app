@@ -1,9 +1,9 @@
 {% load i18n %}
 {% comment %}
 The content tab: what the content is for, what it talks about, in which
-formats, how often and by which rules. The pillars and the dates are the
-brand's own, kept elsewhere (the categories page, the calendar) and only shown
-here.
+formats, how often and by which rules. The pillars are the brand's content
+categories, managed in the page's window (_pillars_window.html); the dates are
+the calendar's and only shown here.
 
 Expects: workspace, profile, pillars, formats, weekdays, monthly_goal,
 weekly_goal, dates, can_manage_pillars, can_edit.
@@ -13,14 +13,21 @@ weekly_goal, dates, can_manage_pillars, can_edit.
     {% translate "Content strategy" as title %}{% translate "What the content has to achieve and how it gets there." as hint %}
     {% include "brand_profile/partials/_card_header.html" with plain=True %}
     {% if profile.strategy %}
-    <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.strategy }}</p>
+    <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line max-w-3xl">{{ profile.strategy }}</p>
     {% else %}
     <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
     {% endif %}
 </section>
 
 <div class="grid gap-4 lg:grid-cols-2">
-    <section class="a-card p-5">
+    {% comment %}
+    Drawn again after a change made in its window, which stays open
+    (categoryChanged, from the composer's category routes). hx-disinherit keeps
+    its hx-select to itself: the button inside fetches the window, not this card.
+    {% endcomment %}
+    <section id="brand-pillars" class="a-card p-5"
+             hx-get="{% url 'brand_profile:index' workspace_id=workspace.id %}?partial=body&tab=content"
+             hx-trigger="categoryChanged from:body" hx-select="#brand-pillars" hx-swap="outerHTML" hx-disinherit="*">
         {% translate "Content pillars" as title %}{% translate "The subjects the brand always comes back to. They are the brand's content categories." as hint %}
         {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
         {% if pillars %}
@@ -31,7 +38,9 @@ weekly_goal, dates, can_manage_pillars, can_edit.
         <p class="mt-4 text-sm text-neutral-500">{% translate "No category yet." %}</p>
         {% endif %}
         {% if can_manage_pillars %}
-        <a href="{% url 'composer:category_list' workspace_id=workspace.id %}" class="inline-block mt-4 text-sm font-medium text-brand-700 hover:text-brand-800">{% translate "Manage categories" %}</a>
+        <button type="button" class="inline-block mt-4 text-sm font-medium text-brand-700 hover:text-brand-800 cursor-pointer"
+                hx-get="{% url 'brand_profile:pillars' workspace_id=workspace.id %}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+                @click="$refs.window.innerHTML = ''; editing = true">{% translate "Manage categories" %}</button>
         {% endif %}
     </section>
 

@@ -1,0 +1,55 @@
+{% load i18n %}
+{% comment %}
+A list typed one item at a time, each shown as a pill inside the box
+(forms.TagsInput). Enter ends an item; in a list of short words (terms) a comma or
+a semicolon does too. Backspace on an empty box takes the last item out, and
+what is still being typed is kept when the box loses focus, so a save does not
+lose it. Pasted text with several items is split. The form's own field stays
+in the page, hidden, and is rewritten with one item per line at every change.
+
+Expects field (its widget has tag_mode, "terms" or "lines", and tag_limit, 0 for none).
+{% endcomment %}
+<div data-mode="{{ field.field.widget.tag_mode }}" data-limit="{{ field.field.widget.tag_limit }}"
+     x-data="{
+        items: [], draft: '', terms: false, limit: 0,
+        source() { return this.$refs.field.querySelector('textarea, input') },
+        split(text) { return text.split(this.terms ? /[,;\n]/ : /\n/).map(item => item.trim()).filter(Boolean) },
+        full() { return this.limit > 0 && this.items.length >= this.limit },
+        add(text) {
+            for (const item of this.split(text)) {
+                if (!this.full() && !this.items.some(kept => kept.toLowerCase() === item.toLowerCase())) this.items.push(item)
+            }
+            this.draft = ''
+            this.source().value = this.items.join('\n')
+        },
+        remove(index) { this.items.splice(index, 1); this.source().value = this.items.join('\n') },
+     }"
+     x-init="terms = $el.dataset.mode === 'terms'; limit = Number($el.dataset.limit); items = split(source().value)">
+    <label for="{{ field.id_for_label }}_entry" class="block text-sm font-semibold text-neutral-950 mb-2">{{ field.label }}</label>
+    <div class="form-input-styled w-full flex flex-wrap items-center gap-1.5 cursor-text focus-within:border-brand-700 focus-within:ring-[3px] focus-within:ring-brand-200"
+         @click="$refs.entry.focus()">
+        <template x-for="(item, index) in items" :key="item">
+            <span class="inline-flex items-start gap-1 max-w-full rounded-lg bg-brand-100 text-brand-800 text-sm pl-2.5 pr-1 py-1">
+                <span class="min-w-0 break-words" x-text="item"></span>
+                <button type="button" class="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 hover:bg-brand-200 cursor-pointer"
+                        @click.stop="remove(index)" aria-label="{% translate 'Remove' %}">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </span>
+        </template>
+        <input type="text" id="{{ field.id_for_label }}_entry" x-ref="entry" x-model="draft" x-show="!full()" autocomplete="off"
+               class="flex-1 min-w-[9rem] bg-transparent outline-none text-[0.9375rem] py-0.5"
+               :placeholder="items.length ? '' : $el.dataset.placeholder" data-placeholder="{{ field.field.widget.attrs.placeholder }}"
+               @keydown.enter.prevent="add(draft)"
+               @keydown="if (terms && [',', ';'].includes($event.key)) { $event.preventDefault(); add(draft) }"
+               @keydown.backspace="if (!draft && items.length) remove(items.length - 1)"
+               @blur="add(draft)"
+               @paste="const text = $event.clipboardData.getData('text'); if (/\n/.test(text) || (terms && /[,;]/.test(text))) { $event.preventDefault(); add(draft + text) }">
+    </div>
+    <div x-ref="field" hidden>{{ field }}</div>
+    <p class="text-xs mt-1.5 text-neutral-600">
+        {{ field.help_text }}
+        {% if field.field.widget.tag_limit %}<span x-text="items.length"></span>/{{ field.field.widget.tag_limit }}{% endif %}
+    </p>
+    {% for error in field.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+</div>

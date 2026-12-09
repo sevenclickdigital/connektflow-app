@@ -1,0 +1,47 @@
+{% load i18n %}
+{% comment %}
+The fields of the brand colours form (forms.PaletteForm): the two main colours
+side by side, then the other colours one per line, code and name together.
+Every line the form allows is here: the ones in use show, "Add colour"
+uncovers the next hidden one, and a line's remove button empties and hides it.
+Each code has a colour picker beside it: picking writes the code, and typing a
+whole code moves the picker. The picker has no name, so only the code is sent.
+
+Expects form (main_rows and extra_rows, each row with code, name or None, swatch, open).
+{% endcomment %}
+<div class="grid gap-3 sm:grid-cols-2">
+    {% for row in form.main_rows %}
+    <div x-data>
+        <label for="{{ row.code.id_for_label }}" class="block text-sm font-semibold text-neutral-950 mb-1.5">{{ row.code.label }}</label>
+        <div class="flex items-center gap-2">
+            <input type="color" x-ref="swatch" value="{{ row.swatch }}" aria-label="{% translate 'Pick a colour' %}"
+                   class="w-11 h-11 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer flex-shrink-0"
+                   @input="$refs.code.value = $event.target.value.toUpperCase()">
+            {{ row.code }}
+        </div>
+        {% for error in row.code.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+</div>
+
+<fieldset x-data="{ full: false }" x-init="full = !$el.querySelector('[data-row][hidden]')" @row-closed="full = false">
+    <legend class="block text-sm font-semibold text-neutral-950">{% translate "Other colours" %}</legend>
+    <div class="mt-2 space-y-2">
+        {% for row in form.extra_rows %}
+        <div x-data data-row{% if not row.open %} hidden{% endif %}>
+            <div class="flex items-center gap-2">
+                <input type="color" x-ref="swatch" value="{{ row.swatch }}" aria-label="{% translate 'Pick a colour' %}"
+                       class="w-11 h-11 rounded-lg border border-neutral-300 p-0.5 bg-white cursor-pointer flex-shrink-0"
+                       @input="$refs.code.value = $event.target.value.toUpperCase()">
+                <div class="w-28 flex-shrink-0">{{ row.code }}</div>
+                <div class="flex-1 min-w-0">{{ row.name }}</div>
+                {% include "brand_profile/partials/_row_remove_button.html" %}
+            </div>
+            {% for error in row.code.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in row.name.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% translate "Add colour" as label %}{% include "brand_profile/partials/_row_add_button.html" %}
+    <p class="text-xs text-neutral-600 mt-2">{% translate "A line left without a code is not kept." %}</p>
+</fieldset>

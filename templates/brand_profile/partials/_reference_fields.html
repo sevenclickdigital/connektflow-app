@@ -1,0 +1,41 @@
+{% load i18n %}
+{% comment %}
+The fields of a reference text (forms.ReferenceTextForm). A brand that has
+published has its recent posts on the left: a click on one copies its caption
+into the text (and its title into an empty title), where it can be adjusted
+before saving. The post chosen travels in the hidden post field. Without
+published posts only the title and the text show.
+
+Expects form (title, body, post when there are posts, recent_posts).
+{% endcomment %}
+{% if form.recent_posts %}
+<div class="grid gap-6 lg:grid-cols-[22rem_1fr]" x-data="{ picked: '' }" x-init="picked = $refs.post.querySelector('input').value">
+    <fieldset class="min-w-0">
+        <legend class="block text-sm font-semibold text-neutral-950">{% translate "Start from a published post" %}</legend>
+        <p class="text-xs mt-0.5 text-neutral-600">{% translate "Click one and its caption is copied to the text beside it. You can adjust it before saving." %}</p>
+        <ul class="mt-2 space-y-1.5 max-h-48 lg:max-h-96 overflow-y-auto overscroll-contain pr-1">
+            {% for post in form.recent_posts %}
+            <li>
+                <button type="button" class="w-full text-left rounded-lg border px-3 py-2 cursor-pointer transition-colors"
+                        data-post="{{ post.id }}" data-title="{{ post.title|default:'' }}" data-caption="{{ post.caption }}"
+                        :class="picked === $el.dataset.post ? 'border-brand-300 bg-brand-50' : 'border-neutral-300 hover:border-brand-300'"
+                        :aria-pressed="(picked === $el.dataset.post).toString()"
+                        @click="picked = $el.dataset.post; $refs.post.querySelector('input').value = picked; const form = $el.closest('form'); form.elements.body.value = $el.dataset.caption; if (!form.elements.title.value.trim()) form.elements.title.value = $el.dataset.title; form.elements.body.focus()">
+                    <span class="block text-xs text-neutral-600">{{ post.published_at|date:"SHORT_DATE_FORMAT" }}</span>
+                    <span class="block text-sm text-neutral-800 line-clamp-2">{{ post.caption }}</span>
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+    </fieldset>
+    <div class="min-w-0 space-y-4">
+        {% include "components/_form_field.html" with field=form.title hide_optional=True %}
+        {% include "components/_form_field.html" with field=form.body hide_optional=True %}
+        <p x-show="picked" x-cloak class="text-xs text-brand-800">{% translate "Copied from the post you clicked. What is written here is what gets saved." %}</p>
+        <span x-ref="post">{{ form.post }}</span>
+    </div>
+</div>
+{% else %}
+{% include "components/_form_field.html" with field=form.title hide_optional=True %}
+{% include "components/_form_field.html" with field=form.body hide_optional=True %}
+{% endif %}

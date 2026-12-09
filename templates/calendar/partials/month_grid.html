@@ -29,26 +29,36 @@ workspace, plus the side panel's (see _side_panel.html).
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             </button>
             {% endif %}
-            <div class="flex items-center justify-between gap-1 mb-1">
+            {% comment %}
+            A campaign (CustomCalendarEvent) colours the strip of the day number, edge to edge, so its days read as
+            one band across the week. Its name is written where the band starts and again at the start of each week;
+            a click opens the campaign modal to edit or delete it.
+            {% endcomment %}
+            {% with event=day.events.0 %}
+            <div class="flex items-center justify-between gap-1 mb-1{% if event %} cal-band{% if event.start_date == day.date %} is-start{% endif %}{% if event.end_date == day.date %} is-end{% endif %}{% endif %}"
+                 {% if event %}style="background: {{ event.color }};"{% endif %}>
                 <div class="day-num">{{ day.date.day }}</div>
+                {% if event %}
+                {% if can_create_posts %}
+                <button type="button" class="cal-band-title" {% include "calendar/partials/_campaign_attrs.html" %}>{% if event.start_date == day.date or forloop.first %}{{ event.title }}{% endif %}</button>
+                {% else %}
+                <span class="cal-band-title" title="{{ event.title }}{% if event.description %} - {{ event.description }}{% endif %}">{% if event.start_date == day.date or forloop.first %}{{ event.title }}{% endif %}</span>
+                {% endif %}
+                {% endif %}
                 {% if day.total_posts %}
                 <span class="cal-day-count">{% blocktranslate count counter=day.total_posts %}{{ counter }} post{% plural %}{{ counter }} posts{% endblocktranslate %}</span>
                 {% endif %}
             </div>
+            {% endwith %}
 
             {% for h in day.holidays %}
             <div class="cal-holiday" title="{{ h.name }}"><span class="flex-shrink-0">{{ h.emoji }}</span><span class="truncate">{{ h.name }}</span></div>
             {% endfor %}
 
-            {% comment %}Campaigns (CustomCalendarEvent) as coloured bars; a click opens the campaign modal to edit or delete it.{% endcomment %}
-            {% for event in day.events %}
+            {% comment %}The band holds one campaign; others running on the same day are bars under it.{% endcomment %}
+            {% for event in day.events|slice:"1:" %}
             {% if can_create_posts %}
-            <button type="button" class="cal-campaign" style="background: {{ event.color }};"
-                    title="{{ event.title }}{% if event.description %} - {{ event.description }}{% endif %}"
-                    data-id="{{ event.id }}" data-title="{{ event.title }}" data-description="{{ event.description }}"
-                    data-start="{{ event.series_start|date:'Y-m-d' }}" data-end="{{ event.series_end|date:'Y-m-d' }}"
-                    data-recurrence="{{ event.recurrence }}" data-color="{{ event.color }}"
-                    @click.stop="openCampaign($el)">{{ event.title }}</button>
+            <button type="button" class="cal-campaign" style="background: {{ event.color }};" {% include "calendar/partials/_campaign_attrs.html" %}>{{ event.title }}</button>
             {% else %}
             <div class="cal-campaign" style="background: {{ event.color }};"
                  title="{{ event.title }}{% if event.description %} - {{ event.description }}{% endif %}">{{ event.title }}</div>
@@ -56,6 +66,7 @@ workspace, plus the side panel's (see _side_panel.html).
             {% endfor %}
 
             {% for pp in day.posts %}
+            {% if pp.without_channel %}{% include "calendar/partials/_channelless_chip.html" with compact=True %}{% else %}
             {% comment %}A plain click opens the post's card; ctrl/cmd-click still opens the editor in a new tab.{% endcomment %}
             <a href="{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}?account={{ pp.social_account_id }}"
                class="post-chip post-chip--compact status-{{ pp.status }}{% if pp.is_reschedulable %} is-draggable{% endif %}"
@@ -76,6 +87,7 @@ workspace, plus the side panel's (see _side_panel.html).
                 {% endif %}
                 {% include "calendar/partials/_post_thumb.html" with post=pp.post classes="chip-thumb" %}
             </a>
+            {% endif %}
             {% endfor %}
 
             {% if day.total_posts %}

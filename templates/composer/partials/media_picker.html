@@ -322,7 +322,7 @@ rules have to arrive with it.
       <div class="flex items-center gap-2">
         <button type="button" class="btn-ghost !px-3 !py-2" @click="stockOpen = false">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          {% translate "Gallery" %}
+          {% translate "Content library" %}
         </button>
         <input type="search" x-ref="stockQuery" x-model="stockQuery" class="form-input-styled flex-1 min-w-0" placeholder="{% translate 'Search free photos…' %}"
                aria-label="{% translate 'Search free photos…' %}" @keydown.enter.prevent="searchStock(stockQuery)">

@@ -227,18 +227,80 @@ def test_the_post_card_shows_the_format_and_its_proportion(workspace, client_in,
     assert f"{pp.get_format_display()} ({ratio})" in body
 
 
-def test_without_a_channel_the_calendar_gives_way_to_the_invitation_and_keeps_the_side_panel(workspace, client_in):
+def test_without_a_channel_the_calendar_is_still_drawn_under_the_invitation_to_connect(workspace, client_in):
     connect = reverse("social_accounts:connect", kwargs={"workspace_id": workspace.id})
     page = reverse("calendar:calendar", kwargs={"workspace_id": workspace.id})
 
-    for mode in ("calendar", "list", "board"):
+    for mode, drawn in (("calendar", 'id="calendar-content"'), ("list", 'id="tab-content"'), ("board", "sb-board")):
         body = client_in.get(page, {"mode": mode}).content.decode()
         assert connect in body
-        assert 'id="cal-side-panel"' in body
-        assert 'id="publish-body"' not in body
+        assert 'id="publish-body"' in body and drawn in body
 
     _account(workspace, "instagram")
-    body = client_in.get(page).content.decode()
 
-    assert 'id="publish-body"' in body and 'id="calendar-content"' in body
-    assert connect not in body
+    assert connect not in client_in.get(page).content.decode()
+
+
+def _channelless(workspace, when, caption="art ready, no account yet"):
+    return Post.objects.create(workspace=workspace, caption=caption, proposed_publish_at=when)
+
+
+def test_a_draft_with_no_account_shows_on_its_day_in_every_view_of_its_workspace_only(
+    workspace, client_in, organization
+):
+    from datetime import UTC, datetime
+
+    draft = _channelless(workspace, datetime(2026, 11, 20, 12, tzinfo=UTC))
+    other = Workspace.objects.create(organization=organization, name="Other")
+    _channelless(other, datetime(2026, 11, 20, 12, tzinfo=UTC))
+
+    month = _month(client_in, workspace, date="2026-11-01")
+    on_the_grid = [
+        (day["date"].isoformat(), pp.post_id)
+        for week in month.context["calendar_weeks"]
+        for day in week
+        for pp in day["posts"]
+    ]
+    assert on_the_grid == [("2026-11-20", draft.id)]
+    assert month.context["month_summary"]["total"] == 1
+    edit_url = reverse("composer:compose_edit", kwargs={"workspace_id": workspace.id, "post_id": draft.id})
+    assert edit_url in month.content.decode()
+
+    for view in ("week", "day"):
+        body = _month(client_in, workspace, view=view, date="2026-11-20").content.decode()
+        assert edit_url in body
+
+    assert [pp.post_id for pp in _day(client_in, workspace, date="2026-11-20").context["platform_posts"]] == [draft.id]
+
+    drafts = _tab(client_in, workspace, "drafts", date="2026-11-01")
+    assert [pp.post_id for pp in drafts.context["platform_posts"]] == [draft.id]
+    assert drafts.context["drafts_count"] == 1
+    assert _tab(client_in, workspace, "drafts", date="2026-12-01").context["drafts_count"] == 0
+
+    board = _board(client_in, workspace, date="2026-11-01")
+    cards = {entry["column"].key: [pp.post_id for pp in entry["cards"]] for entry in board.context["status_board"]}
+    assert cards["draft"] == [draft.id]
+    assert edit_url in board.content.decode()
+
+
+def test_a_draft_with_no_account_leaves_when_a_filter_asks_for_an_account_or_another_status(workspace, client_in):
+    from datetime import UTC, datetime
+
+    _channelless(workspace, datetime(2026, 11, 20, 12, tzinfo=UTC))
+
+    for params in ({"platform": "instagram"}, {"status": "scheduled"}):
+        month = _month(client_in, workspace, date="2026-11-01", **params)
+        assert month.context["month_summary"]["total"] == 0
+    assert _month(client_in, workspace, date="2026-11-01", status="draft").context["month_summary"]["total"] == 1
+    assert _tab(client_in, workspace, "drafts", date="2026-11-01", platform="instagram").context["drafts_count"] == 0
+
+
+def test_once_an_account_is_picked_the_draft_is_listed_by_its_row_alone(workspace, client_in):
+    from datetime import UTC, datetime
+
+    draft = _channelless(workspace, datetime(2026, 11, 20, 12, tzinfo=UTC))
+    row = PlatformPost.objects.create(post=draft, social_account=_account(workspace, "instagram"))
+
+    listed = _day(client_in, workspace, date="2026-11-20").context["platform_posts"]
+
+    assert [pp.id for pp in listed] == [row.id]

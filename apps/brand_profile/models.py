@@ -21,6 +21,32 @@ FORMATS = {
 }
 
 
+#: An offer keeps at most this many objections, each with its answer.
+MAX_OBJECTIONS = 6
+
+
+def objection_pairs(raw) -> list[dict]:
+    """Objections as ``{"objection", "answer"}``, whatever shape they came in.
+
+    Takes the stored list, a list an agent sent or text with one per line. An
+    item that is a plain sentence (how objections were first kept, and how an
+    agent may still write them) is split after its first question mark: what
+    follows it is the answer.
+    """
+    items = raw.splitlines() if isinstance(raw, str) else raw if isinstance(raw, (list, tuple)) else []
+    pairs: list[dict] = []
+    for item in items:
+        if isinstance(item, dict):
+            objection, answer = str(item.get("objection") or ""), str(item.get("answer") or "")
+        else:
+            objection, mark, answer = str(item or "").partition("?")
+            objection += mark
+        objection, answer = " ".join(objection.split())[:120], " ".join(answer.split())[:300]
+        if objection and objection.casefold() not in {pair["objection"].casefold() for pair in pairs}:
+            pairs.append({"objection": objection, "answer": answer})
+    return pairs[:MAX_OBJECTIONS]
+
+
 class BrandProfile(models.Model):
     """One brand's profile. The brand's name, logo and short description stay on the workspace."""
 
@@ -56,6 +82,9 @@ class BrandProfile(models.Model):
     # The brand
     category = models.CharField(max_length=80, blank=True, default="")
     service_area = models.CharField(max_length=120, blank=True, default="")
+    founded_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Free text ("5 to 10 people"): brands count their team in different ways.
+    team_size = models.CharField(max_length=60, blank=True, default="", db_default="")
     about = models.TextField(max_length=1000, blank=True, default="")
 
     # What it sells, to whom and why it is chosen
@@ -63,11 +92,24 @@ class BrandProfile(models.Model):
     audience_summary = models.TextField(max_length=300, blank=True, default="")
     differentiator = models.TextField(max_length=300, blank=True, default="")
 
-    # What the content is for now. A focus past ``focus_until`` no longer guides anyone
-    # (``services.current_focus``).
+    # What the content is for now. A focus guides from ``focus_from`` to ``focus_until``,
+    # either of which may be left open (``services.current_focus``).
     objective = models.CharField(max_length=20, choices=Objective.choices, blank=True, default="")
     focus = models.CharField(max_length=200, blank=True, default="")
+    focus_from = models.DateField(null=True, blank=True)
     focus_until = models.DateField(null=True, blank=True)
+    # The campaign a focus with both days shows as on the calendar
+    # (``services.sync_focus_campaign``). Only a pointer, with no constraint or
+    # index in the database: the calendar's campaign lives without it.
+    focus_event = models.ForeignKey(
+        "calendar.CustomCalendarEvent",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        db_constraint=False,
+        db_index=False,
+    )
 
     # Voice. The three lists hold short strings (``contacts.services.clean_tags``).
     tone_traits = models.JSONField(default=list, blank=True)
@@ -99,6 +141,8 @@ class BrandProfile(models.Model):
     palette = models.JSONField(default=list, blank=True)
     heading_font = models.CharField(max_length=80, blank=True, default="")
     body_font = models.CharField(max_length=80, blank=True, default="")
+    # The brand's other typefaces, as ``{"font", "use"}`` (what each is used for).
+    extra_fonts = models.JSONField(default=list, blank=True, db_default=[])
     image_style = models.JSONField(default=list, blank=True)
     image_style_notes = models.TextField(max_length=300, blank=True, default="")
     guidelines = models.TextField(max_length=1000, blank=True, default="")
@@ -143,15 +187,23 @@ class BrandOffer(models.Model):
         RANGE = "range", _("Mention a price range")
         EXACT = "exact", _("Mention the exact price")
 
+    class Kind(models.TextChoices):
+        PRODUCT = "product", _("Product")
+        SERVICE = "service", _("Service")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     profile = models.ForeignKey(BrandProfile, on_delete=models.CASCADE, related_name="offers")
     name = models.CharField(max_length=120)
+    # Empty on an offer written before the brand had to say which it is.
+    kind = models.CharField(max_length=10, choices=Kind.choices, blank=True, default="", db_default="")
     description = models.TextField(max_length=300, blank=True, default="")
     audience = models.TextField(max_length=300, blank=True, default="")
     problem = models.TextField(max_length=300, blank=True, default="")
     differentiator = models.TextField(max_length=300, blank=True, default="")
     price_policy = models.CharField(max_length=10, choices=PricePolicy.choices, default=PricePolicy.NONE)
     price_text = models.CharField(max_length=120, blank=True, default="")
+    # What makes people hesitate and how the brand answers it: ``{"objection", "answer"}``.
+    # Read it through ``objection_pairs``, which also takes the plain sentences once kept here.
     objections = models.JSONField(default=list, blank=True)
     position = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -162,6 +214,10 @@ class BrandOffer(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def objection_pairs(self) -> list[dict]:
+        return objection_pairs(self.objections)
 
 
 class BrandProof(models.Model):
@@ -223,9 +279,13 @@ class BrandPersona(models.Model):
 
 
 class BrandProfileAsset(models.Model):
-    """An image of the brand's gallery shown in its profile: a logo variation or a visual reference."""
+    """An image of the brand's gallery shown in its profile: a version of the logo or a visual reference."""
 
     class Role(models.TextChoices):
+        # The logo's named versions hold one image each (``services.LOGO_SLOTS``).
+        LOGO_LIGHT = "logo_light", _("Logo for light backgrounds")
+        LOGO_DARK = "logo_dark", _("Logo for dark backgrounds")
+        ICON = "icon", _("Icon")
         LOGO = "logo", _("Logo variation")
         REFERENCE = "reference", _("Visual reference")
 

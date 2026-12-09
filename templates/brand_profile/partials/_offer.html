@@ -1,40 +1,94 @@
 {% load i18n %}
 {% comment %}
-The offer and audience tab: each thing the brand sells, what backs it up and
-the kinds of customer it writes for.
+The offer and audience tab: in one sentence each, what the brand sells, to
+whom and why it is chosen (three of the essentials), then each thing it sells,
+what backs it up and the kinds of customer it writes for. The offers, the
+proofs and the personas are lists that open one item at a time; an open one that is wide
+sets its content in two columns.
 
-Expects: workspace, offers, proofs, personas (each with photo_url), can_add
+Expects: workspace, profile, done (card key -> written or not), offers, proofs,
+personas (each with photo_url), can_add
 (kind -> whether its list still has room), can_edit.
 {% endcomment %}
+<div class="grid gap-4 lg:grid-cols-3">
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='offer' as edit_url %}
+        {% translate "What it sells" as title %}{% translate "Products, services or solutions the content talks about." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.offer %}
+        {% if profile.offer_summary %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.offer_summary }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='audience' as edit_url %}
+        {% translate "Who it is for" as title %}{% translate "The ideal customer, in one sentence." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.audience %}
+        {% if profile.audience_summary %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.audience_summary }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='differentiator' as edit_url %}
+        {% translate "Differentiator" as title %}{% translate "Why customers choose the brand." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with is_done=done.differentiator %}
+        {% if profile.differentiator %}
+        <p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ profile.differentiator }}</p>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "Nothing written yet." %}</p>
+        {% endif %}
+    </section>
+</div>
+
 <section class="a-card p-5">
     {% translate "Offers" as title %}{% translate "Each product or service, with what makes people buy it and what holds them back." as hint %}
-    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if can_edit and can_add.offering and offers %}{% url 'brand_profile:item_add' workspace_id=workspace.id kind='offering' as offer_add %}{% endif %}
+    {% translate "Add offer" as label %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False add_to=offer_add add_label=label %}
     {% if offers %}
-    <ul class="mt-4 grid gap-3 lg:grid-cols-2">
+    {% comment %}
+    One offer open at a time, the first to begin with: a closed one shows its
+    name and the first two lines of its description. The open one is remembered
+    in the browser tab (sessionStorage), so it stays open when the list is
+    drawn again after a save.
+    {% endcomment %}
+    <ul class="mt-4 space-y-2" data-first="{{ offers.0.id }}"
+        x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-offer-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-offer=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
         {% for offer in offers %}
-        <li class="rounded-xl border border-neutral-300 p-4">
-            <div class="flex items-start gap-2">
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-neutral-950">{{ offer.name }}</p>
-                    {% if offer.price_policy != "none" and offer.price_text %}<p class="text-sm text-brand-800 mt-0.5">{{ offer.price_text }}</p>{% endif %}
-                </div>
+        <li class="@container rounded-xl border transition-colors" data-offer="{{ offer.id }}"
+            x-data="{ id: '' }" x-init="id = $el.dataset.offer"
+            :class="open === id ? 'border-brand-300 bg-brand-50' : 'border-neutral-300'">
+            <div class="flex items-start gap-1 py-2 pl-4 pr-2">
+                <button type="button" class="min-w-0 flex-1 py-1.5 text-left cursor-pointer" :aria-expanded="(open === id).toString()"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-offer-open', open)">
+                    <span class="flex flex-wrap items-center gap-2">
+                        <span class="text-base font-semibold text-neutral-950">{{ offer.name }}</span>
+                        <span class="pill pill-brand">{% if offer.kind %}{{ offer.get_kind_display }}{% else %}{% translate "Offer" %}{% endif %}</span>
+                    </span>
+                </button>
                 {% if can_edit %}
                 {% comment %}
-                The menu is fixed to the window beside its button (placeMenu); any scroll closes it.
-                It is hidden, not removed, so its buttons are still there when the request leaves.
+                Everything done to an offer sits in one menu, fixed to the window beside its
+                button (placeMenu); any scroll closes it. It is hidden, not removed, so its
+                buttons are still there when the request leaves (removing asks first).
                 {% endcomment %}
-                <div class="flex items-center flex-shrink-0" x-data="{ menu: false }" @click.outside="menu = false"
+                <div class="flex items-center flex-shrink-0" x-show="open === id" x-cloak x-data="{ menu: false }" @click.outside="menu = false"
                      @scroll.window.capture="menu = false" @resize.window="menu = false">
-                    {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='offering' item_id=offer.id as item_edit_url %}
-                    {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='offering' item_id=offer.id as item_delete_url %}
-                    {% translate "Remove this offer?" as item_question %}
-                    {% include "brand_profile/partials/_item_actions.html" with name=offer.name %}
-                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-brand-700 hover:bg-brand-50 cursor-pointer"
+                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-brand-700 hover:bg-brand-100 cursor-pointer"
                             @click="menu = !menu; if (menu) placeMenu($el, $refs.menu)" :aria-expanded="menu.toString()"
-                            title="{% translate 'More actions' %}" aria-label="{% blocktranslate with name=offer.name %}More actions for {{ name }}{% endblocktranslate %}">
+                            title="{% translate 'Actions' %}" aria-label="{% blocktranslate with name=offer.name %}Actions for {{ name }}{% endblocktranslate %}">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
                     </button>
                     <div x-ref="menu" x-show="menu" x-cloak class="fixed z-40 w-48 rounded-xl border border-neutral-300 bg-white shadow-lg py-1 text-sm" @click="menu = false">
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-get="{% url 'brand_profile:item_edit' workspace_id=workspace.id kind='offering' item_id=offer.id %}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+                                @click="$refs.window.innerHTML = ''; editing = true">{% translate "Edit" %}</button>
                         <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
                                 hx-post="{% url 'brand_profile:offer_duplicate' workspace_id=workspace.id item_id=offer.id %}" hx-swap="none">{% translate "Duplicate" %}</button>
                         {% if not forloop.first %}
@@ -45,132 +99,272 @@ Expects: workspace, offers, proofs, personas (each with photo_url), can_add
                         <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
                                 hx-post="{% url 'brand_profile:offer_move' workspace_id=workspace.id item_id=offer.id direction='down' %}" hx-swap="none">{% translate "Move down" %}</button>
                         {% endif %}
+                        <button type="button" class="w-full text-left px-3 py-2 border-t border-neutral-200 text-[var(--error-700)] hover:bg-[var(--error-50)] cursor-pointer"
+                                hx-post="{% url 'brand_profile:item_delete' workspace_id=workspace.id kind='offering' item_id=offer.id %}" hx-swap="none"
+                                hx-confirm="{% translate 'Remove this offer?' %}" data-confirm-tone="danger" data-confirm-label="{% translate 'Remove' %}">{% translate "Remove" %}</button>
                     </div>
                 </div>
                 {% endif %}
+                <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 cursor-pointer" tabindex="-1" aria-hidden="true"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-offer-open', open)">
+                    <svg class="w-4 h-4 transition-transform" :class="open === id && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
             </div>
-            {% if offer.description %}<p class="text-sm text-neutral-800 mt-2 whitespace-pre-line">{{ offer.description }}</p>{% endif %}
-            <dl class="mt-2 text-sm space-y-1">
-                {% if offer.audience %}<div><dt class="inline font-medium text-neutral-800">{% translate "Who it is for" %}:</dt> <dd class="inline text-neutral-800">{{ offer.audience }}</dd></div>{% endif %}
-                {% if offer.problem %}<div><dt class="inline font-medium text-neutral-800">{% translate "Problem it solves" %}:</dt> <dd class="inline text-neutral-800">{{ offer.problem }}</dd></div>{% endif %}
-                {% if offer.differentiator %}<div><dt class="inline font-medium text-neutral-800">{% translate "Differentiator" %}:</dt> <dd class="inline text-neutral-800">{{ offer.differentiator }}</dd></div>{% endif %}
-            </dl>
-            {% if offer.objections %}
-            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Common objections" %}</p>
-            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for objection in offer.objections %}<li>{{ objection }}</li>{% endfor %}</ul>
+
+            {% if offer.description %}
+            <p x-show="open !== id" class="px-4 mb-3 -mt-1 max-w-4xl text-sm text-neutral-600 line-clamp-2 cursor-pointer"
+               @click="open = id; sessionStorage.setItem('cf:brand-offer-open', open)">{{ offer.description }}</p>
             {% endif %}
+            <div x-show="open === id" x-cloak class="px-4 pb-4">
+            {% if offer.description %}<p class="text-sm text-neutral-800 whitespace-pre-line max-w-4xl">{{ offer.description }}</p>{% endif %}
+            <div class="mt-2 @3xl:grid @3xl:grid-cols-2 @3xl:gap-x-8">
+                <dl class="divide-y divide-brand-200 text-sm">
+                    {% if offer.audience %}
+                    <div class="flex items-start gap-3 py-2.5">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                        <div class="min-w-0"><dt class="font-semibold text-neutral-950">{% translate "Who it is for" %}</dt><dd class="text-neutral-800 whitespace-pre-line">{{ offer.audience }}</dd></div>
+                    </div>
+                    {% endif %}
+                    {% if offer.problem %}
+                    <div class="flex items-start gap-3 py-2.5">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+                        <div class="min-w-0"><dt class="font-semibold text-neutral-950">{% translate "Problem it solves" %}</dt><dd class="text-neutral-800 whitespace-pre-line">{{ offer.problem }}</dd></div>
+                    </div>
+                    {% endif %}
+                    {% if offer.differentiator %}
+                    <div class="flex items-start gap-3 py-2.5">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>
+                        <div class="min-w-0"><dt class="font-semibold text-neutral-950">{% translate "Differentiator" %}</dt><dd class="text-neutral-800 whitespace-pre-line">{{ offer.differentiator }}</dd></div>
+                    </div>
+                    {% endif %}
+                </dl>
+                <dl class="divide-y divide-brand-200 text-sm @3xl:border-l @3xl:border-brand-200 @3xl:pl-8 border-t border-brand-200 @3xl:border-t-0">
+                    <div class="flex items-start gap-3 py-2.5">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>
+                        <div class="min-w-0">
+                            <dt class="font-semibold text-neutral-950">{% translate "May the price be mentioned?" %}</dt>
+                            <dd class="text-neutral-800">{{ offer.get_price_policy_display }}{% if offer.price_policy != "none" and offer.price_text %}<span class="block text-brand-800 font-medium">{{ offer.price_text }}</span>{% endif %}</dd>
+                        </div>
+                    </div>
+                    {% if offer.objection_pairs %}
+                    <div class="flex items-start gap-3 py-2.5">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-700"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg></span>
+                        <div class="min-w-0">
+                            <dt class="font-semibold text-neutral-950">{% translate "Common objections" %}</dt>
+                            {% comment %}
+                            More than two show as two and half of the third, cut by the list's own
+                            height, so it is plain that it scrolls. The height is measured when the
+                            offer opens (a closed one has no size); the class is the height until then.
+                            {% endcomment %}
+                            <dd class="mt-1.5 space-y-1.5 {% if offer.objection_pairs|length > 2 %}max-h-40 overflow-y-auto overscroll-contain pr-1.5{% endif %}"
+                                {% if offer.objection_pairs|length > 2 %}x-effect="if (open === id) $nextTick(() => { const [first, , third] = $el.children; $el.style.maxHeight = (third.offsetTop - first.offsetTop + third.offsetHeight / 2) + 'px' })"{% endif %}>
+                                {% for pair in offer.objection_pairs %}
+                                <div class="rounded-lg bg-white border border-brand-200 px-2.5 py-1.5">
+                                    <p class="font-medium text-neutral-950">{{ pair.objection }}</p>
+                                    {% if pair.answer %}<p class="text-neutral-800">{{ pair.answer }}</p>
+                                    {% else %}<p class="text-xs text-[var(--warning-700)]">{% translate "No answer yet." %}</p>{% endif %}
+                                </div>
+                                {% endfor %}
+                            </dd>
+                        </div>
+                    </div>
+                    {% endif %}
+                </dl>
+            </div>
+            </div>
         </li>
         {% endfor %}
     </ul>
-    {% else %}
-    <p class="mt-4 text-sm text-neutral-500">{% translate "No offer yet." %}</p>
     {% endif %}
+    {% translate "No offer yet." as text %}
     {% if can_edit and can_add.offering %}
     {% url 'brand_profile:item_add' workspace_id=workspace.id kind='offering' as add_url %}
-    {% translate "Add offer" as label %}
-    {% include "brand_profile/partials/_add_button.html" %}
+    {% if not offers %}{% include "brand_profile/partials/_empty.html" %}{% endif %}
+    {% elif not offers %}
+    {% include "brand_profile/partials/_empty.html" with add_url="" %}
     {% endif %}
 </section>
 
 <section class="a-card p-5">
     {% translate "Proofs" as title %}{% translate "Results, testimonials, customers and certifications the content can lean on." as hint %}
-    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if can_edit and can_add.proof and proofs %}{% url 'brand_profile:item_add' workspace_id=workspace.id kind='proof' as proof_add %}{% endif %}
+    {% translate "Add proof" as label %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False add_to=proof_add add_label=label %}
     {% if proofs %}
-    <ul class="mt-4 divide-y divide-neutral-100">
+    {% comment %}
+    The proofs open one at a time like the offers above, the open one kept
+    under its own key. A proof has no name: its line is headed by who it is
+    from or, without that, by its kind, and a closed one shows the first two
+    lines of its text.
+    {% endcomment %}
+    <ul class="mt-4 space-y-2" data-first="{{ proofs.0.id }}"
+        x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-proof-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-proof=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
         {% for proof in proofs %}
-        <li class="py-3 flex items-start gap-3">
-            <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="pill pill-neutral">{{ proof.get_kind_display }}</span>
-                    {% if not proof.can_cite %}<span class="pill pill-warning" title="{% translate 'Agents do not receive this proof.' %}"><i></i>{% translate "Not to be cited" %}</span>{% endif %}
+        <li class="rounded-xl border transition-colors" data-proof="{{ proof.id }}"
+            x-data="{ id: '' }" x-init="id = $el.dataset.proof"
+            :class="open === id ? 'border-brand-300 bg-brand-50' : 'border-neutral-300'">
+            <div class="flex items-start gap-1 py-2 pl-4 pr-2">
+                <button type="button" class="min-w-0 flex-1 py-1.5 text-left cursor-pointer" :aria-expanded="(open === id).toString()"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-proof-open', open)">
+                    <span class="flex flex-wrap items-center gap-2">
+                        <span class="text-base font-semibold text-neutral-950">{% if proof.author %}{{ proof.author }}{% else %}{{ proof.get_kind_display }}{% endif %}</span>
+                        {% if proof.author %}<span class="pill pill-brand">{{ proof.get_kind_display }}</span>{% endif %}
+                        {% if not proof.can_cite %}<span class="pill pill-warning" title="{% translate 'Agents do not receive this proof.' %}"><i></i>{% translate "Not to be cited" %}</span>{% endif %}
+                    </span>
+                </button>
+                {% if can_edit %}
+                {% comment %}The same menu as an offer's: hidden, not removed, so its buttons are still there when the request leaves.{% endcomment %}
+                <div class="flex items-center flex-shrink-0" x-show="open === id" x-cloak x-data="{ menu: false }" @click.outside="menu = false"
+                     @scroll.window.capture="menu = false" @resize.window="menu = false">
+                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-brand-700 hover:bg-brand-100 cursor-pointer"
+                            @click="menu = !menu; if (menu) placeMenu($el, $refs.menu)" :aria-expanded="menu.toString()"
+                            title="{% translate 'Actions' %}" aria-label="{% blocktranslate with name=proof.get_kind_display %}Actions for {{ name }}{% endblocktranslate %}">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                    </button>
+                    <div x-ref="menu" x-show="menu" x-cloak class="fixed z-40 w-48 rounded-xl border border-neutral-300 bg-white shadow-lg py-1 text-sm" @click="menu = false">
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-get="{% url 'brand_profile:item_edit' workspace_id=workspace.id kind='proof' item_id=proof.id %}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+                                @click="$refs.window.innerHTML = ''; editing = true">{% translate "Edit" %}</button>
+                        <button type="button" class="w-full text-left px-3 py-2 border-t border-neutral-200 text-[var(--error-700)] hover:bg-[var(--error-50)] cursor-pointer"
+                                hx-post="{% url 'brand_profile:item_delete' workspace_id=workspace.id kind='proof' item_id=proof.id %}" hx-swap="none"
+                                hx-confirm="{% translate 'Remove this proof?' %}" data-confirm-tone="danger" data-confirm-label="{% translate 'Remove' %}">{% translate "Remove" %}</button>
+                    </div>
                 </div>
-                <p class="text-sm text-neutral-800 mt-1.5 whitespace-pre-line">{{ proof.text }}</p>
-                {% if proof.author %}<p class="text-xs text-neutral-600 mt-1">{{ proof.author }}</p>{% endif %}
+                {% endif %}
+                <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 cursor-pointer" tabindex="-1" aria-hidden="true"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-proof-open', open)">
+                    <svg class="w-4 h-4 transition-transform" :class="open === id && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
             </div>
-            {% if can_edit %}
-            {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='proof' item_id=proof.id as item_edit_url %}
-            {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='proof' item_id=proof.id as item_delete_url %}
-            {% translate "Remove this proof?" as item_question %}
-            {% include "brand_profile/partials/_item_actions.html" with name=proof.get_kind_display %}
-            {% endif %}
+            <p class="px-4 mb-3 max-w-4xl text-sm" :class="open === id ? 'text-neutral-800 whitespace-pre-line' : 'text-neutral-600 line-clamp-2 cursor-pointer'"
+               @click="if (open !== id) { open = id; sessionStorage.setItem('cf:brand-proof-open', open) }">{{ proof.text }}</p>
         </li>
         {% endfor %}
     </ul>
-    {% else %}
-    <p class="mt-4 text-sm text-neutral-500">{% translate "No proof yet." %}</p>
     {% endif %}
+    {% translate "No proof yet." as text %}
     {% if can_edit and can_add.proof %}
     {% url 'brand_profile:item_add' workspace_id=workspace.id kind='proof' as add_url %}
-    {% translate "Add proof" as label %}
-    {% include "brand_profile/partials/_add_button.html" %}
+    {% if not proofs %}{% include "brand_profile/partials/_empty.html" %}{% endif %}
+    {% elif not proofs %}
+    {% include "brand_profile/partials/_empty.html" with add_url="" %}
     {% endif %}
 </section>
 
 <section class="a-card p-5">
     {% translate "Personas" as title %}{% translate "The kinds of customer the brand writes for, with what hurts and what they want." as hint %}
-    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% if can_edit and can_add.persona and personas %}{% url 'brand_profile:item_add' workspace_id=workspace.id kind='persona' as persona_add %}{% endif %}
+    {% translate "Add persona" as label %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False add_to=persona_add add_label=label %}
     {% if personas %}
-    <ul class="mt-4 grid gap-3 lg:grid-cols-2">
+    {% comment %}
+    The personas open one at a time like the offers above, the open one kept
+    under its own key: a closed one shows the photo, the name, the segment and
+    level, and the first two lines of who they are.
+    {% endcomment %}
+    <ul class="mt-4 space-y-2" data-first="{{ personas.0.id }}"
+        x-data="{ open: '' }"
+        x-init="open = sessionStorage.getItem('cf:brand-persona-open') ?? $el.dataset.first; if (open && !$el.querySelector('[data-persona=&quot;' + CSS.escape(open) + '&quot;]')) open = $el.dataset.first">
         {% for persona in personas %}
-        <li class="rounded-xl border border-neutral-300 p-4">
-            <div class="flex items-start gap-3">
-                {% if persona.photo_url %}
-                <img src="{{ persona.photo_url }}" alt="" class="w-12 h-12 rounded-full object-cover flex-shrink-0 border border-neutral-300">
-                {% else %}
-                <span class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-800 font-semibold">{{ persona.name|slice:":1"|upper }}</span>
-                {% endif %}
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-neutral-950">{{ persona.name }}</p>
-                    <div class="mt-1 flex flex-wrap gap-1.5">
-                        {% if persona.segment %}<span class="pill pill-neutral">{{ persona.segment }}</span>{% endif %}
-                        {% if persona.knowledge %}<span class="pill pill-info">{{ persona.get_knowledge_display }}</span>{% endif %}
+        <li class="@container rounded-xl border transition-colors" data-persona="{{ persona.id }}"
+            x-data="{ id: '' }" x-init="id = $el.dataset.persona"
+            :class="open === id ? 'border-brand-300 bg-brand-50' : 'border-neutral-300'">
+            <div class="flex items-start gap-1 py-2 pl-4 pr-2">
+                <button type="button" class="min-w-0 flex-1 py-1.5 flex items-center gap-3 text-left cursor-pointer" :aria-expanded="(open === id).toString()"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-persona-open', open)">
+                    {% if persona.photo_url %}
+                    <img src="{{ persona.photo_url }}" alt="" class="w-12 h-12 rounded-full object-cover flex-shrink-0 border border-neutral-300">
+                    {% else %}
+                    <span class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-800 font-semibold">{{ persona.name|slice:":1"|upper }}</span>
+                    {% endif %}
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-base font-semibold text-neutral-950">{{ persona.name }}</span>
+                        {% if persona.segment or persona.knowledge %}
+                        <span class="mt-1 flex flex-wrap items-center gap-1.5">
+                            {% if persona.segment %}<span class="pill pill-brand max-w-full"><span class="truncate">{{ persona.segment }}</span></span>{% endif %}
+                            {% if persona.knowledge %}<span class="pill pill-info">{{ persona.get_knowledge_display }}</span>{% endif %}
+                        </span>
+                        {% endif %}
+                    </span>
+                </button>
+                {% if can_edit %}
+                {% comment %}The same menu as an offer's: hidden, not removed, so its buttons are still there when the request leaves.{% endcomment %}
+                <div class="flex items-center flex-shrink-0" x-show="open === id" x-cloak x-data="{ menu: false }" @click.outside="menu = false"
+                     @scroll.window.capture="menu = false" @resize.window="menu = false">
+                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-brand-700 hover:bg-brand-100 cursor-pointer"
+                            @click="menu = !menu; if (menu) placeMenu($el, $refs.menu)" :aria-expanded="menu.toString()"
+                            title="{% translate 'Actions' %}" aria-label="{% blocktranslate with name=persona.name %}Actions for {{ name }}{% endblocktranslate %}">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                    </button>
+                    <div x-ref="menu" x-show="menu" x-cloak class="fixed z-40 w-48 rounded-xl border border-neutral-300 bg-white shadow-lg py-1 text-sm" @click="menu = false">
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-get="{% url 'brand_profile:item_edit' workspace_id=workspace.id kind='persona' item_id=persona.id %}" hx-target="#brand-profile-window" hx-swap="innerHTML"
+                                @click="$refs.window.innerHTML = ''; editing = true">{% translate "Edit" %}</button>
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                data-url="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}"
+                                @click="pickFor = $el.dataset.url; showMediaPicker = true">{% if persona.photo_url %}{% translate "Change photo" %}{% else %}{% translate "Choose photo" %}{% endif %}</button>
+                        {% if persona.photo_url %}
+                        <button type="button" class="w-full text-left px-3 py-2 text-neutral-800 hover:bg-neutral-100 cursor-pointer"
+                                hx-post="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}" hx-swap="none">{% translate "Remove photo" %}</button>
+                        {% endif %}
+                        <button type="button" class="w-full text-left px-3 py-2 border-t border-neutral-200 text-[var(--error-700)] hover:bg-[var(--error-50)] cursor-pointer"
+                                hx-post="{% url 'brand_profile:item_delete' workspace_id=workspace.id kind='persona' item_id=persona.id %}" hx-swap="none"
+                                hx-confirm="{% translate 'Remove this persona?' %}" data-confirm-tone="danger" data-confirm-label="{% translate 'Remove' %}">{% translate "Remove" %}</button>
                     </div>
                 </div>
-                {% if can_edit %}
-                <div class="flex items-center flex-shrink-0">
-                    {% url 'brand_profile:item_edit' workspace_id=workspace.id kind='persona' item_id=persona.id as item_edit_url %}
-                    {% url 'brand_profile:item_delete' workspace_id=workspace.id kind='persona' item_id=persona.id as item_delete_url %}
-                    {% translate "Remove this persona?" as item_question %}
-                    {% include "brand_profile/partials/_item_actions.html" with name=persona.name %}
-                </div>
                 {% endif %}
-            </div>
-            {% if persona.summary %}<p class="text-sm text-neutral-800 mt-3 whitespace-pre-line">{{ persona.summary }}</p>{% endif %}
-            {% if persona.pains %}
-            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Pains" %}</p>
-            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for pain in persona.pains %}<li>{{ pain }}</li>{% endfor %}</ul>
-            {% endif %}
-            {% if persona.desires %}
-            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Desires" %}</p>
-            <ul class="mt-1 text-sm text-neutral-800 list-disc pl-5 space-y-0.5">{% for desire in persona.desires %}<li>{{ desire }}</li>{% endfor %}</ul>
-            {% endif %}
-            {% if persona.channels %}
-            <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Where they are" %}</p>
-            <div class="mt-1 flex flex-wrap gap-1.5">{% for channel in persona.channels %}<span class="pill pill-neutral">{{ channel }}</span>{% endfor %}</div>
-            {% endif %}
-            {% if persona.notes %}<p class="text-sm text-neutral-600 mt-3 whitespace-pre-line">{{ persona.notes }}</p>{% endif %}
-            {% if can_edit %}
-            <div class="mt-3 pt-3 border-t border-neutral-100 flex flex-wrap gap-3 text-sm">
-                <button type="button" class="font-medium text-brand-700 hover:text-brand-800 cursor-pointer"
-                        data-url="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}"
-                        @click="pickFor = $el.dataset.url; showMediaPicker = true">
-                    {% if persona.photo_url %}{% translate "Change photo" %}{% else %}{% translate "Choose photo" %}{% endif %}
+                <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-brand-700 cursor-pointer" tabindex="-1" aria-hidden="true"
+                        @click="open = open === id ? '' : id; sessionStorage.setItem('cf:brand-persona-open', open)">
+                    <svg class="w-4 h-4 transition-transform" :class="open === id && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
-                {% if persona.photo_url %}
-                <button type="button" class="text-neutral-600 hover:text-neutral-950 cursor-pointer"
-                        hx-post="{% url 'brand_profile:persona_photo' workspace_id=workspace.id item_id=persona.id %}" hx-swap="none">{% translate "Remove photo" %}</button>
-                {% endif %}
+            </div>
+
+            {% if persona.summary %}
+            <p class="px-4 mb-3 max-w-4xl text-sm" :class="open === id ? 'text-neutral-800 whitespace-pre-line' : 'text-neutral-600 line-clamp-2 cursor-pointer'"
+               @click="if (open !== id) { open = id; sessionStorage.setItem('cf:brand-persona-open', open) }">{{ persona.summary }}</p>
+            {% endif %}
+            {% if persona.channels or persona.notes or persona.pains or persona.desires %}
+            <div x-show="open === id" x-cloak class="px-4 pb-4 text-sm @3xl:grid @3xl:grid-cols-2 @3xl:gap-x-8">
+                <dl class="divide-y divide-brand-200">
+                    {% if persona.channels %}
+                    <div class="py-2.5">
+                        <dt class="font-semibold text-neutral-950">{% translate "Where they are" %}</dt>
+                        <dd class="mt-1.5 flex flex-wrap gap-1.5">{% for channel in persona.channels %}<span class="pill pill-neutral">{{ channel }}</span>{% endfor %}</dd>
+                    </div>
+                    {% endif %}
+                    {% if persona.notes %}
+                    <div class="py-2.5">
+                        <dt class="font-semibold text-neutral-950">{% translate "Notes" %}</dt>
+                        <dd class="text-neutral-800 whitespace-pre-line">{{ persona.notes }}</dd>
+                    </div>
+                    {% endif %}
+                </dl>
+                <dl class="divide-y divide-brand-200 @3xl:border-l @3xl:border-brand-200 @3xl:pl-8 {% if persona.channels or persona.notes %}border-t border-brand-200 @3xl:border-t-0{% endif %}">
+                    {% if persona.pains %}
+                    <div class="py-2.5">
+                        <dt class="font-semibold text-neutral-950">{% translate "Pains" %}</dt>
+                        <dd><ul class="mt-1 text-neutral-800 list-disc pl-5 space-y-0.5">{% for pain in persona.pains %}<li>{{ pain }}</li>{% endfor %}</ul></dd>
+                    </div>
+                    {% endif %}
+                    {% if persona.desires %}
+                    <div class="py-2.5">
+                        <dt class="font-semibold text-neutral-950">{% translate "Desires" %}</dt>
+                        <dd><ul class="mt-1 text-neutral-800 list-disc pl-5 space-y-0.5">{% for desire in persona.desires %}<li>{{ desire }}</li>{% endfor %}</ul></dd>
+                    </div>
+                    {% endif %}
+                </dl>
             </div>
             {% endif %}
         </li>
         {% endfor %}
     </ul>
-    {% else %}
-    <p class="mt-4 text-sm text-neutral-500">{% translate "No persona yet." %}</p>
     {% endif %}
+    {% translate "No persona yet." as text %}
     {% if can_edit and can_add.persona %}
     {% url 'brand_profile:item_add' workspace_id=workspace.id kind='persona' as add_url %}
-    {% translate "Add persona" as label %}
-    {% include "brand_profile/partials/_add_button.html" %}
+    {% if not personas %}{% include "brand_profile/partials/_empty.html" %}{% endif %}
+    {% elif not personas %}
+    {% include "brand_profile/partials/_empty.html" with add_url="" %}
     {% endif %}
 </section>

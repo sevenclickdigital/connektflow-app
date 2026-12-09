@@ -304,7 +304,7 @@ def test_the_brand_settings_choose_the_segments(client, pizza):
     client.force_login(user)
     url = reverse("workspaces:settings", kwargs={"workspace_id": workspace.id})
 
-    assert "Pizzarias" in client.get(url).content.decode()
+    # The segments are offered in the brand profile; this route still takes them.
     client.post(url, {"action": "update_general", "segments": [str(pizza.id), str(hidden.id)]})
 
     # Exactly what was ticked, and only among the segments on offer.

@@ -1,0 +1,9 @@
+{% comment %}
+An empty list on the profile: what is missing and, for who may add to it, the
+button that opens the empty form, together in one dashed box. Expects text;
+add_url and label when the reader may add (the button is _add_button.html's).
+{% endcomment %}
+<div class="mt-4 rounded-xl border border-dashed border-neutral-300 px-5 py-6 text-center">
+    <p class="text-sm text-neutral-600">{{ text }}</p>
+    {% if add_url %}{% include "brand_profile/partials/_add_button.html" with tight=True %}{% endif %}
+</div>

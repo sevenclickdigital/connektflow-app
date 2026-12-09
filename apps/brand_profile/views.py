@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -13,11 +14,11 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.common.htmx import toast_response
-from apps.members.decorators import require_team_member, require_workspace_role
+from apps.members.decorators import require_permission, require_team_member, require_workspace_role
 from apps.members.models import WorkspaceMembership
 
 from . import services, suggestions
-from .forms import CARD_FORMS, ITEM_FORMS
+from .forms import CARD_FORMS, ITEM_FORMS, field_rows
 from .models import FORMATS, BrandOffer, BrandPersona, BrandProfileAsset, BrandProfileSuggestion
 
 #: Fired after every change; the page's body listens for it and fetches itself again.
@@ -51,7 +52,8 @@ def _refused(error):
 
 def _form_window(request, form, *, title, action):
     """The edit window's content: the form, with its errors when it came back from a save."""
-    return render(request, "brand_profile/partials/_form_window.html", {"form": form, "title": title, "action": action})
+    context = {"form": form, "rows": field_rows(form), "title": title, "action": action}
+    return render(request, "brand_profile/partials/_form_window.html", context)
 
 
 def _item(profile, kind, item_id):
@@ -93,14 +95,24 @@ def _tab_context(request, profile, tab) -> dict:
             "dates": upcoming_dates_with_posts(
                 workspace, timezone.localdate(), timezone.get_current_timezone(), limit=6
             ),
-            "can_manage_pillars": bool(request.workspace_membership.effective_permissions.get("create_posts")),
+            "can_manage_pillars": _can_edit(request)
+            and bool(request.workspace_membership.effective_permissions.get("create_posts")),
         }
     if tab == "visual":
         images = services.profile_images(profile)
         return {
+            "logo_slots": [
+                {
+                    "role": role,
+                    "label": BrandProfileAsset.Role(role).label,
+                    "image": images[role][0] if images[role] else None,
+                }
+                for role in services.LOGO_SLOTS
+            ],
             "logos": images["logo"],
             "visual_references": images["reference"],
             "can_add_image": {role: len(images[role]) < limit for role, limit in services.ASSET_LIMITS.items()},
+            "type_specimens": services.type_specimens(profile),
         }
     references = list(profile.reference_texts.all())
     return {
@@ -108,6 +120,7 @@ def _tab_context(request, profile, tab) -> dict:
         "can_add_reference": len(references) < services.MAX_REFERENCE_TEXTS,
         "min_references": services.MIN_REFERENCE_TEXTS,
         "current_focus": services.current_focus(profile),
+        "focus_state": "upcoming" if profile.focus_from and profile.focus_from > timezone.localdate() else "",
         "contacts": services.contact_links(profile),
     }
 
@@ -129,14 +142,19 @@ def index(request, workspace_id):
         "tabs": list(services.TABS.items()),
         "done": {card["key"]: card["done"] for card in cards},
         "completeness": services.completeness(cards),
+        "missing": [card for card in cards if not card["done"]],
         "review": services.review_state(profile),
         "can_edit": can_edit,
+        "brand_facts": services.brand_facts(profile.workspace),
         # Suggestions are for whoever can answer them.
         "pending_suggestions": suggestions.pending(profile) if can_edit else [],
         **_tab_context(request, profile, tab),
     }
     if request.htmx and request.GET.get("partial") == "body":
         return render(request, "brand_profile/partials/_body.html", context)
+    if can_edit:
+        # The gallery window opens on the profile's own folder, where what is sent there lands.
+        context["brand_folder_id"] = str(services.media_folder(profile.workspace).id)
     return render(request, "brand_profile/index.html", context)
 
 
@@ -182,6 +200,22 @@ def item_edit(request, workspace_id, kind, item_id=None):
         title=services.ITEM_TITLES[kind],
         action=reverse(f"brand_profile:{'item_edit' if item_id else 'item_add'}", kwargs=kwargs),
     )
+
+
+@login_required
+@require_workspace_role(EDIT_ROLE)
+@require_permission("create_posts")
+@require_GET
+def pillars(request, workspace_id):
+    """The edit window with the brand's content categories, which the profile calls its pillars.
+
+    They are added, changed and removed through the composer's own category
+    routes; the window fetches itself again after each change.
+    """
+    profile = _profile(request, workspace_id)
+    categories = profile.workspace.content_categories.annotate(post_count=Count("posts"))
+    context = {"workspace": profile.workspace, "categories": categories}
+    return render(request, "brand_profile/partials/_pillars_window.html", context)
 
 
 @login_required
@@ -247,7 +281,11 @@ def asset_add(request, workspace_id, role):
 @require_POST
 def asset_remove(request, workspace_id, link_id):
     """Take an image out of the profile; it stays in the gallery."""
-    get_object_or_404(BrandProfileAsset, pk=link_id, profile=_profile(request, workspace_id)).delete()
+    link = get_object_or_404(BrandProfileAsset, pk=link_id, profile=_profile(request, workspace_id))
+    try:
+        services.remove_asset(link)
+    except services.ProfileError as error:
+        return _refused(error)
     return _saved(_("Removed."))
 
 

@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.brand_profile import services
 from apps.brand_profile.models import BrandProfile, BrandReferenceText
+from apps.calendar.models import CustomCalendarEvent
 from apps.composer.models import Post
 from apps.members.models import WorkspaceMembership
 from apps.workspaces.models import Workspace
@@ -110,7 +111,18 @@ class TestCards:
         assert services.profile_for(workspace).differentiator == "Pão quente o dia todo"
 
     def test_the_brand_card_writes_the_brands_own_description(self, owner, workspace):
-        _save(owner, workspace, "brand", {"category": "Padaria", "description": "Pães artesanais.", "about": ""})
+        _save(
+            owner,
+            workspace,
+            "brand",
+            {
+                "name": "Padaria Ana",
+                "timezone": "America/Sao_Paulo",
+                "category": "Padaria",
+                "description": "Pães artesanais.",
+                "about": "",
+            },
+        )
         workspace.refresh_from_db()
         assert workspace.description == "Pães artesanais."
         assert services.profile_for(workspace).category == "Padaria"
@@ -152,13 +164,32 @@ class TestCards:
             owner,
             workspace,
             "link",
-            {"default_link": "padariaana.com/contato", "instagram": "@padariaana", "whatsapp": "(43) 99999-0000"},
+            {
+                "default_link": "padariaana.com/contato",
+                "instagram": "@padariaana",
+                "whatsapp": "(43) 99999-0000",
+                "other_label_1": "Cardápio",
+                "other_url_1": "padariaana.com/cardapio",
+                "other_label_2": "Sem endereço",
+            },
         )
         assert response.status_code == 204
         profile = services.profile_for(workspace)
         assert profile.default_link == "https://padariaana.com/contato"
         links = {link["kind"]: link["url"] for link in services.contact_links(profile)}
-        assert links == {"instagram": "https://instagram.com/padariaana", "whatsapp": "https://wa.me/43999990000"}
+        assert links == {
+            "instagram": "https://instagram.com/padariaana",
+            "whatsapp": "https://wa.me/43999990000",
+            "other": "https://padariaana.com/cardapio",
+        }
+        agents = services.profile_for_agents(profile)
+        assert "other" not in agents["contacts"]
+        assert agents["other_links"] == [{"label": "Cardápio", "url": "https://padariaana.com/cardapio"}]
+
+    def test_a_named_link_needs_a_name_and_a_safe_address(self, owner, workspace):
+        for data in ({"other_url_1": "padariaana.com/blog"}, {"other_label_1": "Blog", "other_url_1": "javascript:x"}):
+            assert _save(owner, workspace, "link", data).status_code == 200
+        assert services.profile_for(workspace).contacts == {}
 
     def test_a_focus_without_text_keeps_no_end_date(self, owner, workspace):
         _save(owner, workspace, "objective", {"objective": "sales", "focus": "", "focus_until": "2030-01-01"})
@@ -240,6 +271,59 @@ class TestEssentials:
         assert services.current_focus(profile) == "Lançamento"
         profile.focus_until = today - timedelta(days=1)
         assert services.current_focus(profile) == ""
+
+    def test_a_focus_does_not_guide_before_its_first_day(self, workspace):
+        profile = services.profile_for(workspace)
+        today = timezone.localdate()
+        profile.focus = "Natal"
+        profile.focus_from = today + timedelta(days=1)
+        assert services.current_focus(profile) == ""
+        profile.focus_from = today
+        assert services.current_focus(profile) == "Natal"
+
+    def test_a_focus_with_both_days_is_one_campaign_on_the_calendar(self, owner, workspace):
+        other = Workspace.objects.create(name="Outra Marca", organization=workspace.organization)
+        foreign = CustomCalendarEvent.objects.create(
+            workspace=other, title="Alheia", start_date="2030-01-01", end_date="2030-01-02"
+        )
+        data = {"objective": "sales", "focus": "Natal", "focus_from": "2030-12-01", "focus_until": "2030-12-25"}
+        _save(owner, workspace, "objective", data)
+        campaign = CustomCalendarEvent.objects.get(workspace=workspace)
+        assert (campaign.title, str(campaign.start_date), str(campaign.end_date)) == (
+            "Natal",
+            "2030-12-01",
+            "2030-12-25",
+        )
+        assert services.profile_for(workspace).focus_event_id == campaign.id
+
+        # Changing the focus changes the same campaign.
+        _save(owner, workspace, "objective", {**data, "focus": "Natal 2030", "focus_until": "2030-12-26"})
+        campaign.refresh_from_db()
+        assert CustomCalendarEvent.objects.filter(workspace=workspace).count() == 1
+        assert (campaign.title, str(campaign.end_date)) == ("Natal 2030", "2030-12-26")
+
+        # A pointer to another brand's campaign is never followed.
+        BrandProfile.objects.filter(workspace=workspace).update(focus_event=foreign)
+        _save(owner, workspace, "objective", {**data, "focus": "Meu Natal"})
+        foreign.refresh_from_db()
+        assert foreign.title == "Alheia"
+
+        # Without both days, or without a focus, the brand's campaign of the focus goes away.
+        mine = services.profile_for(workspace).focus_event_id
+        _save(owner, workspace, "objective", {"objective": "sales", "focus": "Meu Natal", "focus_until": "2030-12-25"})
+        assert not CustomCalendarEvent.objects.filter(pk=mine).exists()
+        assert services.profile_for(workspace).focus_event_id is None
+        assert CustomCalendarEvent.objects.filter(pk=foreign.pk).exists()
+
+    def test_a_focus_cannot_end_before_it_starts(self, owner, workspace):
+        data = {"objective": "sales", "focus": "Natal", "focus_from": "2030-12-25", "focus_until": "2030-12-01"}
+        assert _save(owner, workspace, "objective", data).status_code == 200
+        assert services.profile_for(workspace).focus == ""
+        assert not CustomCalendarEvent.objects.filter(workspace=workspace).exists()
+
+    def test_the_objective_window_offers_the_coming_special_dates(self, owner, workspace):
+        window = owner.get(_url("card_edit", workspace, card="objective"), HTTP_HX_REQUEST="true").content.decode()
+        assert "data-date=" in window and 'name="focus_from"' in window
 
     def test_the_review_falls_due_after_its_interval(self, owner, workspace):
         assert services.review_state(services.profile_for(workspace)) == {

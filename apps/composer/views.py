@@ -5025,6 +5025,21 @@ def category_list(request, workspace_id):
     )
 
 
+def _category_refusal(form, workspace):
+    """Why a category cannot be saved, as a toast, or None when it can.
+
+    The form does not know the brand, so a name the brand already uses is caught here.
+    """
+    if not form.is_valid():
+        return toast_response(tone="error", title=_("Give the category a name and a colour."))
+    taken = ContentCategory.objects.for_workspace(workspace.id).filter(name__iexact=form.cleaned_data["name"])
+    if form.instance.pk:
+        taken = taken.exclude(pk=form.instance.pk)
+    if taken.exists():
+        return toast_response(tone="error", title=_("This brand already has a category with this name."))
+    return None
+
+
 @login_required
 @require_permission("create_posts")
 @require_POST
@@ -5032,9 +5047,9 @@ def category_create(request, workspace_id):
     """Create a new content category via HTMX."""
     workspace = _get_workspace(request, workspace_id)
     form = ContentCategoryForm(request.POST)
-
-    if not form.is_valid():
-        return HttpResponse("Invalid data.", status=400)
+    refusal = _category_refusal(form, workspace)
+    if refusal:
+        return refusal
 
     category = form.save(commit=False)
     category.workspace = workspace
@@ -5056,9 +5071,9 @@ def category_edit(request, workspace_id, category_id):
     workspace = _get_workspace(request, workspace_id)
     category = get_object_or_404(ContentCategory, id=category_id, workspace=workspace)
     form = ContentCategoryForm(request.POST, instance=category)
-
-    if not form.is_valid():
-        return HttpResponse("Invalid data.", status=400)
+    refusal = _category_refusal(form, workspace)
+    if refusal:
+        return refusal
 
     form.save()
     return HttpResponse(

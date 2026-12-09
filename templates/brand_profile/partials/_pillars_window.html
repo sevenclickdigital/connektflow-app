@@ -1,0 +1,67 @@
+{% load i18n %}
+{% comment %}
+What the page's edit window shows for the content pillars: the brand's content
+categories, each with its colour and name to change or remove, and a row to add
+one. The composer's category routes do the work and answer "categoryChanged",
+on which this window fetches itself again (and the card behind it too), so it
+stays open from one change to the next.
+Expects workspace and categories (each with post_count).
+{% endcomment %}
+<div hx-get="{% url 'brand_profile:pillars' workspace_id=workspace.id %}" hx-trigger="categoryChanged from:body"
+     hx-target="#brand-profile-window" hx-swap="innerHTML">
+    <div class="modal-header">
+        <div>
+            <div class="modal-title">{% translate "Content pillars" %}</div>
+            <p class="text-xs text-neutral-600 mt-0.5">{% translate "The subjects the brand always comes back to. They are also the categories you pick when writing a post and filter by in the calendar." %}</p>
+        </div>
+    </div>
+    <div class="modal-body">
+        <form class="rounded-xl border border-neutral-300 bg-neutral-50 p-4"
+              hx-post="{% url 'composer:category_create' workspace_id=workspace.id %}" hx-swap="none">
+            <label for="pillar-new-name" class="block text-sm font-semibold text-neutral-950 mb-2">{% translate "New pillar" %}</label>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                    <input type="color" name="color" value="#3B82F6" aria-label="{% translate 'Color' %}"
+                           class="w-11 h-11 flex-shrink-0 rounded-lg border border-neutral-300 bg-white cursor-pointer p-1">
+                    <input id="pillar-new-name" type="text" name="name" maxlength="100" required class="form-input-styled min-w-0 flex-1"
+                           placeholder="{% translate 'e.g.: Tips, Behind the scenes, Customer stories' %}">
+                </div>
+                <button type="submit" class="btn-brand">{% translate "Add" %}</button>
+            </div>
+        </form>
+
+        {% if categories %}
+        <ul class="mt-4 space-y-2">
+            {% for category in categories %}
+            <li>
+                <form class="flex flex-wrap items-center justify-end gap-3 rounded-xl border border-neutral-300 bg-white p-3" x-data="{ changed: false }" @input="changed = true"
+                      hx-post="{% url 'composer:category_edit' workspace_id=workspace.id category_id=category.id %}" hx-swap="none">
+                    <div class="flex min-w-0 flex-1 basis-40 items-center gap-3">
+                        <input type="color" name="color" value="{{ category.color }}" aria-label="{% translate 'Color' %}"
+                               class="w-11 h-11 flex-shrink-0 rounded-lg border border-neutral-300 bg-white cursor-pointer p-1">
+                        <input type="text" name="name" value="{{ category.name }}" maxlength="100" required aria-label="{% translate 'Name' %}"
+                               class="form-input-styled min-w-0 flex-1">
+                    </div>
+                    {% if category.post_count %}
+                    <span class="text-xs text-neutral-600 whitespace-nowrap">{% blocktranslate count counter=category.post_count %}{{ counter }} post{% plural %}{{ counter }} posts{% endblocktranslate %}</span>
+                    {% endif %}
+                    <button type="submit" class="btn-soft text-sm" x-show="changed" x-cloak>{% translate "Save" %}</button>
+                    <button type="button" class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-neutral-600 hover:text-[var(--error-700)] hover:bg-neutral-100 cursor-pointer"
+                            hx-post="{% url 'composer:category_delete' workspace_id=workspace.id category_id=category.id %}" hx-swap="none"
+                            hx-confirm="{% translate 'Remove this pillar?' %}" data-confirm-tone="danger" data-confirm-label="{% translate 'Remove' %}"
+                            data-confirm-body="{% translate 'The posts in it are kept, without a category.' %}"
+                            title="{% translate 'Remove' %}" aria-label="{% translate 'Remove' %}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                    </button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mt-4 text-sm text-neutral-500">{% translate "No pillar yet. Add the first one above." %}</p>
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-outline" @click="editing = false">{% translate "Close" %}</button>
+    </div>
+</div>

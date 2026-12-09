@@ -46,6 +46,7 @@ Context: day_slots, target_date, workspace.
             </div>
             {% endif %}
             {% for pp in cell.posts %}
+            {% if pp.without_channel %}{% include "calendar/partials/_channelless_chip.html" %}{% else %}
             <a href="{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}?account={{ pp.social_account_id }}"
                class="post-chip status-{{ pp.status }}{% if pp.is_reschedulable %} is-draggable{% endif %}"
                data-card-url="{% url 'calendar:post_card' workspace_id=workspace.id platform_post_id=pp.id %}"
@@ -66,6 +67,7 @@ Context: day_slots, target_date, workspace.
                 </span>
                 {% endif %}
             </a>
+            {% endif %}
             {% endfor %}
         </div>
     </div>

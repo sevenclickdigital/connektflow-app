@@ -9,9 +9,6 @@ Shows all draft platform posts in a table. Loaded via HTMX into #tab-content.
     {% if platform_posts %}
     {% include "calendar/partials/_list_table.html" with tab="drafts" %}
     {% else %}
-    {% if not has_connected_accounts %}
-    {% include "calendar/partials/_no_channels_empty_state.html" %}
-    {% else %}
     <div class="text-center py-20 px-6">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-neutral-100 flex items-center justify-center mb-4">
             <svg class="w-7 h-7 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -24,7 +21,6 @@ Shows all draft platform posts in a table. Loaded via HTMX into #tab-content.
             {% translate "Create Post" %}
         </a>
     </div>
-    {% endif %}
     {% endif %}
     {% include "calendar/partials/_delete_post_modal.html" %}
 </div>

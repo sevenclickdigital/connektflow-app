@@ -29,12 +29,6 @@
         if (localStorage.getItem('sidebarCollapsed') === 'true') {
             document.documentElement.classList.add('sidebar-is-collapsed');
         }
-        // The menu groups the user left open, for the same reason.
-        ['publish', 'engage'].forEach(function (group) {
-            if (localStorage.getItem('nav:' + group) === 'open') {
-                document.documentElement.classList.add('nav-' + group + '-open');
-            }
-        });
     </script>
     <style>
         [x-cloak] { display: none !important; }
@@ -65,12 +59,6 @@
         html.sidebar-is-collapsed .sidebar-initial .sidebar-collapsed-only { display: block; }
         html.sidebar-is-collapsed .sidebar-initial .sidebar-header { justify-content: center; padding-left: 0; padding-right: 0; }
         html.sidebar-is-collapsed .sidebar-initial .sidebar-ws-wrap { padding-left: 0.5rem; padding-right: 0.5rem; }
-        /* A menu group's links before Alpine: open when the page is in it (the
-           server renders those without this class) or the user left it open. */
-        .sidebar-initial .sidebar-subnav-pending { display: none; }
-        html.nav-publish-open .sidebar-initial .sidebar-subnav-pending[data-nav="publish"],
-        html.nav-engage-open .sidebar-initial .sidebar-subnav-pending[data-nav="engage"] { display: block; }
-        html.sidebar-is-collapsed .sidebar-initial .sidebar-subnav { display: none; }
 
         /* Mobile: hide sidebar off-screen before Alpine loads */
         @media (max-width: 1023px) {
@@ -577,13 +565,13 @@
             <nav class="sidebar-nav flex-1 overflow-y-auto py-2 px-3" :class="sidebarCollapsed ? 'px-2' : 'px-3'">
                 {% block sidebar_nav %}
                 {% comment %}
-                Main menu in the Connekt Flow layout: single items and collapsible
-                groups. A group opens by itself when the current page is one of
-                its children; otherwise it remembers how it was left. Items with
-                no place in the layout yet sit under "More" so no destination is
-                lost; ones announced but not built show as "Soon", without a link.
-                Dashboard opens the current brand's dashboard; without a brand, "/"
-                (the home redirect) picks one.
+                Main menu in the Connekt Flow layout: every destination is a row
+                with its icon, under the label of its sector (Publish, AI and
+                content, Engage, Results, Channels). A sector's label is rendered
+                under the same condition as its rows, so it never stands over
+                nothing. Dashboard opens the current brand's dashboard; without a
+                brand, "/" (the home redirect) picks one. Notifications and help
+                belong to no brand and close the menu, after a rule.
                 {% endcomment %}
                 <a href="{% if request.workspace %}{% url 'workspaces:dashboard' workspace_id=request.workspace.id %}{% else %}/{% endif %}"
                    class="mb-0.5 sidebar-nav-item {% if request.resolver_match.app_name == 'workspaces' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
@@ -591,58 +579,82 @@
                     <span class="sidebar-nav-label">{% translate "Dashboard" context "menu" %}</span>
                 </a>
                 {% if request.workspace %}
-                {% with app=request.resolver_match.app_name url_name=request.resolver_match.url_name %}
-                <div class="mb-0.5" x-data="{ open: {% if app == 'calendar' or app == 'composer' or app == 'tasks' %}true{% else %}localStorage.getItem('nav:publish') === 'open'{% endif %} }"
-                     x-effect="localStorage.setItem('nav:publish', open ? 'open' : 'closed')">
-                    <button type="button" class="sidebar-nav-item sidebar-nav-group-toggle {% if app == 'calendar' or app == 'composer' or app == 'tasks' %}has-active{% endif %}"
-                            :aria-expanded="open.toString()"
-                            @click="if (sidebarCollapsed) { sidebarCollapsed = false; open = true } else { open = !open }">
-                        <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M12 14v4M10 16l2 2 2-2"/></svg>
-                        <span class="sidebar-nav-label">{% translate "Publish" context "menu" %}</span>
-                        <svg class="sidebar-nav-chevron" :class="open && 'rotate-180'" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-                    </button>
-                    <div class="sidebar-subnav{% if not app == 'calendar' and not app == 'composer' and not app == 'tasks' %} sidebar-subnav-pending{% endif %}" data-nav="publish" x-show="open">
-                    {% comment %}No "new post" entry here: a post starts from a day of the calendar, so it always has a date.{% endcomment %}
-                    <a href="{% url 'calendar:calendar' workspace_id=request.workspace.id %}?mode=calendar" class="sidebar-subnav-item {% if app == 'calendar' or app == 'composer' and url_name == 'compose' or app == 'composer' and url_name == 'compose_edit' %}active{% endif %}">{% translate "Calendar" context "menu" %}</a>
-                    {% if request.workspace_membership and request.workspace_membership.workspace_role != "client" %}
-                    <a href="{% url 'tasks:board' workspace_id=request.workspace.id %}" class="sidebar-subnav-item {% if app == 'tasks' %}active{% endif %}">{% translate "Task management" context "menu" %}</a>
-                    {% endif %}
-                    {% if request.workspace_membership.effective_permissions.create_posts %}
-                    <a href="{% url 'composer:create_landing' workspace_id=request.workspace.id %}" class="sidebar-subnav-item {% if app == 'composer' and url_name != 'compose' and url_name != 'compose_edit' %}active{% endif %}">{% translate "Idea hub" %}</a>
-                    {% endif %}
-                    </div>
-                </div>
-                {% comment %}Inbox, automations and contacts all open with the same permission, so the group goes with it.{% endcomment %}
-                {% if request.workspace_membership.effective_permissions.use_inbox %}
-                <div class="mb-0.5" x-data="{ open: {% if app == 'inbox' or app == 'funnels' or app == 'automations' or app == 'contacts' %}true{% else %}localStorage.getItem('nav:engage') === 'open'{% endif %} }"
-                     x-effect="localStorage.setItem('nav:engage', open ? 'open' : 'closed')">
-                    <button type="button" class="sidebar-nav-item sidebar-nav-group-toggle {% if app == 'inbox' or app == 'funnels' or app == 'automations' or app == 'contacts' %}has-active{% endif %}"
-                            :aria-expanded="open.toString()"
-                            @click="if (sidebarCollapsed) { sidebarCollapsed = false; open = true } else { open = !open }">
-                        <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
-                        <span class="sidebar-nav-label">{% translate "Engage" context "menu" %}</span>
-                        <svg class="sidebar-nav-chevron" :class="open && 'rotate-180'" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-                    </button>
-                    <div class="sidebar-subnav{% if not app == 'inbox' and not app == 'funnels' and not app == 'automations' and not app == 'contacts' %} sidebar-subnav-pending{% endif %}" data-nav="engage" x-show="open">
-                    <a href="{% url 'inbox:feed' workspace_id=request.workspace.id %}" class="sidebar-subnav-item {% if app == 'inbox' or app == 'funnels' %}active{% endif %}">{% translate "Inbox" context "menu" %}{% if sidebar_unread_inbox_count %}<span class="sidebar-badge">{{ sidebar_unread_inbox_count }}</span>{% endif %}</a>
-                    <a href="{% url 'automations:list' workspace_id=request.workspace.id %}" class="sidebar-subnav-item {% if app == 'automations' %}active{% endif %}">{% translate "Automation" context "menu" %}</a>
-                    <a href="{% url 'contacts:list' workspace_id=request.workspace.id %}" class="sidebar-subnav-item {% if app == 'contacts' %}active{% endif %}">{% translate "Contacts" context "menu" %}</a>
-                    </div>
-                </div>
+                {% with app=request.resolver_match.app_name url_name=request.resolver_match.url_name can=request.workspace_membership.effective_permissions %}
+                <div class="sidebar-section-label">{% translate "Publish" context "menu" %}</div>
+                {% comment %}No "new post" entry here: a post starts from a day of the calendar, so it always has a date. The composer's pages mark the calendar for the same reason.{% endcomment %}
+                <a href="{% url 'calendar:calendar' workspace_id=request.workspace.id %}?mode=calendar" class="mb-0.5 sidebar-nav-item {% if app == 'calendar' or app == 'composer' and url_name == 'compose' or app == 'composer' and url_name == 'compose_edit' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Calendar" context "menu" %}</span>
+                </a>
+                {% if request.workspace_membership and request.workspace_membership.workspace_role != "client" %}
+                <a href="{% url 'tasks:board' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'tasks' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M8 12l3 3 5-6"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Tasks" context "menu" %}</span>
+                </a>
                 {% endif %}
-                {% if analytics_enabled_platforms and request.workspace_membership.effective_permissions.view_analytics %}
+
+                <div class="sidebar-section-label">{% translate "AI and content" context "menu" %}</div>
+                {% if request.workspace_membership and request.workspace_membership.workspace_role != "client" %}
+                <a href="{% url 'brand_profile:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'brand_profile' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Brand profile" context "menu" %}</span>
+                </a>
+                {% endif %}
+                {% if can.create_posts %}
+                <a href="{% url 'composer:create_landing' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'composer' and url_name != 'compose' and url_name != 'compose_edit' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0012 2z"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Content ideas" context "menu" %}</span>
+                </a>
+                {% endif %}
+                <a href="{% url 'media_library:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'media_library' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Content library" %}</span>
+                </a>
+                {% if can.create_posts %}
+                <a href="{% url 'radar:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'radar' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Radar" %}</span>
+                </a>
+                {% endif %}
+
+                {% comment %}Inbox, automations and contacts all open with the same permission, so the sector goes with it.{% endcomment %}
+                {% if can.use_inbox %}
+                <div class="sidebar-section-label">{% translate "Engage" context "menu" %}</div>
+                <a href="{% url 'inbox:feed' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'inbox' or app == 'funnels' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Inbox" context "menu" %}</span>
+                    {% if sidebar_unread_inbox_count %}<span class="sidebar-badge">{{ sidebar_unread_inbox_count }}</span>{% endif %}
+                </a>
+                <a href="{% url 'automations:list' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'automations' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Automations" context "menu" %}</span>
+                </a>
+                <a href="{% url 'contacts:list' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'contacts' %}active{% endif %}">
+                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    <span class="sidebar-nav-label">{% translate "Contacts" context "menu" %}</span>
+                </a>
+                {% endif %}
+
+                {% if can.view_analytics %}
+                {% if analytics_enabled_platforms or sidebar_has_ads %}
+                <div class="sidebar-section-label">{% translate "Results" context "menu" %}</div>
+                {% endif %}
+                {% if analytics_enabled_platforms %}
                 <a href="{% url 'analytics:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'analytics' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                     <span class="sidebar-nav-label">{% translate "Reports" %}</span>
                 </a>
                 {% endif %}
-                {% if sidebar_has_ads and request.workspace_membership.effective_permissions.view_analytics %}
+                {% if sidebar_has_ads %}
                 <a href="{% url 'ads:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'ads' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8v18l-18-8z"/><path d="M7 12.5V18a2 2 0 004 0v-3.5"/></svg>
                     <span class="sidebar-nav-label">{% translate "Ads" %}</span>
                 </a>
                 {% endif %}
-                {% if request.workspace_membership.effective_permissions.manage_social_accounts %}
+                {% endif %}
+
+                {% if can.manage_social_accounts %}
+                <div class="sidebar-section-label">{% translate "Channels" context "menu" %}</div>
                 <a href="{% url 'social_accounts:list' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'social_accounts' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     <span class="sidebar-nav-label">{% translate "Social Accounts" %}</span>
@@ -652,26 +664,8 @@
                     <span class="sidebar-nav-label">{% translate "Link in bio" %}</span>
                 </a>
                 {% endif %}
-
-                {% if request.workspace_membership and request.workspace_membership.workspace_role != "client" %}
-                <a href="{% url 'brand_profile:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'brand_profile' %}active{% endif %}">
-                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
-                    <span class="sidebar-nav-label">{% translate "Brand profile" context "menu" %}</span>
-                </a>
-                {% endif %}
-
-                <div class="sidebar-section-label">{% translate "More" %}</div>
-                <a href="{% url 'media_library:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'media_library' %}active{% endif %}">
-                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                    <span class="sidebar-nav-label">{% translate "Gallery" %}</span>
-                </a>
-                {% if request.workspace_membership.effective_permissions.create_posts %}
-                <a href="{% url 'radar:index' workspace_id=request.workspace.id %}" class="mb-0.5 sidebar-nav-item {% if app == 'radar' %}active{% endif %}">
-                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
-                    <span class="sidebar-nav-label">{% translate "Radar" %}</span>
-                </a>
-                {% endif %}
                 {% endwith %}
+                <div class="sidebar-nav-rule"></div>
                 {% endif %}
                 <a href="{% url 'notifications:list' %}" class="mb-0.5 sidebar-nav-item {% if request.resolver_match.app_name == 'notifications' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>

@@ -20,9 +20,7 @@ Shows all published/partially_published platform posts. Loaded via HTMX into #ta
     {% if platform_posts %}
     {% include "calendar/partials/_list_table.html" with tab="sent" %}
     {% else %}
-    {% if not has_connected_accounts %}
-    {% include "calendar/partials/_no_channels_empty_state.html" %}
-    {% elif pending_failures_only %}
+    {% if pending_failures_only %}
     <p class="text-center py-16 text-sm font-medium text-neutral-600">{% translate "No pending failures." %}</p>
     {% else %}
     <div class="text-center py-20 px-6">

@@ -13,9 +13,9 @@ from django import forms as django_forms
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .forms import CARD_FORMS, ITEM_FORMS
-from .models import BrandProfile, BrandProfileSuggestion
-from .services import CARD_TITLES, ITEM_TITLES, ProfileError
+from .forms import CARD_FORMS, ITEM_FORMS, PaletteForm, TypographyForm
+from .models import MAX_OBJECTIONS, BrandProfile, BrandProfileSuggestion
+from .services import CARD_TITLES, CONTACT_KINDS, ITEM_TITLES, MAX_OTHER_LINKS, ProfileError
 
 #: A brand holds at most this many suggestions waiting for an answer.
 MAX_PENDING = 20
@@ -149,7 +149,7 @@ def sections_reference() -> str:
     """Every section an agent may propose to, with its fields and the values a choice accepts.
 
     Read from the forms' declared fields, so it follows them; fields a form adds
-    when it is built (the colours' names and codes) are listed by hand.
+    when it is built (the brand's addresses, the colours' names and codes, the extra typefaces) are listed by hand.
     """
     lines = []
     for section, form_class in {**CARD_FORMS, **ITEM_FORMS}.items():
@@ -160,7 +160,16 @@ def sections_reference() -> str:
             keys = [str(key) for key, _label in getattr(field, "choices", []) if key not in ("", None)]
             fields.append(f"{name} ({'|'.join(keys)})" if keys else name)
         if section == "palette":
-            fields += ["name_1..name_4", "color_1..color_4 (#RRGGBB)"]
+            last = PaletteForm.EXTRA
+            fields += [f"name_1..name_{last}", f"color_1..color_{last} (#RRGGBB)"]
+        if section == "offering":
+            fields += [f"objection_1..objection_{MAX_OBJECTIONS}", f"answer_1..answer_{MAX_OBJECTIONS}"]
+        if section == "link":
+            last = MAX_OTHER_LINKS
+            fields += [*CONTACT_KINDS, f"other_label_1..other_label_{last}", f"other_url_1..other_url_{last}"]
+        if section == "typography":
+            last = TypographyForm.EXTRA
+            fields += [f"font_1..font_{last}", f"use_1..use_{last} (what the font is used for)"]
         kind = "adds a new item" if section in ITEM_FORMS else "changes the card"
         lines.append(f"- {section} ({kind}): {', '.join(fields)}")
     return "\n".join(lines)

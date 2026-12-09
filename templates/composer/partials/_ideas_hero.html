@@ -3,8 +3,9 @@
 The hero card at the top of the pages of the sidebar (every one but the
 notifications): what the page is for and a pose of Moti. ``tab`` names the
 page: ideas, templates and dates (the create area), tasks, calendar,
-dashboard, inbox, automations, contacts, analytics, ads, accounts, media,
-radar, shopee and instagram_research (the Radar's inner pages).
+dashboard, inbox, automations, contacts, analytics, ads, accounts,
+brand_profile, media, radar, shopee and instagram_research (the Radar's inner
+pages).
 
 Closing it is remembered per page in this browser (localStorage
 "cf:ideas-hero-closed:<tab>") and announced with the "ideas-hero-toggled"
@@ -74,6 +75,9 @@ Expects: tab. Optional: hero_margin, the classes for the space below it
     {% elif tab == "accounts" %}
     {% translate "Connect your networks" as hero_title %}
     {% translate "Link the profiles your brand uses to publish, answer and follow results, and keep every connection healthy." as hero_text %}
+    {% elif tab == "brand_profile" %}
+    {% translate "Teach the agents your brand" as hero_title %}
+    {% translate "Write down what the brand sells, how it sounds and how it looks, so every text an AI agent writes comes out sounding like it." as hero_text %}
     {% elif tab == "media" %}
     {% translate "Your brand's files in one place" as hero_title %}
     {% translate "Keep images and videos in folders and use them in any post without uploading them again." as hero_text %}
@@ -119,6 +123,7 @@ Expects: tab. Optional: hero_margin, the classes for the space below it
     {% elif tab == "automations" %}{% static 'img/moti/moti-automacao.webp' as hero_image %}
     {% elif tab == "contacts" %}{% static 'img/moti/moti-contatos.webp' as hero_image %}
     {% elif tab == "accounts" %}{% static 'img/moti/moti-contas.webp' as hero_image %}
+    {% elif tab == "brand_profile" %}{% static 'img/moti/moti-notebook.webp' as hero_image %}
     {% elif tab == "media" %}{% static 'img/moti/moti-galeria.webp' as hero_image %}
     {% elif tab == "radar" %}{% static 'img/moti/moti-radar.webp' as hero_image %}
     {% elif tab == "shopee" %}{% static 'img/moti/moti-shopee.webp' as hero_image %}

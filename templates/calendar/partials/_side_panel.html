@@ -34,7 +34,14 @@ side_panel_oob swaps it in place from a list-tab response (hx-swap-oob).
             </li>
             {% endfor %}
         </ul>
-        {% else %}
+        {% endif %}
+        {% if month_summary.without_channel %}
+        <p class="flex items-center gap-2.5 {% if month_summary.platforms %}border-t border-neutral-100 py-2{% else %}mt-4{% endif %} text-sm text-neutral-700">
+            <span class="cal-pill-icon bg-neutral-500">{% include "calendar/partials/_no_account_icon.html" with cls="w-3 h-3" %}</span>
+            <span class="flex-1 truncate">{% translate "No account yet" %}</span>
+            <span class="font-semibold text-neutral-950 tabular-nums">{{ month_summary.without_channel }}</span>
+        </p>
+        {% elif not month_summary.platforms %}
         <p class="mt-4 text-sm text-neutral-600">{% translate "No posts this month." %}</p>
         {% endif %}
     </section>

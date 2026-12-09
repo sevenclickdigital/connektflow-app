@@ -54,7 +54,6 @@ class CalendarQueryParamTests(TestCase):
         self.workspace = Workspace.objects.create(organization=self.org, name="WS")
         OrgMembership.objects.create(user=self.user, organization=self.org, org_role="owner")
         WorkspaceMembership.objects.create(user=self.user, workspace=self.workspace, workspace_role="owner")
-        # A connected channel, so the page draws the calendar and its mode toggle.
         SocialAccount.objects.create(
             workspace=self.workspace,
             platform="instagram",

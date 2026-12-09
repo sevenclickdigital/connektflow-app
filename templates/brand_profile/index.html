@@ -7,10 +7,14 @@
         <h1 class="page-title">{% translate "Brand profile" %}</h1>
         <p class="page-description">{% translate "What AI agents need to know about the brand to write content that sounds like it." %}</p>
     </div>
+    <div class="flex items-center gap-2">
+    {% include "composer/partials/_ideas_hero_toggle.html" with tab="brand_profile" %}
+    </div>
 </div>
 {% endblock %}
 
 {% block content %}
+{% include "composer/partials/_ideas_hero.html" with tab="brand_profile" %}
 {% comment %}
 The edit window is one for the whole page: a card's pencil fetches its form
 into it, and a save answers with "brandProfileChanged", which closes the window
@@ -27,16 +31,24 @@ the images, and what is picked there (mediaPicked) is posted to it.
     {% if can_edit %}
     <div x-show="editing" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-label="{% translate 'Edit profile' %}"
          x-transition.opacity @keydown.escape.window="editing = false">
-        <div class="modal-panel is-lg" @click.away="editing = false">
-            <button type="button" class="modal-close" @click="editing = false" aria-label="{% translate 'Close' %}">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        {% comment %}
+        As wide as the app's work windows, with the close button outside the panel
+        (.modal-frame, styles.css). A click on the app's confirmation dialog, asked
+        from inside the window, is not a click away from it.
+        {% endcomment %}
+        <div class="modal-frame max-w-(--work-modal-width)" @click.away="if (!$event.target.closest('[aria-labelledby=app-confirm-question]')) editing = false">
+            <button type="button" class="modal-close-float" @click="editing = false" aria-label="{% translate 'Close' %}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
-            <div id="brand-profile-window" x-ref="window"></div>
+            <div class="modal-panel">
+                <div id="brand-profile-window" x-ref="window"></div>
+            </div>
         </div>
     </div>
 
     {% url 'composer:idea_media_picker' workspace_id=workspace.id as picker_base_url %}
-    {% with picker_open_url=picker_base_url|add:"?type=image" %}
+    {# Opened on the "Brand" folder, where the logo and the reference images sent from here land. #}
+    {% with picker_open_url=picker_base_url|add:"?type=image&folder="|add:brand_folder_id %}
     {% include "composer/partials/_media_picker_modal.html" %}
     {% endwith %}
     {% endif %}

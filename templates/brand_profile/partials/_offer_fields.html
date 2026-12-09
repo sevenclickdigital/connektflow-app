@@ -1,0 +1,26 @@
+{% load i18n %}
+{% comment %}
+The fields of an offer (forms.OfferingForm), in the order a person tells it:
+what it is, its name and description, who it is for beside the problem it
+solves, why it is chosen, then the price and the objections. The price itself
+shows only while the brand lets it be mentioned.
+
+Expects form (its fields, and objection_rows for _objection_fields.html).
+{% endcomment %}
+{% include "brand_profile/partials/_chips_field.html" with field=form.kind %}
+{% include "components/_form_field.html" with field=form.name hide_optional=True %}
+{% include "components/_form_field.html" with field=form.description hide_optional=True %}
+<div class="grid gap-4 sm:grid-cols-2">
+    {% include "components/_form_field.html" with field=form.audience hide_optional=True %}
+    {% include "components/_form_field.html" with field=form.problem hide_optional=True %}
+</div>
+{% include "components/_form_field.html" with field=form.differentiator hide_optional=True %}
+<div class="space-y-4" x-data="{ policy: 'none' }"
+     x-init="policy = $el.querySelector('input[name=price_policy]:checked')?.value || 'none'"
+     @change="if ($event.target.name === 'price_policy') policy = $event.target.value">
+    {% include "brand_profile/partials/_chips_field.html" with field=form.price_policy %}
+    <div x-show="policy !== 'none'" x-cloak>
+        {% include "components/_form_field.html" with field=form.price_text hide_optional=True %}
+    </div>
+</div>
+{% include "brand_profile/partials/_objection_fields.html" %}

@@ -6,126 +6,31 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">{% translate "General" %}</h1>
-        <p class="page-description">{% translate "Name, logo and lifecycle of this workspace." %}</p>
+        <p class="page-description">{% translate "The way to this brand's profile, and its lifecycle." %}</p>
     </div>
 </div>
 {% endblock %}
 
 {% block content %}
 {% comment %}
-The logo is saved as soon as it is chosen or removed. The name, the timezone
-and the segments are one form, with one save at the foot of the card; every
-row has the same shape, what the setting is on the left and its field on the
-right.
+The brand's name, logo, time zone and segments are kept in its profile, with
+everything else about it; this page only points there.
 {% endcomment %}
 <section class="mb-8">
     <h2 class="section-title">{% translate "Identity" %}</h2>
-    <div class="a-card divide-y divide-neutral-300">
-        {% if is_owner_or_manager %}
-        <form method="POST" enctype="multipart/form-data" class="p-6" x-data="{
-            preview: '{% if workspace.icon %}{{ workspace.icon.url }}{% endif %}',
-            hasExisting: {{ workspace.icon|yesno:'true,false' }},
-            fileName: ''
-        }">
-            {% csrf_token %}
-            <input type="hidden" name="upload_icon" value="1">
-            <input type="hidden" name="delete_icon" :value="(!preview && hasExisting) ? '1' : '0'">
-
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    <template x-if="preview">
-                        <div class="relative">
-                            <img :src="preview" alt="{% translate 'Workspace logo' %}" class="w-16 h-16 rounded-lg object-cover border border-neutral-300">
-                            <button type="button"
-                                    @click="preview = ''; $refs.fileInput.value = ''; fileName = ''; $nextTick(() => $el.closest('form').requestSubmit())"
-                                    class="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center cursor-pointer bg-neutral-200 text-neutral-600"
-                                    title="{% translate 'Remove logo' %}">
-                                <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </button>
-                        </div>
-                    </template>
-                    <template x-if="!preview">
-                        <div class="w-16 h-16 rounded-lg flex items-center justify-center bg-neutral-200 text-neutral-400">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                        </div>
-                    </template>
-                    <div>
-                        <p class="text-sm font-semibold text-neutral-950">{% translate "Logo" %}</p>
-                        <p class="text-xs mt-0.5 text-neutral-500">{% translate "JPEG, PNG, WebP, or GIF. Max 2 MB." %}</p>
-                    </div>
-                </div>
-
-                <label class="btn-ghost">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    {% translate "Upload Logo" %}
-                    <input type="file" name="icon" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" x-ref="fileInput"
-                           @change="if ($el.files[0]) { preview = URL.createObjectURL($el.files[0]); fileName = $el.files[0].name; hasExisting = true; $el.closest('form').requestSubmit(); }">
-                </label>
-            </div>
-        </form>
-        {% endif %}
-
-        {% if is_owner_or_manager %}
-        <form method="POST" class="divide-y divide-neutral-300">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="update_general">
-            <div class="grid grid-cols-1 md:grid-cols-[18rem_1fr] gap-3 md:gap-8 p-6">
-                <label for="name" class="text-sm font-semibold text-neutral-950 md:pt-2.5">{% translate "Workspace Name" %}</label>
-                <input type="text" id="name" name="name" value="{{ workspace.name }}" required maxlength="100" class="form-input-styled w-full">
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-[18rem_1fr] gap-3 md:gap-8 p-6">
-                <div>
-                    <label for="timezone" class="block text-sm font-semibold text-neutral-950 mb-1">{% translate "Timezone" %}</label>
-                    <p class="text-xs text-neutral-500">{% translate "The calendar and the times of the posts of this brand follow it." %}</p>
-                </div>
-                <select id="timezone" name="timezone" class="form-input-styled bb-select w-full self-start cursor-pointer">
-                    <optgroup label="{% translate 'Brazil' %}">
-                        {% for tz, label in brazil_timezones %}
-                        <option value="{{ tz }}" {% if tz == workspace.effective_timezone %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </optgroup>
-                    <optgroup label="{% translate 'All Timezones' %}">
-                        {% for tz in all_timezones %}
-                        <option value="{{ tz }}" {% if tz == workspace.effective_timezone and not timezone_is_brazilian %}selected{% endif %}>{{ tz }}</option>
-                        {% endfor %}
-                    </optgroup>
-                </select>
-            </div>
-
-            {% comment %}
-            The lines of business the brand works in. They decide which special
-            dates join its calendar and which market hashtags it is shown in the
-            create page; the same choice can be changed there.
-            {% endcomment %}
-            {% if date_segments %}
-            <div class="grid grid-cols-1 md:grid-cols-[18rem_1fr] gap-3 md:gap-8 p-6">
-                <div>
-                    <span class="block text-sm font-semibold text-neutral-950 mb-1">{% translate "Segments" %}</span>
-                    <p class="text-xs text-neutral-500">{% translate "The segments this brand works in. They bring the special dates and the market hashtags of each one to the create page and the calendar." %}</p>
-                </div>
-                <div class="flex flex-wrap gap-2 self-start">
-                    {% for item in date_segments %}
-                    <label class="chip cursor-pointer has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800">
-                        <input type="checkbox" name="segments" value="{{ item.segment.id }}" class="accent-brand-700" {% if item.chosen %}checked{% endif %}>
-                        <span>{{ item.segment.name }}</span>
-                        <span class="text-xs font-normal text-neutral-500">{% blocktranslate count n=item.date_count %}{{ n }} date{% plural %}{{ n }} dates{% endblocktranslate %}</span>
-                    </label>
-                    {% endfor %}
-                </div>
-            </div>
+    <div class="a-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+            {% if workspace.icon %}
+            <img src="{{ workspace.icon.url }}" alt="" class="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-neutral-300">
+            {% else %}
+            <span class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 bg-brand-100 text-brand-800 font-semibold">{{ workspace.name|slice:":1"|upper }}</span>
             {% endif %}
-
-            <div class="flex justify-end px-6 py-4 bg-[var(--surface-1)] rounded-b-[var(--radius-lg)]">
-                <button type="submit" class="btn-brand">{% translate "Save Changes" %}</button>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold text-neutral-950">{{ workspace.name }}</p>
+                <p class="text-xs mt-0.5 text-neutral-600">{% translate "The name, the logo, the time zone and the segments of this brand are in its profile." %}</p>
             </div>
-        </form>
-        {% else %}
-        <div class="grid grid-cols-1 md:grid-cols-[18rem_1fr] gap-3 md:gap-8 p-6">
-            <p class="text-sm font-semibold text-neutral-950">{% translate "Workspace Name" %}</p>
-            <p class="text-sm text-neutral-600">{{ workspace.name }}</p>
         </div>
-        {% endif %}
+        <a href="{% url 'brand_profile:index' workspace_id=workspace.id %}" class="btn-ghost">{% translate "Open the brand profile" %}</a>
     </div>
 </section>
 

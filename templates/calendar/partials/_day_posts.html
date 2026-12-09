@@ -5,6 +5,8 @@ time and status. Rows tick into the shared selection ($store.sel), so the bulk b
 "Remove selected" act on them; a click on a row opens the post's preview (openDayCard).
 Under the title each row names its format first (Feed, Story, Reels, Shorts…), then the
 account, so a long account name is what gets cut, never the format.
+A draft with no account yet (views.ChannellessDraft) has no preview card: its row opens
+the composer.
 Context: day, platform_posts, display_timezone, workspace.
 {% endcomment %}
 <div x-data="{
@@ -40,20 +42,29 @@ Context: day, platform_posts, display_timezone, workspace.
             <span class="text-center">{% translate "Status" %}</span>
         </div>
         {% for pp in platform_posts %}
-        <div class="cal-day-row is-item" @click="openDayCard('{% url 'calendar:post_card' workspace_id=workspace.id platform_post_id=pp.id %}')">
+        <div class="cal-day-row is-item"
+             {% if pp.without_channel %}@click="window.location='{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}'"{% else %}@click="openDayCard('{% url 'calendar:post_card' workspace_id=workspace.id platform_post_id=pp.id %}')"{% endif %}>
             <span @click.stop>
                 {% if pp.is_bulk_selectable %}
                 <span data-sel-id="{{ pp.id }}">{% include "calendar/partials/_select_checkbox.html" with pp_id=pp.id extra_class="row-select-box" %}</span>
                 {% endif %}
             </span>
             <span class="flex items-center gap-3 min-w-0">
+                {% if pp.without_channel %}
+                <span class="cal-pill-icon pl-channel-icon bg-neutral-500">{% include "calendar/partials/_no_account_icon.html" with cls="w-3.5 h-3.5" %}</span>
+                {% else %}
                 {% include "calendar/partials/_platform_badge.html" with platform=pp.social_account.platform size="3.5" extra_class="pl-channel-icon" %}
+                {% endif %}
                 <span class="min-w-0">
                     <span class="block truncate text-sm font-medium text-neutral-950">{{ pp.post.title|default:pp.post.caption_snippet|default:_("(no caption)") }}</span>
+                    {% if pp.without_channel %}
+                    <span class="block truncate text-xs text-neutral-600 mt-0.5">{% translate "No account yet" %}</span>
+                    {% else %}
                     <span class="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <span class="inline-flex items-center gap-1 flex-shrink-0 rounded-full bg-neutral-100 px-1.5 py-px text-[11px] font-semibold text-neutral-700">{% include "partials/_format_icon.html" with format=pp.format show_default=True %}{{ pp.format_short }}</span>
                         <span class="truncate text-xs text-neutral-600">{{ pp.social_account.account_name|default:pp.social_account.account_handle }}</span>
                     </span>
+                    {% endif %}
                 </span>
             </span>
             <span class="text-center text-sm font-semibold tabular-nums text-neutral-800">{{ pp.effective_at|timezone:display_timezone|time:"H:i" }}</span>
