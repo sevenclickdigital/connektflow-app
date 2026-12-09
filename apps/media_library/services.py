@@ -724,6 +724,49 @@ def extract_image_metadata(file_path_or_file):
         return {}
 
 
+#: What shows behind a transparent image in its thumbnail (a JPEG, so the colour is
+#: part of the file): the ``--neutral-400`` token, a middle tone on which a white logo
+#: and a black one both read. The library's cards wear the same tone under an image
+#: shown without a thumbnail.
+THUMBNAIL_MATTE = (203, 213, 225)
+
+#: The image types whose files can be transparent.
+TRANSPARENT_MIME_TYPES = ("image/png", "image/webp", "image/gif")
+
+
+def rebuild_transparent_thumbnails() -> tuple[int, int]:
+    """Make again the thumbnail of every image that may be transparent, over ``THUMBNAIL_MATTE``.
+
+    For the thumbnails made over another colour. Each is written back under the
+    name it had, since a version of the asset may point at the same file.
+    Returns how many were rebuilt and how many could not be.
+    """
+    done = failed = 0
+    assets = MediaAsset.objects.filter(mime_type__in=TRANSPARENT_MIME_TYPES).exclude(thumbnail="").exclude(file="")
+    for asset in assets.iterator(chunk_size=200):
+        try:
+            thumbnail = generate_image_thumbnail(asset.file)
+        except ImageTooLargeError:
+            thumbnail = None
+        if thumbnail is None:
+            failed += 1
+            logger.warning("Thumbnail of media asset %s could not be rebuilt", asset.id)
+            continue
+        storage, name = asset.thumbnail.storage, asset.thumbnail.name
+        try:
+            storage.delete(name)
+            saved = storage.save(name, thumbnail)
+        except Exception:
+            # One file the storage refuses must not stop the others; it is counted and named.
+            failed += 1
+            logger.exception("Thumbnail of media asset %s could not be stored again", asset.id)
+            continue
+        if saved != name:
+            MediaAsset.objects.filter(pk=asset.pk).update(thumbnail=saved)
+        done += 1
+    return done, failed
+
+
 def generate_image_thumbnail(file_path_or_file):
     """Generate a thumbnail from an image file using Pillow.
 
@@ -753,7 +796,7 @@ def generate_image_thumbnail(file_path_or_file):
 
             # Now at thumbnail size, so flattening and converting are free.
             if img.mode in ("RGBA", "LA"):
-                background = Image.new("RGB", img.size, (255, 255, 255))
+                background = Image.new("RGB", img.size, THUMBNAIL_MATTE)
                 background.paste(img, mask=img.split()[-1])
                 img = background
             elif img.mode != "RGB":

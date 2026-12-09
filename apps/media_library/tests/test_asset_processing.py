@@ -17,6 +17,7 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.media_library.models import MediaAsset, MediaAssetVersion
+from apps.media_library.services import THUMBNAIL_MATTE, rebuild_transparent_thumbnails
 from apps.media_library.tasks import process_media_asset
 
 
@@ -84,6 +85,29 @@ def test_normal_image_completes_with_dimensions_and_thumbnail(asset):
     assert media.processing_status == MediaAsset.ProcessingStatus.COMPLETED
     assert (media.width, media.height) == (600, 400)
     assert media.thumbnail
+
+
+@pytest.mark.django_db
+def test_rebuilding_puts_a_thumbnail_made_over_white_on_the_matte_under_its_own_name(asset):
+    transparent = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
+    buffer = io.BytesIO()
+    transparent.save(buffer, format="PNG")
+    media = asset(buffer.getvalue())
+    media.mime_type = "image/png"
+    white = io.BytesIO()
+    Image.new("RGB", (300, 300), (255, 255, 255)).save(white, format="JPEG")
+    media.thumbnail.save(f"thumb_{media.id}.jpg", ContentFile(white.getvalue()), save=True)
+    name = media.thumbnail.name
+    photo = asset(_jpeg_bytes(300, 300), filename="photo.jpg")
+    MediaAsset.objects.filter(pk=photo.pk).update(mime_type="image/jpeg")
+
+    assert rebuild_transparent_thumbnails() == (1, 0)
+
+    media.refresh_from_db()
+    assert media.thumbnail.name == name
+    with Image.open(media.thumbnail.open("rb")) as out:
+        ground = out.getpixel((150, 150))
+    assert all(abs(got - want) <= 3 for got, want in zip(ground, THUMBNAIL_MATTE, strict=True))
 
 
 @pytest.mark.django_db

@@ -13,7 +13,7 @@
            aria-label="{% blocktranslate with name=asset.original_filename %}Select {{ name }}{% endblocktranslate %}"
            :checked="selected.includes('{{ asset.id }}')" @change="toggleSelected('{{ asset.id }}')">
     {% endif %}
-    <div class="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0" style="background: var(--surface-2, #F5F3FF);">
+    <div class="w-9 h-9 rounded-lg overflow-hidden flex-shrink-0 bg-neutral-400">
       {% if asset.thumbnail %}
         <img src="{{ asset.thumbnail.url }}" alt="" class="w-full h-full object-cover">
       {% elif asset.file_type == 'image' or asset.file_type == 'gif' %}

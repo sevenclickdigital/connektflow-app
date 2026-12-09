@@ -14,6 +14,7 @@ from django.test import SimpleTestCase, override_settings
 from PIL import Image
 
 from apps.media_library.services import (
+    THUMBNAIL_MATTE,
     ImageTooLargeError,
     apply_image_edits,
     extract_image_metadata,
@@ -108,12 +109,23 @@ class GenerateImageThumbnailTest(SimpleTestCase):
             assert out.mode == "RGB"
             assert max(out.size) <= 400
 
-    def test_alpha_png_is_flattened_onto_white(self):
+    def test_alpha_png_is_flattened_onto_the_matte(self):
         thumb = generate_image_thumbnail(_alpha_png())
         assert thumb is not None
         with Image.open(io.BytesIO(thumb.read())) as out:
             assert out.mode == "RGB"
             assert max(out.size) <= 400
+
+    def test_a_white_image_on_a_transparent_ground_stays_visible(self):
+        source = Image.new("RGBA", (400, 400), (0, 0, 0, 0))
+        source.paste((255, 255, 255, 255), (100, 100, 300, 300))
+
+        thumb = generate_image_thumbnail(_encode(source, "PNG"))
+
+        with Image.open(io.BytesIO(thumb.read())) as out:
+            ground, mark = out.getpixel((20, 20)), out.getpixel((200, 200))
+        assert all(abs(got - want) <= 3 for got, want in zip(ground, THUMBNAIL_MATTE, strict=True))
+        assert min(mark) >= 250
 
     def test_palette_png(self):
         """Mode "P" is promoted to RGBA before the resize.
