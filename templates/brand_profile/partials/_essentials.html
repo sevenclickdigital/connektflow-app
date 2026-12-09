@@ -103,7 +103,7 @@ focus has not started), contacts, can_edit.
 <section class="a-card p-5">
     {% translate "Reference texts" as title %}
     {% blocktranslate asvar hint with total=min_references %}Real posts or captions that sound like the brand. Agents learn the most from these: add at least {{ total }}.{% endblocktranslate %}
-    {% if can_edit and can_add_reference and references %}{% url 'brand_profile:item_add' workspace_id=workspace.id kind='reference' as reference_add %}{% endif %}
+    {% if can_edit and can_add_reference %}{% url 'brand_profile:item_add' workspace_id=workspace.id kind='reference' as reference_add %}{% endif %}
     {% translate "Add text" as label %}
     {% include "brand_profile/partials/_card_header.html" with is_done=done.references can_edit=False add_to=reference_add add_label=label %}
     {% if references %}
@@ -153,13 +153,8 @@ focus has not started), contacts, can_edit.
         </li>
         {% endfor %}
     </ul>
-    {% endif %}
-    {% translate "No reference text yet." as text %}
-    {% if can_edit and can_add_reference %}
-    {% url 'brand_profile:item_add' workspace_id=workspace.id kind='reference' as add_url %}
-    {% if not references %}{% include "brand_profile/partials/_empty.html" %}{% endif %}
-    {% elif not references %}
-    {% include "brand_profile/partials/_empty.html" with add_url="" %}
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No reference text yet." %}</p>
     {% endif %}
 </section>
 
