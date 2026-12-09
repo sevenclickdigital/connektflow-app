@@ -1,8 +1,7 @@
 {% load i18n tz %}
 {% comment %}
-Month view: the grid (7 columns, N week rows) and, on wide screens, the side panel.
-Context: calendar_weeks, day_names, can_create_posts, display_timezone,
-workspace, plus the side panel's (see _side_panel.html).
+Month view: the grid (7 columns, N week rows).
+Context: calendar_weeks, day_names, can_create_posts, display_timezone, workspace.
 {% endcomment %}
 <div class="cal-layout cal-layout--fit">
 <div class="cal-month a-card overflow-hidden">
@@ -105,5 +104,4 @@ workspace, plus the side panel's (see _side_panel.html).
 </div>
 </div>
 
-{% include "calendar/partials/_side_panel.html" %}
 </div>

@@ -78,7 +78,6 @@
         padding: 3px 10px; line-height: 16px;
     }
     .cal-layout--fit .cal-day.has-more { padding-bottom: 38px; }
-    .cal-layout--fit .cal-side { overflow-y: auto; }
     .post-chip.is-overflow, .cal-see-all.is-hidden { display: none !important; }
 
     /* Day pop-up (_day_posts.html) */
@@ -88,7 +87,7 @@
     .cal-day-row.is-item { cursor: pointer; border-radius: 10px; }
     .cal-day-row.is-item:hover { background: var(--brand-50); }
 
-    /* Every view: the grid card beside the side panel (_side_panel.html). */
+    /* Every view: the grid card and, in list mode, the side panel beside it (_side_panel.html). */
     .cal-layout { flex: 1 0 auto; display: flex; gap: 1rem; align-items: flex-start; }
     .cal-month, .cal-month-grid, .cal-month-inner { flex: 1 0 auto; display: flex; flex-direction: column; }
     /* The grid card takes the row's free width, never its content's (the undated drafts bar is wide). */
