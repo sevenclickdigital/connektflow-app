@@ -97,13 +97,20 @@
     .cal-side { display: none; width: 18rem; flex-shrink: 0; flex-direction: column; gap: 1rem; }
     @media (min-width: 1280px) { .cal-side { display: flex; } }
 
+    /* A campaign running beside the one on the band: a thinner band right under it, bled to the
+       cell's edges like it so its days join. .cal-campaign-gap is its lane on a day it does not cover. */
+    .cal-campaign, .cal-campaign-gap { display: block; height: 19px; margin-bottom: 3px; }
     .cal-campaign {
-        display: block; width: 100%; text-align: left; margin-bottom: 2px; padding: 2px 6px; border-radius: 5px;
+        width: 100%; text-align: left; padding: 2px 8px; border: 0;
         color: white; font-size: 10.5px; font-weight: 600; line-height: 15px;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    .cal-layout--fit .cal-campaign { width: calc(100% + 16px); margin-left: -8px; margin-right: -8px; }
+    .cal-layout--fit .cal-day.today .cal-campaign { width: calc(100% + 12px); margin-left: -6px; margin-right: -6px; }
+    .cal-campaign.is-start { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+    .cal-campaign.is-end { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
     button.cal-campaign { cursor: pointer; position: relative; z-index: 6; }
-    button.cal-campaign:hover { filter: brightness(1.08); box-shadow: 0 0 0 2px rgba(255, 255, 255, .6) inset; }
+    button.cal-campaign:hover { filter: brightness(1.08); }
     /* A campaign's band: the day-number strip, bled to the cell's edges so consecutive days join. */
     .cal-layout--fit .cal-band { margin: -6px -8px 4px; padding: 3px 8px; }
     .cal-band.is-start { border-bottom-left-radius: 10px; }
@@ -963,8 +970,8 @@ function calendarApp() {
             if (!form) return;
             form.reset();
             window.dispatchEvent(new CustomEvent('event-form-reset'));
-            // The date fields are flatpickr inputs (base.html): set them through it so
-            // the visible field shows the day too.
+            // The date fields are flatpickr inputs (static/js/date-fields.js): set them
+            // through it so the visible field shows the day too.
             [form.elements.start_date, form.elements.end_date].forEach((el) => {
                 if (el._flatpickr) el._flatpickr.setDate(date, false); else el.value = date;
             });

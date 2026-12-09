@@ -31,9 +31,11 @@ Context: calendar_weeks, day_names, can_create_posts, display_timezone, workspac
             {% comment %}
             A campaign (CustomCalendarEvent) colours the strip of the day number, edge to edge, so its days read as
             one band across the week. Its name is written where the band starts and again at the start of each week;
-            a click opens the campaign modal to edit or delete it.
+            a click opens the campaign modal to edit or delete it. Campaigns running at the same time each keep a
+            lane for the week (day.campaign_lanes, views._campaign_lanes): the first is this strip, the others are
+            thinner bands right under it, drawn the same way.
             {% endcomment %}
-            {% with event=day.events.0 %}
+            {% with event=day.campaign_lanes.0 %}
             <div class="flex items-center justify-between gap-1 mb-1{% if event %} cal-band{% if event.start_date == day.date %} is-start{% endif %}{% if event.end_date == day.date %} is-end{% endif %}{% endif %}"
                  {% if event %}style="background: {{ event.color }};"{% endif %}>
                 <div class="day-num">{{ day.date.day }}</div>
@@ -50,18 +52,20 @@ Context: calendar_weeks, day_names, can_create_posts, display_timezone, workspac
             </div>
             {% endwith %}
 
-            {% for h in day.holidays %}
-            <div class="cal-holiday" title="{{ h.name }}"><span class="flex-shrink-0">{{ h.emoji }}</span><span class="truncate">{{ h.name }}</span></div>
+            {% comment %}An empty lane keeps its height, so the band under it stays level with its other days.{% endcomment %}
+            {% for event in day.campaign_lanes|slice:"1:" %}
+            {% if not event %}
+            <div class="cal-campaign-gap" aria-hidden="true"></div>
+            {% elif can_create_posts %}
+            <button type="button" class="cal-campaign{% if event.start_date == day.date %} is-start{% endif %}{% if event.end_date == day.date %} is-end{% endif %}" style="background: {{ event.color }};" {% include "calendar/partials/_campaign_attrs.html" %}>{% if event.start_date == day.date or forloop.parentloop.first %}{{ event.title }}{% endif %}</button>
+            {% else %}
+            <div class="cal-campaign{% if event.start_date == day.date %} is-start{% endif %}{% if event.end_date == day.date %} is-end{% endif %}" style="background: {{ event.color }};"
+                 title="{{ event.title }}{% if event.description %} - {{ event.description }}{% endif %}">{% if event.start_date == day.date or forloop.parentloop.first %}{{ event.title }}{% endif %}</div>
+            {% endif %}
             {% endfor %}
 
-            {% comment %}The band holds one campaign; others running on the same day are bars under it.{% endcomment %}
-            {% for event in day.events|slice:"1:" %}
-            {% if can_create_posts %}
-            <button type="button" class="cal-campaign" style="background: {{ event.color }};" {% include "calendar/partials/_campaign_attrs.html" %}>{{ event.title }}</button>
-            {% else %}
-            <div class="cal-campaign" style="background: {{ event.color }};"
-                 title="{{ event.title }}{% if event.description %} - {{ event.description }}{% endif %}">{{ event.title }}</div>
-            {% endif %}
+            {% for h in day.holidays %}
+            <div class="cal-holiday" title="{{ h.name }}"><span class="flex-shrink-0">{{ h.emoji }}</span><span class="truncate">{{ h.name }}</span></div>
             {% endfor %}
 
             {% for pp in day.posts %}

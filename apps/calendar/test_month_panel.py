@@ -304,3 +304,37 @@ def test_once_an_account_is_picked_the_draft_is_listed_by_its_row_alone(workspac
     listed = _day(client_in, workspace, date="2026-11-20").context["platform_posts"]
 
     assert [pp.id for pp in listed] == [row.id]
+
+
+@pytest.mark.django_db
+def test_campaigns_running_together_each_keep_a_lane_for_the_week(workspace, client_in):
+    from datetime import date
+
+    from apps.calendar.models import CustomCalendarEvent
+    from apps.calendar.services import events_by_date
+    from apps.calendar.views import _campaign_lanes
+
+    def campaign(title, first, last):
+        return CustomCalendarEvent.objects.create(
+            workspace=workspace, title=title, start_date=date(2030, 12, first), end_date=date(2030, 12, last)
+        )
+
+    long, short, late = campaign("Longa", 2, 6), campaign("Curta", 3, 4), campaign("Tardia", 5, 8)
+    week = [date(2030, 12, day) for day in range(2, 9)]
+    lanes = _campaign_lanes(week, events_by_date(workspace, week[0], week[-1]))
+    titles = [[event and event.title for event in lanes[day]] for day in week]
+    assert titles == [
+        ["Longa"],
+        ["Longa", "Curta"],
+        ["Longa", "Curta"],
+        # The lane the short one left is taken by the next campaign.
+        ["Longa", "Tardia"],
+        ["Longa", "Tardia"],
+        # A campaign stays in its lane after the one above it ends: the strip is left empty.
+        [None, "Tardia"],
+        [None, "Tardia"],
+    ]
+    assert {long.pk, short.pk, late.pk} == {event.pk for row in lanes.values() for event in row if event}
+
+    page = _month(client_in, workspace, date="2030-12-02").content.decode()
+    assert page.count("cal-campaign-gap") == 2

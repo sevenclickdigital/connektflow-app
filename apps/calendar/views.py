@@ -1015,6 +1015,30 @@ def _render_calendar_partial(request, workspace, view_type, target_date, context
 MONTH_DAY_CHIPS = 8
 
 
+def _campaign_lanes(week, events_by_day) -> dict:
+    """Where each campaign of a week is drawn: ``{day: [event or None, ...]}``.
+
+    A campaign keeps one lane from its first to its last day in the week, so it
+    reads as one band even while another runs beside it; the first lane is the
+    day-number strip. ``None`` is a lane left empty that day under which another
+    campaign runs. A lane is taken again once its campaign has ended.
+    """
+    taken: dict = {}
+    placed = {}
+    for day in week:
+        events = events_by_day.get(day, [])
+        keys = [(event.pk, event.start_date) for event in events]
+        taken = {key: lane for key, lane in taken.items() if key in keys}
+        for key in keys:
+            if key not in taken:
+                taken[key] = next(lane for lane in range(len(keys)) if lane not in taken.values())
+        row = [None] * (max(taken.values()) + 1 if taken else 0)
+        for event, key in zip(events, keys, strict=True):
+            row[taken[key]] = event
+        placed[day] = row
+    return placed
+
+
 def _month_view_data(request, workspace, target_date, context):
     """Populate context with month view data (no rendering)."""
     import zoneinfo
@@ -1061,10 +1085,10 @@ def _month_view_data(request, workspace, target_date, context):
     calendar_weeks = []
     for week in weeks:
         week_data = []
+        lanes = _campaign_lanes(week, events_by_day)
         for day in week:
             day_posts = posts_by_date.get(day, [])
             day_holidays = holidays_by_date.get(day.isoformat(), [])
-            day_events = events_by_day.get(day, [])
             week_data.append(
                 {
                     "date": day,
@@ -1075,7 +1099,7 @@ def _month_view_data(request, workspace, target_date, context):
                     "total_posts": len(day_posts),
                     "overflow": max(0, len(day_posts) - MONTH_DAY_CHIPS),
                     "holidays": day_holidays,
-                    "events": day_events,
+                    "campaign_lanes": lanes[day],
                 }
             )
         calendar_weeks.append(week_data)

@@ -130,7 +130,9 @@ def test_the_workspace_can_hide_its_own_events_from_the_calendar(workspace, owne
     month = {"mode": "calendar", "view": "month", "date": "2026-11-01"}
 
     def shown(response):
-        return [e.title for week in response.context["calendar_weeks"] for day in week for e in day["events"]]
+        return [
+            e.title for week in response.context["calendar_weeks"] for day in week for e in day["campaign_lanes"] if e
+        ]
 
     assert custom_events_enabled(workspace)
     assert "Campaign start" in shown(owner_client.get(url, month))
