@@ -260,3 +260,53 @@ class TestBatchedRateLimitCharging:
         assert ApiKeyAuditLog.objects.filter(api_key=issued_key.api_key).count() == before
         counts = dict(ApiKeyUsageHourly.objects.filter(api_key=issued_key.api_key).values_list("action", "count"))
         assert counts == {"mcp.ping": 2, "mcp.notifications/initialized": 1}
+
+
+# ===========================================================================
+# What a tool call must not reach or reveal
+# ===========================================================================
+
+
+@pytest.mark.django_db
+class TestToolCallBoundaries:
+    def test_an_upload_cannot_be_filed_in_another_brand_s_folder(self, client_with_token, organization, workspace):
+        """The two brands share an organization: the folder is still the other brand's."""
+        import base64
+
+        from apps.media_library.models import MediaAsset, MediaFolder
+        from apps.workspaces.models import Workspace
+
+        sibling = Workspace.objects.create(name="Sibling", organization=organization)
+        folder = MediaFolder.objects.create(organization=organization, workspace=sibling, name="Private")
+        r = client_with_token.post(
+            MCP_URL,
+            data=json.dumps(
+                _tool_call_msg(
+                    "upload_media",
+                    {
+                        "filename": "a.png",
+                        "content_base64": base64.b64encode(b"x").decode(),
+                        "folder_id": str(folder.id),
+                    },
+                )
+            ),
+            content_type="application/json",
+        )
+        assert "folder_id not found" in r.json()["error"]["message"]
+        assert not MediaAsset.objects.filter(folder=folder).exists()
+
+    def test_an_unexpected_failure_says_nothing_about_the_inside(self, client_with_token, monkeypatch):
+        from apps.mcp import tools
+
+        def broken(args, context):
+            raise RuntimeError('relation "secret_table" does not exist at /srv/app/x.py')
+
+        monkeypatch.setitem(
+            tools._REGISTRY, "list_accounts", tools.Tool("list_accounts", "", {"type": "object"}, broken)
+        )
+        r = client_with_token.post(
+            MCP_URL, data=json.dumps(_tool_call_msg("list_accounts", {})), content_type="application/json"
+        )
+        error = r.json()["error"]
+        assert error["code"] == -32603
+        assert error["message"] == "Internal error"

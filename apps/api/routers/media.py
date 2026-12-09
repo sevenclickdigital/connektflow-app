@@ -134,12 +134,8 @@ def upload(
     if folder_id is not None:
         from apps.media_library.models import MediaFolder
 
-        folder = get_object_or_404(
-            MediaFolder.objects.filter(
-                organization=workspace.organization,
-            ),
-            id=folder_id,
-        )
+        # A folder belongs to one brand, as on the media library page.
+        folder = get_object_or_404(MediaFolder, id=folder_id, workspace=workspace)
 
     try:
         asset = create_asset(

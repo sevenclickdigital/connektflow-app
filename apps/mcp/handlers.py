@@ -98,9 +98,11 @@ def _resolve_allowed_account(api_key, social_account_id_str: str) -> SocialAccou
 
 
 def _resolve_media_folder(workspace, args: dict):
-    """Resolve an optional ``folder_id`` arg to a MediaFolder in the workspace's org.
+    """Resolve an optional ``folder_id`` arg to a MediaFolder of the brand.
 
-    Shared by the upload tools so they scope folders identically.
+    A folder belongs to one brand, as on the media library page: another
+    brand's folder, of the same organization or not, is not found. Shared by
+    the upload tools so they scope folders identically.
     """
     folder_id_raw = args.get("folder_id")
     if not folder_id_raw:
@@ -110,10 +112,10 @@ def _resolve_media_folder(workspace, args: dict):
     try:
         return MediaFolder.objects.get(
             id=_parse_uuid(folder_id_raw, "folder_id"),
-            organization=workspace.organization,
+            workspace=workspace,
         )
     except MediaFolder.DoesNotExist as exc:
-        raise JsonRpcError(INVALID_PARAMS, "folder_id not found in this organization") from exc
+        raise JsonRpcError(INVALID_PARAMS, "folder_id not found in this brand") from exc
 
 
 def _parse_media_tags(args: dict) -> list:
