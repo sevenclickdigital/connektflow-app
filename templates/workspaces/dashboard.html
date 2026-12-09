@@ -77,10 +77,10 @@ plus failed posts and accounts that lost their connection.
     {% endif %}{% endif %}{% endif %}
 </div>
 
-<div class="grid gap-5 lg:grid-cols-3 mb-5">
-    {% if can_view_analytics %}
+{% if can_view_analytics %}
+<div class="mb-5">
     {# Results of one network at a time: reach is unique people, so adding up networks would count the same person twice. #}
-    <section class="lg:col-span-2 bg-white border border-neutral-300 rounded-xl p-5 min-w-0">
+    <section class="bg-white border border-neutral-300 rounded-xl p-5 min-w-0">
         {% if rated_accounts %}
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 class="text-base font-semibold text-neutral-950">{% translate "Results" %}</h2>
@@ -135,12 +135,8 @@ plus failed posts and accounts that lost their connection.
         </div>
         {% endif %}
     </section>
-    {% endif %}
-
-    <div class="{% if not can_view_analytics %}lg:col-span-3 {% endif %}min-w-0 flex">
-        <div class="flex-1 [&>*]:h-full">{% include "workspaces/partials/_dashboard_goal.html" %}</div>
-    </div>
 </div>
+{% endif %}
 
 {% if can_view_analytics and accounts %}
 <h2 class="text-base font-semibold text-neutral-950 mb-3">{% translate "By network" %}</h2>
