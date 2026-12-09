@@ -404,7 +404,8 @@ def add_assets(profile: BrandProfile, role: str, asset_ids) -> int:
 
 
 def profile_images(profile: BrandProfile) -> dict[str, list[dict]]:
-    """The profile's gallery images by role, each with the address it is seen at.
+    """The profile's gallery images by role, each with the address it is seen at
+    and the gallery id it is downloaded by.
 
     One the gallery no longer shows to the brand is left out.
     """
@@ -414,7 +415,9 @@ def profile_images(profile: BrandProfile) -> dict[str, list[dict]]:
     for link in links:
         image = images.get(str(link.asset_id))
         if image is not None and link.role in shown:
-            shown[link.role].append({"id": link.id, "url": image.file.url, "name": image.filename})
+            shown[link.role].append(
+                {"id": link.id, "asset_id": image.id, "url": image.file.url, "name": image.filename}
+            )
     return shown
 
 

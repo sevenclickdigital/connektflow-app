@@ -3,6 +3,7 @@
 import io
 import shutil
 import tempfile
+from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
@@ -63,6 +64,24 @@ class AssetDetailTests(TestCase):
     def _url(self, asset, workspace=None):
         workspace = workspace or self.workspace
         return reverse("media_library:asset_detail", kwargs={"workspace_id": workspace.id, "asset_id": asset.id})
+
+    def test_download_from_object_storage_asks_for_the_file_as_an_attachment(self):
+        self.asset.filename = "café da manhã.jpg"
+        self.asset.save(update_fields=["filename"])
+        url = reverse(
+            "media_library:asset_download", kwargs={"workspace_id": self.workspace.id, "asset_id": self.asset.id}
+        )
+
+        with (
+            override_settings(STORAGE_BACKEND="s3"),
+            mock.patch.object(self.asset.file.storage, "url", return_value="https://bucket.example/signed") as signed,
+        ):
+            response = self.client.get(url)
+
+        self.assertRedirects(response, "https://bucket.example/signed", fetch_redirect_response=False)
+        disposition = signed.call_args.kwargs["parameters"]["ResponseContentDisposition"]
+        self.assertTrue(disposition.startswith("attachment;"))
+        self.assertIn("caf%C3%A9", disposition)
 
     def test_the_library_modal_has_the_file_actions_and_details(self):
         response = self.client.get(self._url(self.asset), HTTP_HX_REQUEST="true")

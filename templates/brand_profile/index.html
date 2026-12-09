@@ -13,6 +13,21 @@
 </div>
 {% endblock %}
 
+{% block extra_head %}
+<style>
+    {% include "composer/partials/_media_thumb_styles.html" %}
+
+    /* A profile image (brand_profile/partials/_profile_image.html): the composer's thumbnail, larger;
+       a named version of the logo fills its column and keeps the image whole, with air around it. */
+    .brand-image { width: 7rem; height: 7rem; border-radius: 12px; border-color: var(--neutral-300); margin: 0; }
+    .brand-image img.object-contain { object-fit: contain; }
+    .brand-image.is-slot { width: auto; height: 8rem; }
+    .brand-image.is-slot img { padding: 1rem; }
+    .brand-image .thumb-menu { border-radius: 12px; }
+    .brand-image .thumb-menu-item { font-size: 11px; }
+</style>
+{% endblock %}
+
 {% block content %}
 {% include "composer/partials/_ideas_hero.html" with tab="brand_profile" %}
 {% comment %}

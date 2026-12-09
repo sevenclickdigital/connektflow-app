@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 19:09+0000\n"
+"POT-Creation-Date: 2026-12-09 20:07+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -1119,7 +1119,9 @@ msgstr "Pedir orçamento"
 msgid "Subscribe"
 msgstr "Assinar"
 
-#: apps/ads/services.py:70 templates/components/_media_preview.html:20
+#: apps/ads/services.py:70
+#: templates/brand_profile/partials/_profile_image.html:31
+#: templates/components/_media_preview.html:20
 #: templates/composer/manual_publish.html:31
 #: templates/media_library/_asset_detail_panel.html:68
 #: templates/media_library/_asset_detail_panel.html:75
@@ -3744,7 +3746,7 @@ msgstr "A página chegou ao limite de %(max)d blocos."
 
 #: apps/bio/services.py:205 apps/bio/services.py:221 apps/bio/services.py:232
 #: apps/bio/services.py:263 apps/bio/views.py:333 apps/bio/views.py:381
-#: apps/brand_profile/services.py:375 apps/brand_profile/services.py:428
+#: apps/brand_profile/services.py:375 apps/brand_profile/services.py:431
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da biblioteca de conteúdo."
 
@@ -4766,12 +4768,12 @@ msgid "e.g. Guaranteed results overnight."
 msgstr "ex.: Resultado garantido da noite para o dia."
 
 #: apps/brand_profile/forms.py:1065
-#: templates/brand_profile/partials/_visual.html:106
+#: templates/brand_profile/partials/_visual.html:100
 msgid "Main colour"
 msgstr "Cor principal"
 
 #: apps/brand_profile/forms.py:1066
-#: templates/brand_profile/partials/_visual.html:112
+#: templates/brand_profile/partials/_visual.html:106
 msgid "Secondary colour"
 msgstr "Cor secundária"
 
@@ -4840,7 +4842,7 @@ msgstr ""
 "imagens."
 
 #: apps/brand_profile/forms.py:1260 apps/brand_profile/services.py:58
-#: templates/brand_profile/partials/_visual.html:197
+#: templates/brand_profile/partials/_visual.html:191
 msgid "Usage guidelines"
 msgstr "Diretrizes de uso"
 
@@ -5062,17 +5064,17 @@ msgid "Writing rules"
 msgstr "Regras de escrita"
 
 #: apps/brand_profile/services.py:55
-#: templates/brand_profile/partials/_visual.html:99
+#: templates/brand_profile/partials/_visual.html:93
 msgid "Brand colours"
 msgstr "Cores da marca"
 
 #: apps/brand_profile/services.py:56 templates/bio/editor.html:336
-#: templates/brand_profile/partials/_visual.html:129
+#: templates/brand_profile/partials/_visual.html:123
 msgid "Typography"
 msgstr "Tipografia"
 
 #: apps/brand_profile/services.py:57
-#: templates/brand_profile/partials/_visual.html:166
+#: templates/brand_profile/partials/_visual.html:160
 msgid "Image style"
 msgstr "Estilo de imagem"
 
@@ -5130,12 +5132,12 @@ msgid "This list keeps up to %(max)d images. Remove one to add another."
 msgstr ""
 "Esta lista guarda até %(max)d imagens. Remova uma para adicionar outra."
 
-#: apps/brand_profile/services.py:575
+#: apps/brand_profile/services.py:578
 #, python-format
 msgid "Time to review the profile of %(brand)s"
 msgstr "Hora de revisar o perfil de %(brand)s"
 
-#: apps/brand_profile/services.py:576
+#: apps/brand_profile/services.py:579
 msgid "Check that what the AI agents know about the brand is still true."
 msgstr ""
 "Confira se o que os agentes de IA sabem sobre a marca continua valendo."
@@ -7728,7 +7730,7 @@ msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
 #: apps/composer/views.py:4385 apps/media_library/cropping.py:32
-#: apps/media_library/services.py:1156 apps/media_library/views.py:431
+#: apps/media_library/services.py:1156 apps/media_library/views.py:445
 #: apps/tasks/views.py:1040
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
@@ -9461,7 +9463,7 @@ msgstr "Escolha a área que vai ficar."
 msgid "The area to keep must be inside the image."
 msgstr "A área a manter precisa estar dentro da imagem."
 
-#: apps/media_library/cropping.py:60 apps/media_library/views.py:427
+#: apps/media_library/cropping.py:60 apps/media_library/views.py:441
 msgid "This image is too large to edit."
 msgstr "Esta imagem é grande demais para editar."
 
@@ -9566,51 +9568,51 @@ msgstr ""
 msgid "Only videos can be trimmed."
 msgstr "Só vídeos podem ser cortados."
 
-#: apps/media_library/views.py:392 apps/media_library/views.py:394
+#: apps/media_library/views.py:406 apps/media_library/views.py:408
 msgid "Invalid crop."
 msgstr "Recorte inválido."
 
-#: apps/media_library/views.py:400 apps/media_library/views.py:402
+#: apps/media_library/views.py:414 apps/media_library/views.py:416
 msgid "Invalid rotation."
 msgstr "Rotação inválida."
 
-#: apps/media_library/views.py:407
+#: apps/media_library/views.py:421
 msgid "Invalid flip."
 msgstr "Espelhamento inválido."
 
-#: apps/media_library/views.py:423
+#: apps/media_library/views.py:437
 msgid "Nothing was changed."
 msgstr "Nada foi alterado."
 
-#: apps/media_library/views.py:593
+#: apps/media_library/views.py:607
 #, python-format
 msgid "%(count)s file moved to %(folder)s."
 msgid_plural "%(count)s files moved to %(folder)s."
 msgstr[0] "%(count)s arquivo movido para %(folder)s."
 msgstr[1] "%(count)s arquivos movidos para %(folder)s."
 
-#: apps/media_library/views.py:598
+#: apps/media_library/views.py:612
 #, python-format
 msgid "%(count)s file taken out of folders."
 msgid_plural "%(count)s files taken out of folders."
 msgstr[0] "%(count)s arquivo tirado das pastas."
 msgstr[1] "%(count)s arquivos tirados das pastas."
 
-#: apps/media_library/views.py:620 apps/media_library/views.py:629
+#: apps/media_library/views.py:634 apps/media_library/views.py:643
 #, python-format
 msgid "%(count)s file deleted."
 msgid_plural "%(count)s files deleted."
 msgstr[0] "%(count)s arquivo excluído."
 msgstr[1] "%(count)s arquivos excluídos."
 
-#: apps/media_library/views.py:622
+#: apps/media_library/views.py:636
 #, python-format
 msgid "%(count)s file is used by a scheduled post and was kept."
 msgid_plural "%(count)s files are used by scheduled posts and were kept."
 msgstr[0] "%(count)s arquivo é usado por um post agendado e foi mantido."
 msgstr[1] "%(count)s arquivos são usados por posts agendados e foram mantidos."
 
-#: apps/media_library/views.py:716
+#: apps/media_library/views.py:720
 msgid "Give the folder a name."
 msgstr "Dê um nome à pasta."
 
@@ -12706,12 +12708,10 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/brand_profile/partials/_offer.html:317
 #: templates/brand_profile/partials/_pillars_window.html:51
 #: templates/brand_profile/partials/_pillars_window.html:53
-#: templates/brand_profile/partials/_profile_image.html:12
-#: templates/brand_profile/partials/_profile_image.html:13
+#: templates/brand_profile/partials/_profile_image.html:21
+#: templates/brand_profile/partials/_profile_image.html:23
 #: templates/brand_profile/partials/_row_remove_button.html:8
 #: templates/brand_profile/partials/_tags_field.html:35
-#: templates/brand_profile/partials/_visual.html:31
-#: templates/brand_profile/partials/_visual.html:32
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
 #: templates/composer/compose.html:1297
@@ -14405,6 +14405,7 @@ msgstr "Escolha uma imagem: o anúncio não aceita vídeo."
 
 #: templates/ads/ad_new.html:38 templates/ads/campaign_new.html:48
 #: templates/automations/flow_builder.html:223
+#: templates/brand_profile/partials/_profile_image.html:15
 #: templates/composer/create_landing.html:462
 #: templates/composer/create_landing.html:648
 #: templates/composer/partials/_media_thumb_actions.html:10
@@ -15001,7 +15002,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:65 templates/bio/public.html:374
-#: templates/bio/public.html:400 templates/brand_profile/index.html:46
+#: templates/bio/public.html:400 templates/brand_profile/index.html:61
+#: templates/brand_profile/partials/_profile_image.html:26
 #: templates/calendar/partials/_post_card.html:132
 #: templates/calendar/partials/event_form.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:56
@@ -18413,7 +18415,7 @@ msgid "Record"
 msgstr "Gravar"
 
 #: templates/automations/flow_builder.html:1118
-#: templates/brand_profile/partials/_visual.html:40
+#: templates/brand_profile/partials/_visual.html:33
 msgid "Choose from the gallery"
 msgstr "Escolher da biblioteca de conteúdo"
 
@@ -23761,7 +23763,7 @@ msgstr ""
 "O que os agentes de IA precisam saber sobre a marca para escrever conteúdo "
 "com a cara dela."
 
-#: templates/brand_profile/index.html:37
+#: templates/brand_profile/index.html:52
 msgid "Edit profile"
 msgstr "Editar perfil"
 
@@ -23824,8 +23826,8 @@ msgstr "O que o conteúdo precisa alcançar e como chega lá."
 #: templates/brand_profile/partials/_offer.html:21
 #: templates/brand_profile/partials/_offer.html:32
 #: templates/brand_profile/partials/_offer.html:43
-#: templates/brand_profile/partials/_visual.html:171
-#: templates/brand_profile/partials/_visual.html:202
+#: templates/brand_profile/partials/_visual.html:165
+#: templates/brand_profile/partials/_visual.html:196
 msgid "Nothing written yet."
 msgstr "Nada escrito ainda."
 
@@ -24243,24 +24245,13 @@ msgstr "As publicações dele são mantidas, sem categoria."
 msgid "No pillar yet. Add the first one above."
 msgstr "Nenhum pilar ainda. Adicione o primeiro acima."
 
-#: templates/brand_profile/partials/_profile_image.html:12
-#: templates/brand_profile/partials/_visual.html:31
+#: templates/brand_profile/partials/_profile_image.html:21
 msgid "Take this image out of the profile?"
 msgstr "Tirar esta imagem do perfil?"
 
-#: templates/brand_profile/partials/_profile_image.html:12
-#: templates/brand_profile/partials/_visual.html:31
+#: templates/brand_profile/partials/_profile_image.html:21
 msgid "It stays in the gallery."
 msgstr "Ela continua na biblioteca de conteúdo."
-
-#: templates/brand_profile/partials/_profile_image.html:13
-#: templates/brand_profile/partials/_visual.html:32
-#: templates/calendar/partials/_staff_date_rows.html:18
-#: templates/radar/staff_market_hashtags.html:70
-#: templates/tasks/partials/_task_assignees.html:22
-#, python-format
-msgid "Remove %(name)s"
-msgstr "Remover %(name)s"
 
 #: templates/brand_profile/partials/_reference_fields.html:14
 msgid "Start from a published post"
@@ -24330,28 +24321,28 @@ msgstr ""
 "variações. O ícone para fundo claro ou, sem ele, a versão clara da logo é a "
 "logo da marca em todo o app."
 
-#: templates/brand_profile/partials/_visual.html:43
+#: templates/brand_profile/partials/_visual.html:36
 msgid "Not chosen yet."
 msgstr "Ainda não escolhido."
 
-#: templates/brand_profile/partials/_visual.html:48
+#: templates/brand_profile/partials/_visual.html:42
 #: templates/tasks/partials/_art_thumb.html:45
 msgid "Replace"
 msgstr "Trocar"
 
-#: templates/brand_profile/partials/_visual.html:55
+#: templates/brand_profile/partials/_visual.html:49
 msgid "Other variations"
 msgstr "Outras variações"
 
-#: templates/brand_profile/partials/_visual.html:68
+#: templates/brand_profile/partials/_visual.html:62
 msgid "Add variation from the gallery"
 msgstr "Adicionar variação da biblioteca de conteúdo"
 
-#: templates/brand_profile/partials/_visual.html:75
+#: templates/brand_profile/partials/_visual.html:69
 msgid "Mascot"
 msgstr "Mascote"
 
-#: templates/brand_profile/partials/_visual.html:75
+#: templates/brand_profile/partials/_visual.html:69
 msgid ""
 "If the brand has a mascot, or wants one: images that show how it looks, in "
 "different poses and expressions, for whoever creates it or uses it in the "
@@ -24360,56 +24351,56 @@ msgstr ""
 "Se a marca tem um mascote, ou quer ter um: imagens que mostram como ele é, "
 "em poses e expressões diferentes, para quem vai criá-lo ou usá-lo nas artes."
 
-#: templates/brand_profile/partials/_visual.html:84
+#: templates/brand_profile/partials/_visual.html:78
 msgid "No mascot image yet."
 msgstr "Nenhuma imagem do mascote ainda."
 
-#: templates/brand_profile/partials/_visual.html:91
-#: templates/brand_profile/partials/_visual.html:190
+#: templates/brand_profile/partials/_visual.html:85
+#: templates/brand_profile/partials/_visual.html:184
 msgid "Add images from the gallery"
 msgstr "Adicionar imagens da biblioteca de conteúdo"
 
-#: templates/brand_profile/partials/_visual.html:99
+#: templates/brand_profile/partials/_visual.html:93
 msgid "The two main colours and the ones that go with them."
 msgstr "As duas cores principais e as que as acompanham."
 
-#: templates/brand_profile/partials/_visual.html:123
+#: templates/brand_profile/partials/_visual.html:117
 msgid "No colour yet."
 msgstr "Nenhuma cor ainda."
 
-#: templates/brand_profile/partials/_visual.html:129
+#: templates/brand_profile/partials/_visual.html:123
 msgid "The typefaces of the brand's titles and texts."
 msgstr "As fontes dos títulos e dos textos da marca."
 
-#: templates/brand_profile/partials/_visual.html:141
+#: templates/brand_profile/partials/_visual.html:135
 msgid "Titles"
 msgstr "Títulos"
 
-#: templates/brand_profile/partials/_visual.html:147
+#: templates/brand_profile/partials/_visual.html:141
 msgid "Texts"
 msgstr "Textos"
 
-#: templates/brand_profile/partials/_visual.html:153
+#: templates/brand_profile/partials/_visual.html:147
 msgid "Other font"
 msgstr "Outra fonte"
 
-#: templates/brand_profile/partials/_visual.html:159
+#: templates/brand_profile/partials/_visual.html:153
 msgid "No typeface yet."
 msgstr "Nenhuma fonte ainda."
 
-#: templates/brand_profile/partials/_visual.html:166
+#: templates/brand_profile/partials/_visual.html:160
 msgid "How the brand's photos, videos and arts look."
 msgstr "Como são as fotos, os vídeos e as artes da marca."
 
-#: templates/brand_profile/partials/_visual.html:175
+#: templates/brand_profile/partials/_visual.html:169
 msgid "Reference images"
 msgstr "Imagens de referência"
 
-#: templates/brand_profile/partials/_visual.html:183
+#: templates/brand_profile/partials/_visual.html:177
 msgid "No reference image yet."
 msgstr "Nenhuma imagem de referência ainda."
 
-#: templates/brand_profile/partials/_visual.html:197
+#: templates/brand_profile/partials/_visual.html:191
 msgid "What may and may not be done with the brand's identity."
 msgstr "O que pode e o que não pode ser feito com a identidade da marca."
 
@@ -24824,6 +24815,13 @@ msgstr "Próximas publicações"
 #: templates/calendar/partials/_side_panel.html:73
 msgid "Nothing scheduled from now on."
 msgstr "Nada agendado daqui em diante."
+
+#: templates/calendar/partials/_staff_date_rows.html:18
+#: templates/radar/staff_market_hashtags.html:70
+#: templates/tasks/partials/_task_assignees.html:22
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Remover %(name)s"
 
 #: templates/calendar/partials/_staff_date_rows.html:22
 msgid "No dates here yet."

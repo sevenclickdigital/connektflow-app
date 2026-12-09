@@ -10,6 +10,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -37,6 +38,19 @@ def _get_workspace_or_404(request, workspace_id):
     if not request.workspace or str(request.workspace.id) != str(workspace_id):
         raise Http404
     return request.workspace
+
+
+def _download_response(asset):
+    """The asset's file as a download under its original name.
+
+    Object storage serves it itself: the signed address asks for the attachment
+    header, or the browser would show an image instead of saving it. (A custom
+    storage domain is not signed and ignores the request, so there the file opens.)
+    """
+    if settings.STORAGE_BACKEND.lower() == "s3":
+        disposition = content_disposition_header(True, asset.original_filename)
+        return redirect(asset.file.storage.url(asset.file.name, parameters={"ResponseContentDisposition": disposition}))
+    return FileResponse(asset.file.open("rb"), as_attachment=True, filename=asset.original_filename)
 
 
 SORT_OPTIONS = {
@@ -686,17 +700,7 @@ def asset_download(request, workspace_id, asset_id):
         pk=asset_id,
     )
 
-    storage_backend = getattr(settings, "STORAGE_BACKEND", "local")
-    if storage_backend == "s3":
-        # For S3, redirect to a signed URL
-        return redirect(asset.file.url)
-
-    # For local storage, serve the file
-    return FileResponse(
-        asset.file.open("rb"),
-        as_attachment=True,
-        filename=asset.original_filename,
-    )
+    return _download_response(asset)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -1257,14 +1261,7 @@ def shared_asset_download(request, asset_id):
         raise Http404
     asset = get_object_or_404(MediaAsset.objects.shared_only(org.id), pk=asset_id)
 
-    storage_backend = getattr(settings, "STORAGE_BACKEND", "local")
-    if storage_backend == "s3":
-        return redirect(asset.file.url)
-    return FileResponse(
-        asset.file.open("rb"),
-        as_attachment=True,
-        filename=asset.original_filename,
-    )
+    return _download_response(asset)
 
 
 @login_required

@@ -10,7 +10,7 @@ gallery window (pickFor names the address that takes what is picked).
 
 Expects: workspace, profile, logo_slots (each role, label, image or None, dark:
 whether it is shown on a dark tile), logos, visual_references and mascot_images
-(each id, url, name),
+(each id, asset_id, url, name),
 type_specimens (services.type_specimens), can_add_image (role -> whether its
 list still has room), can_edit.
 {% endcomment %}
@@ -22,18 +22,11 @@ list still has room), can_edit.
         {% url 'brand_profile:asset_add' workspace_id=workspace.id role=slot.role as slot_url %}
         <li class="min-w-0">
             <p class="text-xs font-medium text-neutral-600">{{ slot.label }}</p>
-            <div class="relative mt-1.5 h-32 rounded-xl border border-neutral-300 flex items-center justify-center overflow-hidden {% if slot.dark %}bg-neutral-950{% else %}bg-white{% endif %}">
-                {% if slot.image %}
-                <img src="{{ slot.image.url }}" alt="{{ slot.image.name }}" class="max-w-full max-h-full p-4 object-contain">
+            {% if slot.image %}
+            <div class="mt-1.5">{% include "brand_profile/partials/_profile_image.html" with image=slot.image fit="object-contain" %}</div>
+            {% else %}
+            <div class="mt-1.5 h-32 rounded-xl border border-neutral-300 flex items-center justify-center overflow-hidden {% if slot.dark %}bg-neutral-950{% else %}bg-white{% endif %}">
                 {% if can_edit %}
-                <button type="button" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center bg-white border border-neutral-300 text-neutral-600 hover:text-[var(--error-700)] cursor-pointer"
-                        hx-post="{% url 'brand_profile:asset_remove' workspace_id=workspace.id link_id=slot.image.id %}" hx-swap="none"
-                        hx-confirm="{% translate 'Take this image out of the profile?' %}" data-confirm-body="{% translate 'It stays in the gallery.' %}" data-confirm-label="{% translate 'Remove' %}"
-                        title="{% translate 'Remove' %}" aria-label="{% blocktranslate with name=slot.label %}Remove {{ name }}{% endblocktranslate %}">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-                {% endif %}
-                {% elif can_edit %}
                 <button type="button" class="w-full h-full flex flex-col items-center justify-center gap-1.5 text-xs font-medium cursor-pointer {% if slot.dark %}text-neutral-300 hover:text-white{% else %}text-neutral-600 hover:text-brand-700{% endif %}"
                         data-url="{{ slot_url }}" @click="pickFor = $el.dataset.url; showMediaPicker = true">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -43,6 +36,7 @@ list still has room), can_edit.
                 <span class="text-xs {% if slot.dark %}text-neutral-400{% else %}text-neutral-500{% endif %}">{% translate "Not chosen yet." %}</span>
                 {% endif %}
             </div>
+            {% endif %}
             {% if slot.image and can_edit %}
             <button type="button" class="mt-1.5 text-xs font-semibold text-brand-700 hover:text-brand-800 cursor-pointer"
                     data-url="{{ slot_url }}" @click="pickFor = $el.dataset.url; showMediaPicker = true">{% translate "Replace" %}</button>
