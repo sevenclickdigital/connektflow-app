@@ -4,7 +4,8 @@ The essentials tab: the essentials about the brand itself and how it writes
 (its own card is split between the page's top, _identity.html, and the card
 with its story here, both opening the same form; what it sells, to whom and
 why are on the offer tab), the reference texts and how to have an AI agent fill the
-profile in. The cards flow in two columns, each as tall as what it holds.
+profile in. What the content is for and where it leads sit side by side, as tall
+as each other; the tone, the card with the most in it, takes the whole width under them.
 
 Expects: workspace, profile, references, can_add_reference, min_references,
 done (card key -> written or not), current_focus, focus_state ("upcoming" while the
@@ -23,8 +24,8 @@ focus has not started), contacts, can_edit.
 </section>
 {% endif %}
 
-<div class="lg:columns-2 lg:gap-4">
-    <section class="a-card p-5 mb-4 break-inside-avoid">
+<div class="grid gap-4 lg:grid-cols-2">
+    <section class="a-card p-5">
         {% url 'brand_profile:card_edit' workspace_id=workspace.id card='objective' as edit_url %}
         {% translate "Objective and focus" as title %}{% translate "What the content is for now." as hint %}
         {% include "brand_profile/partials/_card_header.html" with is_done=done.objective %}
@@ -49,33 +50,7 @@ focus has not started), contacts, can_edit.
         {% endif %}
     </section>
 
-    <section class="a-card p-5 mb-4 break-inside-avoid">
-        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='tone' as edit_url %}
-        {% translate "Tone of voice" as title %}{% translate "How the brand sounds when it writes." as hint %}
-        {% include "brand_profile/partials/_card_header.html" with is_done=done.tone %}
-        {% if profile.tone_traits %}
-        <div class="mt-4 flex flex-wrap gap-2">
-            {% for trait in profile.tone_traits %}<span class="pill pill-brand">{{ trait }}</span>{% endfor %}
-        </div>
-        {% else %}
-        <p class="mt-4 text-sm text-neutral-500">{% translate "No traits chosen yet." %}</p>
-        {% endif %}
-        <dl class="mt-3 text-sm space-y-1">
-            {% if profile.formality %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Formality" %}:</dt><dd class="text-neutral-800">{% blocktranslate with level=profile.formality %}{{ level }} of 5{% endblocktranslate %}</dd></div>{% endif %}
-            {% if profile.treatment %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "How to address the reader" %}:</dt><dd class="text-neutral-800">{{ profile.get_treatment_display }}</dd></div>{% endif %}
-            {% if profile.emoji_use %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Emojis" %}:</dt><dd class="text-neutral-800">{{ profile.get_emoji_use_display }}</dd></div>{% endif %}
-        </dl>
-        {% if profile.words_use %}
-        <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to use" %}</p>
-        <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_use %}<span class="pill pill-success">{{ word }}</span>{% endfor %}</div>
-        {% endif %}
-        {% if profile.words_avoid %}
-        <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to avoid" %}</p>
-        <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_avoid %}<span class="pill pill-error">{{ word }}</span>{% endfor %}</div>
-        {% endif %}
-    </section>
-
-    <section class="a-card p-5 mb-4 break-inside-avoid">
+    <section class="a-card p-5">
         {% url 'brand_profile:card_edit' workspace_id=workspace.id card='link' as edit_url %}
         {% translate "Default link and call to action" as title %}{% translate "Where the content sends people." as hint %}
         {% include "brand_profile/partials/_card_header.html" with is_done=done.link %}
@@ -99,6 +74,32 @@ focus has not started), contacts, can_edit.
         {% endif %}
     </section>
 </div>
+
+<section class="a-card p-5">
+    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='tone' as edit_url %}
+    {% translate "Tone of voice" as title %}{% translate "How the brand sounds when it writes." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with is_done=done.tone %}
+    {% if profile.tone_traits %}
+    <div class="mt-4 flex flex-wrap gap-2">
+        {% for trait in profile.tone_traits %}<span class="pill pill-brand">{{ trait }}</span>{% endfor %}
+    </div>
+    {% else %}
+    <p class="mt-4 text-sm text-neutral-500">{% translate "No traits chosen yet." %}</p>
+    {% endif %}
+    <dl class="mt-3 text-sm space-y-1">
+        {% if profile.formality %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Formality" %}:</dt><dd class="text-neutral-800">{% blocktranslate with level=profile.formality %}{{ level }} of 5{% endblocktranslate %}</dd></div>{% endif %}
+        {% if profile.treatment %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "How to address the reader" %}:</dt><dd class="text-neutral-800">{{ profile.get_treatment_display }}</dd></div>{% endif %}
+        {% if profile.emoji_use %}<div class="flex gap-2"><dt class="font-medium text-neutral-800">{% translate "Emojis" %}:</dt><dd class="text-neutral-800">{{ profile.get_emoji_use_display }}</dd></div>{% endif %}
+    </dl>
+    {% if profile.words_use %}
+    <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to use" %}</p>
+    <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_use %}<span class="pill pill-success">{{ word }}</span>{% endfor %}</div>
+    {% endif %}
+    {% if profile.words_avoid %}
+    <p class="mt-3 text-xs font-medium text-neutral-600">{% translate "Words to avoid" %}</p>
+    <div class="mt-1 flex flex-wrap gap-1.5">{% for word in profile.words_avoid %}<span class="pill pill-error">{{ word }}</span>{% endfor %}</div>
+    {% endif %}
+</section>
 
 <section class="a-card p-5">
     {% translate "Reference texts" as title %}
