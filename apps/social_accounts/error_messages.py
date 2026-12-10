@@ -613,6 +613,59 @@ def quota_connect_error(exc: Exception) -> str:
     )
 
 
+CONNECT_REFUSED_MESSAGE = _("%(platform)s refused the connection, so the account wasn't connected.")
+CONNECT_REFUSED_REASON_MESSAGE = _(
+    "%(platform)s refused the connection, so the account wasn't connected. %(platform)s said: “%(reason)s”"
+)
+CONNECT_TEMPORARY_MESSAGE = _(
+    "%(platform)s is temporarily unavailable, so the account wasn't connected. Try again in a few minutes."
+)
+CONNECT_GENERIC_MESSAGE = _("Failed to connect account. Please try again.")
+
+
+def _platform_reason(exc: Exception) -> str:
+    """The sentence the platform gave for its refusal, or "" when it gave none we can show.
+
+    Read from the fields platforms answer with (``user_message``, Meta's
+    ``error.message``, OAuth's ``error_description``), never from the
+    exception's own text, which quotes the whole response body.
+    """
+    text = str(getattr(exc, "user_message", "") or "")
+    if not text.strip():
+        body = getattr(exc, "raw_response", None)
+        if isinstance(body, dict):
+            error = body.get("error")
+            if isinstance(error, dict):
+                text = str(error.get("message") or "")
+            else:
+                text = str(body.get("error_description") or body.get("message") or "")
+    text = text.strip()
+    return text if _is_user_safe(text) else ""
+
+
+def friendly_connect_error(exc: Exception) -> str:
+    """What the connect flow says when connecting an account failed, in the language of the request.
+
+    A refusal names the platform and repeats the reason it gave: the person is
+    standing at a redirect, nothing retries for them, and "try again" cannot
+    fix an account the platform will not let in (a Threads profile that is not
+    a tester of an app still under review). There is no connection yet, so the
+    "reconnect" advice of the other surfaces has no meaning here: an auth
+    refusal is a refusal like any other. Only a failure that is not the
+    platform's keeps the plain sentence.
+    """
+    kind = _classify(exc)
+    if kind == _UNKNOWN:
+        return gettext(CONNECT_GENERIC_MESSAGE)
+    platform = getattr(exc, "platform", "") or gettext("The platform")
+    if kind in (_RATE_LIMITED, _QUOTA_EXHAUSTED, _UNAVAILABLE):
+        return gettext(CONNECT_TEMPORARY_MESSAGE) % {"platform": platform}
+    reason = _platform_reason(exc)
+    if reason:
+        return gettext(CONNECT_REFUSED_REASON_MESSAGE) % {"platform": platform, "reason": reason}
+    return gettext(CONNECT_REFUSED_MESSAGE) % {"platform": platform}
+
+
 QUOTA_BLOCKED_MESSAGE = "{platform}'s daily API limit is used up, so syncing is paused."
 THROTTLE_BLOCKED_MESSAGE = "{platform} is temporarily rate-limited, so syncing is paused."
 

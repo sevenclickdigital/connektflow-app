@@ -34,7 +34,7 @@ from apps.radar.sources import source_cards
 from providers.exceptions import ProviderError, QuotaExceededError
 
 from .catalog import CATEGORIES, connect_flow, connect_guide, connect_order, platform_category, platform_description
-from .error_messages import quota_connect_error
+from .error_messages import friendly_connect_error, quota_connect_error
 from .models import MESSAGING_ONLY_PLATFORMS, MastodonAppRegistration, PlatformVisibility, SocialAccount
 from .oauth_aliases import from_url_slug, redirect_uri_from_request, to_url_slug
 from .oauth_pkce import issue_pkce_verifier, pkce_kwargs
@@ -700,12 +700,9 @@ def oauth_callback(request, platform):
         # YouTube channel at 03:00 UTC was being told to keep doing.
         logger.warning("OAuth callback hit a spent %s quota: %s", platform, exc)
         messages.error(request, quota_connect_error(exc))
-    except Exception:
+    except Exception as exc:
         logger.exception("OAuth callback failed for %s", platform)
-        messages.error(
-            request,
-            _("Failed to connect account. Please try again."),
-        )
+        messages.error(request, friendly_connect_error(exc))
 
     return redirect("social_accounts:list", workspace_id=workspace_id)
 

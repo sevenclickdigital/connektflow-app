@@ -20,7 +20,7 @@ from apps.social_accounts.views import (
     _unsign_state,
     promote_meta_user_token,
 )
-from providers.exceptions import OAuthError
+from providers.exceptions import APIError, OAuthError
 from providers.types import AccountProfile, OAuthTokens
 
 
@@ -633,6 +633,33 @@ class TestOAuthCallbackView:
         mock_provider.exchange_code.assert_called_once()
         _, kwargs = mock_provider.exchange_code.call_args
         assert kwargs["code_verifier"] == verifier
+
+    def test_a_refused_connection_says_why(self, authenticated_client, workspace, user):
+        """A Threads profile that is not a tester of the app: the page repeats
+        the platform's reason instead of asking to try again, and connects nothing."""
+        nonce = "nonce-threads"
+        state = _sign_state(workspace.id, "threads", user.id, nonce)
+        session = authenticated_client.session
+        session[OAUTH_SESSION_KEY] = {"nonce": nonce}
+        session.save()
+
+        reason = "This action requires the threads_basic permission."
+        mock_provider = MagicMock()
+        mock_provider.exchange_code.side_effect = APIError(
+            'Threads API error 400: {"error":{"message":"..."}}',
+            status_code=400,
+            platform="Threads",
+            raw_response={"error": {"message": reason, "code": 100}},
+        )
+
+        url = reverse("social_accounts:oauth_callback", kwargs={"platform": "threads"})
+        with patch("apps.social_accounts.views._get_provider_for_platform", return_value=mock_provider):
+            response = authenticated_client.get(url, {"code": "auth-code", "state": state}, follow=True)
+
+        shown = [str(message) for message in response.context["messages"]]
+        assert any("Threads" in text and reason in text for text in shown)
+        assert not any("API error 400" in text for text in shown)
+        assert not SocialAccount.objects.filter(workspace=workspace).exists()
 
 
 class TestPromoteMetaUserToken:

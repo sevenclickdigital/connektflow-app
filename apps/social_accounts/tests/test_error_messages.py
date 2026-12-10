@@ -2,6 +2,9 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+from django.utils import translation
+
 from apps.social_accounts.error_messages import (
     FIRST_COMMENT_GENERIC_MESSAGE,
     FIRST_COMMENT_QUOTA_EXHAUSTED_MESSAGE,
@@ -21,6 +24,7 @@ from apps.social_accounts.error_messages import (
     RATE_LIMIT_MESSAGE,
     RECONNECT_MESSAGE,
     exhausted_publish_message,
+    friendly_connect_error,
     friendly_first_comment_error,
     friendly_health_check_error,
     friendly_publish_error,
@@ -470,3 +474,65 @@ def test_publish_error_keeps_our_advice_over_the_platform_sentence_on_a_reconnec
     exc = APIError("nope", status_code=403, user_message="Sessão expirada.")
 
     assert friendly_publish_error(exc) == PUBLISH_RECONNECT_MESSAGE
+
+
+class TestConnectError:
+    """What the person reads at the redirect when connecting an account failed."""
+
+    @pytest.fixture(autouse=True)
+    def _english(self):
+        """These assert on the rule, not on the catalogue."""
+        with translation.override("en-us"):
+            yield
+
+    def test_a_refusal_names_the_platform_and_repeats_its_reason(self):
+        """The Threads profile that is not a tester of an app still under review."""
+        reason = "This action requires the threads_basic permission."
+        exc = APIError(
+            'Threads API error 400: {"error":{"message":"..."}}',
+            status_code=400,
+            platform="Threads",
+            raw_response={"error": {"message": reason, "code": 100, "fbtrace_id": "AB_x"}},
+        )
+
+        message = friendly_connect_error(exc)
+
+        assert message.startswith("Threads refused the connection")
+        assert reason in message
+        assert "fbtrace_id" not in message
+        assert "API error 400" not in message
+
+    def test_an_oauth_description_is_the_reason_too(self):
+        exc = APIError(
+            "LinkedIn API error 400: {...}",
+            status_code=400,
+            platform="LinkedIn",
+            raw_response={"error": "invalid_request", "error_description": "The redirect_uri does not match."},
+        )
+
+        assert "The redirect_uri does not match." in friendly_connect_error(exc)
+
+    def test_a_refusal_without_a_reason_still_names_the_platform(self):
+        exc = OAuthError("token exchange failed", platform="Pinterest")
+
+        message = friendly_connect_error(exc)
+
+        assert message == "Pinterest refused the connection, so the account wasn't connected."
+
+    def test_a_response_body_is_never_shown_as_the_reason(self):
+        exc = APIError(
+            "X API error 400",
+            status_code=400,
+            platform="X",
+            raw_response={"error": {"message": 'bad {"token": "abc"} in request'}},
+        )
+
+        assert "token" not in friendly_connect_error(exc)
+
+    def test_an_outage_says_to_wait(self):
+        exc = APIError("Threads API error 503", status_code=503, platform="Threads")
+
+        assert "temporarily unavailable" in friendly_connect_error(exc)
+
+    def test_a_failure_of_ours_keeps_the_plain_sentence(self):
+        assert friendly_connect_error(ValueError("boom")) == "Failed to connect account. Please try again."

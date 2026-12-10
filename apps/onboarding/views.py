@@ -30,6 +30,7 @@ from apps.members.decorators import require_permission
 from apps.members.models import WorkspaceMembership
 from apps.notifications.engine import notify
 from apps.notifications.models import EventType
+from apps.social_accounts.error_messages import friendly_connect_error
 from apps.social_accounts.oauth_aliases import from_url_slug, redirect_uri_from_request, to_url_slug
 from apps.social_accounts.oauth_pkce import issue_pkce_verifier, pkce_kwargs
 from apps.social_accounts.provider_factory import _get_provider_for_platform
@@ -591,10 +592,10 @@ def connection_oauth_callback(request, platform):
         # "please try again" below — retrying is precisely what cannot help.
         logger.warning("Connection link refused %s: %s", platform, exc)
         request.session["connection_link_error"] = str(exc)
-    except Exception:
+    except Exception as exc:
         logger.exception("Connection link OAuth callback failed for %s", platform)
         # Store error in session to display on connection page
-        request.session["connection_link_error"] = "Failed to connect account. Please try again."
+        request.session["connection_link_error"] = friendly_connect_error(exc)
 
     return redirect("onboarding:connection_page", token=token)
 

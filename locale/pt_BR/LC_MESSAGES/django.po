@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 01:11+0000\n"
+"POT-Creation-Date: 2026-12-10 01:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -2043,7 +2043,7 @@ msgstr "Clique em um anúncio"
 msgid "Someone starts a conversation from an ad that opens the direct."
 msgstr "Alguém inicia uma conversa a partir de um anúncio que abre o direct."
 
-#: apps/automations/flow.py:722
+#: apps/automations/flow.py:725
 msgid ""
 "This channel has no private messages: only the comment replies are sent. The "
 "message, card, condition, wait and webhook steps do not run."
@@ -2052,13 +2052,13 @@ msgstr ""
 "enviadas. As etapas de mensagem, card, condição, espera e webhook não são "
 "executadas."
 
-#: apps/automations/flow.py:731
+#: apps/automations/flow.py:734
 msgid "This flow answers private messages: the comment reply steps do not run."
 msgstr ""
 "Este fluxo responde mensagens privadas: as etapas de resposta a comentário "
 "não são executadas."
 
-#: apps/automations/flow.py:892
+#: apps/automations/flow.py:895
 msgid ""
 "This flow sends more than one private message before the person answers, and "
 "Instagram and Facebook only deliver the first. Put everything in one "
@@ -2070,19 +2070,19 @@ msgstr ""
 "só, ou adicione um botão de resposta à primeira mensagem e ligue as próximas "
 "a ele."
 
-#: apps/automations/flow.py:988
+#: apps/automations/flow.py:991
 msgid "A webhook step has no valid https address and will not be called."
 msgstr ""
 "Uma etapa de webhook não tem um endereço https válido e não será chamada."
 
-#: apps/automations/flow.py:990
+#: apps/automations/flow.py:993
 msgid ""
 "A webhook step has a header that cannot be sent; it is left out of the call."
 msgstr ""
 "Uma etapa de webhook tem um cabeçalho que não pode ser enviado; ele fica "
 "fora da chamada."
 
-#: apps/automations/flow.py:992
+#: apps/automations/flow.py:995
 msgid ""
 "A webhook step's body is not valid JSON; the standard content is sent "
 "instead."
@@ -8841,7 +8841,7 @@ msgstr "Convite para a organização %(name)s no Connekt Flow"
 msgid "The organization %(name)s will be deleted on %(date)s"
 msgstr "A organização %(name)s será excluída em %(date)s"
 
-#: apps/email_center/defaults.py:43 apps/onboarding/views.py:192
+#: apps/email_center/defaults.py:43 apps/onboarding/views.py:193
 #, python-format
 msgid "%(org)s - Connect your social accounts"
 msgstr "%(org)s - Conecte suas redes sociais"
@@ -10351,32 +10351,32 @@ msgstr "Pedido salvo."
 msgid "Request removed."
 msgstr "Pedido removido."
 
-#: apps/onboarding/views.py:142
+#: apps/onboarding/views.py:143
 msgid "Connection link created."
 msgstr "Link de conexão criado."
 
-#: apps/onboarding/views.py:158
+#: apps/onboarding/views.py:159
 msgid "Connection link revoked."
 msgstr "Link de conexão revogado."
 
-#: apps/onboarding/views.py:173
+#: apps/onboarding/views.py:174
 msgid "Email address is required."
 msgstr "O e-mail é obrigatório."
 
-#: apps/onboarding/views.py:177
+#: apps/onboarding/views.py:178
 msgid "This connection link is no longer active."
 msgstr "Este link de conexão não está mais ativo."
 
-#: apps/onboarding/views.py:205
+#: apps/onboarding/views.py:206
 msgid "We could not send that link right now. Please try again shortly."
 msgstr "Não foi possível enviar o link agora. Tente novamente em instantes."
 
-#: apps/onboarding/views.py:209
+#: apps/onboarding/views.py:210
 #, python-format
 msgid "Connection link sent to %(email)s."
 msgstr "Link de conexão enviado para %(email)s."
 
-#: apps/onboarding/views.py:557
+#: apps/onboarding/views.py:558
 msgid ""
 "This Google account manages more than one business, so we could not tell "
 "which one to connect. Ask the team that sent you this link to connect Google "
@@ -10386,7 +10386,7 @@ msgstr ""
 "saber qual conectar. Peça à equipe que enviou este link para conectar o "
 "Google Business para você."
 
-#: apps/onboarding/views.py:563 apps/social_accounts/views.py:649
+#: apps/onboarding/views.py:564 apps/social_accounts/views.py:649
 msgid ""
 "No Google Business locations were found for your account. Only verified "
 "locations can be connected. If you expected to see one, check that it is "
@@ -10398,7 +10398,7 @@ msgstr ""
 "confirme que ela está verificada e que esta conta do Google tem acesso a ela "
 "em Google Business Profile → Businesses e conecte novamente."
 
-#: apps/onboarding/views.py:723 apps/social_accounts/views.py:1097
+#: apps/onboarding/views.py:724 apps/social_accounts/views.py:1094
 msgid "Invalid instance URL. Private or reserved addresses are not allowed."
 msgstr ""
 "URL de instância inválida. Endereços privados ou reservados não são "
@@ -11911,6 +11911,37 @@ msgstr ""
 msgid "Google didn't answer as expected. Try again."
 msgstr "O Google não respondeu como esperado. Tente de novo."
 
+#: apps/social_accounts/error_messages.py:616
+#, python-format
+msgid "%(platform)s refused the connection, so the account wasn't connected."
+msgstr "%(platform)s recusou a conexão, então a conta não foi conectada."
+
+#: apps/social_accounts/error_messages.py:618
+#, python-format
+msgid ""
+"%(platform)s refused the connection, so the account wasn't connected. "
+"%(platform)s said: “%(reason)s”"
+msgstr ""
+"%(platform)s recusou a conexão, então a conta não foi conectada. "
+"%(platform)s informou: “%(reason)s”"
+
+#: apps/social_accounts/error_messages.py:621
+#, python-format
+msgid ""
+"%(platform)s is temporarily unavailable, so the account wasn't connected. "
+"Try again in a few minutes."
+msgstr ""
+"%(platform)s está temporariamente indisponível, então a conta não foi "
+"conectada. Tente novamente em alguns minutos."
+
+#: apps/social_accounts/error_messages.py:623
+msgid "Failed to connect account. Please try again."
+msgstr "Não foi possível conectar a conta. Tente novamente."
+
+#: apps/social_accounts/error_messages.py:660
+msgid "The platform"
+msgstr "A plataforma"
+
 #: apps/social_accounts/google_business_profile.py:102
 msgid "Give the opening and the closing time."
 msgstr "Informe o horário de abertura e o de fechamento."
@@ -12131,19 +12162,15 @@ msgstr ""
 msgid "Connected %(name)s successfully."
 msgstr "%(name)s conectada com sucesso."
 
-#: apps/social_accounts/views.py:707
-msgid "Failed to connect account. Please try again."
-msgstr "Não foi possível conectar a conta. Tente novamente."
-
-#: apps/social_accounts/views.py:723
+#: apps/social_accounts/views.py:720
 msgid "No accounts to select. Please start over."
 msgstr "Nenhuma conta para selecionar. Comece de novo."
 
-#: apps/social_accounts/views.py:762
+#: apps/social_accounts/views.py:759
 msgid "Please select at least one account."
 msgstr "Selecione ao menos uma conta."
 
-#: apps/social_accounts/views.py:780
+#: apps/social_accounts/views.py:777
 #, python-format
 msgid ""
 "Could not connect %(name)s: your Facebook access cannot create content for "
@@ -12152,7 +12179,7 @@ msgstr ""
 "Não foi possível conectar %(name)s: seu acesso no Facebook não permite criar "
 "conteúdo para esta página."
 
-#: apps/social_accounts/views.py:788
+#: apps/social_accounts/views.py:785
 #, python-format
 msgid ""
 "Could not connect %(name)s: the platform did not provide an account token."
@@ -12160,58 +12187,58 @@ msgstr ""
 "Não foi possível conectar %(name)s: a plataforma não forneceu um token de "
 "conta."
 
-#: apps/social_accounts/views.py:824
+#: apps/social_accounts/views.py:821
 #, python-format
 msgid "Could not connect %(name)s: %(reason)s"
 msgstr "Não foi possível conectar %(name)s: %(reason)s"
 
-#: apps/social_accounts/views.py:833
+#: apps/social_accounts/views.py:830
 #, python-format
 msgid "Connected: %(names)s"
 msgstr "Conectadas: %(names)s"
 
-#: apps/social_accounts/views.py:899
+#: apps/social_accounts/views.py:896
 msgid "Handle and app password are required."
 msgstr "Usuário e senha de app são obrigatórios."
 
-#: apps/social_accounts/views.py:916
+#: apps/social_accounts/views.py:913
 #, python-format
 msgid "Connected %(name)s on Bluesky."
 msgstr "%(name)s conectada no Bluesky."
 
-#: apps/social_accounts/views.py:928
+#: apps/social_accounts/views.py:925
 msgid "Failed to connect Bluesky account. Check your handle and app password."
 msgstr ""
 "Não foi possível conectar a conta do Bluesky. Confira o usuário e a senha de "
 "app."
 
-#: apps/social_accounts/views.py:953
+#: apps/social_accounts/views.py:950
 msgid "A DEV.to API key is required."
 msgstr "A chave de API do DEV.to é obrigatória."
 
-#: apps/social_accounts/views.py:964
+#: apps/social_accounts/views.py:961
 #, python-format
 msgid "Connected %(name)s on DEV.to."
 msgstr "%(name)s conectada no DEV.to."
 
-#: apps/social_accounts/views.py:970
+#: apps/social_accounts/views.py:967
 msgid "Failed to connect DEV.to account. Check your API key."
 msgstr "Não foi possível conectar a conta do DEV.to. Confira sua chave de API."
 
-#: apps/social_accounts/views.py:1008
+#: apps/social_accounts/views.py:1005
 msgid "WhatsApp did not finish the connection. Try again."
 msgstr "O WhatsApp não concluiu a conexão. Tente de novo."
 
-#: apps/social_accounts/views.py:1011
+#: apps/social_accounts/views.py:1008
 msgid "WhatsApp is not configured. Contact your administrator."
 msgstr "O WhatsApp não está configurado. Fale com o administrador."
 
-#: apps/social_accounts/views.py:1032
+#: apps/social_accounts/views.py:1029
 msgid ""
 "That phone number does not belong to the WhatsApp account you authorized."
 msgstr "Esse número não pertence à conta do WhatsApp que você autorizou."
 
-#: apps/social_accounts/views.py:1056
+#: apps/social_accounts/views.py:1053
 msgid ""
 "Meta refused the WhatsApp connection. Try again, or check the number in "
 "WhatsApp Manager."
@@ -12219,56 +12246,56 @@ msgstr ""
 "A Meta recusou a conexão do WhatsApp. Tente de novo ou confira o número no "
 "Gerenciador do WhatsApp."
 
-#: apps/social_accounts/views.py:1062
+#: apps/social_accounts/views.py:1059
 #, python-format
 msgid "WhatsApp %(number)s connected. New messages arrive in the inbox."
 msgstr "WhatsApp %(number)s conectado. As novas mensagens chegam no inbox."
 
-#: apps/social_accounts/views.py:1089
+#: apps/social_accounts/views.py:1086
 msgid "Instance URL is required."
 msgstr "A URL da instância é obrigatória."
 
-#: apps/social_accounts/views.py:1129
+#: apps/social_accounts/views.py:1126
 #, python-format
 msgid "Failed to register with %(url)s. Check the URL."
 msgstr "Não foi possível registrar em %(url)s. Confira a URL."
 
-#: apps/social_accounts/views.py:1211
+#: apps/social_accounts/views.py:1208
 msgid "Order saved"
 msgstr "Ordem salva"
 
-#: apps/social_accounts/views.py:1229
+#: apps/social_accounts/views.py:1226
 msgid "Notifications saved"
 msgstr "Notificações salvas"
 
-#: apps/social_accounts/views.py:1260 apps/social_accounts/views.py:1295
-#: apps/social_accounts/views.py:1354
+#: apps/social_accounts/views.py:1257 apps/social_accounts/views.py:1292
+#: apps/social_accounts/views.py:1351
 #, python-format
 msgid "Reconnect %(label)s first — its connection isn't healthy."
 msgstr "Reconecte %(label)s primeiro — a conexão não está saudável."
 
-#: apps/social_accounts/views.py:1276
+#: apps/social_accounts/views.py:1273
 #, python-format
 msgid "Real-time updates are back on for %(label)s."
 msgstr "As atualizações em tempo real voltaram a funcionar para %(label)s."
 
-#: apps/social_accounts/views.py:1278
+#: apps/social_accounts/views.py:1275
 msgid "Couldn't set up real-time updates. Please try again."
 msgstr ""
 "Não foi possível ativar as atualizações em tempo real. Tente novamente."
 
-#: apps/social_accounts/views.py:1319 apps/social_accounts/views.py:1386
+#: apps/social_accounts/views.py:1316 apps/social_accounts/views.py:1383
 #, python-format
 msgid "Importing the history of %(label)s. This card shows when it is done."
 msgstr ""
 "Importando o histórico de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1351
+#: apps/social_accounts/views.py:1348
 #, python-format
 msgid "Choose what to import from %(label)s."
 msgstr "Escolha o que importar de %(label)s."
 
-#: apps/social_accounts/views.py:1366
+#: apps/social_accounts/views.py:1363
 #, python-format
 msgid ""
 "%(count)s old post of %(label)s imported. Its numbers arrive with the next "
@@ -12283,83 +12310,83 @@ msgstr[1] ""
 "%(count)s publicações antigas de %(label)s importadas. Os números chegam na "
 "próxima sincronização."
 
-#: apps/social_accounts/views.py:1373
+#: apps/social_accounts/views.py:1370
 #, python-format
 msgid "%(label)s has no old posts left to import."
 msgstr "%(label)s não tem publicações antigas para importar."
 
-#: apps/social_accounts/views.py:1378
+#: apps/social_accounts/views.py:1375
 #, python-format
 msgid "The numbers of %(label)s before the connection are in the reports."
 msgstr "Os números de %(label)s de antes da conexão estão nos relatórios."
 
-#: apps/social_accounts/views.py:1381
+#: apps/social_accounts/views.py:1378
 #, python-format
 msgid "%(label)s has no earlier numbers to add."
 msgstr "%(label)s não tem números anteriores para acrescentar."
 
-#: apps/social_accounts/views.py:1406
+#: apps/social_accounts/views.py:1403
 #, python-format
 msgid "Removing the old history of %(label)s. This card shows when it is done."
 msgstr ""
 "Removendo o histórico antigo de %(label)s. Este cartão avisa quando terminar."
 
-#: apps/social_accounts/views.py:1430
+#: apps/social_accounts/views.py:1427
 msgid "The old history could not be removed. Try again."
 msgstr "Não foi possível remover o histórico antigo. Tente de novo."
 
-#: apps/social_accounts/views.py:1432
+#: apps/social_accounts/views.py:1429
 msgid "The history could not be imported. Try again."
 msgstr "Não foi possível importar o histórico. Tente de novo."
 
-#: apps/social_accounts/views.py:1438
+#: apps/social_accounts/views.py:1435
 #, python-format
 msgid "Old history removed: %(count)s message."
 msgid_plural "Old history removed: %(count)s messages."
 msgstr[0] "Histórico antigo removido: %(count)s mensagem."
 msgstr[1] "Histórico antigo removido: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1440
+#: apps/social_accounts/views.py:1437
 #, python-format
 msgid "History imported: %(count)s message."
 msgid_plural "History imported: %(count)s messages."
 msgstr[0] "Histórico importado: %(count)s mensagem."
 msgstr[1] "Histórico importado: %(count)s mensagens."
 
-#: apps/social_accounts/views.py:1472
+#: apps/social_accounts/views.py:1469
 #, python-format
 msgid "Disconnected %(name)s. YouTube data was deleted immediately."
 msgstr ""
 "%(name)s desconectada. Os dados do YouTube foram excluídos imediatamente."
 
-#: apps/social_accounts/views.py:1499
+#: apps/social_accounts/views.py:1496
 #, python-format
 msgid "Disconnected %(name)s."
 msgstr "%(name)s desconectada."
 
-#: apps/social_accounts/views.py:1538
+#: apps/social_accounts/views.py:1535
 msgid "Template sent for review"
 msgstr "Modelo enviado para revisão"
 
-#: apps/social_accounts/views.py:1539
+#: apps/social_accounts/views.py:1536
 msgid "WhatsApp reviews it before it can be used, usually within a day."
 msgstr ""
 "O WhatsApp analisa o modelo antes de ele poder ser usado, em geral em até um "
 "dia."
 
-#: apps/social_accounts/views.py:1599
+#: apps/social_accounts/views.py:1596
 msgid "Profile updated"
 msgstr "Perfil atualizado"
 
-#: apps/social_accounts/views.py:1600
+#: apps/social_accounts/views.py:1597
 msgid "Google can take a few minutes to show the change."
 msgstr "O Google pode levar alguns minutos para mostrar a alteração."
 
-#: apps/social_accounts/views.py:1603
+#: apps/social_accounts/views.py:1600
 msgid "Nothing changed"
 msgstr "Nada foi alterado"
 
-#: apps/social_accounts/views.py:1798
+#: apps/social_accounts/views.py:1795
 #, python-format
 msgid ""
 "This workspace already has a %(platform)s account. Disconnect it before "
