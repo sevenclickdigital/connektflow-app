@@ -926,10 +926,15 @@ def image_count_blocker(social_account, *, image_count: int, format: str = "defa
     limit = max_images_per_post(social_account.platform)
     if format != "default" or limit is None or image_count <= limit:
         return ""
+    platform = social_account.get_platform_display()
+    if limit == 1:
+        return _(
+            "%(platform)s takes one photo per post and this one has %(count)d. Keep only one before scheduling it."
+        ) % {"platform": platform, "count": image_count}
     return _(
         "%(platform)s takes up to %(limit)d photos in one post and this one has %(count)d. "
         "Remove some before scheduling it."
-    ) % {"platform": social_account.get_platform_display(), "limit": limit, "count": image_count}
+    ) % {"platform": platform, "limit": limit, "count": image_count}
 
 
 def publish_blocker(

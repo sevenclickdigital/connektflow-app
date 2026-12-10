@@ -1287,6 +1287,8 @@ def compose(request, workspace_id, post_id=None):
             # cardProblem; the server refuses the same on scheduling).
             "requires_media": requires_media(acc.platform),
             "video_only": is_video_only(acc.platform),
+            # The most photos one feed post carries here, or None (imageCountProblem).
+            "max_images": max_images_per_post(acc.platform),
             "youtube_url": f"https://www.youtube.com/channel/{acc.account_platform_id}"
             if acc.platform == "youtube"
             else "",

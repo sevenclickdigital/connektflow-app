@@ -2569,6 +2569,8 @@
 {% translate "Write a title for the article." as lbl_c_needs_title %}
 {% translate "Failed to fetch boards" as lbl_c_pin_boards_failed %}
 {% translate "A profile photo needs exactly one image." as lbl_c_photo_media %}
+{% translate "{platform} takes one photo per post and this one has {count}. Keep only one, or deselect this channel." as lbl_c_one_photo %}
+{% translate "{platform} takes up to {limit} photos in one post and this one has {count}. Remove some, or deselect this channel." as lbl_c_too_many_photos %}
 {% translate "Trim the video for {format}" as lbl_c_trim_title %}
 {% translate "Compress the video for {format}" as lbl_c_compress_title %}
 {% translate "Adjust length" as lbl_c_adjust_length %}
@@ -2603,6 +2605,8 @@
 {{ lbl_c_needs_title|json_script:"c-needs-title" }}
 {{ lbl_c_pin_boards_failed|json_script:"c-pin-boards-failed" }}
 {{ lbl_c_photo_media|json_script:"c-photo-media" }}
+{{ lbl_c_one_photo|json_script:"c-one-photo" }}
+{{ lbl_c_too_many_photos|json_script:"c-too-many-photos" }}
 {{ lbl_c_trim_title|json_script:"c-trim-title" }}
 {{ lbl_c_compress_title|json_script:"c-compress-title" }}
 {{ lbl_c_adjust_length|json_script:"c-adjust-length" }}
@@ -2749,6 +2753,7 @@ function composerApp() {
         hasSingleVideoAttached: false,
         firstMediaIsVideo: false,
         hasSingleImageAttached: false,
+        attachedImageCount: 0,
         showFramePicker: false,
         framePickerAccId: null,
         framePickerMode: 'upload',
@@ -2981,6 +2986,7 @@ function composerApp() {
                 this.hasSingleVideoAttached = thumbs.length === 1 && videoCount === 1;
                 this.firstMediaIsVideo = thumbs.length > 0 && !!thumbs[0].querySelector('video');
                 this.hasSingleImageAttached = thumbs.length === 1 && videoCount === 0;
+                this.attachedImageCount = thumbs.length - videoCount;
                 this.mediaInfo = thumbs.filter(t => t.dataset.mediaId).map(t => ({
                     id: t.dataset.mediaId,
                     assetId: t.dataset.assetId,
@@ -3371,7 +3377,18 @@ function composerApp() {
         // Why this chosen format can't go out yet, or '': its card turns amber
         // with this reason until it is fixed or the format unpicked.
         cardProblem(t) {
-            return this.formatMismatch(t.fmt, t.accId) || this.mediaProblem(t.accId) || this.pinterestProblem(t.accId) || this.textProblem(t);
+            return this.formatMismatch(t.fmt, t.accId) || this.mediaProblem(t.accId) || this.imageCountProblem(t) || this.pinterestProblem(t.accId) || this.textProblem(t);
+        },
+        // More photos than one feed post of this channel carries, or ''.
+        // Mirrors composer.services.image_count_blocker (charLimits.max_images):
+        // only the ordinary post has the limit.
+        imageCountProblem(t) {
+            const limit = this.charLimits[t.accId]?.max_images;
+            if (t.fmt !== 'default' || !limit || this.attachedImageCount <= limit) return '';
+            return cLabel(limit === 1 ? 'one-photo' : 'too-many-photos')
+                .replace('{platform}', this.charLimits[t.accId]?.format_labels?.default || '')
+                .replace('{limit}', limit)
+                .replace('{count}', this.attachedImageCount);
         },
         // Keeps a card's own caption or title in targetOverrides as it is
         // typed, so the checks below read what this channel will publish.

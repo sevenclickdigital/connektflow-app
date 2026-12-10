@@ -67,6 +67,23 @@ def test_a_location_no_account_owns_fails_without_retrying():
     assert exc.value.retryable is False
 
 
+def test_a_post_with_two_photos_fails_before_any_request():
+    """Google refuses a second photo; the post is stopped without being retried."""
+    provider = _provider()
+    provider._request = MagicMock()
+    content = PublishContent(
+        text="hi",
+        post_type=PostType.IMAGE,
+        media_urls=["https://cdn.test/a.jpg", "https://cdn.test/b.jpg"],
+    )
+
+    with pytest.raises(PublishError) as excinfo:
+        provider.publish_post("tok", content)
+
+    assert excinfo.value.retryable is False
+    provider._request.assert_not_called()
+
+
 def test_a_profile_photo_is_added_to_the_gallery_with_its_category():
     provider = _provider("accounts/1/locations/11")
     provider._request = MagicMock(

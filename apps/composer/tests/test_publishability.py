@@ -57,6 +57,13 @@ class PublishBlockerTest(TestCase):
         assert publish_blocker(facebook, media_types=IMAGE, image_count=16, format="story") == ""
         assert publish_blocker(self._account("threads"), media_types=IMAGE, image_count=16) == ""
 
+    def test_a_google_business_post_takes_one_photo(self):
+        google = self._account("google_business")
+        assert publish_blocker(google, media_types=IMAGE, image_count=1) == ""
+        assert "one photo per post" in publish_blocker(google, media_types=IMAGE, image_count=2)
+        # The gallery photo has its own rule (format_blocker).
+        assert publish_blocker(google, media_types=IMAGE, image_count=2, format="profile_photo") == ""
+
     def test_text_platforms_are_not_blocked(self):
         for platform in ("facebook", "linkedin_personal", "bluesky", "threads"):
             with self.subTest(platform=platform):
@@ -115,6 +122,17 @@ class ServiceSchedulingTest(TestCase):
         assert Post.objects.count() == 0
 
         self._create(facebook, media=photos[:15])
+        assert Post.objects.count() == 1
+
+    def test_scheduling_two_photos_to_google_business_is_refused(self):
+        google = self._account("google_business")
+        photos = [self._asset(MediaAsset.MediaType.IMAGE) for _ in range(2)]
+
+        with self.assertRaisesMessage(ValueError, "one photo per post"):
+            self._create(google, media=photos)
+        assert Post.objects.count() == 0
+
+        self._create(google, media=photos[:1])
         assert Post.objects.count() == 1
 
     def test_scheduling_tiktok_with_a_video_is_allowed(self):

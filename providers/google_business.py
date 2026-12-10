@@ -88,6 +88,10 @@ class GoogleBusinessProvider(SocialProvider):
     # can skip downloading the asset to local disk entirely.
     needs_local_media = False
 
+    # A local post carries one photo: the API refuses a second one
+    # ("Too many photos. A post may only have a maximum of 1 photos.").
+    max_images_per_post = 1
+
     # One grant reaches every location the Google account can manage, and a
     # business with two storefronts must be able to say which; see
     # ``get_user_pages``.
@@ -384,6 +388,13 @@ class GoogleBusinessProvider(SocialProvider):
         if content.text and len(content.text) > self.max_caption_length:
             raise PublishError(
                 f"Post text exceeds {self.max_caption_length} characters (got {len(content.text)})",
+                platform=self.platform_name,
+                retryable=False,
+            )
+
+        if content.post_type != PostType.PROFILE_PHOTO and len(content.media_urls) > self.max_images_per_post:
+            raise PublishError(
+                f"A Google Business post takes one photo (got {len(content.media_urls)})",
                 platform=self.platform_name,
                 retryable=False,
             )
