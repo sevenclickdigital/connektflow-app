@@ -1,0 +1,176 @@
+{% extends "layouts/admin_shell.html" %}
+{% load i18n static %}
+{% comment %}
+Writing an article of the blog, in two columns. On the left what is written:
+title, short description, the text with the formatting bar and preview the
+task windows use (tasks/partials/_markdown_tabs.html), and
+under it the pictures of the text (a panel of its own, available once the
+article has been saved: each picture is uploaded alone and placed in the text
+where the cursor is) and, between the two, the SEO box, whose preview of a
+search result follows what is typed (the ``snippet`` state). On the right what is chosen, a box per subject, starting
+with the one that publishes. One form holds both columns; "Save draft" keeps
+the article off the site and "Publish" shows it there from its date on.
+{% endcomment %}
+{% block title %}{% if article.pk %}{{ article.title }}{% else %}{% translate "New article" %}{% endif %} - {% translate "Blog" %} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div class="min-w-0">
+    <p class="text-sm text-neutral-600 mb-1"><a href="{% url 'blog_staff:articles' %}" class="hover:text-brand-700">{% translate "Blog" %}</a></p>
+    <h1 class="page-title truncate">{% if article.pk %}{% translate "Edit article" %}{% else %}{% translate "New article" %}{% endif %}</h1>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 md:grid-cols-[minmax(0,1fr)_19rem] items-start"
+     x-data="{ mdPreview: { content_markdown: false }, snippet: { title: '', excerpt: '', seo_title: '', seo_description: '', slug: '' } }"
+     @blog-insert.window="
+       const area = $refs.content, at = area.selectionEnd ?? area.value.length, text = '\n\n' + $event.detail + '\n\n';
+       mdPreview.content_markdown = false;
+       $nextTick(() => markdownFormat.replace(area, at, at, text, at + text.length, at + text.length));
+     ">
+  <form method="post" enctype="multipart/form-data" id="article-form" class="contents">
+    {% csrf_token %}
+    <div class="a-card p-6 space-y-5 min-w-0 md:col-start-1 md:row-start-1">
+      {% for error in form.non_field_errors %}<p class="alert-error">{{ error }}</p>{% endfor %}
+      <div>
+        <label for="{{ form.title.id_for_label }}" class="sr-only">{{ form.title.label }}</label>
+        <input type="text" name="title" id="{{ form.title.id_for_label }}" value="{{ form.title.value|default:'' }}" maxlength="200" required
+               placeholder="{% translate 'Title of the article' %}"
+               x-init="snippet.title = $el.value" @input="snippet.title = $el.value"
+               class="form-input-styled w-full text-xl font-semibold {% if form.title.errors %}is-error{% endif %}">
+        {% for error in form.title.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+      </div>
+      {% include "components/_form_field.html" with field=form.excerpt hide_optional=True %}
+      <div>
+        <label for="{{ form.content_markdown.id_for_label }}" class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.content_markdown.label }}</label>
+        {% url 'blog_staff:preview' as preview_url %}
+        {% include "tasks/partials/_markdown_tabs.html" with field="content_markdown" field_id=form.content_markdown.id_for_label preview_url=preview_url %}
+        <div x-show="!mdPreview.content_markdown">
+          {{ form.content_markdown }}
+          <p class="text-xs text-neutral-600 mt-1.5">{% translate "Markdown: **bold**, *italic*, lists with -, links with [text](https://…), titles with ## and images with ![description](address)." %}</p>
+        </div>
+        <div class="markdown-preview" x-show="mdPreview.content_markdown" x-cloak></div>
+        {% for error in form.content_markdown.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <section class="a-card overflow-hidden min-w-0 md:col-start-1 md:row-start-2">
+      <h2 class="blog-box-title">{% translate "SEO" %}</h2>
+      <div class="p-6 space-y-5">
+        <div>
+          <p class="text-xs font-semibold text-neutral-600 mb-2">{% translate "How it appears in a search" %}</p>
+          <div class="rounded-lg border border-neutral-300 p-4">
+            <p class="text-xs text-neutral-600 truncate">{{ site_url }}/<span x-text="snippet.slug || '…'"></span>/</p>
+            <p class="text-lg leading-snug text-brand-700 truncate" x-text="snippet.seo_title || snippet.title || '…'"></p>
+            <p class="text-sm text-neutral-700 line-clamp-2" x-text="snippet.seo_description || snippet.excerpt"></p>
+          </div>
+        </div>
+        {% include "components/_form_field.html" with field=form.seo_title %}
+        {% include "components/_form_field.html" with field=form.seo_description %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% include "components/_form_field.html" with field=form.focus_keyword %}
+          {% include "components/_form_field.html" with field=form.canonical_url %}
+        </div>
+        <div>
+          <label for="{{ form.social_image.id_for_label }}" class="block text-sm font-semibold text-neutral-950 mb-2">{{ form.social_image.label }} <span class="font-normal text-neutral-500">({% translate "optional" %})</span></label>
+          {% if article.social_image %}
+          <img src="{{ article.social_image.url }}" alt="" class="w-64 max-w-full aspect-[1200/630] rounded-lg object-cover mb-2">
+          <label class="flex items-center gap-2 text-sm text-neutral-800 mb-2">{{ form.remove_social_image }} {{ form.remove_social_image.label }}</label>
+          {% endif %}
+          <input type="file" name="social_image" id="{{ form.social_image.id_for_label }}" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-neutral-700">
+          <p class="text-xs text-neutral-600 mt-1.5">{{ form.social_image.help_text }}</p>
+          {% for error in form.social_image.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </div>
+        <label class="flex items-center gap-2 text-sm text-neutral-800">{{ form.noindex }} {{ form.noindex.label }}</label>
+      </div>
+    </section>
+
+    <div class="space-y-4 md:col-start-2 md:row-start-1 md:row-span-3 min-w-0">
+      <section class="a-card overflow-hidden">
+        <h2 class="blog-box-title flex items-center justify-between">
+          {% translate "Publish" %}
+          {% if not article.pk or article.status == "draft" %}<span class="pill pill-neutral"><i></i>{% translate "Draft" %}</span>
+          {% elif article.published_at > now %}<span class="pill pill-warning"><i></i>{% translate "Scheduled" %}</span>
+          {% else %}<span class="pill pill-success"><i></i>{% translate "Published" %}</span>{% endif %}
+        </h2>
+        <div class="p-4 space-y-4">
+          {% include "components/_form_field.html" with field=form.published_at %}
+          <div class="flex flex-col gap-2">
+            {% if article.status == "published" %}
+            <button type="submit" name="action" value="publish" class="btn-brand justify-center">{% translate "Save changes" %}</button>
+            <button type="submit" name="action" value="draft" class="btn-outline justify-center">{% translate "Back to draft" %}</button>
+            {% else %}
+            <button type="submit" name="action" value="publish" class="btn-brand justify-center">{% translate "Publish" %}</button>
+            <button type="submit" name="action" value="draft" class="btn-outline justify-center">{% translate "Save draft" %}</button>
+            {% endif %}
+            {% if article.pk %}<button type="submit" form="article-delete" class="btn-ghost justify-center text-[var(--error-700)]">{% translate "Remove article" %}</button>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="a-card overflow-hidden">
+        <h2 class="blog-box-title">{% translate "Cover image" %}</h2>
+        <div class="p-4 space-y-4">
+          <div>
+            {% if article.cover %}
+            <img src="{{ article.cover.url }}" alt="{{ article.cover_alt }}" class="w-full aspect-video rounded-lg object-cover mb-2">
+            <label class="flex items-center gap-2 text-sm text-neutral-800 mb-2">{{ form.remove_cover }} {{ form.remove_cover.label }}</label>
+            {% endif %}
+            <label for="{{ form.cover.id_for_label }}" class="sr-only">{{ form.cover.label }}</label>
+            <input type="file" name="cover" id="{{ form.cover.id_for_label }}" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-neutral-700">
+            <p class="text-xs text-neutral-600 mt-1.5">{% translate "JPEG, PNG or WebP of up to 5 MB." %}</p>
+            {% for error in form.cover.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+          </div>
+          {% include "components/_form_field.html" with field=form.cover_alt %}
+        </div>
+      </section>
+
+      <section class="a-card overflow-hidden">
+        <h2 class="blog-box-title">{% translate "Category and tags" %}</h2>
+        <div class="p-4 space-y-4">
+          <div>
+            {% include "components/_form_field.html" with field=form.category_name %}
+            <datalist id="blog-categories">{% for name in categories %}<option value="{{ name }}">{% endfor %}</datalist>
+          </div>
+          <div>
+            {% include "components/_form_field.html" with field=form.tag_names %}
+            {% if tags %}<p class="text-xs text-neutral-600 mt-1.5">{% translate "In use:" %} {{ tags|join:", " }}</p>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="a-card overflow-hidden">
+        <h2 class="blog-box-title">{% translate "Author and address" %}</h2>
+        <div class="p-4 space-y-4">
+          {% include "components/_form_field.html" with field=form.author %}
+          {% include "components/_form_field.html" with field=form.slug %}
+        </div>
+      </section>
+    </div>
+  </form>
+
+  <div class="a-card p-6 min-w-0 md:col-start-1 md:row-start-3" id="article-images-panel">
+    <h2 class="text-sm font-semibold text-neutral-950 mb-1">{% translate "Images of the text" %}</h2>
+    {% if article.pk %}
+    <p class="text-xs text-neutral-600 mb-4">{% translate "Send an image and place it in the text, where the cursor is." %}</p>
+    {% include "blog/partials/_images.html" %}
+    {% else %}
+    <p class="text-sm text-neutral-600">{% translate "Save the draft first; then the images of the text can be sent here." %}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if article.pk %}
+<form method="post" id="article-delete" action="{% url 'blog_staff:article_delete' article_id=article.pk %}"
+      data-confirm="{% translate 'Remove this article?' %}" data-confirm-body="{% translate 'It leaves the site, with its images. This cannot be undone.' %}"
+      data-confirm-label="{% translate 'Remove' %}" data-confirm-tone="danger">
+  {% csrf_token %}
+</form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/markdown-format.js' %}"></script>
+{% endblock %}

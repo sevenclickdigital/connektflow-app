@@ -1,22 +1,24 @@
 {% load i18n %}
 {% comment %}
-The bar over a Markdown field of the task windows (description, briefing). On the left
-"Write" and "Preview": "Preview" posts the field's text to tasks:markdown_preview and shows
+The bar over a Markdown field: the task windows' description and briefing, and the text
+of a blog article. On the left "Write" and "Preview": "Preview" posts the field's text to
+tasks:markdown_preview (or to preview_url, when the page has a preview of its own) and shows
 it formatted, as the task shows it once saved, in the .markdown-preview pane that follows,
 which takes the textarea's place (the pane has no id: on a swap of the window htmx puts an
 element with an id back to the attributes it arrived with, undoing the x-show that hides it). On the right, while writing, the formatting tools, which put their
 marks on the textarea's selection (static/js/markdown-format.js; the textarea's keydown
 gives Ctrl/Cmd + B, I and K through markdownFormat.shortcut).
-State: mdPreview in taskFields() (static/js/task-window.js).
+State: mdPreview.<field> in the surrounding Alpine scope (taskFields() in
+static/js/task-window.js, for the task windows). The page loads static/js/markdown-format.js.
 
-Expects: field (the textarea's name, "description" or "briefing") and field_id (its id).
+Expects: field (the textarea's name) and field_id (its id). Optional: preview_url.
 {% endcomment %}
 <div class="markdown-bar">
     <div class="markdown-tabs" role="tablist">
         <button type="button" role="tab" class="markdown-tab" :class="!mdPreview.{{ field }} && 'is-active'" :aria-selected="!mdPreview.{{ field }}"
                 @click="mdPreview.{{ field }} = false; $nextTick(() => document.getElementById('{{ field_id }}').focus())">{% translate "Write" %}</button>
         <button type="button" role="tab" class="markdown-tab" :class="mdPreview.{{ field }} && 'is-active'" :aria-selected="mdPreview.{{ field }}"
-                hx-post="{% url 'tasks:markdown_preview' workspace_id=request.workspace.id %}?field={{ field }}"
+                hx-post="{% if preview_url %}{{ preview_url }}{% else %}{% url 'tasks:markdown_preview' workspace_id=request.workspace.id %}?field={{ field }}{% endif %}"
                 hx-include="#{{ field_id }}" hx-params="{{ field }}" hx-target="next .markdown-preview" hx-swap="innerHTML"
                 @click="mdPreview.{{ field }} = true">{% translate "Preview" %}</button>
     </div>

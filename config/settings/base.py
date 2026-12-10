@@ -85,6 +85,7 @@ LOCAL_APPS = [
     "apps.media_library",
     "apps.composer",
     "apps.calendar",
+    "apps.blog",
     "apps.tasks",
     "apps.radar",
     "apps.ads",
@@ -235,6 +236,12 @@ DATABASES = {
 
 # Custom user model
 AUTH_USER_MODEL = "accounts.User"
+
+# Where the public site shows the blog: an article lives at
+# ``<BLOG_SITE_URL>/<slug>/``. The blog API (apps.blog) builds every canonical
+# address, link preview and llms.txt entry from it.
+BLOG_SITE_URL = env("BLOG_SITE_URL", default="https://connektflow.com.br/blog").rstrip("/")
+BLOG_SITE_NAME = env("BLOG_SITE_NAME", default="Connekt Flow")
 
 # Agent API trusted-proxy list — IPs whose ``X-Forwarded-For`` header we
 # will honour for client-IP derivation in the rate-limit throttle and

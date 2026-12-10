@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 04:15+0000\n"
+"POT-Creation-Date: 2026-12-10 15:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -342,7 +342,7 @@ msgstr "No máximo %(count)s interesses."
 #: apps/bio/themes.py:99 apps/composer/idea_icons.py:57
 #: apps/media_library/models.py:93 apps/tasks/creative_formats.py:71
 #: templates/automations/flow_builder.html:814 templates/bio/editor.html:194
-#: templates/bio/editor.html:605
+#: templates/bio/editor.html:605 templates/blog/partials/_images.html:11
 msgid "Image"
 msgstr "Imagem"
 
@@ -366,7 +366,8 @@ msgstr "Título"
 #: apps/social_accounts/whatsapp_business_profile.py:60
 #: apps/social_accounts/youtube_channel_profile.py:21
 #: templates/automations/flow_builder.html:1875 templates/bio/editor.html:513
-#: templates/bio/editor.html:602 templates/composer/create_landing.html:430
+#: templates/bio/editor.html:602 templates/blog/partials/_images.html:15
+#: templates/composer/create_landing.html:430
 #: templates/composer/create_landing.html:615
 #: templates/composer/partials/_pinterest_pin.html:21
 #: templates/composer/partials/template_gallery.html:138
@@ -822,6 +823,8 @@ msgstr "Pausada"
 
 #: apps/ads/pinterest.py:124 apps/approvals/templatetags/approval_extras.py:25
 #: apps/calendar/status_board.py:51 apps/composer/models.py:481
+#: templates/blog/staff_article_edit.html:95
+#: templates/blog/staff_articles.html:47
 #: templates/calendar/partials/publish_calendar_shell.html:101
 #: templates/workspaces/partials/_dashboard_goal.html:50
 msgid "Scheduled"
@@ -842,10 +845,12 @@ msgid "Archived"
 msgstr "Arquivada"
 
 #: apps/ads/pinterest.py:128 apps/approvals/templatetags/approval_extras.py:13
-#: apps/calendar/status_board.py:42 apps/composer/models.py:475
-#: apps/inbox/models.py:247 templates/automations/flow_builder.html:106
+#: apps/blog/models.py:45 apps/calendar/status_board.py:42
+#: apps/composer/models.py:475 apps/inbox/models.py:247
+#: templates/automations/flow_builder.html:106
 #: templates/automations/staff_template_list.html:110
-#: templates/calendar/calendar.html:564
+#: templates/blog/staff_article_edit.html:94
+#: templates/blog/staff_articles.html:46 templates/calendar/calendar.html:564
 #: templates/calendar/partials/publish_calendar_shell.html:98
 #: templates/email_center/staff_index.html:136
 #: templates/email_center/staff_system_edit.html:21
@@ -1521,7 +1526,7 @@ msgstr "Uma vez por conta"
 
 #: apps/affiliates/models.py:103 apps/bio/blocks.py:224
 #: templates/email_center/partials/_editor.html:72
-#: templates/tasks/partials/_markdown_tabs.html:40
+#: templates/tasks/partials/_markdown_tabs.html:42
 msgid "Link"
 msgstr "Link"
 
@@ -1857,8 +1862,9 @@ msgid "Single image"
 msgstr "Imagem única"
 
 #: apps/analytics/services.py:824 apps/bio/blocks.py:259 apps/bio/blocks.py:261
-#: apps/brand_profile/forms.py:637 apps/composer/forms.py:286
-#: apps/composer/idea_icons.py:61 templates/bio/editor.html:354
+#: apps/blog/forms.py:82 apps/brand_profile/forms.py:637
+#: apps/composer/forms.py:286 apps/composer/idea_icons.py:61
+#: templates/bio/editor.html:354
 #: templates/composer/partials/template_gallery.html:186
 msgid "Text"
 msgstr "Texto"
@@ -1921,8 +1927,10 @@ msgstr "Alterações solicitadas"
 msgid "Publishing"
 msgstr "Publicando"
 
-#: apps/approvals/templatetags/approval_extras.py:27
+#: apps/approvals/templatetags/approval_extras.py:27 apps/blog/models.py:46
 #: apps/calendar/status_board.py:52 apps/composer/models.py:483
+#: templates/blog/staff_article_edit.html:96
+#: templates/blog/staff_articles.html:48
 #: templates/calendar/partials/publish_calendar_shell.html:103
 #: templates/client_portal/portal_base.html:58
 #: templates/client_portal/portal_base.html:89
@@ -3226,9 +3234,10 @@ msgstr "Separa grupos de blocos"
 
 #: apps/bio/blocks.py:256 apps/bio/blocks.py:278 apps/bio/blocks.py:314
 #: apps/bio/blocks.py:374 apps/bio/blocks.py:383 apps/bio/blocks.py:391
-#: apps/brand_profile/forms.py:637 apps/composer/forms.py:252
-#: apps/social_accounts/models.py:767 templates/bio/editor.html:342
-#: templates/composer/compose.html:600 templates/composer/compose.html:2524
+#: apps/blog/forms.py:79 apps/brand_profile/forms.py:637
+#: apps/composer/forms.py:252 apps/social_accounts/models.py:767
+#: templates/bio/editor.html:342 templates/composer/compose.html:600
+#: templates/composer/compose.html:2524
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -3239,8 +3248,8 @@ msgstr "Separa grupos de blocos"
 #: templates/email_center/partials/_markdown_help.html:70
 #: templates/inbox/partials/_saved_replies_manager.html:14
 #: templates/tasks/partials/_item_text.html:14
-#: templates/tasks/partials/_markdown_tabs.html:24
-#: templates/tasks/partials/_markdown_tabs.html:25
+#: templates/tasks/partials/_markdown_tabs.html:26
+#: templates/tasks/partials/_markdown_tabs.html:27
 msgid "Title"
 msgstr "Título"
 
@@ -3260,7 +3269,7 @@ msgstr "Imagem / banner"
 msgid "A picture, with a link if you want"
 msgstr "Uma imagem, com link se você quiser"
 
-#: apps/bio/blocks.py:268
+#: apps/bio/blocks.py:268 templates/blog/partials/_images.html:16
 msgid "What the image shows"
 msgstr "O que a imagem mostra"
 
@@ -3471,7 +3480,7 @@ msgstr "Endereço / mapa"
 msgid "Your address with directions"
 msgstr "Seu endereço com o caminho até lá"
 
-#: apps/bio/blocks.py:354 apps/contacts/forms.py:109
+#: apps/bio/blocks.py:354 apps/blog/forms.py:80 apps/contacts/forms.py:109
 #: apps/contacts/services.py:566
 #: apps/social_accounts/whatsapp_business_profile.py:72
 #: templates/accounts/settings.html:83 templates/emails/base.html:141
@@ -3577,6 +3586,7 @@ msgstr "Telefone"
 
 #: apps/bio/blocks.py:397 apps/bio/services.py:514
 #: templates/automations/flow_builder.html:1500
+#: templates/blog/partials/_images.html:18
 #: templates/composer/partials/_preview_post.html:270
 #: templates/inbox/partials/_draft_reply_item.html:30
 #: templates/inbox/partials/_reply_templates.html:40
@@ -4041,6 +4051,168 @@ msgstr "Remover este bloco da sua página?"
 msgid "Apply this look?"
 msgstr "Aplicar este visual?"
 
+#: apps/blog/forms.py:24
+msgid "The image must be a JPEG, PNG or WebP of up to 5 MB."
+msgstr "A imagem deve ser JPEG, PNG ou WebP de até 5 MB."
+
+#: apps/blog/forms.py:50 apps/brand_profile/forms.py:184
+#: apps/composer/forms.py:255
+#: apps/social_accounts/whatsapp_business_profile.py:66
+#: apps/social_accounts/whatsapp_templates.py:56
+#: templates/calendar/partials/_staff_date_rows.html:33
+#: templates/composer/compose.html:1766
+#: templates/composer/partials/template_gallery.html:35
+#: templates/composer/partials/template_gallery.html:126
+#: templates/composer/staff_idea_templates.html:44
+#: templates/onboarding/staff_agent_prompt_edit.html:38
+#: templates/social_accounts/account_select.html:74
+#: templates/social_accounts/list.html:82
+#: templates/social_accounts/partials/_whatsapp_templates_list.html:19
+msgid "Category"
+msgstr "Categoria"
+
+#: apps/blog/forms.py:51 templates/calendar/partials/_period_toolbar.html:108
+#: templates/composer/compose.html:1395
+#: templates/composer/partials/_tag_field.html:26
+#: templates/contacts/form.html:128
+#: templates/contacts/partials/_results.html:87 templates/funnels/board.html:93
+#: templates/funnels/board.html:94
+#: templates/funnels/partials/_opportunity_tab.html:88
+#: templates/inbox/partials/_message_details.html:135
+#: templates/media_library/_asset_detail_panel.html:143
+#: templates/organizations/cross_calendar.html:210
+#: templates/tasks/partials/_task_summary.html:43
+msgid "Tags"
+msgstr "Tags"
+
+#: apps/blog/forms.py:51
+msgid "Separated by commas."
+msgstr "Separadas por vírgulas."
+
+#: apps/blog/forms.py:53 apps/composer/forms.py:258
+#: templates/blog/staff_article_edit.html:114
+#: templates/composer/partials/template_gallery.html:205
+msgid "Cover image"
+msgstr "Imagem de capa"
+
+#: apps/blog/forms.py:54
+msgid "Remove the cover"
+msgstr "Remover a capa"
+
+#: apps/blog/forms.py:56
+msgid "Image for sharing"
+msgstr "Imagem de compartilhamento"
+
+#: apps/blog/forms.py:58
+msgid ""
+"Shown when the article's link is shared. Ideally 1200 × 630. Left empty, the "
+"cover is used."
+msgstr ""
+"Aparece quando o link do artigo é compartilhado. O ideal é 1200 × 630. "
+"Vazio, vale a capa."
+
+#: apps/blog/forms.py:60
+msgid "Remove this image"
+msgstr "Remover esta imagem"
+
+#: apps/blog/forms.py:81 apps/brand_profile/forms.py:163
+msgid "Short description"
+msgstr "Descrição curta"
+
+#: apps/blog/forms.py:83
+msgid "Description of the cover"
+msgstr "Descrição da capa"
+
+#: apps/blog/forms.py:84 templates/automations/flow_builder.html:1361
+#: templates/calendar/partials/list_view.html:16
+msgid "Author"
+msgstr "Autor"
+
+#: apps/blog/forms.py:85
+msgid "Publication date"
+msgstr "Data de publicação"
+
+#: apps/blog/forms.py:86
+msgid "Title for search engines"
+msgstr "Título para buscadores"
+
+#: apps/blog/forms.py:87
+msgid "Description for search engines"
+msgstr "Descrição para buscadores"
+
+#: apps/blog/forms.py:88
+msgid "Main keyword"
+msgstr "Palavra-chave principal"
+
+#: apps/blog/forms.py:89
+msgid "Canonical address"
+msgstr "Endereço canônico"
+
+#: apps/blog/forms.py:90
+msgid "Keep this article out of search engines"
+msgstr "Manter este artigo fora dos buscadores"
+
+#: apps/blog/forms.py:93
+msgid ""
+"The end of the article's address on the site. Left empty, it comes from the "
+"title."
+msgstr "O final do endereço do artigo no site. Vazio, vem do título."
+
+#: apps/blog/forms.py:94
+msgid ""
+"Shown in the lists of articles and in search results. Up to 300 characters."
+msgstr ""
+"Aparece nas listas de artigos e nos resultados de busca. Até 300 caracteres."
+
+#: apps/blog/forms.py:95
+msgid "What the image shows, for those who cannot see it."
+msgstr "O que a imagem mostra, para quem não consegue vê-la."
+
+#: apps/blog/forms.py:96
+msgid "Brasília time. A future date keeps the article off the site until then."
+msgstr ""
+"Horário de Brasília. Uma data futura mantém o artigo fora do site até lá."
+
+#: apps/blog/forms.py:97
+msgid "Up to 70 characters. Left empty, the article's title is used."
+msgstr "Até 70 caracteres. Vazio, vale o título do artigo."
+
+#: apps/blog/forms.py:98
+msgid "Up to 160 characters. Left empty, the short description is used."
+msgstr "Até 160 caracteres. Vazio, vale a descrição curta."
+
+#: apps/blog/forms.py:99
+msgid "What someone would search to find this article."
+msgstr "O que alguém buscaria para encontrar este artigo."
+
+#: apps/blog/forms.py:100
+msgid "Only when this text was first published at another address."
+msgstr "Só quando este texto foi publicado primeiro em outro endereço."
+
+#: apps/blog/forms.py:165
+msgid "Write an address with letters or numbers."
+msgstr "Escreva um endereço com letras ou números."
+
+#: apps/blog/forms.py:169
+msgid "Fill this in before publishing."
+msgstr "Preencha antes de publicar."
+
+#: apps/blog/staff_views.py:75
+msgid "Article published."
+msgstr "Artigo publicado."
+
+#: apps/blog/staff_views.py:75
+msgid "Draft saved."
+msgstr "Rascunho salvo."
+
+#: apps/blog/staff_views.py:99
+msgid "Article removed."
+msgstr "Artigo removido."
+
+#: apps/blog/staff_views.py:124
+msgid "Choose an image."
+msgstr "Escolha uma imagem."
+
 #: apps/brand_profile/forms.py:55
 msgctxt "tone trait"
 msgid "Professional"
@@ -4096,10 +4268,6 @@ msgstr "Sofisticada"
 msgid "Brand name"
 msgstr "Nome da marca"
 
-#: apps/brand_profile/forms.py:163
-msgid "Short description"
-msgstr "Descrição curta"
-
 #: apps/brand_profile/forms.py:166
 msgid "What the brand does, in one or two sentences."
 msgstr "O que a marca faz, em uma ou duas frases."
@@ -4125,21 +4293,6 @@ msgid ""
 msgstr ""
 "Eles trazem as datas comemorativas e as hashtags de mercado de cada um para "
 "a tela Criar e para o calendário."
-
-#: apps/brand_profile/forms.py:184 apps/composer/forms.py:255
-#: apps/social_accounts/whatsapp_business_profile.py:66
-#: apps/social_accounts/whatsapp_templates.py:56
-#: templates/calendar/partials/_staff_date_rows.html:33
-#: templates/composer/compose.html:1766
-#: templates/composer/partials/template_gallery.html:35
-#: templates/composer/partials/template_gallery.html:126
-#: templates/composer/staff_idea_templates.html:44
-#: templates/onboarding/staff_agent_prompt_edit.html:38
-#: templates/social_accounts/account_select.html:74
-#: templates/social_accounts/list.html:82
-#: templates/social_accounts/partials/_whatsapp_templates_list.html:19
-msgid "Category"
-msgstr "Categoria"
 
 #: apps/brand_profile/forms.py:185
 msgid "Year founded"
@@ -6959,6 +7112,7 @@ msgstr "Em produção"
 #: apps/inbox/views.py:733 apps/radar/reports.py:190
 #: templates/affiliates/panel.html:76 templates/analytics/_post_table.html:16
 #: templates/billing/staff_subscriptions.html:152
+#: templates/blog/staff_articles.html:25
 #: templates/calendar/partials/_platform_pills.html:12
 #: templates/calendar/partials/publish_approvals.html:22
 #: templates/composer/partials/media_picker.html:212
@@ -7008,7 +7162,7 @@ msgstr "Opinião"
 #: apps/composer/builtin_templates.py:19 apps/composer/idea_icons.py:139
 #: apps/composer/models.py:1144 templates/calendar/calendar.html:22
 #: templates/email_center/partials/_editor.html:62
-#: templates/tasks/partials/_markdown_tabs.html:44
+#: templates/tasks/partials/_markdown_tabs.html:46
 msgid "List"
 msgstr "Lista"
 
@@ -7213,11 +7367,6 @@ msgstr "Visível para os clientes"
 #: templates/composer/partials/template_gallery.html:143
 msgid "Detailed description"
 msgstr "Descrição detalhada"
-
-#: apps/composer/forms.py:258
-#: templates/composer/partials/template_gallery.html:205
-msgid "Cover image"
-msgstr "Imagem de capa"
 
 #: apps/composer/forms.py:259
 #: templates/composer/partials/template_gallery.html:132
@@ -8405,7 +8554,7 @@ msgstr ""
 #: apps/email_center/catalog.py:52
 #: templates/affiliates/staff_affiliates.html:11
 #: templates/affiliates/staff_affiliates.html:16
-#: templates/layouts/admin_shell.html:121
+#: templates/layouts/admin_shell.html:129
 msgid "Affiliates"
 msgstr "Afiliados"
 
@@ -12603,7 +12752,7 @@ msgstr "Marketing: ofertas, novidades e convites"
 msgid "Portuguese (Brazil)"
 msgstr "Português (Brasil)"
 
-#: apps/social_accounts/whatsapp_templates.py:28 config/settings/base.py:318
+#: apps/social_accounts/whatsapp_templates.py:28 config/settings/base.py:325
 msgid "English (US)"
 msgstr "Inglês (EUA)"
 
@@ -13093,7 +13242,9 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/automations/flow_builder.html:1102
 #: templates/billing/checkout.html:233 templates/bio/editor.html:107
 #: templates/bio/editor.html:662 templates/bio/editor.html:731
-#: templates/bio/editor.html:751
+#: templates/bio/editor.html:751 templates/blog/partials/_images.html:36
+#: templates/blog/staff_article_edit.html:168
+#: templates/blog/staff_articles.html:51 templates/blog/staff_articles.html:53
 #: templates/brand_profile/partials/_essentials.html:148
 #: templates/brand_profile/partials/_offer.html:105
 #: templates/brand_profile/partials/_offer.html:234
@@ -13364,7 +13515,7 @@ msgstr "Meta do mês salva."
 msgid "Monthly goal removed."
 msgstr "Meta do mês removida."
 
-#: config/settings/base.py:317
+#: config/settings/base.py:324
 msgid "Português (Brasil)"
 msgstr "Português (Brasil)"
 
@@ -14661,7 +14812,7 @@ msgstr "Alterar senha"
 #: templates/billing/staff_account.html:26
 #: templates/billing/staff_console.html:101
 #: templates/client_portal/_client_card.html:55
-#: templates/layouts/admin_shell.html:142
+#: templates/layouts/admin_shell.html:150
 #: templates/support/partials/_conversation.html:15
 msgid "Team"
 msgstr "Equipe"
@@ -14677,7 +14828,7 @@ msgstr "Equipe"
 #: templates/billing/staff_impersonations.html:19
 #: templates/billing/staff_plans.html:25
 #: templates/billing/staff_subscriptions.html:32
-#: templates/calendar/staff_dates.html:12
+#: templates/blog/staff_articles.html:7 templates/calendar/staff_dates.html:12
 #: templates/composer/staff_idea_templates.html:12
 #: templates/email_center/staff_index.html:10
 #: templates/layouts/admin_shell.html:21
@@ -15031,6 +15182,7 @@ msgstr "Estados"
 #: templates/ads/pinterest/campaign_new.html:127
 #: templates/ads/pinterest/campaign_new.html:142
 #: templates/ads/pinterest/campaign_new.html:149 templates/bio/editor.html:668
+#: templates/blog/staff_article_edit.html:77
 #: templates/components/_form_field.html:12
 #: templates/composer/create_landing.html:442
 #: templates/composer/create_landing.html:628
@@ -15135,7 +15287,7 @@ msgstr "Só nas plataformas que você marcar abaixo."
 
 #: templates/ads/campaign_new.html:205
 #: templates/calendar/partials/list_view.html:15
-#: templates/layouts/admin_shell.html:136
+#: templates/layouts/admin_shell.html:144
 #: templates/social_accounts/staff_platforms.html:14
 #: templates/social_accounts/staff_platforms.html:18
 msgid "Platforms"
@@ -15274,6 +15426,7 @@ msgstr "Escolha a imagem do anúncio para ver a prévia."
 #: templates/ads/partials/_ad_preview.html:95
 #: templates/ads/pinterest/partials/_ad_preview.html:84
 #: templates/affiliates/panel.html:243 templates/automations/log.html:114
+#: templates/blog/staff_articles.html:62
 #: templates/calendar/partials/_period_toolbar.html:21
 #: templates/composer/partials/_preview_vertical.html:60
 #: templates/media_library/_asset_grid.html:67
@@ -15285,6 +15438,7 @@ msgstr "Anterior"
 #: templates/ads/partials/_ad_preview.html:100
 #: templates/ads/pinterest/partials/_ad_preview.html:89
 #: templates/affiliates/panel.html:244 templates/automations/log.html:118
+#: templates/blog/staff_articles.html:63
 #: templates/calendar/partials/_period_toolbar.html:26
 #: templates/composer/partials/_preview_vertical.html:62
 #: templates/media_library/_asset_grid.html:82
@@ -15339,7 +15493,7 @@ msgstr "Compras"
 #: templates/composer/compose.html:427
 #: templates/composer/partials/media_picker.html:354
 #: templates/email_center/partials/_preview.html:8
-#: templates/tasks/partials/_markdown_tabs.html:21
+#: templates/tasks/partials/_markdown_tabs.html:23
 msgid "Preview"
 msgstr "Prévia"
 
@@ -16114,6 +16268,7 @@ msgstr ""
 #: templates/ads/pinterest/partials/_campaign_edit_modal.html:33
 #: templates/api_keys/_key_row.html:183 templates/automations/form.html:389
 #: templates/billing/partials/_staff_account_details.html:105
+#: templates/blog/staff_article_edit.html:102
 #: templates/intelligence/billing_settings.html:127
 msgid "Save changes"
 msgstr "Salvar alterações"
@@ -17105,7 +17260,7 @@ msgstr "Chave Pix para receber o pagamento"
 msgid "Request withdrawal"
 msgstr "Solicitar saque"
 
-#: templates/affiliates/panel.html:241
+#: templates/affiliates/panel.html:241 templates/blog/staff_articles.html:60
 #, python-format
 msgid "Page %(page)s of %(total)s"
 msgstr "Página %(page)s de %(total)s"
@@ -18994,11 +19149,6 @@ msgstr "Curtir"
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
-
-#: templates/automations/flow_builder.html:1361
-#: templates/calendar/partials/list_view.html:16
-msgid "Author"
-msgstr "Autor"
 
 #: templates/automations/flow_builder.html:1374
 msgid "Words that fire this flow:"
@@ -21382,7 +21532,7 @@ msgstr "Cupom de desconto"
 #: templates/billing/staff_coupons.html:81
 #: templates/email_center/partials/_editor.html:75
 #: templates/support/partials/_format_toolbar.html:12
-#: templates/tasks/partials/_markdown_tabs.html:37
+#: templates/tasks/partials/_markdown_tabs.html:39
 msgid "Code"
 msgstr "Código"
 
@@ -22329,7 +22479,7 @@ msgstr "Nenhuma conta ainda."
 
 #: templates/billing/staff_coupons.html:12
 #: templates/billing/staff_coupons.html:16
-#: templates/layouts/admin_shell.html:115
+#: templates/layouts/admin_shell.html:123
 msgid "Coupons"
 msgstr "Cupons"
 
@@ -22393,7 +22543,7 @@ msgid "No coupon yet. Create the first one above."
 msgstr "Nenhum cupom ainda. Crie o primeiro acima."
 
 #: templates/billing/staff_goals.html:18 templates/billing/staff_goals.html:23
-#: templates/layouts/admin_shell.html:128
+#: templates/layouts/admin_shell.html:136
 msgid "Goal calculator"
 msgstr "Calculadora de metas"
 
@@ -22657,7 +22807,7 @@ msgstr ""
 "que o iniciou."
 
 #: templates/billing/staff_plans.html:25 templates/billing/staff_plans.html:30
-#: templates/layouts/admin_shell.html:109
+#: templates/layouts/admin_shell.html:117
 msgid "Plan and prices"
 msgstr "Plano e preços"
 
@@ -23396,8 +23546,10 @@ msgstr "Celular"
 msgid "Open page"
 msgstr "Abrir página"
 
-#: templates/bio/editor.html:45 templates/calendar/calendar.html:4
-#: templates/calendar/calendar.html:565 templates/calendar/calendar.html:597
+#: templates/bio/editor.html:45 templates/blog/staff_article_edit.html:93
+#: templates/blog/staff_article_edit.html:105
+#: templates/calendar/calendar.html:4 templates/calendar/calendar.html:565
+#: templates/calendar/calendar.html:597
 #: templates/calendar/partials/_list_row.html:107
 #: templates/composer/compose.html:2526
 msgid "Publish"
@@ -23423,7 +23575,7 @@ msgstr "Aparência"
 msgid "Ready-made looks, colors, corners and font"
 msgstr "Visuais prontos, cores, cantos e fonte"
 
-#: templates/bio/editor.html:70
+#: templates/bio/editor.html:70 templates/blog/staff_article_edit.html:60
 msgid "SEO"
 msgstr "SEO"
 
@@ -24157,6 +24309,136 @@ msgstr "Pronto! Sua inscrição foi feita."
 msgid "Leave your name and e-mail to hear from %(brand)s."
 msgstr "Deixe seu nome e e-mail para receber novidades de %(brand)s."
 
+#: templates/blog/partials/_images.html:31
+msgid "Place in the text"
+msgstr "Colocar no texto"
+
+#: templates/blog/partials/_images.html:35
+msgid "Remove this image?"
+msgstr "Remover esta imagem?"
+
+#: templates/blog/partials/_images.html:35
+msgid "If the text still uses it, the image stops showing there."
+msgstr "Se o texto ainda a usa, a imagem deixa de aparecer nele."
+
+#: templates/blog/partials/_preview.html:2
+#: templates/brand_profile/partials/_content.html:18
+#: templates/brand_profile/partials/_essentials.html:21
+#: templates/brand_profile/partials/_offer.html:21
+#: templates/brand_profile/partials/_offer.html:32
+#: templates/brand_profile/partials/_offer.html:43
+#: templates/brand_profile/partials/_visual.html:165
+#: templates/brand_profile/partials/_visual.html:196
+msgid "Nothing written yet."
+msgstr "Nada escrito ainda."
+
+#: templates/blog/staff_article_edit.html:14
+#: templates/blog/staff_article_edit.html:20
+#: templates/blog/staff_articles.html:17 templates/blog/staff_articles.html:70
+msgid "New article"
+msgstr "Novo artigo"
+
+#: templates/blog/staff_article_edit.html:14
+#: templates/blog/staff_article_edit.html:19
+#: templates/blog/staff_articles.html:7 templates/blog/staff_articles.html:12
+#: templates/layouts/admin_shell.html:108
+msgid "Blog"
+msgstr "Blog"
+
+#: templates/blog/staff_article_edit.html:20
+msgid "Edit article"
+msgstr "Editar artigo"
+
+#: templates/blog/staff_article_edit.html:40
+msgid "Title of the article"
+msgstr "Título do artigo"
+
+#: templates/blog/staff_article_edit.html:52
+msgid ""
+"Markdown: **bold**, *italic*, lists with -, links with [text](https://…), "
+"titles with ## and images with ![description](address)."
+msgstr ""
+"Markdown: **negrito**, *itálico*, listas com -, links com [texto]"
+"(https://…), títulos com ## e imagens com ![descrição](endereço)."
+
+#: templates/blog/staff_article_edit.html:63
+msgid "How it appears in a search"
+msgstr "Como aparece em uma busca"
+
+#: templates/blog/staff_article_edit.html:103
+msgid "Back to draft"
+msgstr "Voltar para rascunho"
+
+#: templates/blog/staff_article_edit.html:106
+msgid "Save draft"
+msgstr "Salvar rascunho"
+
+#: templates/blog/staff_article_edit.html:108
+msgid "Remove article"
+msgstr "Remover artigo"
+
+#: templates/blog/staff_article_edit.html:123
+msgid "JPEG, PNG or WebP of up to 5 MB."
+msgstr "JPEG, PNG ou WebP de até 5 MB."
+
+#: templates/blog/staff_article_edit.html:131
+msgid "Category and tags"
+msgstr "Categoria e tags"
+
+#: templates/blog/staff_article_edit.html:139
+msgid "In use:"
+msgstr "Em uso:"
+
+#: templates/blog/staff_article_edit.html:145
+msgid "Author and address"
+msgstr "Autor e endereço"
+
+#: templates/blog/staff_article_edit.html:155
+msgid "Images of the text"
+msgstr "Imagens do texto"
+
+#: templates/blog/staff_article_edit.html:157
+msgid "Send an image and place it in the text, where the cursor is."
+msgstr "Envie uma imagem e coloque-a no texto, onde está o cursor."
+
+#: templates/blog/staff_article_edit.html:160
+msgid "Save the draft first; then the images of the text can be sent here."
+msgstr ""
+"Salve o rascunho primeiro; depois as imagens do texto podem ser enviadas "
+"aqui."
+
+#: templates/blog/staff_article_edit.html:167
+#: templates/blog/staff_articles.html:50
+msgid "Remove this article?"
+msgstr "Remover este artigo?"
+
+#: templates/blog/staff_article_edit.html:167
+#: templates/blog/staff_articles.html:50
+msgid "It leaves the site, with its images. This cannot be undone."
+msgstr "Ele sai do site, com as imagens. Isso não pode ser desfeito."
+
+#: templates/blog/staff_articles.html:13
+msgid ""
+"The articles of the public site. A draft stays here until it is published."
+msgstr "Os artigos do site público. Um rascunho fica aqui até ser publicado."
+
+#: templates/blog/staff_articles.html:43
+#: templates/calendar/partials/_list_table.html:23
+#: templates/composer/partials/idea_card.html:87
+#: templates/tasks/partials/_calendar.html:31
+#: templates/tasks/partials/_task_card.html:75
+#: templates/tasks/partials/_task_summary.html:30
+msgid "No date"
+msgstr "Sem data"
+
+#: templates/blog/staff_articles.html:69
+msgid "No article with this status."
+msgstr "Nenhum artigo com este status."
+
+#: templates/blog/staff_articles.html:69
+msgid "No articles yet. Write the first one."
+msgstr "Nenhum artigo ainda. Escreva o primeiro."
+
 #: templates/brand_profile/index.html:3 templates/brand_profile/index.html:7
 msgid "Brand profile"
 msgstr "Perfil da marca"
@@ -24226,16 +24508,6 @@ msgstr "Editar %(title)s"
 #: templates/brand_profile/partials/_content.html:13
 msgid "What the content has to achieve and how it gets there."
 msgstr "O que o conteúdo precisa alcançar e como chega lá."
-
-#: templates/brand_profile/partials/_content.html:18
-#: templates/brand_profile/partials/_essentials.html:21
-#: templates/brand_profile/partials/_offer.html:21
-#: templates/brand_profile/partials/_offer.html:32
-#: templates/brand_profile/partials/_offer.html:43
-#: templates/brand_profile/partials/_visual.html:165
-#: templates/brand_profile/partials/_visual.html:196
-msgid "Nothing written yet."
-msgstr "Nada escrito ainda."
 
 #: templates/brand_profile/partials/_content.html:32
 #: templates/brand_profile/partials/_pillars_window.html:14
@@ -25132,14 +25404,6 @@ msgstr "Publicação"
 msgid "Channel"
 msgstr "Canal"
 
-#: templates/calendar/partials/_list_table.html:23
-#: templates/composer/partials/idea_card.html:87
-#: templates/tasks/partials/_calendar.html:31
-#: templates/tasks/partials/_task_card.html:75
-#: templates/tasks/partials/_task_summary.html:30
-msgid "No date"
-msgstr "Sem data"
-
 #: templates/calendar/partials/_period_toolbar.html:74
 msgctxt "calendar toolbar"
 msgid "Show"
@@ -25171,20 +25435,6 @@ msgstr "Mostrar feriados e datas comerciais do Brasil"
 #: templates/calendar/partials/_period_toolbar.html:103
 msgid "All networks"
 msgstr "Todas as redes"
-
-#: templates/calendar/partials/_period_toolbar.html:108
-#: templates/composer/compose.html:1395
-#: templates/composer/partials/_tag_field.html:26
-#: templates/contacts/form.html:128
-#: templates/contacts/partials/_results.html:87 templates/funnels/board.html:93
-#: templates/funnels/board.html:94
-#: templates/funnels/partials/_opportunity_tab.html:88
-#: templates/inbox/partials/_message_details.html:135
-#: templates/media_library/_asset_detail_panel.html:143
-#: templates/organizations/cross_calendar.html:210
-#: templates/tasks/partials/_task_summary.html:43
-msgid "Tags"
-msgstr "Tags"
 
 #: templates/calendar/partials/_post_card.html:48
 msgid "Post text"
@@ -26292,7 +26542,7 @@ msgstr "Buscar no Unsplash"
 #: templates/composer/compose.html:688
 #: templates/email_center/partials/_editor.html:52
 #: templates/support/partials/_format_toolbar.html:9
-#: templates/tasks/partials/_markdown_tabs.html:28
+#: templates/tasks/partials/_markdown_tabs.html:30
 #: templates/tasks/partials/_new_item_options.html:100
 msgid "Bold"
 msgstr "Negrito"
@@ -26300,7 +26550,7 @@ msgstr "Negrito"
 #: templates/composer/compose.html:688
 #: templates/email_center/partials/_editor.html:55
 #: templates/support/partials/_format_toolbar.html:10
-#: templates/tasks/partials/_markdown_tabs.html:31
+#: templates/tasks/partials/_markdown_tabs.html:33
 #: templates/tasks/partials/_new_item_options.html:103
 msgid "Italic"
 msgstr "Itálico"
@@ -29256,7 +29506,7 @@ msgstr "%(day)s, %(time)s"
 #: templates/email_center/partials/_markdown_help.html:76
 #: templates/email_center/partials/_markdown_help.html:77
 #: templates/email_center/partials/_markdown_help.html:78
-#: templates/tasks/partials/_markdown_tabs.html:24
+#: templates/tasks/partials/_markdown_tabs.html:26
 msgid "text"
 msgstr "texto"
 
@@ -29271,13 +29521,13 @@ msgstr "Mais variáveis"
 
 #: templates/email_center/partials/_editor.html:51
 #: templates/support/partials/_format_toolbar.html:8
-#: templates/tasks/partials/_markdown_tabs.html:23
+#: templates/tasks/partials/_markdown_tabs.html:25
 #: templates/tasks/partials/_new_item_options.html:99
 msgid "Formatting"
 msgstr "Formatação"
 
 #: templates/email_center/partials/_editor.html:65
-#: templates/tasks/partials/_markdown_tabs.html:47
+#: templates/tasks/partials/_markdown_tabs.html:49
 msgid "Numbered list"
 msgstr "Lista numerada"
 
@@ -29584,7 +29834,7 @@ msgstr "Novo e-mail automático"
 #: templates/email_center/staff_index.html:15
 #: templates/email_center/staff_system_edit.html:12
 #: templates/email_center/staff_system_edit.html:15
-#: templates/layouts/admin_shell.html:148
+#: templates/layouts/admin_shell.html:156
 msgid "E-mails"
 msgstr "E-mails"
 
@@ -32284,15 +32534,19 @@ msgstr "Conteúdo do produto"
 msgid "Market hashtags"
 msgstr "Hashtags do mercado"
 
-#: templates/layouts/admin_shell.html:104
+#: templates/layouts/admin_shell.html:103
+msgid "Public site"
+msgstr "Site público"
+
+#: templates/layouts/admin_shell.html:112
 msgid "Finance"
 msgstr "Financeiro"
 
-#: templates/layouts/admin_shell.html:122
+#: templates/layouts/admin_shell.html:130
 msgid "Withdrawals to pay"
 msgstr "Saques a pagar"
 
-#: templates/layouts/admin_shell.html:131
+#: templates/layouts/admin_shell.html:139
 #: templates/support/staff_chat_console.html:263
 #: templates/support/staff_chat_history_detail.html:48
 msgid "System"
@@ -33230,8 +33484,8 @@ msgid ""
 "During quiet hours, non-critical notifications arrive only here in the app, "
 "without an e-mail."
 msgstr ""
-"Durante o horário de silêncio, as notificações não críticas chegam só aqui no "
-"aplicativo, sem e-mail."
+"Durante o horário de silêncio, as notificações não críticas chegam só aqui "
+"no aplicativo, sem e-mail."
 
 #: templates/notifications/preferences.html:91
 msgid "Start time"
@@ -36952,11 +37206,11 @@ msgstr "Descrição do item (opcional)"
 msgid "Description of the item"
 msgstr "Descrição do item"
 
-#: templates/tasks/partials/_markdown_tabs.html:17
+#: templates/tasks/partials/_markdown_tabs.html:19
 msgid "Write"
 msgstr "Escrever"
 
-#: templates/tasks/partials/_markdown_tabs.html:34
+#: templates/tasks/partials/_markdown_tabs.html:36
 msgid "Quote"
 msgstr "Citação"
 
@@ -37742,6 +37996,12 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 msgid "Send invitation"
 msgstr "Enviar convite"
 
+#~ msgid "Heading"
+#~ msgstr "Título"
+
+#~ msgid "Subheading"
+#~ msgstr "Subtítulo"
+
 #~ msgid "Non-critical notifications are held until quiet hours end."
 #~ msgstr ""
 #~ "As notificações não críticas ficam retidas até o fim do horário de "
@@ -37853,9 +38113,6 @@ msgstr "Enviar convite"
 #~ msgid "Duplicate %(name)s"
 #~ msgstr "Duplicar %(name)s"
 
-#~ msgid "Separate them with commas."
-#~ msgstr "Separe com vírgulas."
-
 #~ msgid "One per line, up to 6."
 #~ msgstr "Uma por linha, até 6."
 
@@ -37944,9 +38201,6 @@ msgstr "Enviar convite"
 #~ "JPG, PNG, WebP or GIF up to 2 MB. Without one, the brand's logo is shown."
 #~ msgstr ""
 #~ "JPG, PNG, WebP ou GIF de até 2 MB. Sem foto, aparece o logo da marca."
-
-#~ msgid "JPG, PNG, WebP or GIF up to 5 MB."
-#~ msgstr "JPG, PNG, WebP ou GIF de até 5 MB."
 
 #~ msgid "A ready-made look"
 #~ msgstr "Um visual pronto"
@@ -38268,13 +38522,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Add hashtags"
 #~ msgstr "Adicionar hashtags"
-
-#~ msgid ""
-#~ "Pick a group or the tags one by one. They go into the text where the "
-#~ "cursor is."
-#~ msgstr ""
-#~ "Escolha um grupo ou as etiquetas uma a uma. Elas entram no texto onde "
-#~ "está o cursor."
 
 #~ msgid "Internal team only"
 #~ msgstr "Somente equipe interna"
@@ -39096,9 +39343,6 @@ msgstr "Enviar convite"
 
 #~ msgid "General date"
 #~ msgstr "Data geral"
-
-#~ msgid "Save the draft first to turn it into a template."
-#~ msgstr "Salve o rascunho primeiro para transformá-lo em modelo."
 
 #~ msgid "Save as Template"
 #~ msgstr "Salvar como modelo"

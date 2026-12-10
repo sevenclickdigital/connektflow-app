@@ -1,0 +1,43 @@
+{% load i18n %}
+{% comment %}
+The pictures of one article's text: the upload form and the list. Swapped
+whole after an upload or a removal. "Place in the text" fires ``blog-insert``
+with the picture's Markdown, which the editor puts at the cursor.
+{% endcomment %}
+<div id="article-images" class="space-y-4">
+  <form hx-post="{% url 'blog_staff:image_upload' article_id=article.pk %}" hx-encoding="multipart/form-data"
+        hx-target="#article-images" hx-swap="outerHTML" class="flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-48">
+      <label for="article-image-file" class="block text-xs font-semibold text-neutral-950 mb-1.5">{% translate "Image" %}</label>
+      <input type="file" name="image" id="article-image-file" required accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-neutral-700">
+    </div>
+    <div class="flex-1 min-w-48">
+      <label for="article-image-alt" class="block text-xs font-semibold text-neutral-950 mb-1.5">{% translate "Description" %}</label>
+      <input type="text" name="alt" id="article-image-alt" maxlength="200" class="form-input-styled w-full" placeholder="{% translate 'What the image shows' %}">
+    </div>
+    <button type="submit" class="btn-outline">{% translate "Send" %}</button>
+  </form>
+  {% if error %}<p class="text-xs text-[var(--error-700)]">{{ error }}</p>{% endif %}
+
+  {% if images %}
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for image in images %}
+    <li class="rounded-lg border border-neutral-300 overflow-hidden">
+      <img src="{{ image.image.url }}" alt="{{ image.alt }}" class="w-full aspect-video object-cover" loading="lazy">
+      <div class="p-3 space-y-2">
+        <p class="text-xs text-neutral-600 truncate">{{ image.alt|default:"—" }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" class="btn-soft text-sm" data-snippet="![{{ image.alt }}]({{ image.image.url }})"
+                  @click="$dispatch('blog-insert', $el.dataset.snippet)">{% translate "Place in the text" %}</button>
+          <button type="button" class="btn-ghost text-sm"
+                  hx-post="{% url 'blog_staff:image_delete' article_id=article.pk image_id=image.pk %}"
+                  hx-target="#article-images" hx-swap="outerHTML"
+                  hx-confirm="{% translate 'Remove this image?' %}" data-confirm-body="{% translate 'If the text still uses it, the image stops showing there.' %}"
+                  data-confirm-label="{% translate 'Remove' %}" data-confirm-tone="danger">{% translate "Remove" %}</button>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>

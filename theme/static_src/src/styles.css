@@ -1590,6 +1590,21 @@ button.chat-reaction:hover { background: var(--brand-50); }
 .rich-text table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .rich-text th, .rich-text td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 .rich-text th { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.rich-text img { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+
+/* A Markdown field (tasks/partials/_markdown_tabs.html): over it "Write" / "Preview" and the formatting tools; the preview takes the textarea's place. */
+.markdown-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 30px; margin-bottom: 6px; }
+.markdown-tools { display: flex; align-items: center; gap: 2px; }
+.markdown-tool { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-md); color: var(--neutral-700); cursor: pointer; }
+.markdown-tool:hover { background: var(--neutral-100); color: var(--text-primary); }
+.markdown-tool-gap { width: 1px; height: 16px; margin: 0 4px; background: var(--border); }
+.markdown-tabs { display: inline-flex; flex-shrink: 0; padding: 2px; border-radius: var(--radius-md); background: var(--neutral-100); }
+.markdown-tab { padding: 3px 10px; border-radius: calc(var(--radius-md) - 2px); font-size: 12px; font-weight: 600; color: var(--neutral-600); cursor: pointer; }
+.markdown-tab.is-active { background: var(--surface-0); color: var(--text-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.markdown-preview { min-height: 148px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-0); overflow-wrap: anywhere; }
+
+/* The title strip of a box in the right column of the blog editor (blog/staff_article_edit.html). */
+.blog-box-title { padding: 10px 16px; font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid var(--border); background: var(--surface-1); }
 
 /* Support messages with their formatting marks (support/partials/_message_format.html). */
 .message-text code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85em; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); }

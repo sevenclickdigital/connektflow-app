@@ -13,6 +13,7 @@ from apps.accounts.views import health_check
 from apps.affiliates import views as affiliate_views
 from apps.api.api import api as agent_api
 from apps.api.api import mcp_short_address
+from apps.blog.api import api as blog_api
 from apps.common import legal_views, monitoring_views
 from apps.oauth_server import views as oauth_views
 from apps.oauth_server.metadata import MCP_API_PATH, MCP_PATH
@@ -78,6 +79,8 @@ urlpatterns = [
     # is Ninja's (patterns, app_namespace, instance_namespace) tuple,
     # which Django's path() handles natively.
     path("api/v1/", agent_api.urls),
+    # The blog the public site reads: open, read-only, no key.
+    path("api/blog/v1/", blog_api.urls),
     # OAuth 2.1 Authorization Server for the MCP connector flow (native
     # Claude Desktop login). django-oauth-toolkit serves /oauth/authorize/
     # + /oauth/token/ + /oauth/revoke_token/; apps.oauth_server adds DCR
@@ -198,6 +201,8 @@ PUBLIC_MEDIA_PREFIXES = (
     "media_library/",
     "avatars/",
     "workspaces/icons/",
+    # The blog's covers and pictures: the public site shows them to anyone.
+    "blog/",
 )
 
 

@@ -26,6 +26,8 @@ urlpatterns = [
     path("special-dates/", include("apps.calendar.staff_urls")),
     path("market-hashtags/", include("apps.radar.staff_urls")),
     path("help-videos/", include("apps.onboarding.staff_urls")),
+    # The public site's content.
+    path("blog/", include("apps.blog.staff_urls")),
     # System.
     path("platforms/", include("apps.social_accounts.staff_urls")),
     path("team/", include("apps.accounts.staff_urls")),

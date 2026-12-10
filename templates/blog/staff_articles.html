@@ -1,0 +1,74 @@
+{% extends "layouts/admin_shell.html" %}
+{% load i18n %}
+{% comment %}
+The blog's articles, the last changed first, a page at a time. A published
+article whose date has not come yet is shown as scheduled.
+{% endcomment %}
+{% block title %}{% translate "Blog" %} - {% translate "Administration" %} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% translate "Blog" %}</h1>
+    <p class="page-description">{% translate "The articles of the public site. A draft stays here until it is published." %}</p>
+  </div>
+  <a href="{% url 'blog_staff:article_new' %}" class="btn-brand">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    {% translate "New article" %}
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="{% url 'blog_staff:articles' %}" class="{% if not status %}btn-soft{% else %}btn-ghost{% endif %} text-sm">{% translate "All" %}</a>
+    {% for value, label in status_choices %}
+    <a href="?status={{ value }}" class="{% if status == value %}btn-soft{% else %}btn-ghost{% endif %} text-sm">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.object_list %}
+  <div class="a-card divide-y divide-neutral-300">
+    {% for article in page_obj %}
+    <div class="flex items-center gap-4 px-5 py-3.5">
+      {% if article.cover %}
+      <img src="{{ article.cover.url }}" alt="" class="w-16 h-10 rounded object-cover flex-shrink-0">
+      {% else %}
+      <span class="w-16 h-10 rounded bg-neutral-100 flex-shrink-0"></span>
+      {% endif %}
+      <div class="flex-1 min-w-0">
+        <a href="{% url 'blog_staff:article' article_id=article.pk %}" class="block text-sm font-semibold text-neutral-950 hover:text-brand-700 truncate">{{ article.title }}</a>
+        <p class="text-xs text-neutral-600 truncate">
+          {% if article.category %}{{ article.category.name }} · {% endif %}{% if article.author %}{{ article.author.name|default:article.author.email }} · {% endif %}{% if article.published_at %}{{ article.published_at|date:"d/m/Y H:i" }}{% else %}{% translate "No date" %}{% endif %}
+        </p>
+      </div>
+      {% if article.status == "draft" %}<span class="pill pill-neutral"><i></i>{% translate "Draft" %}</span>
+      {% elif article.published_at > now %}<span class="pill pill-warning"><i></i>{% translate "Scheduled" %}</span>
+      {% else %}<span class="pill pill-success"><i></i>{% translate "Published" %}</span>{% endif %}
+      <form method="post" action="{% url 'blog_staff:article_delete' article_id=article.pk %}"
+            data-confirm="{% translate 'Remove this article?' %}" data-confirm-body="{% translate 'It leaves the site, with its images. This cannot be undone.' %}"
+            data-confirm-label="{% translate 'Remove' %}" data-confirm-tone="danger">
+        {% csrf_token %}
+        <button type="submit" class="btn-ghost">{% translate "Remove" %}</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+  <div class="flex items-center justify-between">
+    <p class="text-xs text-neutral-500">{% blocktranslate with page=page_obj.number total=page_obj.paginator.num_pages %}Page {{ page }} of {{ total }}{% endblocktranslate %}</p>
+    <div class="flex items-center gap-2">
+      {% if page_obj.has_previous %}<a href="?{% if status %}status={{ status }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn-soft text-sm">{% translate "Previous" %}</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?{% if status %}status={{ status }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn-soft text-sm">{% translate "Next" %}</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="a-card px-6 py-10 text-center">
+    <p class="text-sm text-neutral-600">{% if status %}{% translate "No article with this status." %}{% else %}{% translate "No articles yet. Write the first one." %}{% endif %}</p>
+    <a href="{% url 'blog_staff:article_new' %}" class="btn-outline mt-4">{% translate "New article" %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
