@@ -23,12 +23,15 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from apps.automations import matching
 from apps.automations.forms import KEYWORD_MODE_CHOICES, AutomationRuleForm
-from apps.automations.models import AutomationLog, AutomationRule, PostAutomation
-from apps.inbox.models import InboxMessage
+from apps.automations.models import AutomationLog, AutomationRule, LogStep, PostAutomation
+from apps.inbox.models import InboxMessage, InboxReply
 from apps.members.decorators import require_permission
 from apps.members.models import WorkspaceMembership
 from apps.social_accounts.models import SocialAccount
@@ -88,13 +91,18 @@ def _has_text(values):
 
 
 def _rule_row_context(workspace, rule, *, sent_24h, error=None):
-    """Context for the ``_rule_row.html`` partial, which the toggle swaps in place."""
+    """Context for the ``_rule_row.html`` partial, which the toggle swaps in place.
+
+    Only someone who may manage rules reaches the toggle, so the row comes back
+    with its switch and actions.
+    """
     return {
         "workspace": workspace,
         "rule": rule,
         "rule_can_act": _rule_can_act(rule),
         "sent_24h": sent_24h,
         "row_error": error,
+        "can_manage": True,
     }
 
 
@@ -188,9 +196,16 @@ def rule_list(request, workspace_id):
     for rule in rules:
         rule.can_act = _rule_can_act(rule)
 
+    active = sum(1 for rule in rules if rule.is_active)
     context = {
         "workspace": workspace,
         "rules": rules,
+        "stats": {
+            "total": len(rules),
+            "active": active,
+            "off": len(rules) - active,
+            "sent_24h": sum(rule.sent_24h for rule in rules),
+        },
         "can_manage": request.workspace_membership.effective_permissions.get("reply_from_inbox", False),
     }
     return render(request, "automations/list.html", context)
@@ -316,7 +331,7 @@ def rule_toggle(request, workspace_id, rule_id):
             rule.is_active = True
             rule.save(update_fields=["is_active", "updated_at"])
         else:
-            error = "This rule has nothing to send, so it was left off. Add a public reply or a DM first."
+            error = _("This rule has nothing to send, so it was left off. Add a public reply or a DM first.")
     else:
         rule.is_active = False
         rule.save(update_fields=["is_active", "updated_at"])
@@ -458,6 +473,15 @@ def log_list(request, workspace_id):
         else:
             rule_filter = ""
 
+    # Counted before the outcome filter: the cards say how the entries divide,
+    # and the filter below picks one of those parts.
+    stats = logs.order_by().aggregate(
+        total=Count("id"),
+        sent=Count("id", filter=Q(outcome=AutomationLog.Outcome.SENT)),
+        failed=Count("id", filter=Q(outcome=AutomationLog.Outcome.FAILED)),
+    )
+    stats["skipped"] = stats["total"] - stats["sent"] - stats["failed"]
+
     outcome_filter = request.GET.get("outcome", "").strip()
     if outcome_filter:
         if outcome_filter in AutomationLog.Outcome.values:
@@ -472,9 +496,84 @@ def log_list(request, workspace_id):
         "workspace": workspace,
         "page_obj": page,
         "logs": page.object_list,
-        "rules": AutomationRule.objects.for_workspace(workspace.id).only("id", "name"),
+        "stats": stats,
+        # Ids as text: the filter select compares each choice with the value from the query string.
+        "rule_choices": [
+            (str(rule_id), name)
+            for rule_id, name in AutomationRule.objects.for_workspace(workspace.id).values_list("id", "name")
+        ],
         "outcome_choices": AutomationLog.Outcome.choices,
         "rule_filter": rule_filter,
         "outcome_filter": outcome_filter,
     }
     return render(request, "automations/log.html", context)
+
+
+def _duration(seconds):
+    """A wait's length in words: "2 hours", "30 minutes", "45 seconds"."""
+    if not isinstance(seconds, int) or seconds <= 0:
+        return ""
+    if seconds % 3600 == 0:
+        hours = seconds // 3600
+        return ngettext("%(count)s hour", "%(count)s hours", hours) % {"count": hours}
+    if seconds % 60 == 0:
+        minutes = seconds // 60
+        return ngettext("%(count)s minute", "%(count)s minutes", minutes) % {"count": minutes}
+    return ngettext("%(count)s second", "%(count)s seconds", seconds) % {"count": seconds}
+
+
+def _log_steps(log):
+    """The steps of one log row for ``_log_detail.html``, oldest first.
+
+    Rows written before steps were recorded (``AutomationLog.steps`` empty) are
+    told from what they kept: when each reply went out, and the public reply's
+    text from the inbox. The text of their private reply was never stored.
+    """
+    steps = []
+    for entry in log.steps if isinstance(log.steps, list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("kind"), str):
+            at = parse_datetime(entry["at"]) if isinstance(entry.get("at"), str) else None
+            steps.append({**entry, "at": at, "duration": _duration(entry.get("seconds"))})
+    if steps or log.inbox_message is None:
+        return steps, False
+
+    if log.public_reply_sent_at:
+        reply = (
+            log.inbox_message.replies.filter(author__isnull=True, status=InboxReply.Status.SENT)
+            .order_by("created_at")
+            .only("body")
+            .first()
+        )
+        steps.append(
+            {
+                "kind": LogStep.PUBLIC_REPLY,
+                "status": LogStep.SENT,
+                "at": log.public_reply_sent_at,
+                "text": reply.body if reply else "",
+            }
+        )
+    if log.private_reply_sent_at:
+        steps.append({"kind": LogStep.PRIVATE_REPLY, "status": LogStep.SENT, "at": log.private_reply_sent_at})
+    steps.sort(key=lambda step: step["at"])
+    return steps, bool(steps)
+
+
+@login_required
+@require_permission("use_inbox")
+def log_detail(request, workspace_id, log_id):
+    """One entry of the activity log: the comment, each step the automation took and what it sent.
+
+    A row of another workspace is a 404: the id comes from the URL.
+    """
+    workspace = _get_workspace(request, workspace_id)
+    log = get_object_or_404(
+        AutomationLog.objects.select_related("rule", "social_account", "inbox_message"),
+        id=log_id,
+        workspace=workspace,
+    )
+    steps, reconstructed = _log_steps(log)
+    return render(
+        request,
+        "automations/partials/_log_detail.html",
+        {"workspace": workspace, "log": log, "steps": steps, "reconstructed": reconstructed},
+    )

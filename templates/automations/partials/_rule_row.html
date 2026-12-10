@@ -1,112 +1,150 @@
-{% load i18n %}
+{% load i18n humanize %}
 {% comment %}
-One rule row. Swapped in place by the toggle (hx-swap="outerHTML"), so the
-wrapper id and the outermost element have to survive the swap — the toggle
-re-renders exactly this file.
+One rule in the list's table. Swapped in place by the switch
+(hx-swap="outerHTML"), so the row id and the outermost element have to survive
+the swap: the toggle re-renders exactly this file. data-state and data-name
+feed the list's tabs and search.
 
 ``row_error`` is set by the view when a toggle was refused; the rule comes back
-unchanged and the reason is shown inline rather than as a page-level message,
-because the thing that needs fixing is this row.
+unchanged and the reason is shown in the row rather than as a page-level
+message, because the thing that needs fixing is this rule.
 {% endcomment %}
-<div id="rule-row-{{ rule.id }}" class="px-5 py-4 border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50 transition-colors group">
-    <div class="flex items-start gap-4">
-        <!-- Active toggle -->
-        <form hx-post="{% url 'automations:toggle' workspace_id=workspace.id rule_id=rule.id %}"
-              hx-target="#rule-row-{{ rule.id }}"
-              hx-swap="outerHTML"
-              class="flex-shrink-0 pt-0.5">
-            {% csrf_token %}
-            <button type="submit"
-                    title="{% if rule.is_active %}{% translate 'Turn this rule off' %}{% else %}{% translate 'Turn this rule on' %}{% endif %}"
-                    class="relative inline-flex items-center cursor-pointer">
-                <span class="w-9 h-5 rounded-full transition-colors block {% if rule.is_active %}bg-brand-700{% else %}bg-neutral-300{% endif %}"></span>
-                <span class="absolute top-[2px] left-[2px] bg-white rounded-full h-4 w-4 transition-all {% if rule.is_active %}translate-x-full{% endif %}"></span>
-            </button>
-        </form>
-
-        <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-[14px] font-semibold text-neutral-900">{{ rule.name }}</h3>
-                {% comment %}
-                The one rule a channel can have for all its posts: while it
-                exists, the chooser refuses a second (``matching.account_wide_rule``).
-                {% endcomment %}
-                {% if rule.trigger_type == 'comment' and rule.post_scope != 'specific' %}
-                <span class="inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded bg-brand-50 text-brand-800"
-                      title="{% translate 'This rule answers every post on the channel. A channel takes only one rule like this.' %}">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
-                    {% translate "Every post on the channel" %}
-                </span>
-                {% endif %}
-                {% if not rule_can_act %}
-                <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">{% translate "Nothing to send" %}</span>
-                {% endif %}
-                {% if rule.max_per_hour == 0 %}
-                <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600">{% translate "Limit 0 — never sends" %}</span>
-                {% endif %}
-            </div>
-
-            <p class="text-[12px] text-neutral-600 mt-1 leading-relaxed">
-                <span class="text-neutral-500">{% blocktranslate with priority=rule.priority %}Priority {{ priority }}{% endblocktranslate %}</span>
-                &middot;
-                {% if rule.social_account %}{{ rule.social_account.account_name }}{% else %}{% translate "All Instagram and Facebook accounts" %}{% endif %}
-                &middot;
-                {% if rule.trigger_type == 'review' %}
-                {% if rule.review_ratings %}{% blocktranslate with stars=rule.review_ratings|join:", " %}Reviews with {{ stars }} stars{% endblocktranslate %}{% else %}{% translate "Every review" %}{% endif %}
-                {% elif rule.trigger_type == 'message' %}
-                {% if rule.message_source %}{{ rule.get_message_source_display }}{% else %}{% translate "Every private message" %}{% endif %}
-                {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% endif %}
-                {% if rule.first_message_only %}&middot; {% translate "Only the person's first message" %}{% endif %}
-                {% else %}
-                {% if rule.post_scope == 'specific' %}{% blocktranslate count counter=rule.post_ids|length %}{{ counter }} post{% plural %}{{ counter }} posts{% endblocktranslate %}{% else %}{% translate "Every post" %}{% endif %}
-                {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% else %}&middot; {% translate "Every comment" %}{% endif %}
-                {% endif %}
-            </p>
-
-            <p class="text-[12px] text-neutral-600 mt-0.5">
-                {% if rule.public_reply_enabled %}<span class="text-neutral-700">{% translate "Public reply" %}</span>{% endif %}
-                {% if rule.public_reply_enabled and rule.private_reply_enabled %} + {% endif %}
-                {% if rule.private_reply_enabled %}<span class="text-neutral-700">{% translate "DM" %}</span>{% endif %}
-                {% if not rule.public_reply_enabled and not rule.private_reply_enabled %}<span class="text-neutral-500">{% translate "No reply configured" %}</span>{% endif %}
-                &middot; <span class="text-neutral-500">{% blocktranslate with count=sent_24h|default:0 %}{{ count }} sent in the last 24h{% endblocktranslate %}</span>
-            </p>
-
-            {% if row_error %}
-            <p class="text-[12px] text-red-600 mt-2 flex items-start gap-1.5">
-                <svg class="w-3.5 h-3.5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                <span>{{ row_error }}</span>
-            </p>
+{% comment %}
+A rule drawn in the flow builder opens in the flow builder. The form editor
+cannot show a canvas, so sending someone there to edit a flow presents a
+version of their automation with the nodes, buttons and branches missing, and
+saving it would flatten what the form can see back onto the rule.
+{% endcomment %}
+{% if rule.post_automation %}{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=rule.post_automation.platform_post_id as edit_url %}{% else %}{% url 'automations:edit' workspace_id=workspace.id rule_id=rule.id as edit_url %}{% endif %}
+<tr id="rule-row-{{ rule.id }}" class="hover:bg-neutral-50 align-top" data-rule
+    data-state="{% if rule.is_active %}on{% else %}off{% endif %}"
+    data-name="{{ rule.name|lower }} {{ rule.social_account.account_name|default:''|lower }}"
+    x-show="matches($el)">
+    <td class="pl-4 pr-2.5 py-3">
+        <div class="flex items-center gap-2 flex-wrap">
+            {% if can_manage %}
+            <a href="{{ edit_url }}" class="font-semibold text-neutral-950 hover:text-brand-800">{{ rule.name }}</a>
+            {% else %}
+            <span class="font-semibold text-neutral-950">{{ rule.name }}</span>
+            {% endif %}
+            {% comment %}
+            The one rule a channel can have for all its posts: while it exists,
+            the chooser refuses a second (``matching.account_wide_rule``).
+            {% endcomment %}
+            {% if rule.trigger_type == 'comment' and rule.post_scope != 'specific' %}
+            <span class="pill pill-brand" title="{% translate 'This rule answers every post on the channel. A channel takes only one rule like this.' %}">{% translate "Every post on the channel" %}</span>
+            {% endif %}
+            {% if not rule_can_act %}
+            <span class="pill pill-warning">{% translate "Nothing to send" %}</span>
+            {% endif %}
+            {% if rule.max_per_hour == 0 %}
+            <span class="pill pill-neutral">{% translate "Limit 0 — never sends" %}</span>
             {% endif %}
         </div>
-
-        <div class="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-            {% comment %}
-            A rule drawn in the flow builder opens in the flow builder. The
-            form editor cannot show a canvas, so sending someone there to edit
-            a flow presents a version of their automation with the nodes,
-            buttons and branches missing — and saving it would flatten what the
-            form can see back onto the rule.
-            {% endcomment %}
-            <a href="{% if rule.post_automation %}{% url 'automations:flow_builder' workspace_id=workspace.id platform_post_id=rule.post_automation.platform_post_id %}{% else %}{% url 'automations:edit' workspace_id=workspace.id rule_id=rule.id %}{% endif %}"
-               title="{% if rule.post_automation %}{% translate 'Open the flow builder' %}{% else %}{% translate 'Edit this rule' %}{% endif %}"
-               class="w-7 h-7 flex items-center justify-center rounded-md text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 transition-all">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            </a>
-            {% comment %}
-              The confirmation names what is NOT deleted. AutomationLog.rule is
-              SET_NULL, so the history of what this rule already posted in public
-              survives the rule — and users reasonably assume deleting the rule
-              erases its trail.
-            {% endcomment %}
-            <form x-data method="post" action="{% url 'automations:delete' workspace_id=workspace.id rule_id=rule.id %}"
-                  @submit="if(!confirm('{% translate 'Delete this rule? Its history in the activity log is kept — deleting the rule does not erase what it already posted.' %}')) $event.preventDefault()">
-                {% csrf_token %}
-                <button type="submit"
-                        title="{% translate 'Delete this rule' %}"
-                        class="w-7 h-7 flex items-center justify-center rounded-md text-neutral-500 hover:text-red-500 hover:bg-red-50 transition-all cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
-                </button>
-            </form>
+        <p class="text-xs text-neutral-600 mt-1">
+            {% blocktranslate with priority=rule.priority %}Priority {{ priority }}{% endblocktranslate %}
+            &middot;
+            {% if rule.trigger_type == 'review' %}
+            {% if rule.review_ratings %}{% blocktranslate with stars=rule.review_ratings|join:", " %}Reviews with {{ stars }} stars{% endblocktranslate %}{% else %}{% translate "Every review" %}{% endif %}
+            {% elif rule.trigger_type == 'message' %}
+            {% if rule.message_source %}{{ rule.get_message_source_display }}{% else %}{% translate "Every private message" %}{% endif %}
+            {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% endif %}
+            {% if rule.first_message_only %}&middot; {% translate "Only the person's first message" %}{% endif %}
+            {% else %}
+            {% if rule.post_scope == 'specific' %}{% blocktranslate count counter=rule.post_ids|length %}{{ counter }} post{% plural %}{{ counter }} posts{% endblocktranslate %}{% else %}{% translate "Every post" %}{% endif %}
+            {% if rule.include_keywords %}&middot; {% blocktranslate count counter=rule.include_keywords|length %}{{ counter }} keyword{% plural %}{{ counter }} keywords{% endblocktranslate %}{% else %}&middot; {% translate "Every comment" %}{% endif %}
+            {% endif %}
+        </p>
+        {% if row_error %}
+        <p class="text-xs text-[var(--error-700)] mt-2 flex items-start gap-1.5" role="alert">
+            <svg class="w-3.5 h-3.5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>{{ row_error }}</span>
+        </p>
+        {% endif %}
+    </td>
+    <td class="px-2.5 py-3">
+        {% if rule.social_account %}
+        <span class="inline-flex" title="{{ rule.social_account.account_name }}" aria-label="{{ rule.social_account.account_name }}">{% include "partials/_platform_icon.html" with platform=rule.social_account.platform size="md" %}</span>
+        {% else %}
+        {% translate "All Instagram and Facebook accounts" as every_account %}
+        <span class="inline-flex items-center gap-1.5" title="{{ every_account }}" aria-label="{{ every_account }}">{% include "partials/_platform_icon.html" with platform="instagram" size="md" %}{% include "partials/_platform_icon.html" with platform="facebook" size="md" %}</span>
+        {% endif %}
+    </td>
+    <td class="px-2.5 py-3 whitespace-nowrap">
+        {% if rule.trigger_type == 'review' %}<span class="pill pill-warning">{% translate "Reviews" %}</span>
+        {% elif rule.trigger_type == 'message' %}<span class="pill pill-info">{% translate "Direct messages" %}</span>
+        {% else %}<span class="pill pill-brand">{% translate "Comments" %}</span>{% endif %}
+        <p class="text-xs text-neutral-600 mt-1.5">
+            {% if rule.public_reply_enabled %}{% translate "Public reply" %}{% endif %}{% if rule.public_reply_enabled and rule.private_reply_enabled %} + {% endif %}{% if rule.private_reply_enabled %}{% translate "DM" %}{% endif %}
+            {% if not rule.public_reply_enabled and not rule.private_reply_enabled %}{% translate "No reply configured" %}{% endif %}
+        </p>
+    </td>
+    <td class="px-2.5 py-3 text-right font-semibold text-neutral-950 tabular-nums">{{ sent_24h|default:0|intcomma }}</td>
+    <td class="px-2.5 py-3 whitespace-nowrap">
+        {% if can_manage %}
+        <form hx-post="{% url 'automations:toggle' workspace_id=workspace.id rule_id=rule.id %}"
+              hx-target="#rule-row-{{ rule.id }}" hx-swap="outerHTML" class="flex items-center gap-2">
+            <button type="submit" role="switch" aria-checked="{% if rule.is_active %}true{% else %}false{% endif %}"
+                    title="{% if rule.is_active %}{% translate 'Turn this rule off' %}{% else %}{% translate 'Turn this rule on' %}{% endif %}"
+                    aria-label="{% if rule.is_active %}{% translate 'Turn this rule off' %}{% else %}{% translate 'Turn this rule on' %}{% endif %}"
+                    class="relative w-9 h-5 rounded-full transition-colors flex-shrink-0 cursor-pointer {% if rule.is_active %}bg-brand-700{% else %}bg-neutral-300{% endif %}">
+                <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform {% if rule.is_active %}translate-x-4{% endif %}"></span>
+            </button>
+            <span class="text-xs font-medium {% if rule.is_active %}text-neutral-900{% else %}text-neutral-600{% endif %}">{% if rule.is_active %}{% translate "Active" context "rule" %}{% else %}{% translate "Off" context "rule" %}{% endif %}</span>
+        </form>
+        {% elif rule.is_active %}
+        <span class="pill pill-success"><i></i>{% translate "Active" context "rule" %}</span>
+        {% else %}
+        <span class="pill pill-neutral"><i></i>{% translate "Off" context "rule" %}</span>
+        {% endif %}
+    </td>
+    <td class="pl-2.5 pr-4 py-3">
+        {% comment %}
+        The publish list's kebab menu (calendar/partials/_post_actions_menu.html):
+        teleported to <body> and placed with placeMenu so the table's scroll box
+        does not clip it, and hidden with x-show so the delete form is still in
+        the page when the confirmation dialog submits it.
+        {% endcomment %}
+        <div x-data="{ open: false }" class="flex justify-end"
+             @click.outside="open = false" @scroll.window="open = false" @keydown.escape.window="open = false">
+            <button type="button" @click.stop="open = !open; if (open) placeMenu($el, $refs.menu)" :aria-expanded="open.toString()"
+                    aria-label="{% translate 'More actions' %}" title="{% translate 'More actions' %}"
+                    class="p-1.5 rounded-full border border-neutral-300 text-neutral-500 hover:border-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg>
+            </button>
+            <template x-teleport="body">
+                <div x-show="open" x-ref="menu" x-cloak @click.outside="open = false"
+                     class="fixed z-[9999] w-48 bg-white rounded-xl border border-neutral-300 shadow-lg py-1">
+                    {% if can_manage %}
+                    <a href="{{ edit_url }}" class="flex items-center gap-2 px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 transition-colors">
+                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        {% translate "Edit" %}
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'automations:log' workspace_id=workspace.id %}?rule={{ rule.id }}" class="flex items-center gap-2 px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 transition-colors">
+                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        {% translate "See activity" %}
+                    </a>
+                    {% if can_manage %}
+                    {% comment %}
+                    The confirmation names what is NOT deleted. AutomationLog.rule is
+                    SET_NULL, so the history of what this rule already posted in
+                    public survives the rule.
+                    {% endcomment %}
+                    <form method="post" action="{% url 'automations:delete' workspace_id=workspace.id rule_id=rule.id %}"
+                          data-confirm="{% translate 'Delete this rule?' %}"
+                          data-confirm-body="{% translate 'Its history in the activity log is kept: deleting the rule does not erase what it already posted.' %}"
+                          data-confirm-tone="danger" data-confirm-label="{% translate 'Delete' %}">
+                        {% csrf_token %}
+                        <button type="submit" @click="open = false"
+                                class="flex items-center gap-2 w-full px-3 py-2 text-sm text-[var(--error-700)] hover:bg-[var(--error-50)] transition-colors cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            {% translate "Delete" %}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </template>
         </div>
-    </div>
-</div>
+    </td>
+</tr>

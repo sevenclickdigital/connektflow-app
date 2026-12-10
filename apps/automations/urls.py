@@ -78,4 +78,5 @@ urlpatterns = [
     # would be prefetchable.
     path("<uuid:rule_id>/test/", views.rule_test, name="test"),
     path("log/", views.log_list, name="log"),
+    path("log/<uuid:log_id>/", views.log_detail, name="log_detail"),
 ]

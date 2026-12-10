@@ -754,6 +754,66 @@ def test_a_graph_flow_whose_private_message_is_refused_says_so(db, account, rule
     assert "no private message" in row.detail
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_graph_flow_writes_each_step_on_the_log(account, rule):
+    """The activity log's details read these steps: what went out, with its text, and what failed and why."""
+    _attach_flow(rule, account, _BUTTON_FLOW)
+    message = make_comment(account)
+
+    class _Provider:
+        @staticmethod
+        def reply_to_message(**kwargs):
+            pass
+
+    with (
+        patch("apps.inbox.services.send_reply"),
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=_Provider()),
+    ):
+        actions.run_for_message(str(message.id))
+
+    steps = AutomationLog.objects.get(inbox_message=message).steps
+    assert [(step["kind"], step["status"]) for step in steps] == [("public_reply", "sent"), ("message", "sent")]
+    assert steps[0]["text"] == "On its way, Dana!"
+    assert steps[1]["text"] == "Here it is"
+
+
+def test_a_refused_message_is_a_failed_step_with_its_reason(db, account, rule):
+    _attach_flow(rule, account, _BUTTON_FLOW)
+    message = make_comment(account)
+
+    class _Provider:
+        @staticmethod
+        def reply_to_message(**kwargs):
+            raise RuntimeError("refused")
+
+    with (
+        patch("apps.inbox.services.send_reply"),
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("providers.get_provider", return_value=_Provider()),
+    ):
+        actions.run_for_message(str(message.id))
+
+    failed = AutomationLog.objects.get(inbox_message=message).steps[-1]
+    assert (failed["kind"], failed["status"], failed["text"]) == ("message", "failed", "Here it is")
+    assert failed["error"]
+
+
+def test_both_halves_of_a_rule_are_steps_on_the_log(db, account, both_halves_rule):
+    message = make_comment(account)
+
+    with (
+        patch("apps.inbox.services.send_reply"),
+        patch.object(actions, "_dispatch_private_reply", side_effect=RuntimeError("send api down")),
+    ):
+        actions.run_for_message(str(message.id))
+
+    steps = AutomationLog.objects.get(inbox_message=message).steps
+    assert [(step["kind"], step["status"]) for step in steps] == [("public_reply", "sent"), ("private_reply", "failed")]
+    assert steps[0]["text"] == "On its way, Dana!"
+    assert steps[1]["text"] == "Here is the guide, Dana."
+
+
 # ---------------------------------------------------------------------------
 # The random step
 # ---------------------------------------------------------------------------

@@ -124,6 +124,7 @@ class PageHelpVideo(models.Model):
         DATES = "dates", _("Special dates")
         INBOX = "inbox", pgettext_lazy("menu", "Inbox")
         AUTOMATIONS = "automations", pgettext_lazy("menu", "Automation")
+        AUTOMATION_ACTIVITY = "automation_activity", pgettext_lazy("tab", "Automations' activity")
         CONTACTS = "contacts", pgettext_lazy("menu", "Contacts")
         ANALYTICS = "analytics", _("Reports")
         ADS = "ads", _("Ads")

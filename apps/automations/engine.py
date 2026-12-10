@@ -51,9 +51,10 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.automations import flow as flow_compiler
-from apps.automations.models import AutomationLog, AutomationRule, FlowRun
+from apps.automations.models import AutomationLog, AutomationRule, FlowRun, LogStep
 
 logger = logging.getLogger(__name__)
 
@@ -620,6 +621,22 @@ def _node_buttons(node: dict, run: FlowRun, context: dict) -> list[dict]:
     return built
 
 
+def _journal(run: FlowRun, context: dict, kind: str, status: str, **fields: Any) -> None:
+    """Record one step of this run on the comment's log row (``actions.record_step``).
+
+    The row is looked up once per wake and kept on the context. The record is
+    secondary to the flow: a failure here is logged and never stops a send.
+    """
+    from apps.automations.actions import record_step
+
+    try:
+        if "journal_row" not in context:
+            context["journal_row"] = context.get("claim") or _claim_of(run)
+        record_step(context["journal_row"], kind, status, **fields)
+    except Exception as exc:
+        logger.warning("Flow run %s could not record a %s step error_type=%s", run.pk, kind, type(exc).__name__)
+
+
 #: Written on the log when an audio is the first private message to a comment.
 AUDIO_FIRST_DETAIL = "An audio cannot be the first private message to a comment; put it after a button the person taps."
 
@@ -666,6 +683,16 @@ def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
         logger.info("Flow run %s cannot open the conversation with an audio; node %s stops.", run.pk, node["id"])
         if isinstance(context.get("details"), list):
             context["details"].append(AUDIO_FIRST_DETAIL)
+        _journal(
+            run,
+            context,
+            LogStep.MESSAGE,
+            LogStep.FAILED,
+            audio=True,
+            error=_(
+                "An audio cannot be the first private message to a comment: put it after a button the person taps."
+            ),
+        )
         return False
 
     extra: dict[str, Any] = {}
@@ -682,6 +709,14 @@ def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
     elif run.comment_id:
         if context.get("private_reply_sent"):
             logger.info("Flow run %s already used the comment's one private reply; node %s waits.", run.pk, node["id"])
+            _journal(
+                run,
+                context,
+                LogStep.MESSAGE,
+                LogStep.SKIPPED,
+                text=text,
+                error=_("Not sent: a comment takes one private message until the person answers it."),
+            )
             return False
         extra["private_reply_to_comment_id"] = run.comment_id
         private_reply = True
@@ -689,16 +724,29 @@ def _send_node(node: dict, run: FlowRun, context: dict) -> bool:
         logger.warning("Flow run %s has nobody to address; stopping.", run.pk)
         return False
 
-    provider = get_provider(account.platform, _resolve_publish_credentials(account))
-    provider.reply_to_message(
-        access_token=account.oauth_access_token,
-        message_id=run.comment_id or run.recipient_id,
-        text=text,
-        extra=extra,
-        # Never HUMAN_AGENT — an automated message must not claim a person is
-        # answering. Same reasoning as ``actions._dispatch_private_reply``.
-        human_agent=False,
-    )
+    sent_as = {
+        "text": text,
+        "buttons": [button["title"] for button in buttons],
+        "image": bool(image_url),
+        "audio": bool(audio_url),
+    }
+    try:
+        provider = get_provider(account.platform, _resolve_publish_credentials(account))
+        provider.reply_to_message(
+            access_token=account.oauth_access_token,
+            message_id=run.comment_id or run.recipient_id,
+            text=text,
+            extra=extra,
+            # Never HUMAN_AGENT — an automated message must not claim a person is
+            # answering. Same reasoning as ``actions._dispatch_private_reply``.
+            human_agent=False,
+        )
+    except Exception as exc:
+        from apps.inbox.services import reply_failure_reason
+
+        _journal(run, context, LogStep.MESSAGE, LogStep.FAILED, error=reply_failure_reason(exc), **sent_as)
+        raise
+    _journal(run, context, LogStep.MESSAGE, LogStep.SENT, **sent_as)
     if private_reply:
         context["private_reply_sent"] = True
     return True
@@ -792,9 +840,11 @@ def _step_without_message(run: FlowRun, graph: Any, node: dict, context: dict, p
         return True
     if node_type == "delay":
         _park_on_timer(run, node)
+        _journal(run, context, LogStep.WAIT, LogStep.WAITING, seconds=delay_seconds(node))
         return True
     if node_type == "webhook":
         _queue_webhook(run, node, context)
+        _journal(run, context, LogStep.WEBHOOK, LogStep.QUEUED)
         pending.extend(_next_node_ids(graph, node_id))
         return True
     if node_type == "reply_comment" and context.get("deferred"):
@@ -955,6 +1005,7 @@ def _advance(run: FlowRun, graph: Any, start_node_ids: list[str], context: dict)
                     continue
                 if waits_for_reply(node):
                     _park_on_timer(run, node, "wait_")
+                    _journal(run, context, LogStep.WAIT_ANSWER, LogStep.WAITING, seconds=delay_seconds(node, "wait_"))
                 pending.extend(_next_node_ids(graph, node_id))
                 return _drain(run, graph, nodes, pending, visited, context, sent)
 

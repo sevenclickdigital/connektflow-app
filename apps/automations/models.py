@@ -467,6 +467,23 @@ class FlowRun(models.Model):
         return f"Flow run ({state})"
 
 
+class LogStep:
+    """The kinds and states of an ``AutomationLog.steps`` entry, written by ``actions.record_step`` and read by ``_log_detail.html``."""
+
+    PUBLIC_REPLY = "public_reply"
+    PRIVATE_REPLY = "private_reply"
+    MESSAGE = "message"
+    WAIT = "wait"
+    WAIT_ANSWER = "wait_answer"
+    WEBHOOK = "webhook"
+
+    SENT = "sent"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    WAITING = "waiting"
+    QUEUED = "queued"
+
+
 class AutomationLog(models.Model):
     """One comment this workspace has already acted on, plus why.
 
@@ -503,13 +520,13 @@ class AutomationLog(models.Model):
     """
 
     class Outcome(models.TextChoices):
-        SENT = "sent", "Sent"
-        SKIPPED_LIMIT = "skipped_limit", "Hourly limit reached"
-        SKIPPED_WINDOW = "skipped_window", "Outside reply window"
-        SKIPPED_OWN = "skipped_own", "Own comment"
-        SKIPPED_DUPLICATE = "skipped_duplicate", "Already handled"
-        NO_MATCH = "no_match", "No rule matched"
-        FAILED = "failed", "Send failed"
+        SENT = "sent", _("Sent")
+        SKIPPED_LIMIT = "skipped_limit", _("Hourly limit reached")
+        SKIPPED_WINDOW = "skipped_window", _("Outside reply window")
+        SKIPPED_OWN = "skipped_own", _("Own comment")
+        SKIPPED_DUPLICATE = "skipped_duplicate", _("Already handled")
+        NO_MATCH = "no_match", _("No rule matched")
+        FAILED = "failed", _("Send failed")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(
@@ -568,6 +585,10 @@ class AutomationLog(models.Model):
         default="",
     )
     detail = models.TextField(blank=True, default="")
+    #: What the automation did with this comment or message, in order: one
+    #: entry per step (``actions.record_step``), read by the activity log's
+    #: details. Rows written before it existed are empty.
+    steps = models.JSONField(default=list, blank=True, db_default=models.Value([], models.JSONField()))
     #: The output this comment was given at each "in sequence" step:
     #: ``{node_id: output}``. Kept so the public reply, the private walk and a
     #: run resumed by a tap all follow the path the comment was first given.

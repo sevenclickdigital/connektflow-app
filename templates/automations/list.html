@@ -1,80 +1,133 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n humanize %}
 
 {% block title %}{% translate "Automations" %} - {{ workspace.name }} - Connekt Flow{% endblock %}
 
+{% block page_header %}
+<div class="page-header">
+    {# The text gives way before the tabs drop to a line of their own. #}
+    <div class="min-w-0 flex-1 basis-80">
+        <h1 class="page-title">{% translate "Automations" %}</h1>
+        <p class="page-description">{% translate "Reply to comments by keyword — a public reply, a DM, or both. Rules run in priority order and the first match wins." %}</p>
+    </div>
+    <div class="flex items-center gap-2">
+        {% include "composer/partials/_ideas_hero_toggle.html" with tab="automations" %}
+        {% include "automations/partials/_tabs.html" with active="rules" %}
+    </div>
+</div>
+{% endblock %}
+
 {% block content %}
+{% include "composer/partials/_ideas_hero.html" with tab="automations" %}
+
+{% if rules %}
 {% comment %}
-Full width, no max-w: this is a working screen, like the inbox and the
-gallery, not a settings form. Capped at 3xl the rules sat in the left half
-of the page with the rest of the width left empty.
+The status tabs and the search run in the browser over data-state and
+data-name on each row: every rule is already on the page. The switch swaps its
+row in place, so the counts are read from the rows again after each swap
+(`tick`) instead of coming from the server once.
 {% endcomment %}
-<div>
-    <!-- Header -->
-    {% comment %}
-    The actions never shrink: with both of them in the flex row and nothing
-    stopping it, "Activity log" wrapped onto three lines and squeezed the
-    button into a two-line block. The heading keeps the slack instead, and
-    the row wraps as a whole on a narrow screen.
-    {% endcomment %}
-    <div class="flex items-start justify-between gap-4 flex-wrap mb-6">
-        <div class="min-w-0 flex-1">
-            <h2 class="text-xl font-semibold text-neutral-950 tracking-tight">{% translate "Automations" %}</h2>
-            <p class="text-sm text-neutral-600 mt-0.5">{% translate "Reply to comments by keyword — a public reply, a DM, or both. Rules run in priority order and the first match wins." %}</p>
+<div x-data="{
+        tab: 'all',
+        query: '',
+        tick: 0,
+        rows() { this.tick; return [...this.$root.querySelectorAll('[data-rule]')]; },
+        count(state) { return this.rows().filter(el => !state || el.dataset.state === state).length; },
+        matches(el) {
+            if (this.tab !== 'all' && el.dataset.state !== this.tab) return false;
+            const q = this.query.trim().toLowerCase();
+            return !q || el.dataset.name.includes(q);
+        },
+        anyShown() { return this.rows().some(el => this.matches(el)); },
+     }"
+     @htmx:after-settle="tick++">
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="a-card p-4 flex items-center gap-3">
+            <div class="tile bg-brand-100 text-brand-700"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="min-w-0"><div class="text-2xl font-bold leading-none tracking-tight text-neutral-950">{{ stats.total|intcomma }}</div><div class="text-sm text-neutral-600 mt-1 truncate">{% translate "Rules" %}</div></div>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-            {% include "composer/partials/_ideas_hero_toggle.html" with tab="automations" %}
-            <a href="{% url 'automations:log' workspace_id=workspace.id %}"
-               class="text-[13px] font-medium text-neutral-600 hover:text-neutral-800 transition-colors whitespace-nowrap">{% translate "Activity log" %}</a>
+        <div class="a-card p-4 flex items-center gap-3">
+            <div class="tile bg-[var(--success-50)] text-[var(--success-500)]"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="min-w-0"><div class="text-2xl font-bold leading-none tracking-tight text-neutral-950" x-text="count('on')">{{ stats.active }}</div><div class="text-sm text-neutral-600 mt-1 truncate">{% translate "Active" context "rules, plural" %}</div></div>
+        </div>
+        <div class="a-card p-4 flex items-center gap-3">
+            <div class="tile bg-neutral-100 text-neutral-600"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg></div>
+            <div class="min-w-0"><div class="text-2xl font-bold leading-none tracking-tight text-neutral-950" x-text="count('off')">{{ stats.off }}</div><div class="text-sm text-neutral-600 mt-1 truncate">{% translate "Off" context "rules, plural" %}</div></div>
+        </div>
+        <div class="a-card p-4 flex items-center gap-3">
+            <div class="tile bg-brand-100 text-brand-700"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+            <div class="min-w-0"><div class="text-2xl font-bold leading-none tracking-tight text-neutral-950">{{ stats.sent_24h|intcomma }}</div><div class="text-sm text-neutral-600 mt-1 truncate">{% translate "Sent in the last 24h" %}</div></div>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="a-pill-group" role="tablist">
+            <button type="button" :class="tab === 'all' && 'active'" @click="tab = 'all'">{% translate "All" context "rules, plural" %} (<span x-text="count('')">{{ stats.total }}</span>)</button>
+            <button type="button" :class="tab === 'on' && 'active'" @click="tab = 'on'">{% translate "Active" context "rules, plural" %} (<span x-text="count('on')">{{ stats.active }}</span>)</button>
+            <button type="button" :class="tab === 'off' && 'active'" @click="tab = 'off'">{% translate "Off" context "rules, plural" %} (<span x-text="count('off')">{{ stats.off }}</span>)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-full sm:w-64">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" x-model="query" maxlength="100" class="form-input-styled pl-9 py-1.5 text-[13px] rounded-lg"
+                       placeholder="{% translate 'Search rules…' %}" aria-label="{% translate 'Search rules…' %}">
+            </div>
             {% if can_manage %}
-            {% comment %}
-            Opens the flow chooser, not the form: a rule is drawn on a canvas,
-            and the chooser is what tells the canvas which channel it listens
-            to and which posts it answers for.
-            {% endcomment %}
-            <a href="{% url 'automations:flow_new' workspace_id=workspace.id %}"
-               class="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-white rounded-full transition-all duration-150 whitespace-nowrap"
-               style="background: var(--primary); box-shadow: var(--shadow-primary);">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            {# Opens the flow chooser: it tells the canvas which channel the rule listens to and which posts it answers for. #}
+            <a href="{% url 'automations:flow_new' workspace_id=workspace.id %}" class="chip rounded-full px-4 active">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                 {% translate "New Rule" %}
             </a>
             {% endif %}
         </div>
     </div>
 
-    {% include "composer/partials/_ideas_hero.html" with tab="automations" %}
-
-    {% if rules %}
-    <div class="bg-white border border-neutral-300 rounded-xl overflow-hidden" style="box-shadow: var(--shadow-xs);">
-        {% comment %}
-          ``can_act`` and ``sent_24h`` are both attached to each rule by the view
-          — the first because the template has no way to ask "is there sendable
-          text in this JSON list", the second because counting per row would be
-          one query against the log table per rule.
-        {% endcomment %}
-        {% for rule in rules %}
-            {% include "automations/partials/_rule_row.html" with rule=rule rule_can_act=rule.can_act sent_24h=rule.sent_24h %}
-        {% endfor %}
+    <div class="a-card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[44rem] text-sm">
+                <thead>
+                    <tr class="border-b border-neutral-300 text-left text-xs font-semibold text-neutral-600 whitespace-nowrap">
+                        <th class="pl-4 pr-2.5 py-3">{% translate "Rule" %}</th>
+                        <th class="px-2.5 py-3 w-16">{% translate "Channel" %}</th>
+                        <th class="px-2.5 py-3">{% translate "Trigger and reply" %}</th>
+                        <th class="px-2.5 py-3 text-right">{% translate "Sent (24h)" %}</th>
+                        <th class="px-2.5 py-3">{% translate "Status" %}</th>
+                        <th class="pl-2.5 pr-4 py-3 text-right">{% translate "Actions" %}</th>
+                    </tr>
+                </thead>
+                {% comment %}
+                ``can_act`` and ``sent_24h`` are attached to each rule by the
+                view: a template cannot ask "is there sendable text in this
+                JSON list", and counting per row would be one query against
+                the log table per rule.
+                {% endcomment %}
+                <tbody class="divide-y divide-neutral-100">
+                    {% for rule in rules %}
+                        {% include "automations/partials/_rule_row.html" with rule=rule rule_can_act=rule.can_act sent_24h=rule.sent_24h %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="px-4 py-8 text-center text-sm text-neutral-600" x-show="!anyShown()" x-cloak>{% translate "No rule matches these filters." %}</p>
     </div>
 
-    <p class="text-[12px] text-neutral-500 mt-3">
+    <p class="text-xs text-neutral-600 mt-3">
         {% translate "Rules are checked from the lowest priority number up, and the first rule that matches a comment is the only one that replies to it." %}
     </p>
-    {% else %}
-    <div class="bg-white border border-neutral-300 rounded-xl p-12 text-center" style="box-shadow: var(--shadow-xs);">
-        <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background: var(--surface-2);">
-            <svg class="w-6 h-6" style="color: var(--text-ghost);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <h3 class="text-sm font-semibold text-neutral-900 mb-1">{% translate "No automations yet" %}</h3>
-        <p class="text-[13px] text-neutral-600 max-w-sm mx-auto">{% translate 'Create a rule to answer comments automatically — for example, reply with a link whenever somebody comments "price".' %}</p>
-        {% if can_manage %}
-        <a href="{% url 'automations:flow_new' workspace_id=workspace.id %}"
-           class="inline-flex items-center gap-1.5 px-4 py-2 mt-4 text-[13px] font-semibold text-white rounded-full transition-all duration-150"
-           style="background: var(--primary); box-shadow: var(--shadow-primary);">
-            {% translate "Create the first rule" %}
-        </a>
-        {% endif %}
+</div>
+{% else %}
+<div class="a-card rounded-xl p-12 text-center">
+    <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style="background: var(--surface-2);">
+        <svg class="w-6 h-6" style="color: var(--text-ghost);" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     </div>
+    <h2 class="text-sm font-semibold text-neutral-900 mb-1">{% translate "No automations yet" %}</h2>
+    <p class="text-[13px] text-neutral-600 max-w-sm mx-auto">{% translate 'Create a rule to answer comments automatically — for example, reply with a link whenever somebody comments "price".' %}</p>
+    {% if can_manage %}
+    <a href="{% url 'automations:flow_new' workspace_id=workspace.id %}" class="btn-brand mt-4">
+        {% translate "Create the first rule" %}
+    </a>
     {% endif %}
 </div>
+{% endif %}
 {% endblock %}

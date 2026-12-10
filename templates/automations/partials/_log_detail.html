@@ -1,0 +1,122 @@
+{% load i18n %}
+{% comment %}
+One activity-log entry, loaded into the log page's modal (views.log_detail):
+what started it, then each step the automation took (AutomationLog.steps),
+with the text it sent and, for a step that failed, why. Every text here came
+from the platform or from the rule's author and is autoescaped: no |safe.
+{% endcomment %}
+<div class="modal-header">
+    <div class="modal-icon {% if log.outcome == 'sent' %}is-success{% elif log.outcome == 'failed' %}is-error{% else %}is-brand{% endif %}">
+        {% if log.outcome == 'failed' %}
+        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        {% else %}
+        <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        {% endif %}
+    </div>
+    <div class="min-w-0">
+        <h2 class="modal-title" id="log-detail-title">{% if log.rule %}{{ log.rule.name }}{% else %}{% translate "Deleted rule" %}{% endif %}</h2>
+        <div class="modal-meta flex-wrap">
+            {% include "partials/_platform_icon.html" with platform=log.social_account.platform size="sm" %}
+            <span>{{ log.social_account.account_name }}</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>{{ log.created_at|date:"j M Y, H:i" }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-body">
+    <div>
+        {% if log.outcome == 'sent' %}<span class="pill pill-success"><i></i>{{ log.get_outcome_display }}</span>
+        {% elif log.outcome == 'failed' %}<span class="pill pill-error"><i></i>{{ log.get_outcome_display }}</span>
+        {% elif log.outcome %}<span class="pill pill-neutral"><i></i>{{ log.get_outcome_display }}</span>
+        {% else %}<span class="pill pill-warning"><i></i>{% translate "Pending" %}</span>{% endif %}
+    </div>
+
+    <ol class="relative ml-3 border-l border-neutral-300 space-y-5">
+        {% with message=log.inbox_message %}
+        <li class="relative pl-6">
+            <span class="absolute -left-3 top-0 w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center ring-4 ring-white">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+            </span>
+            <div class="flex items-baseline justify-between gap-3">
+                <p class="text-sm font-semibold text-neutral-950">
+                    {% if message.message_type == 'review' %}{% translate "Review received" %}{% elif message.message_type == 'comment' or not message %}{% translate "Comment received" %}{% else %}{% translate "Message received" %}{% endif %}
+                </p>
+                <time class="text-xs text-neutral-600 whitespace-nowrap" datetime="{{ log.commented_at|date:'c' }}">{{ log.commented_at|date:"H:i" }}</time>
+            </div>
+            {% if message %}
+            <div class="mt-1.5 rounded-lg bg-neutral-50 border border-neutral-200 px-3 py-2">
+                <p class="text-xs font-semibold text-neutral-800">{% if message.sender_name %}{{ message.sender_name }}{% else %}{% translate "Unknown" %}{% endif %}</p>
+                <p class="text-sm text-neutral-800 whitespace-pre-line break-words">{{ message.body }}</p>
+            </div>
+            {% else %}
+            <p class="text-xs text-neutral-600 mt-1">{% translate "The message is no longer in the inbox." %}</p>
+            {% endif %}
+        </li>
+        {% endwith %}
+
+        {% for step in steps %}
+        <li class="relative pl-6">
+            <span class="absolute -left-3 top-0 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white
+                {% if step.status == 'sent' %}bg-[var(--success-50)] text-[var(--success-700)]{% elif step.status == 'failed' %}bg-[var(--error-50)] text-[var(--error-700)]{% elif step.status == 'skipped' %}bg-neutral-100 text-neutral-600{% else %}bg-[var(--info-50)] text-[var(--info-700)]{% endif %}">
+                {% if step.status == 'sent' %}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                {% elif step.status == 'failed' %}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                {% elif step.status == 'skipped' %}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                {% else %}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>{% endif %}
+            </span>
+            <div class="flex items-baseline justify-between gap-3">
+                <p class="text-sm font-semibold text-neutral-950">
+                    {% if step.kind == 'public_reply' %}{% translate "Public reply" %}
+                    {% elif step.kind == 'private_reply' %}{% translate "Private reply (DM)" %}
+                    {% elif step.kind == 'message' %}{% translate "Direct message" %}
+                    {% elif step.kind == 'wait' %}{% blocktranslate with duration=step.duration %}Wait of {{ duration }}{% endblocktranslate %}
+                    {% elif step.kind == 'wait_answer' %}{% blocktranslate with duration=step.duration %}Waiting for the person to answer (up to {{ duration }}){% endblocktranslate %}
+                    {% elif step.kind == 'webhook' %}{% translate "Webhook called" %}
+                    {% else %}{% translate "Step" %}{% endif %}
+                    <span class="ml-1 text-xs font-medium {% if step.status == 'failed' %}text-[var(--error-700)]{% else %}text-neutral-600{% endif %}">
+                        {% if step.status == 'sent' %}{% translate "Sent" context "step" %}{% elif step.status == 'failed' %}{% translate "Failed" context "step" %}{% elif step.status == 'skipped' %}{% translate "Not sent" context "step" %}{% elif step.status == 'queued' %}{% translate "Queued" context "step" %}{% endif %}
+                    </span>
+                </p>
+                {% if step.at %}<time class="text-xs text-neutral-600 whitespace-nowrap" datetime="{{ step.at|date:'c' }}">{{ step.at|date:"H:i" }}</time>{% endif %}
+            </div>
+            {% if step.kind == 'public_reply' or step.kind == 'private_reply' or step.kind == 'message' %}
+            {% if step.text %}
+            <div class="mt-1.5 rounded-lg bg-brand-50 border border-brand-100 px-3 py-2">
+                <p class="text-sm text-neutral-900 whitespace-pre-line break-words">{{ step.text }}</p>
+            </div>
+            {% elif step.audio %}
+            <p class="text-xs text-neutral-600 mt-1">{% translate "An audio." %}</p>
+            {% elif not step.image and step.status == 'sent' %}
+            <p class="text-xs text-neutral-600 mt-1">{% translate "The text of this message was not kept." %}</p>
+            {% endif %}
+            {% if step.image %}<p class="text-xs text-neutral-600 mt-1">{% translate "With an image." %}</p>{% endif %}
+            {% if step.buttons %}
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                {% for title in step.buttons %}<span class="pill pill-neutral">{{ title }}</span>{% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+            {% if step.error %}
+            <p class="text-xs mt-1.5 {% if step.status == 'failed' %}text-[var(--error-700)]{% else %}text-neutral-600{% endif %}">{{ step.error|capfirst }}</p>
+            {% endif %}
+        </li>
+        {% empty %}
+        <li class="relative pl-6">
+            <span class="absolute -left-3 top-0 w-6 h-6 rounded-full bg-neutral-100 text-neutral-600 flex items-center justify-center ring-4 ring-white">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </span>
+            <p class="text-sm font-semibold text-neutral-950">{% translate "Nothing was sent" %}</p>
+        </li>
+        {% endfor %}
+    </ol>
+
+    {% if reconstructed %}
+    <p class="text-xs text-neutral-600">{% translate "This entry predates the step-by-step record: it shows only what was kept." %}</p>
+    {% endif %}
+    {% if log.detail and not steps or log.detail and reconstructed %}
+    <div>
+        <p class="text-xs font-semibold text-neutral-800">{% translate "Notes" %}</p>
+        <p class="text-xs text-neutral-600 mt-0.5 break-words">{{ log.detail }}</p>
+    </div>
+    {% endif %}
+</div>

@@ -39,10 +39,11 @@ from datetime import timedelta
 from typing import Any
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from apps.automations import flow as flow_compiler
 from apps.automations import guards, matching
-from apps.automations.models import AutomationLog, AutomationRule
+from apps.automations.models import AutomationLog, AutomationRule, LogStep
 from apps.inbox.models import InboxMessage
 from apps.inbox.reply_policy import PROGRAMMATIC
 
@@ -690,8 +691,11 @@ def post_public_reply(
             getattr(rule, "pk", None),
             type(exc).__name__,
         )
-        details.append(f"Public reply failed: {reply_failure_reason(exc)}")
+        reason = reply_failure_reason(exc)
+        details.append(f"Public reply failed: {reason}")
+        record_step(row, LogStep.PUBLIC_REPLY, LogStep.FAILED, text=text, error=reason)
         return False
+    record_step(row, LogStep.PUBLIC_REPLY, LogStep.SENT, text=text)
     return True
 
 
@@ -758,6 +762,9 @@ def _send_private_half(message: InboxMessage, rule: AutomationRule, row: Automat
     # which is the authoritative clock, rather than against ``received_at``.
     if not guards.may_private_reply(row):
         details.append("Private reply window had closed.")
+        record_step(
+            row, LogStep.PRIVATE_REPLY, LogStep.SKIPPED, text=text, error=_("The private reply window had closed.")
+        )
         return False
     if not guards.claim_private_reply(row):
         logger.debug("Automation: log row %s already holds its private-reply claim", row.pk)
@@ -774,8 +781,11 @@ def _send_private_half(message: InboxMessage, rule: AutomationRule, row: Automat
             rule.pk,
             type(exc).__name__,
         )
-        details.append(f"Private reply failed: {reply_failure_reason(exc)}")
+        reason = reply_failure_reason(exc)
+        details.append(f"Private reply failed: {reason}")
+        record_step(row, LogStep.PRIVATE_REPLY, LogStep.FAILED, text=text, error=reason)
         return False
+    record_step(row, LogStep.PRIVATE_REPLY, LogStep.SENT, text=text)
     return True
 
 
@@ -833,6 +843,59 @@ def _no_text_detail(mode: str, label: str) -> str:
     if mode == AutomationRule.ReplyMode.AI:
         return f"{label} is set to AI, which ships in v2; nothing was sent."
     return f"{label} is enabled but has no usable text."
+
+
+#: How long a message text may be on a step before it is cut.
+_MAX_STEP_TEXT = 1000
+
+
+def record_step(
+    row: AutomationLog | None,
+    kind: str,
+    status: str,
+    *,
+    text: str = "",
+    error: str = "",
+    buttons: list[str] | None = None,
+    image: bool = False,
+    audio: bool = False,
+    seconds: int = 0,
+) -> None:
+    """Append one step to the row's ``steps``: what went out, what failed and why, what waits.
+
+    Appended in the database (``steps || [entry]``) rather than read, changed
+    and saved: a run's later wakes write on the same row from other workers,
+    and a read-modify-write would lose the steps of whichever saved first.
+    A row of ``None`` (a run whose claim was purged) records nothing, and a
+    failed write is logged, never raised.
+    """
+    if row is None:
+        return
+    from django.db.models import F, JSONField, Value
+    from django.db.models.expressions import CombinedExpression
+
+    entry: dict[str, Any] = {"at": timezone.now().isoformat(), "kind": kind, "status": status}
+    if text:
+        entry["text"] = text[:_MAX_STEP_TEXT]
+    if error:
+        entry["error"] = str(error)[:_MAX_DETAIL]
+    if buttons:
+        entry["buttons"] = buttons
+    if image:
+        entry["image"] = True
+    if audio:
+        entry["audio"] = True
+    if seconds:
+        entry["seconds"] = seconds
+    try:
+        AutomationLog.objects.filter(pk=row.pk).update(
+            steps=CombinedExpression(F("steps"), "||", Value([entry], output_field=JSONField()))
+        )
+    except Exception as exc:
+        # The record is secondary to the reply it describes: never let it stop one.
+        logger.warning(
+            "Automation: could not record a %s step on log row %s error_type=%s", kind, row.pk, type(exc).__name__
+        )
 
 
 def _finalise(row: AutomationLog, *, sent: bool, details: list[str]) -> None:

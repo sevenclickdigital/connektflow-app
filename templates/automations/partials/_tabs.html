@@ -1,0 +1,6 @@
+{% load i18n %}
+{# The two screens of the Automations area: the rules and what they did. #}
+<nav class="a-pill-group" aria-label="{% translate 'Automations' %}">
+    <a href="{% url 'automations:list' workspace_id=workspace.id %}" class="{% if active == 'rules' %}active{% endif %}" {% if active == 'rules' %}aria-current="page"{% endif %}>{% translate "Automation" context "tab" %}</a>
+    <a href="{% url 'automations:log' workspace_id=workspace.id %}" class="{% if active == 'log' %}active{% endif %}" {% if active == 'log' %}aria-current="page"{% endif %}>{% translate "Automations' activity" context "tab" %}</a>
+</nav>

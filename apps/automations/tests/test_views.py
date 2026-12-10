@@ -384,7 +384,7 @@ def test_rule_toggle_on_and_off(client, workspace, org_owner, user):
 
 
 @pytest.mark.django_db
-def test_rule_toggle_refuses_to_activate_unactionable_rule(client, workspace, org_owner, user):
+def test_rule_toggle_refuses_to_activate_unactionable_rule(client, workspace, org_owner, user, settings):
     """The toggle does not go through the form, so it re-checks "can act" itself.
 
     Without this, a rule saved half-configured (the normal starting state) could
@@ -392,6 +392,7 @@ def test_rule_toggle_refuses_to_activate_unactionable_rule(client, workspace, or
     filters out — an automation the author believes is live and that answers
     nobody.
     """
+    settings.LANGUAGE_CODE = "en-us"
     _member(workspace, user, WorkspaceMembership.WorkspaceRole.OWNER)
     client.force_login(user)
     rule = AutomationRule.objects.create(
@@ -802,3 +803,89 @@ def test_toggle_and_delete_reject_get(client, workspace, org_owner, user):
     assert client.get(_url(workspace, f"{rule.id}/test/")).status_code == 405
     rule.refresh_from_db()
     assert rule.is_active is False
+
+
+# --- Activity log details ------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_log_detail_of_another_workspace_is_404(client, workspace, other_workspace, other_account, org_owner, user):
+    _member(workspace, user, WorkspaceMembership.WorkspaceRole.OWNER)
+    client.force_login(user)
+    foreign = AutomationLog.objects.create(
+        workspace=other_workspace,
+        social_account=other_account,
+        comment_key="hash-theirs",
+        commented_at=timezone.now(),
+        outcome=AutomationLog.Outcome.SENT,
+    )
+
+    assert client.get(_url(workspace, f"log/{foreign.id}/")).status_code == 404
+
+
+@pytest.mark.django_db
+def test_log_detail_denied_without_use_inbox(client, workspace, account, org_owner, user):
+    _member(workspace, user, WorkspaceMembership.WorkspaceRole.CONTRIBUTOR)
+    client.force_login(user)
+    log = AutomationLog.objects.create(
+        workspace=workspace, social_account=account, comment_key="hash-1", commented_at=timezone.now()
+    )
+
+    assert client.get(_url(workspace, f"log/{log.id}/")).status_code == 403
+
+
+@pytest.mark.django_db
+def test_log_detail_shows_each_step_and_why_one_failed(client, workspace, account, org_owner, user, settings):
+    settings.LANGUAGE_CODE = "en-us"
+    _member(workspace, user, WorkspaceMembership.WorkspaceRole.OWNER)
+    client.force_login(user)
+    message = _comment(workspace, account, "send me the guide")
+    now = timezone.now()
+    log = AutomationLog.objects.create(
+        workspace=workspace,
+        social_account=account,
+        inbox_message=message,
+        comment_key="hash-1",
+        commented_at=now,
+        outcome=AutomationLog.Outcome.SENT,
+        steps=[
+            {"at": now.isoformat(), "kind": "public_reply", "status": "sent", "text": "Check your DMs"},
+            {"at": now.isoformat(), "kind": "wait", "status": "waiting", "seconds": 7200},
+            {"at": now.isoformat(), "kind": "message", "status": "failed", "text": "Here it is", "error": "Refused."},
+        ],
+    )
+
+    html = client.get(_url(workspace, f"log/{log.id}/")).content.decode()
+
+    assert "send me the guide" in html
+    assert "Check your DMs" in html
+    assert "Wait of 2 hours" in html
+    assert "Here it is" in html
+    assert "Refused." in html
+
+
+@pytest.mark.django_db
+def test_log_detail_of_an_older_entry_tells_what_was_kept(client, workspace, account, org_owner, user, settings):
+    """A row from before steps were recorded: the public reply's text comes from the inbox."""
+    settings.LANGUAGE_CODE = "en-us"
+    _member(workspace, user, WorkspaceMembership.WorkspaceRole.OWNER)
+    client.force_login(user)
+    message = _comment(workspace, account, "send me the guide")
+    now = timezone.now()
+    InboxReply.objects.create(inbox_message=message, body="On its way!", status=InboxReply.Status.SENT, sent_at=now)
+    log = AutomationLog.objects.create(
+        workspace=workspace,
+        social_account=account,
+        inbox_message=message,
+        comment_key="hash-1",
+        commented_at=now,
+        public_reply_sent_at=now,
+        private_reply_sent_at=now,
+        outcome=AutomationLog.Outcome.SENT,
+    )
+
+    html = client.get(_url(workspace, f"log/{log.id}/")).content.decode()
+
+    assert "On its way!" in html
+    assert "The text of this message was not kept." in html
+    assert "predates the step-by-step record" in html

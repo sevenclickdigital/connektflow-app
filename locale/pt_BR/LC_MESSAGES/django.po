@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 15:01+0000\n"
+"POT-Creation-Date: 2026-12-10 20:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -1729,6 +1729,7 @@ msgstr "Reações"
 
 #: apps/analytics/metrics.py:22 apps/inbox/views.py:283
 #: templates/automations/flow_builder.html:1333
+#: templates/automations/partials/_rule_row.html:77
 #: templates/composer/compose.html:2065
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:36
 msgid "Comments"
@@ -1959,7 +1960,11 @@ msgstr "Falhou"
 msgid "Hold Requested"
 msgstr "Pausa solicitada"
 
-#: apps/automations/actions.py:928
+#: apps/automations/actions.py:766
+msgid "The private reply window had closed."
+msgstr "O prazo para a resposta privada já tinha acabado."
+
+#: apps/automations/actions.py:991
 msgid ""
 "This comment is older than 7 days: Meta no longer accepts a private reply to "
 "it."
@@ -1967,12 +1972,12 @@ msgstr ""
 "Este comentário tem mais de 7 dias: a Meta não aceita mais uma resposta "
 "privada a ele."
 
-#: apps/automations/actions.py:942
+#: apps/automations/actions.py:1005
 msgid ""
 "An automation already answered this comment, or this person on this post."
 msgstr "Uma automação já respondeu este comentário, ou esta pessoa neste post."
 
-#: apps/automations/actions.py:947
+#: apps/automations/actions.py:1010
 msgid "The flow sent nothing. The automation's activity says why."
 msgstr "O fluxo não enviou nada. A atividade da automação mostra o motivo."
 
@@ -2053,6 +2058,21 @@ msgstr "Clique em um anúncio"
 #: apps/automations/channels.py:81
 msgid "Someone starts a conversation from an ad that opens the direct."
 msgstr "Alguém inicia uma conversa a partir de um anúncio que abre o direct."
+
+#: apps/automations/engine.py:693
+msgid ""
+"An audio cannot be the first private message to a comment: put it after a "
+"button the person taps."
+msgstr ""
+"Um áudio não pode ser a primeira mensagem privada a um comentário: coloque-o "
+"depois de um botão que a pessoa toque."
+
+#: apps/automations/engine.py:718
+msgid ""
+"Not sent: a comment takes one private message until the person answers it."
+msgstr ""
+"Não enviada: um comentário aceita uma só mensagem privada até a pessoa "
+"responder."
 
 #: apps/automations/flow.py:725
 msgid ""
@@ -2206,6 +2226,36 @@ msgstr "Aguardando a publicação do post"
 msgid "Running"
 msgstr "Em execução"
 
+#: apps/automations/models.py:523 apps/inbox/models.py:248
+#: templates/calendar/partials/publish_list_shell.html:24
+#: templates/inbox/partials/_reply_item.html:63
+msgid "Sent"
+msgstr "Enviado"
+
+#: apps/automations/models.py:524
+msgid "Hourly limit reached"
+msgstr "Limite por hora atingido"
+
+#: apps/automations/models.py:525
+msgid "Outside reply window"
+msgstr "Fora do prazo de resposta"
+
+#: apps/automations/models.py:526
+msgid "Own comment"
+msgstr "Comentário da própria conta"
+
+#: apps/automations/models.py:527
+msgid "Already handled"
+msgstr "Já tratado"
+
+#: apps/automations/models.py:528
+msgid "No rule matched"
+msgstr "Nenhuma regra identificou"
+
+#: apps/automations/models.py:529
+msgid "Send failed"
+msgstr "Falha no envio"
+
 #: apps/automations/template_views.py:176
 #: apps/automations/template_views.py:322
 msgid "Give the template a name."
@@ -2241,6 +2291,35 @@ msgstr "“%(name)s” foi excluído."
 #, python-format
 msgid "%(name)s (copy)"
 msgstr "%(name)s (cópia)"
+
+#: apps/automations/views.py:334
+msgid ""
+"This rule has nothing to send, so it was left off. Add a public reply or a "
+"DM first."
+msgstr ""
+"Esta regra não tem nada a enviar, por isso continuou desligada. Adicione "
+"antes uma resposta pública ou uma DM."
+
+#: apps/automations/views.py:518
+#, python-format
+msgid "%(count)s hour"
+msgid_plural "%(count)s hours"
+msgstr[0] "%(count)s hora"
+msgstr[1] "%(count)s horas"
+
+#: apps/automations/views.py:521
+#, python-format
+msgid "%(count)s minute"
+msgid_plural "%(count)s minutes"
+msgstr[0] "%(count)s minuto"
+msgstr[1] "%(count)s minutos"
+
+#: apps/automations/views.py:522
+#, python-format
+msgid "%(count)s second"
+msgid_plural "%(count)s seconds"
+msgstr[0] "%(count)s segundo"
+msgstr[1] "%(count)s segundos"
 
 #: apps/billing/contracting.py:216
 #, python-format
@@ -2292,7 +2371,9 @@ msgstr "Os dados da organização %(name)s serão removidos em breve"
 #: apps/billing/models.py:753 apps/brand_profile/models.py:316
 #: apps/composer/models.py:563 apps/composer/models.py:1039
 #: apps/notifications/models.py:43 apps/radar/reports.py:53
-#: templates/automations/log.html:71 templates/billing/account_billing.html:135
+#: templates/automations/log.html:80
+#: templates/automations/partials/_log_detail.html:32
+#: templates/billing/account_billing.html:135
 #: templates/billing/staff_subscriptions.html:198
 msgid "Pending"
 msgstr "Pendente"
@@ -3373,7 +3454,7 @@ msgstr "Imagem complementar: da esquerda para a direita"
 msgid "Complementary picture: size"
 msgstr "Imagem complementar: tamanho"
 
-#: apps/bio/blocks.py:303 apps/onboarding/models.py:132
+#: apps/bio/blocks.py:303 apps/onboarding/models.py:133
 msgid "Gallery"
 msgstr "Galeria"
 
@@ -8127,6 +8208,7 @@ msgstr "Empresa"
 #: templates/affiliates/staff_affiliates.html:67
 #: templates/affiliates/staff_affiliates.html:137
 #: templates/analytics/_shopee_orders.html:27
+#: templates/automations/list.html:95
 #: templates/automations/staff_template_list.html:78
 #: templates/billing/partials/_staff_account_details.html:15
 #: templates/billing/staff_account.html:65
@@ -8182,7 +8264,9 @@ msgstr "Nível de engajamento"
 msgid "CEP"
 msgstr "CEP"
 
-#: apps/contacts/forms.py:113 templates/brand_profile/partials/_offer.html:342
+#: apps/contacts/forms.py:113
+#: templates/automations/partials/_log_detail.html:118
+#: templates/brand_profile/partials/_offer.html:342
 #: templates/funnels/partials/_opportunity_tab.html:104
 msgid "Notes"
 msgstr "Notas"
@@ -9391,10 +9475,12 @@ msgstr "Atribuir"
 
 #: apps/inbox/forms.py:54 templates/affiliates/staff_affiliates.html:112
 #: templates/automations/flow_builder.html:415
+#: templates/automations/partials/_rule_row.html:140
+#: templates/automations/partials/_rule_row.html:145
 #: templates/automations/staff_template_list.html:145
 #: templates/calendar/calendar.html:566 templates/calendar/calendar.html:597
 #: templates/calendar/partials/_delete_post_modal.html:81
-#: templates/calendar/partials/_post_actions_menu.html:33
+#: templates/calendar/partials/_post_actions_menu.html:43
 #: templates/calendar/partials/_post_card.html:194
 #: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1819
 #: templates/composer/compose.html:2558
@@ -9514,12 +9600,6 @@ msgstr "Story"
 msgctxt "inbox message origin"
 msgid "Reels"
 msgstr "Reels"
-
-#: apps/inbox/models.py:248
-#: templates/calendar/partials/publish_list_shell.html:24
-#: templates/inbox/partials/_reply_item.html:63
-msgid "Sent"
-msgstr "Enviado"
 
 #: apps/inbox/reply_policy.py:56
 msgid "Instagram doesn't let a business reply to a post it was only tagged in."
@@ -9693,7 +9773,7 @@ msgstr "Inbox"
 msgid "Mentions"
 msgstr "Menções"
 
-#: apps/inbox/views.py:285
+#: apps/inbox/views.py:285 templates/automations/partials/_rule_row.html:75
 msgid "Reviews"
 msgstr "Avaliações"
 
@@ -9790,7 +9870,7 @@ msgctxt "media folder"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:78 apps/onboarding/models.py:133
+#: apps/media_library/services.py:78 apps/onboarding/models.py:134
 #: templates/base.html:678 templates/bio/editor.html:7
 #: templates/bio/editor.html:30 templates/bio/overview.html:4
 #: templates/bio/overview.html:17
@@ -10429,18 +10509,23 @@ msgctxt "menu"
 msgid "Automation"
 msgstr "Automação"
 
-#: apps/onboarding/models.py:127 templates/base.html:648
+#: apps/onboarding/models.py:127 templates/automations/partials/_tabs.html:5
+msgctxt "tab"
+msgid "Automations' activity"
+msgstr "Atividades das automações"
+
+#: apps/onboarding/models.py:128 templates/base.html:648
 msgctxt "menu"
 msgid "Contacts"
 msgstr "Contatos"
 
-#: apps/onboarding/models.py:128 templates/base.html:659
+#: apps/onboarding/models.py:129 templates/base.html:659
 #: templates/client_portal/reports.html:3
 #: templates/client_portal/reports.html:8
 msgid "Reports"
 msgstr "Relatórios"
 
-#: apps/onboarding/models.py:129 apps/social_accounts/catalog.py:19
+#: apps/onboarding/models.py:130 apps/social_accounts/catalog.py:19
 #: templates/ads/index.html:3 templates/ads/index.html:7
 #: templates/ads/partials/_breakdowns.html:19
 #: templates/ads/pinterest/index.html:3 templates/ads/pinterest/index.html:7
@@ -10451,29 +10536,29 @@ msgstr "Relatórios"
 msgid "Ads"
 msgstr "Anúncios"
 
-#: apps/onboarding/models.py:130 templates/base.html:674
+#: apps/onboarding/models.py:131 templates/base.html:674
 #: templates/social_accounts/list.html:3 templates/social_accounts/list.html:8
 msgid "Social Accounts"
 msgstr "Contas sociais"
 
-#: apps/onboarding/models.py:131 templates/base.html:613
+#: apps/onboarding/models.py:132 templates/base.html:613
 msgctxt "menu"
 msgid "Brand profile"
 msgstr "Perfil da marca"
 
-#: apps/onboarding/models.py:134 templates/base.html:629
+#: apps/onboarding/models.py:135 templates/base.html:629
 #: templates/radar/index.html:3 templates/radar/index.html:8
 #: templates/radar/shopee.html:37
 msgid "Radar"
 msgstr "Radar"
 
-#: apps/onboarding/models.py:135 apps/radar/models.py:20
+#: apps/onboarding/models.py:136 apps/radar/models.py:20
 #: apps/radar/sources.py:35 templates/radar/shopee.html:3
 #: templates/radar/shopee.html:44 templates/radar/shopee.html:62
 msgid "Shopee Affiliates"
 msgstr "Shopee Afiliados"
 
-#: apps/onboarding/models.py:136 templates/radar/index.html:28
+#: apps/onboarding/models.py:137 templates/radar/index.html:28
 #: templates/radar/instagram.html:3 templates/radar/instagram.html:7
 #: templates/radar/instagram.html:43
 msgid "Instagram research"
@@ -10960,6 +11045,7 @@ msgstr "Outros"
 #: apps/radar/reports.py:130 templates/approvals/partials/_approval_row.html:47
 #: templates/approvals/partials/_approval_row.html:77
 #: templates/approvals/version_diff.html:49
+#: templates/automations/partials/_log_detail.html:49
 #: templates/automations/partials/_test_result.html:60
 #: templates/client_portal/_client_card.html:43
 msgid "Unknown"
@@ -15425,8 +15511,7 @@ msgstr "Escolha a imagem do anúncio para ver a prévia."
 
 #: templates/ads/partials/_ad_preview.html:95
 #: templates/ads/pinterest/partials/_ad_preview.html:84
-#: templates/affiliates/panel.html:243 templates/automations/log.html:114
-#: templates/blog/staff_articles.html:62
+#: templates/affiliates/panel.html:243 templates/blog/staff_articles.html:62
 #: templates/calendar/partials/_period_toolbar.html:21
 #: templates/composer/partials/_preview_vertical.html:60
 #: templates/media_library/_asset_grid.html:67
@@ -15437,8 +15522,7 @@ msgstr "Anterior"
 
 #: templates/ads/partials/_ad_preview.html:100
 #: templates/ads/pinterest/partials/_ad_preview.html:89
-#: templates/affiliates/panel.html:244 templates/automations/log.html:118
-#: templates/blog/staff_articles.html:63
+#: templates/affiliates/panel.html:244 templates/blog/staff_articles.html:63
 #: templates/calendar/partials/_period_toolbar.html:26
 #: templates/composer/partials/_preview_vertical.html:62
 #: templates/media_library/_asset_grid.html:82
@@ -15546,7 +15630,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/automations/flow_builder.html:1402
 #: templates/automations/flow_builder.html:1816
 #: templates/automations/flow_builder.html:2038
-#: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
+#: templates/automations/log.html:162 templates/billing/checkout.html:632
+#: templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:65 templates/bio/public.html:374
 #: templates/bio/public.html:400 templates/brand_profile/index.html:61
@@ -15562,8 +15647,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/composer/create_landing.html:548
 #: templates/composer/create_landing.html:661
 #: templates/composer/partials/_crop_editor.html:22
-#: templates/composer/partials/_ideas_hero.html:159
-#: templates/composer/partials/_ideas_hero.html:182
+#: templates/composer/partials/_ideas_hero.html:162
+#: templates/composer/partials/_ideas_hero.html:185
 #: templates/composer/partials/_media_picker_modal.html:42
 #: templates/composer/partials/_media_thumb_actions.html:26
 #: templates/composer/partials/_tag_groups.html:144
@@ -15684,6 +15769,8 @@ msgstr "Desempenho"
 
 #: templates/ads/partials/_campaigns_table.html:23
 #: templates/ads/partials/_campaigns_table.html:72
+#: templates/automations/log.html:95
+#: templates/automations/partials/_rule_row.html:113
 #: templates/billing/account_billing.html:65
 #: templates/composer/partials/_special_dates_tab.html:285
 #: templates/composer/partials/template_gallery.html:404
@@ -17345,6 +17432,7 @@ msgid "Off"
 msgstr "Desativado"
 
 #: templates/affiliates/staff_affiliates.html:92
+#: templates/automations/list.html:96 templates/automations/log.html:70
 #: templates/automations/staff_template_list.html:81
 #: templates/billing/staff_console.html:64
 #: templates/billing/staff_console.html:127
@@ -17369,6 +17457,7 @@ msgstr "Pagar saque"
 #: templates/affiliates/staff_affiliates.html:101
 #: templates/api_keys/_key_row.html:66
 #: templates/approvals/partials/_approval_row.html:111
+#: templates/automations/partials/_rule_row.html:123
 #: templates/automations/staff_template_list.html:121
 #: templates/brand_profile/partials/_card_header.html:42
 #: templates/brand_profile/partials/_essentials.html:145
@@ -17376,8 +17465,7 @@ msgstr "Pagar saque"
 #: templates/brand_profile/partials/_offer.html:92
 #: templates/brand_profile/partials/_offer.html:231
 #: templates/brand_profile/partials/_offer.html:307
-#: templates/calendar/partials/_list_row.html:125
-#: templates/calendar/partials/_post_actions_menu.html:28
+#: templates/calendar/partials/_post_actions_menu.html:30
 #: templates/calendar/partials/_post_card.html:163
 #: templates/calendar/staff_dates.html:69
 #: templates/composer/staff_idea_templates.html:98
@@ -17851,11 +17939,13 @@ msgid "No orders match these filters."
 msgstr "Nenhum pedido corresponde a estes filtros."
 
 #: templates/analytics/_shopee_orders.html:68
+#: templates/automations/log.html:123
 #: templates/contacts/partials/_results.html:109
 msgid "Previous page"
 msgstr "Página anterior"
 
 #: templates/analytics/_shopee_orders.html:77
+#: templates/automations/log.html:131
 #: templates/contacts/partials/_results.html:129
 msgid "Next page"
 msgstr "Próxima página"
@@ -18511,12 +18601,12 @@ msgstr "Todo comentário nesta publicação"
 
 #: templates/automations/flow_builder.html:522
 #: templates/automations/flow_builder.html:770
-#: templates/automations/partials/_rule_row.html:60
+#: templates/automations/partials/_rule_row.html:53
 msgid "Only the person's first message"
 msgstr "Só a primeira mensagem da pessoa"
 
 #: templates/automations/flow_builder.html:530
-#: templates/automations/partials/_rule_row.html:56
+#: templates/automations/partials/_rule_row.html:49
 msgid "Every review"
 msgstr "Todas as avaliações"
 
@@ -19261,6 +19351,7 @@ msgstr "Enviar"
 
 #: templates/automations/flow_builder.html:1688
 #: templates/automations/flow_builder.html:1751
+#: templates/automations/log.html:166
 #: templates/calendar/partials/_post_card.html:145
 #: templates/calendar/partials/publish_approvals.html:110
 #: templates/calendar/partials/publish_calendar_shell.html:59
@@ -19512,7 +19603,7 @@ msgid "Logic"
 msgstr "Lógica"
 
 #: templates/automations/flow_builder.html:2194
-#: templates/automations/form.html:70
+#: templates/automations/form.html:70 templates/automations/log.html:69
 #: templates/billing/staff_subscriptions.html:261
 msgid "When"
 msgstr "Quando"
@@ -19542,10 +19633,12 @@ msgid "Then send"
 msgstr "Então enviar"
 
 #: templates/automations/flow_builder.html:2201
+#: templates/automations/partials/_log_detail.html:71
 msgid "Direct message"
 msgstr "Mensagem direta"
 
 #: templates/automations/flow_builder.html:2202
+#: templates/automations/partials/_log_detail.html:75
 msgid "Step"
 msgstr "Etapa"
 
@@ -20041,12 +20134,13 @@ msgstr ""
 msgid "Create rule"
 msgstr "Criar regra"
 
-#: templates/automations/list.html:4 templates/automations/list.html:23
+#: templates/automations/list.html:4 templates/automations/list.html:10
+#: templates/automations/partials/_tabs.html:3
 #: templates/billing/checkout.html:670
 msgid "Automations"
 msgstr "Automações"
 
-#: templates/automations/list.html:24
+#: templates/automations/list.html:11
 msgid ""
 "Reply to comments by keyword — a public reply, a DM, or both. Rules run in "
 "priority order and the first match wins."
@@ -20054,15 +20148,61 @@ msgstr ""
 "Responda a comentários por palavra-chave — resposta pública, DM ou as duas. "
 "As regras rodam por ordem de prioridade e a primeira que identifica vence."
 
-#: templates/automations/list.html:29
-msgid "Activity log"
-msgstr "Registro de atividades"
+#: templates/automations/list.html:48
+msgid "Rules"
+msgstr "Regras"
 
-#: templates/automations/list.html:41
+#: templates/automations/list.html:52 templates/automations/list.html:67
+msgctxt "rules, plural"
+msgid "Active"
+msgstr "Ativas"
+
+#: templates/automations/list.html:56 templates/automations/list.html:68
+msgctxt "rules, plural"
+msgid "Off"
+msgstr "Desativadas"
+
+#: templates/automations/list.html:60
+msgid "Sent in the last 24h"
+msgstr "Enviadas nas últimas 24h"
+
+#: templates/automations/list.html:66
+msgctxt "rules, plural"
+msgid "All"
+msgstr "Todas"
+
+#: templates/automations/list.html:74
+msgid "Search rules…"
+msgstr "Buscar regras…"
+
+#: templates/automations/list.html:80
 msgid "New Rule"
 msgstr "Nova regra"
 
-#: templates/automations/list.html:64
+#: templates/automations/list.html:91 templates/automations/log.html:67
+msgid "Rule"
+msgstr "Regra"
+
+#: templates/automations/list.html:92 templates/automations/log.html:68
+#: templates/calendar/partials/_list_table.html:12
+#: templates/calendar/queues.html:44 templates/contacts/form.html:89
+#: templates/inbox/partials/_entry_facts.html:8
+msgid "Channel"
+msgstr "Canal"
+
+#: templates/automations/list.html:93
+msgid "Trigger and reply"
+msgstr "Gatilho e resposta"
+
+#: templates/automations/list.html:94
+msgid "Sent (24h)"
+msgstr "Enviadas (24h)"
+
+#: templates/automations/list.html:113
+msgid "No rule matches these filters."
+msgstr "Nenhuma regra corresponde a estes filtros."
+
+#: templates/automations/list.html:117
 msgid ""
 "Rules are checked from the lowest priority number up, and the first rule "
 "that matches a comment is the only one that replies to it."
@@ -20070,11 +20210,11 @@ msgstr ""
 "As regras são verificadas do menor número de prioridade para o maior, e a "
 "primeira que identifica um comentário é a única que responde a ele."
 
-#: templates/automations/list.html:71
+#: templates/automations/list.html:125
 msgid "No automations yet"
 msgstr "Nenhuma automação ainda"
 
-#: templates/automations/list.html:72
+#: templates/automations/list.html:126
 msgid ""
 "Create a rule to answer comments automatically — for example, reply with a "
 "link whenever somebody comments \"price\"."
@@ -20082,15 +20222,15 @@ msgstr ""
 "Crie uma regra para responder comentários automaticamente — por exemplo, "
 "responder com um link sempre que alguém comentar \"preço\"."
 
-#: templates/automations/list.html:77
+#: templates/automations/list.html:129
 msgid "Create the first rule"
 msgstr "Criar a primeira regra"
 
-#: templates/automations/log.html:4 templates/automations/log.html:25
+#: templates/automations/log.html:4 templates/automations/log.html:9
 msgid "Automation activity"
 msgstr "Atividade da automação"
 
-#: templates/automations/log.html:26
+#: templates/automations/log.html:10
 msgid ""
 "Every comment your rules acted on, and what happened. Kept even after a rule "
 "is deleted."
@@ -20098,73 +20238,94 @@ msgstr ""
 "Todos os comentários em que suas regras atuaram, e o que aconteceu. Mantido "
 "mesmo depois que a regra é excluída."
 
-#: templates/automations/log.html:33
-msgid "Rule"
-msgstr "Regra"
+#: templates/automations/log.html:34
+msgctxt "activity log"
+msgid "Entries"
+msgstr "Registros"
 
-#: templates/automations/log.html:35
+#: templates/automations/log.html:38
+msgctxt "replies, plural"
+msgid "Sent"
+msgstr "Enviadas"
+
+#: templates/automations/log.html:42
+msgid ""
+"Comments a rule saw and did not answer: over the hourly limit, outside the "
+"reply window, already handled."
+msgstr ""
+"Comentários que uma regra viu e não respondeu: acima do limite por hora, "
+"fora do prazo de resposta ou já tratados."
+
+#: templates/automations/log.html:42
+msgctxt "comments, plural"
+msgid "Not answered"
+msgstr "Não respondidos"
+
+#: templates/automations/log.html:46
+msgid "Send failures"
+msgstr "Falhas de envio"
+
+#: templates/automations/log.html:52
 msgid "All rules"
 msgstr "Todas as regras"
 
-#: templates/automations/log.html:42
-#: templates/billing/staff_subscriptions.html:265
-msgid "Outcome"
-msgstr "Resultado"
-
-#: templates/automations/log.html:44
+#: templates/automations/log.html:53
 msgid "All outcomes"
 msgstr "Todos os resultados"
 
-#: templates/automations/log.html:52
+#: templates/automations/log.html:55
+#: templates/composer/partials/_special_dates_tab.html:155
+#: templates/composer/partials/template_gallery.html:263
+#: templates/contacts/list.html:93
+#: templates/contacts/partials/_results.html:139
+#: templates/notifications/history.html:87 templates/radar/shopee.html:134
+msgid "Clear filters"
+msgstr "Limpar filtros"
+
+#: templates/automations/log.html:57
 #: templates/billing/staff_subscriptions.html:160
 #: templates/organizations/workspaces.html:71
 msgid "Filter"
 msgstr "Filtrar"
 
-#: templates/automations/log.html:56 templates/composer/compose.html:492
-#: templates/composer/partials/media_picker.html:311
-#: templates/social_accounts/account_select.html:90
-msgid "Clear"
-msgstr "Limpar"
+#: templates/automations/log.html:66
+#: templates/billing/staff_subscriptions.html:265
+msgid "Outcome"
+msgstr "Resultado"
 
-#: templates/automations/log.html:77
+#: templates/automations/log.html:84
+#: templates/automations/partials/_log_detail.html:17
 msgid "Deleted rule"
 msgstr "Regra excluída"
 
-#: templates/automations/log.html:92
+#: templates/automations/log.html:106
+#: templates/social_accounts/partials/_account_card.html:58
+msgid "See details"
+msgstr "Ver detalhes"
+
+#: templates/automations/log.html:118
 #, python-format
-msgid "Public reply sent %(time)s"
-msgstr "Resposta pública enviada %(time)s"
+msgid "Showing %(start)s–%(end)s of %(total)s entries"
+msgstr "Mostrando %(start)s–%(end)s de %(total)s registros"
 
-#: templates/automations/log.html:94
-#, python-format
-msgid "DM sent %(time)s"
-msgstr "DM enviada %(time)s"
+#: templates/automations/log.html:120
+#: templates/contacts/partials/_results.html:104
+msgid "Pagination"
+msgstr "Paginação"
 
-#: templates/automations/log.html:95
-msgid "Nothing sent"
-msgstr "Nada enviado"
-
-#: templates/automations/log.html:110
-#, python-format
-msgid "Page %(page)s of %(total)s &middot; %(counter)s entry"
-msgid_plural "Page %(page)s of %(total)s &middot; %(counter)s entries"
-msgstr[0] "Página %(page)s de %(total)s &middot; %(counter)s registro"
-msgstr[1] "Página %(page)s de %(total)s &middot; %(counter)s registros"
-
-#: templates/automations/log.html:129
+#: templates/automations/log.html:144
 msgid "Nothing matches these filters"
 msgstr "Nada corresponde a estes filtros"
 
-#: templates/automations/log.html:129
+#: templates/automations/log.html:144
 msgid "No automation activity yet"
 msgstr "Ainda não há atividade de automação"
 
-#: templates/automations/log.html:132
+#: templates/automations/log.html:147
 msgid "Try clearing the filters."
 msgstr "Tente limpar os filtros."
 
-#: templates/automations/log.html:132
+#: templates/automations/log.html:147
 msgid "Once a rule replies to a comment, it shows up here."
 msgstr "Assim que uma regra responder a um comentário, ele aparece aqui."
 
@@ -20240,15 +20401,90 @@ msgstr ""
 "Crie uma publicação primeiro, ou deixe esta regra valer para todas as do "
 "canal."
 
-#: templates/automations/partials/_rule_row.html:20
-msgid "Turn this rule off"
-msgstr "Desativar esta regra"
+#: templates/automations/partials/_log_detail.html:43
+msgid "Review received"
+msgstr "Avaliação recebida"
 
-#: templates/automations/partials/_rule_row.html:20
-msgid "Turn this rule on"
-msgstr "Ativar esta regra"
+#: templates/automations/partials/_log_detail.html:43
+msgid "Comment received"
+msgstr "Comentário recebido"
 
-#: templates/automations/partials/_rule_row.html:37
+#: templates/automations/partials/_log_detail.html:43
+msgid "Message received"
+msgstr "Mensagem recebida"
+
+#: templates/automations/partials/_log_detail.html:53
+msgid "The message is no longer in the inbox."
+msgstr "A mensagem não está mais na caixa de entrada."
+
+#: templates/automations/partials/_log_detail.html:69
+#: templates/automations/partials/_rule_row.html:79
+#: templates/inbox/partials/_reply_composer.html:33
+msgid "Public reply"
+msgstr "Resposta pública"
+
+#: templates/automations/partials/_log_detail.html:70
+msgid "Private reply (DM)"
+msgstr "Resposta privada (DM)"
+
+#: templates/automations/partials/_log_detail.html:72
+#, python-format
+msgid "Wait of %(duration)s"
+msgstr "Espera de %(duration)s"
+
+#: templates/automations/partials/_log_detail.html:73
+#, python-format
+msgid "Waiting for the person to answer (up to %(duration)s)"
+msgstr "Aguardando a resposta da pessoa (até %(duration)s)"
+
+#: templates/automations/partials/_log_detail.html:74
+msgid "Webhook called"
+msgstr "Webhook chamado"
+
+#: templates/automations/partials/_log_detail.html:77
+msgctxt "step"
+msgid "Sent"
+msgstr "Enviada"
+
+#: templates/automations/partials/_log_detail.html:77
+msgctxt "step"
+msgid "Failed"
+msgstr "Falhou"
+
+#: templates/automations/partials/_log_detail.html:77
+msgctxt "step"
+msgid "Not sent"
+msgstr "Não enviada"
+
+#: templates/automations/partials/_log_detail.html:77
+msgctxt "step"
+msgid "Queued"
+msgstr "Na fila"
+
+#: templates/automations/partials/_log_detail.html:88
+msgid "An audio."
+msgstr "Um áudio."
+
+#: templates/automations/partials/_log_detail.html:90
+msgid "The text of this message was not kept."
+msgstr "O texto desta mensagem não foi guardado."
+
+#: templates/automations/partials/_log_detail.html:92
+msgid "With an image."
+msgstr "Com uma imagem."
+
+#: templates/automations/partials/_log_detail.html:108
+msgid "Nothing was sent"
+msgstr "Nada foi enviado"
+
+#: templates/automations/partials/_log_detail.html:114
+msgid ""
+"This entry predates the step-by-step record: it shows only what was kept."
+msgstr ""
+"Este registro é anterior ao histórico passo a passo: mostra só o que foi "
+"guardado."
+
+#: templates/automations/partials/_rule_row.html:36
 msgid ""
 "This rule answers every post on the channel. A channel takes only one rule "
 "like this."
@@ -20256,45 +20492,41 @@ msgstr ""
 "Esta regra responde a todas as publicações do canal. Um canal aceita apenas "
 "uma regra assim."
 
-#: templates/automations/partials/_rule_row.html:39
+#: templates/automations/partials/_rule_row.html:36
 msgid "Every post on the channel"
 msgstr "Todas as publicações do canal"
 
-#: templates/automations/partials/_rule_row.html:43
+#: templates/automations/partials/_rule_row.html:39
 msgid "Nothing to send"
 msgstr "Nada a enviar"
 
-#: templates/automations/partials/_rule_row.html:46
+#: templates/automations/partials/_rule_row.html:42
 msgid "Limit 0 — never sends"
 msgstr "Limite 0 — nunca envia"
 
-#: templates/automations/partials/_rule_row.html:51
+#: templates/automations/partials/_rule_row.html:46
 #, python-format
 msgid "Priority %(priority)s"
 msgstr "Prioridade %(priority)s"
 
-#: templates/automations/partials/_rule_row.html:53
-msgid "All Instagram and Facebook accounts"
-msgstr "Todas as contas do Instagram e do Facebook"
-
-#: templates/automations/partials/_rule_row.html:56
+#: templates/automations/partials/_rule_row.html:49
 #, python-format
 msgid "Reviews with %(stars)s stars"
 msgstr "Avaliações com %(stars)s estrelas"
 
-#: templates/automations/partials/_rule_row.html:58
+#: templates/automations/partials/_rule_row.html:51
 msgid "Every private message"
 msgstr "Todas as mensagens privadas"
 
-#: templates/automations/partials/_rule_row.html:59
-#: templates/automations/partials/_rule_row.html:63
+#: templates/automations/partials/_rule_row.html:52
+#: templates/automations/partials/_rule_row.html:56
 #, python-format
 msgid "%(counter)s keyword"
 msgid_plural "%(counter)s keywords"
 msgstr[0] "%(counter)s palavra-chave"
 msgstr[1] "%(counter)s palavras-chave"
 
-#: templates/automations/partials/_rule_row.html:62
+#: templates/automations/partials/_rule_row.html:55
 #: templates/brand_profile/partials/_pillars_window.html:46
 #: templates/calendar/partials/_list_table.html:24
 #: templates/calendar/partials/month_grid.html:51
@@ -20305,51 +20537,73 @@ msgid_plural "%(counter)s posts"
 msgstr[0] "%(counter)s publicação"
 msgstr[1] "%(counter)s publicações"
 
-#: templates/automations/partials/_rule_row.html:62
+#: templates/automations/partials/_rule_row.html:55
 msgid "Every post"
 msgstr "Todas as publicações"
 
-#: templates/automations/partials/_rule_row.html:63
+#: templates/automations/partials/_rule_row.html:56
 msgid "Every comment"
 msgstr "Todos os comentários"
 
-#: templates/automations/partials/_rule_row.html:68
-#: templates/inbox/partials/_reply_composer.html:33
-msgid "Public reply"
-msgstr "Resposta pública"
-
 #: templates/automations/partials/_rule_row.html:70
+msgid "All Instagram and Facebook accounts"
+msgstr "Todas as contas do Instagram e do Facebook"
+
+#: templates/automations/partials/_rule_row.html:76
+#: templates/social_accounts/partials/_inbox_alerts_modal.html:36
+msgid "Direct messages"
+msgstr "Mensagens diretas"
+
+#: templates/automations/partials/_rule_row.html:79
 msgid "DM"
 msgstr "DM"
 
-#: templates/automations/partials/_rule_row.html:71
+#: templates/automations/partials/_rule_row.html:80
 msgid "No reply configured"
 msgstr "Nenhuma resposta configurada"
 
-#: templates/automations/partials/_rule_row.html:72
-#, python-format
-msgid "%(count)s sent in the last 24h"
-msgstr "%(count)s enviadas nas últimas 24h"
+#: templates/automations/partials/_rule_row.html:89
+#: templates/automations/partials/_rule_row.html:90
+msgid "Turn this rule off"
+msgstr "Desativar esta regra"
 
-#: templates/automations/partials/_rule_row.html:93
-msgid "Open the flow builder"
-msgstr "Abrir o construtor de fluxo"
+#: templates/automations/partials/_rule_row.html:89
+#: templates/automations/partials/_rule_row.html:90
+msgid "Turn this rule on"
+msgstr "Ativar esta regra"
 
-#: templates/automations/partials/_rule_row.html:93
-msgid "Edit this rule"
-msgstr "Editar esta regra"
+#: templates/automations/partials/_rule_row.html:94
+#: templates/automations/partials/_rule_row.html:97
+msgctxt "rule"
+msgid "Active"
+msgstr "Ativa"
 
-#: templates/automations/partials/_rule_row.html:105
+#: templates/automations/partials/_rule_row.html:94
+#: templates/automations/partials/_rule_row.html:99
+msgctxt "rule"
+msgid "Off"
+msgstr "Desativada"
+
+#: templates/automations/partials/_rule_row.html:128
+msgid "See activity"
+msgstr "Ver atividade"
+
+#: templates/automations/partials/_rule_row.html:138
+msgid "Delete this rule?"
+msgstr "Excluir esta regra?"
+
+#: templates/automations/partials/_rule_row.html:139
 msgid ""
-"Delete this rule? Its history in the activity log is kept — deleting the "
-"rule does not erase what it already posted."
+"Its history in the activity log is kept: deleting the rule does not erase "
+"what it already posted."
 msgstr ""
-"Excluir esta regra? O histórico dela no registro de atividades é mantido — "
-"excluir a regra não apaga o que ela já publicou."
+"O histórico dela no registro de atividades é mantido: excluir a regra não "
+"apaga o que ela já publicou."
 
-#: templates/automations/partials/_rule_row.html:108
-msgid "Delete this rule"
-msgstr "Excluir esta regra"
+#: templates/automations/partials/_tabs.html:4
+msgctxt "tab"
+msgid "Automation"
+msgstr "Automação"
 
 #: templates/automations/partials/_test_result.html:22
 msgid "This is a preview. Nothing was sent."
@@ -25388,21 +25642,9 @@ msgstr "Automação"
 msgid "Set up automation"
 msgstr "Configurar automação"
 
-#: templates/calendar/partials/_list_row.html:129
-#: templates/calendar/partials/_post_card.html:181
-#: templates/composer/compose.html:578
-msgid "Clone"
-msgstr "Clonar"
-
 #: templates/calendar/partials/_list_table.html:11
 msgid "Publication"
 msgstr "Publicação"
-
-#: templates/calendar/partials/_list_table.html:12
-#: templates/calendar/queues.html:44 templates/contacts/form.html:89
-#: templates/inbox/partials/_entry_facts.html:8
-msgid "Channel"
-msgstr "Canal"
 
 #: templates/calendar/partials/_period_toolbar.html:74
 msgctxt "calendar toolbar"
@@ -25435,6 +25677,12 @@ msgstr "Mostrar feriados e datas comerciais do Brasil"
 #: templates/calendar/partials/_period_toolbar.html:103
 msgid "All networks"
 msgstr "Todas as redes"
+
+#: templates/calendar/partials/_post_actions_menu.html:37
+#: templates/calendar/partials/_post_card.html:181
+#: templates/composer/compose.html:578
+msgid "Clone"
+msgstr "Clonar"
 
 #: templates/calendar/partials/_post_card.html:48
 msgid "Post text"
@@ -26450,6 +26698,12 @@ msgstr "destino"
 #: templates/composer/compose.html:491
 msgid "destinations"
 msgstr "destinos"
+
+#: templates/composer/compose.html:492
+#: templates/composer/partials/media_picker.html:311
+#: templates/social_accounts/account_select.html:90
+msgid "Clear"
+msgstr "Limpar"
 
 #: templates/composer/compose.html:502
 msgid ""
@@ -27970,10 +28224,22 @@ msgstr ""
 "as duas, e todo seguidor interessado recebe retorno na hora."
 
 #: templates/composer/partials/_ideas_hero.html:77
+msgid "See what each automation did"
+msgstr "Veja o que cada automação fez"
+
+#: templates/composer/partials/_ideas_hero.html:78
+msgid ""
+"Follow every comment your rules answered, what went out and what failed, and "
+"open each one to see it step by step."
+msgstr ""
+"Acompanhe cada comentário que suas regras responderam, o que foi enviado e o "
+"que falhou, e abra cada um para ver passo a passo."
+
+#: templates/composer/partials/_ideas_hero.html:80
 msgid "Know who talks to your brand"
 msgstr "Conheça quem fala com a sua marca"
 
-#: templates/composer/partials/_ideas_hero.html:78
+#: templates/composer/partials/_ideas_hero.html:81
 msgid ""
 "Everyone who wrote or commented, with their channels, history and notes, "
 "ready for the next conversation."
@@ -27981,11 +28247,11 @@ msgstr ""
 "Todos que escreveram ou comentaram, com canais, histórico e anotações, "
 "prontos para a próxima conversa."
 
-#: templates/composer/partials/_ideas_hero.html:80
+#: templates/composer/partials/_ideas_hero.html:83
 msgid "Understand what works"
 msgstr "Entenda o que funciona"
 
-#: templates/composer/partials/_ideas_hero.html:81
+#: templates/composer/partials/_ideas_hero.html:84
 msgid ""
 "Follow each network's reach, engagement and best posts, and compare periods "
 "to choose the next content."
@@ -27993,11 +28259,11 @@ msgstr ""
 "Acompanhe o alcance, o engajamento e os melhores posts de cada rede, e "
 "compare períodos para escolher o próximo conteúdo."
 
-#: templates/composer/partials/_ideas_hero.html:83
+#: templates/composer/partials/_ideas_hero.html:86
 msgid "Connect your networks"
 msgstr "Conecte suas redes"
 
-#: templates/composer/partials/_ideas_hero.html:84
+#: templates/composer/partials/_ideas_hero.html:87
 msgid ""
 "Link the profiles your brand uses to publish, answer and follow results, and "
 "keep every connection healthy."
@@ -28005,11 +28271,11 @@ msgstr ""
 "Ligue os perfis que sua marca usa para publicar, responder e acompanhar "
 "resultados, e mantenha cada conexão funcionando."
 
-#: templates/composer/partials/_ideas_hero.html:86
+#: templates/composer/partials/_ideas_hero.html:89
 msgid "Teach the agents your brand"
 msgstr "Ensine sua marca aos agentes"
 
-#: templates/composer/partials/_ideas_hero.html:87
+#: templates/composer/partials/_ideas_hero.html:90
 msgid ""
 "Write down what the brand sells, how it sounds and how it looks, so every "
 "text an AI agent writes comes out sounding like it."
@@ -28017,11 +28283,11 @@ msgstr ""
 "Registre o que a marca vende, como ela fala e como ela se apresenta, para "
 "que todo texto escrito por um agente de IA saia com a cara dela."
 
-#: templates/composer/partials/_ideas_hero.html:89
+#: templates/composer/partials/_ideas_hero.html:92
 msgid "Your brand's files in one place"
 msgstr "Os arquivos da sua marca em um só lugar"
 
-#: templates/composer/partials/_ideas_hero.html:90
+#: templates/composer/partials/_ideas_hero.html:93
 msgid ""
 "Keep images and videos in folders and use them in any post without uploading "
 "them again."
@@ -28029,11 +28295,11 @@ msgstr ""
 "Guarde imagens e vídeos em pastas e use em qualquer post sem precisar enviar "
 "de novo."
 
-#: templates/composer/partials/_ideas_hero.html:92
+#: templates/composer/partials/_ideas_hero.html:95
 msgid "One link for everything you share"
 msgstr "Um link para tudo o que você divulga"
 
-#: templates/composer/partials/_ideas_hero.html:93
+#: templates/composer/partials/_ideas_hero.html:96
 msgid ""
 "Gather your links on one page for the bio of your profiles, and see who "
 "visits it and what they click."
@@ -28041,11 +28307,11 @@ msgstr ""
 "Reúna seus links em uma página para a bio dos seus perfis e veja quem visita "
 "e onde as pessoas clicam."
 
-#: templates/composer/partials/_ideas_hero.html:95
+#: templates/composer/partials/_ideas_hero.html:98
 msgid "Find what is worth posting"
 msgstr "Descubra o que vale a pena postar"
 
-#: templates/composer/partials/_ideas_hero.html:96
+#: templates/composer/partials/_ideas_hero.html:99
 msgid ""
 "Follow products, offers and the market's hashtags, and turn what stands out "
 "into content for your brand."
@@ -28053,11 +28319,11 @@ msgstr ""
 "Acompanhe produtos, ofertas e as hashtags do mercado, e transforme o que se "
 "destaca em conteúdo para a sua marca."
 
-#: templates/composer/partials/_ideas_hero.html:98
+#: templates/composer/partials/_ideas_hero.html:101
 msgid "Offers that pay you to post"
 msgstr "Ofertas que pagam para você postar"
 
-#: templates/composer/partials/_ideas_hero.html:99
+#: templates/composer/partials/_ideas_hero.html:102
 msgid ""
 "Pick Shopee products by niche and commission, save your favourites and turn "
 "the best ones into posts."
@@ -28065,11 +28331,11 @@ msgstr ""
 "Escolha produtos da Shopee por nicho e comissão, salve os favoritos e "
 "transforme os melhores em posts."
 
-#: templates/composer/partials/_ideas_hero.html:101
+#: templates/composer/partials/_ideas_hero.html:104
 msgid "See what works for others"
 msgstr "Veja o que funciona para os outros"
 
-#: templates/composer/partials/_ideas_hero.html:102
+#: templates/composer/partials/_ideas_hero.html:105
 msgid ""
 "Follow other business profiles and the posts under a hashtag to find ideas "
 "for your own content."
@@ -28077,11 +28343,11 @@ msgstr ""
 "Acompanhe outros perfis comerciais e os posts de uma hashtag para encontrar "
 "ideias para o seu conteúdo."
 
-#: templates/composer/partials/_ideas_hero.html:104
+#: templates/composer/partials/_ideas_hero.html:107
 msgid "Your Meta campaigns in one place"
 msgstr "Suas campanhas da Meta em um só lugar"
 
-#: templates/composer/partials/_ideas_hero.html:105
+#: templates/composer/partials/_ideas_hero.html:108
 msgid ""
 "Follow what each campaign spends and brings back, create new ones step by "
 "step and switch them on when you are ready."
@@ -28089,11 +28355,11 @@ msgstr ""
 "Acompanhe quanto cada campanha gasta e traz de volta, crie novas passo a "
 "passo e ative quando estiver tudo pronto."
 
-#: templates/composer/partials/_ideas_hero.html:107
+#: templates/composer/partials/_ideas_hero.html:110
 msgid "Be ready for every special date"
 msgstr "Esteja pronto para cada data comemorativa"
 
-#: templates/composer/partials/_ideas_hero.html:108
+#: templates/composer/partials/_ideas_hero.html:111
 msgid ""
 "See the dates that matter to your segment ahead of time and plan the content "
 "for each one."
@@ -28101,11 +28367,11 @@ msgstr ""
 "Veja com antecedência as datas que importam para o seu segmento e planeje o "
 "conteúdo de cada uma."
 
-#: templates/composer/partials/_ideas_hero.html:110
+#: templates/composer/partials/_ideas_hero.html:113
 msgid "Never run out of ideas"
 msgstr "Nunca fique sem ideias"
 
-#: templates/composer/partials/_ideas_hero.html:111
+#: templates/composer/partials/_ideas_hero.html:114
 msgid ""
 "Write ideas down the moment they come, sort them on the board and turn the "
 "good ones into posts."
@@ -28113,19 +28379,19 @@ msgstr ""
 "Anote as ideias assim que elas surgem, organize no quadro e transforme as "
 "boas em publicações."
 
-#: templates/composer/partials/_ideas_hero.html:121
+#: templates/composer/partials/_ideas_hero.html:124
 msgid "See how it works"
 msgstr "Ver como funciona"
 
-#: templates/composer/partials/_ideas_hero.html:127
+#: templates/composer/partials/_ideas_hero.html:130
 msgid "Ask the agent"
 msgstr "Pedir ao agente"
 
-#: templates/composer/partials/_ideas_hero.html:191
+#: templates/composer/partials/_ideas_hero.html:194
 msgid "Ask your AI agent"
 msgstr "Peça ao seu agente de IA"
 
-#: templates/composer/partials/_ideas_hero.html:192
+#: templates/composer/partials/_ideas_hero.html:195
 msgid "Pick a request, adjust it and copy the text to your agent."
 msgstr "Escolha um pedido, ajuste e copie o texto para o seu agente."
 
@@ -28320,14 +28586,6 @@ msgstr ""
 #: templates/composer/partials/_special_dates_tab.html:123
 msgid "No segments available yet."
 msgstr "Nenhum segmento disponível ainda."
-
-#: templates/composer/partials/_special_dates_tab.html:155
-#: templates/composer/partials/template_gallery.html:263
-#: templates/contacts/list.html:93
-#: templates/contacts/partials/_results.html:139
-#: templates/notifications/history.html:87 templates/radar/shopee.html:134
-msgid "Clear filters"
-msgstr "Limpar filtros"
 
 #: templates/composer/partials/_special_dates_tab.html:194
 msgid "No date matches this search."
@@ -29450,10 +29708,6 @@ msgstr "Canais"
 #, python-format
 msgid "Showing %(start)s–%(end)s of %(total)s contacts"
 msgstr "Mostrando %(start)s–%(end)s de %(total)s contatos"
-
-#: templates/contacts/partials/_results.html:104
-msgid "Pagination"
-msgstr "Paginação"
 
 #: templates/contacts/partials/_results.html:138
 msgid "No contact matches these filters."
@@ -35571,10 +35825,6 @@ msgstr "Mensagens ativas"
 msgid "Messages unavailable"
 msgstr "Mensagens indisponíveis"
 
-#: templates/social_accounts/partials/_account_card.html:58
-msgid "See details"
-msgstr "Ver detalhes"
-
 #: templates/social_accounts/partials/_account_card.html:59
 msgid "Attention"
 msgstr "Atenção"
@@ -35963,10 +36213,6 @@ msgstr ""
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:31
 msgid "<strong>Sound</strong>: a short beep, together with the notice."
 msgstr "<strong>Som</strong>: um bipe curto, junto com o aviso."
-
-#: templates/social_accounts/partials/_inbox_alerts_modal.html:36
-msgid "Direct messages"
-msgstr "Mensagens diretas"
 
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:39
 msgid "Notice in the tab"
@@ -37996,6 +38242,35 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 msgid "Send invitation"
 msgstr "Enviar convite"
 
+#~ msgid "What was sent"
+#~ msgstr "O que foi enviado"
+
+#, python-format
+#~ msgid "Public reply sent %(time)s"
+#~ msgstr "Resposta pública enviada %(time)s"
+
+#, python-format
+#~ msgid "DM sent %(time)s"
+#~ msgstr "DM enviada %(time)s"
+
+#~ msgid "Open the flow builder"
+#~ msgstr "Abrir o construtor de fluxo"
+
+#~ msgid "Edit this rule"
+#~ msgstr "Editar esta regra"
+
+#~ msgid "Delete this rule"
+#~ msgstr "Excluir esta regra"
+
+#, python-format
+#~ msgid "Page %(page)s of %(total)s &middot; %(counter)s entry"
+#~ msgid_plural "Page %(page)s of %(total)s &middot; %(counter)s entries"
+#~ msgstr[0] "Página %(page)s de %(total)s &middot; %(counter)s registro"
+#~ msgstr[1] "Página %(page)s de %(total)s &middot; %(counter)s registros"
+
+#~ msgid "Activity log"
+#~ msgstr "Registro de atividades"
+
 #~ msgid "Heading"
 #~ msgstr "Título"
 
@@ -38245,9 +38520,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Use"
 #~ msgstr "Uso"
-
-#~ msgid "Send a file"
-#~ msgstr "Enviar um arquivo"
 
 #~ msgid ""
 #~ "No audio yet. The ones you record or send here are kept in the gallery, "
