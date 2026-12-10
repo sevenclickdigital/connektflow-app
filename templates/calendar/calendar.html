@@ -151,7 +151,7 @@
     /* Publish list tabs (_list_table.html / _list_row.html): one grid for header and rows. */
     .pl-grid {
         display: grid; align-items: center; gap: 12px;
-        grid-template-columns: 20px minmax(0, 1fr) 56px 120px 132px 150px 132px;
+        grid-template-columns: 20px minmax(0, 1fr) 56px 120px 132px 150px 96px;
         padding: 10px 16px;
     }
     .pl-head { font-size: 13px; font-weight: 600; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
@@ -186,7 +186,7 @@
     }
     .pl-action:hover { background: var(--surface-2); color: var(--text-primary); }
     @media (max-width: 1023px) {
-        .pl-grid { grid-template-columns: 20px minmax(0, 1fr) 132px 132px; }
+        .pl-grid { grid-template-columns: 20px minmax(0, 1fr) 132px 96px; }
         .pl-col-channel, .pl-col-format, .pl-col-status { display: none; }
     }
     /* Share of the month's posts per platform. */
