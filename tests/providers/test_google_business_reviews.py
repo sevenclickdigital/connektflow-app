@@ -139,17 +139,21 @@ def test_a_profile_change_names_only_the_changed_fields():
     provider._request = MagicMock(return_value=_resp({}))
 
     provider.update_business_profile(
-        "tok", {"profile.description": "Glassware made to order", "phoneNumbers.primaryPhone": "+55 43 3333-0000"}
+        "tok",
+        {
+            "profile.description": "Glassware made to order",
+            "phoneNumbers": {"primaryPhone": "+55 43 3333-0000", "additionalPhones": []},
+        },
     )
 
     provider._request.assert_called_once_with(
         "PATCH",
         f"{BUSINESS_INFO_API}/locations/11",
         access_token="tok",
-        params={"updateMask": "profile.description,phoneNumbers.primaryPhone"},
+        params={"updateMask": "profile.description,phoneNumbers"},
         json={
             "profile": {"description": "Glassware made to order"},
-            "phoneNumbers": {"primaryPhone": "+55 43 3333-0000"},
+            "phoneNumbers": {"primaryPhone": "+55 43 3333-0000", "additionalPhones": []},
         },
     )
 

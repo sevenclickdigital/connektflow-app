@@ -1,0 +1,13 @@
+{% load i18n %}
+{% comment %}
+The fields of a YouTube channel's details (youtube_channel_profile.ChannelProfileForm),
+inside _profile_form.html.
+{% endcomment %}
+{% translate "Each save uses part of the daily limit YouTube gives Connekt Flow, so change everything at once." as identity_note %}
+{% include "social_accounts/partials/_profile_identity.html" with note=identity_note %}
+
+<div class="a-card p-5 grid gap-4">
+    {% include "components/_form_field.html" with field=form.description %}
+    {% include "components/_form_field.html" with field=form.keywords %}
+    {% include "components/_form_field.html" with field=form.country %}
+</div>

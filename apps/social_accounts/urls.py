@@ -95,8 +95,14 @@ urlpatterns = [
         name="whatsapp_templates",
     ),
     path(
+        "<uuid:workspace_id>/<uuid:account_id>/profile/",
+        views.account_profile,
+        name="account_profile",
+    ),
+    # A second address of the same view, for links saved to the Google Business profile page.
+    path(
         "<uuid:workspace_id>/<uuid:account_id>/business-profile/",
-        views.google_business_profile,
+        views.account_profile,
         name="google_business_profile",
     ),
     path(

@@ -331,6 +331,8 @@ comments are published as the Page, by the Page's own managers.
 #### `pages_manage_metadata`
 
 - **Para que serve:** inscrever a Página nos webhooks do app: `POST`, `GET` e `DELETE /{page}/subscribed_apps` com `feed`, `mention`, `messages`. A conexão do Instagram usa a mesma chamada para acrescentar `messages` à Página vinculada.
+- **Também usada para editar os dados da Página:** `GET` e `POST /{page}` com `about`, `website`, `phone`, `emails`, `hours`, `price_range` e `temporary_status` (menu da conta → **Editar dados da Página**, `apps/social_accounts/facebook_page_profile.py`). A Meta só aceita a alteração de quem tem controle total da Página.
+- **A conferir:** o texto abaixo termina em "We do not change any other Page setting", o que deixou de ser verdade com a edição dos dados da Página. Num próximo envio da análise, a frase precisa sair ou descrever a edição, com uma tomada dela no vídeo.
 - **Texto para enviar:**
 
 ```
@@ -689,6 +691,7 @@ O WhatsApp conecta pelo Embedded Signup: **Social Accounts** → card **WhatsApp
 #### `whatsapp_business_management`
 
 - **Para que serve:** trocar o código do cadastro por um token da empresa (`GET /oauth/access_token`), `GET /{waba}/phone_numbers`, `POST`, `GET` e `DELETE /{waba}/subscribed_apps`, e `GET` e `POST /{waba}/message_templates` (listar e criar modelos de mensagem).
+- **Também usada para editar o perfil da empresa:** `GET` e `POST /{phone-number-id}/whatsapp_business_profile` com `about`, `description`, `vertical`, `address`, `email` e `websites` (menu da conta → **Editar perfil da empresa**, `apps/social_accounts/whatsapp_business_profile.py`). O texto abaixo não cita esse uso: num próximo envio da análise, acrescentar.
 - **Texto para enviar:**
 
 ```

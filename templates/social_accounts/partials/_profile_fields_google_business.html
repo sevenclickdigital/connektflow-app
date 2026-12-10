@@ -1,0 +1,53 @@
+{% load i18n %}
+{% comment %}
+The fields of a Google Business Profile (google_business_profile.BusinessProfileForm),
+inside _profile_form.html.
+{% endcomment %}
+{% translate "The name and the address are changed on Google itself, which reviews them before publishing." as identity_note %}
+{% include "social_accounts/partials/_profile_identity.html" with note=identity_note %}
+
+<div class="a-card p-5 grid gap-4 sm:grid-cols-2">
+    {% include "components/_form_field.html" with field=form.description class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.website class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.phone class="sm:col-span-2" %}
+    {% for field in form.additional_phones %}
+    {% include "components/_form_field.html" with field=field %}
+    {% endfor %}
+</div>
+
+<div class="a-card p-5">
+    {% if form.status %}
+    {% include "components/_form_field.html" with field=form.status %}
+    <p class="text-xs text-neutral-600 mt-1.5">{% translate "A temporarily closed business keeps its profile, and Google shows the notice on Search and Maps." %}</p>
+    {% else %}
+    <h2 class="text-sm font-semibold text-neutral-950">{% translate "Situation" %}</h2>
+    <p class="text-sm text-neutral-600 mt-1">{% translate "Google holds this business as permanently closed. Reopen it on Google itself." %}</p>
+    {% endif %}
+</div>
+
+{% include "social_accounts/partials/_profile_hours.html" %}
+
+<div class="a-card p-5">
+    <h2 class="text-sm font-semibold text-neutral-950">{% translate "Special hours" %}</h2>
+    {% if form.special_rows is not None %}
+    <p class="text-xs text-neutral-600 mt-0.5 mb-4">{% translate "Holidays and other dates that differ from the week. Mark the date as closed or give its times; clear a row's date to remove it. Save to get more empty rows." %}</p>
+    <div class="space-y-3">
+        {% for row in form.special_days %}
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {{ row.date }}
+            <label class="inline-flex items-center gap-2 text-sm text-neutral-800 cursor-pointer">{{ row.closed }} {% translate "Closed" context "special hours" %}</label>
+            <span class="inline-flex items-center gap-1.5">
+                {{ row.open }}
+                <span class="text-neutral-500 text-sm">{% translate "to" context "opening hours" %}</span>
+                {{ row.close }}
+            </span>
+            {% for error in row.date.errors %}<p class="basis-full text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in row.open.errors %}<p class="basis-full text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in row.close.errors %}<p class="basis-full text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-neutral-600 mt-1">{% translate "These special hours cover several days at once or run past midnight, which this form can't hold. Change them on Google; the rest of the profile can be changed here." %}</p>
+    {% endif %}
+</div>

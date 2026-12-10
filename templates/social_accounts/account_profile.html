@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n social_accounts_tags %}
+{% block title %}{{ editor.title }} - {{ request.workspace.name }} - Connekt Flow{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ editor.title }}</h1>
+        <p class="page-description">{{ editor|profile_intro:account }}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% comment %}
+The profile is read from the network on every visit (nothing is stored): the
+page shows at once and the form loads into this element.
+{% endcomment %}
+<div class="max-w-3xl" hx-get="{{ body_url }}" hx-trigger="load" hx-swap="innerHTML" data-inline-error="#lazy-load-status">
+    {% blocktranslate with platform=account.get_platform_display asvar loading_label %}Fetching the profile from {{ platform }}…{% endblocktranslate %}{% include "components/_skeleton.html" with variant="table" label=loading_label %}
+</div>
+{% endblock %}

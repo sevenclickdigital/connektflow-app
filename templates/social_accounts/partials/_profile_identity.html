@@ -1,0 +1,11 @@
+{% comment %}
+Which profile a profile form is changing: its name and, under it, its address
+or handle, with a note on what is not changed from here.
+Usage: {% include "social_accounts/partials/_profile_identity.html" with note=note %}
+Expects profile (title, address) from the editor's load.
+{% endcomment %}
+<div class="a-card p-5">
+    <p class="text-base font-semibold text-neutral-950">{{ profile.title }}</p>
+    {% if profile.address %}<p class="text-sm text-neutral-600 mt-0.5">{{ profile.address }}</p>{% endif %}
+    {% if note %}<p class="text-xs text-neutral-500 mt-2">{{ note }}</p>{% endif %}
+</div>

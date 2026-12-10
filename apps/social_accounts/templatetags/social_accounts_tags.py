@@ -74,3 +74,9 @@ def get_posting_slots_display(account):
             }
         )
     return days
+
+
+@register.filter
+def profile_intro(editor, account):
+    """A profile editor's one-line explanation (``ProfileEditor.intro``), naming ``account``."""
+    return str(editor.intro) % {"name": account.display_label}

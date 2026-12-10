@@ -32,7 +32,7 @@ O que o Google analisa, o que conferir no console, o texto de cada escopo e o ro
 
 | Conexão | Arquivo | Escopos |
 |---|---|---|
-| YouTube | `providers/youtube.py` | `youtube.upload`, `youtube.readonly`, `youtube.force-ssl`, e `yt-analytics.readonly` quando as métricas estão ligadas |
-| Google Business Profile | `providers/google_business.py` | `business.manage`: locais, publicações, fotos e métricas; ler e responder avaliações (API v4, `reviews.list` e `reviews.updateReply`); ler e alterar o perfil (Business Information API, `locations.patch`: descrição, telefone, site e horário) |
+| YouTube | `providers/youtube.py` | `youtube.upload`, `youtube.readonly`, `youtube.force-ssl` (comentários e, pelo menu da conta, os dados do canal: `channels.update` com `part=brandingSettings`, descrição, palavras-chave e país, 50 unidades de cota por salvamento), e `yt-analytics.readonly` quando as métricas estão ligadas |
+| Google Business Profile | `providers/google_business.py` | `business.manage`: locais, publicações, fotos e métricas; ler e responder avaliações (API v4, `reviews.list` e `reviews.updateReply`); ler e alterar o perfil (Business Information API, `locations.patch`: descrição, telefones, site, aberto ou fechado temporariamente, horário e horários especiais) |
 
 Todos com o prefixo `https://www.googleapis.com/auth/`. APIs a ligar no projeto: YouTube Data API v3, YouTube Analytics API, My Business Account Management API, My Business Business Information API e Google My Business API.

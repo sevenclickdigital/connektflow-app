@@ -920,3 +920,32 @@ class TestVideoTitle:
 
     def test_an_ordinary_video_gets_no_tag(self):
         assert self._title("y" * 120, "VIDEO") == "y" * 100
+
+
+class TestChannelBranding:
+    @patch.object(YouTubeProvider, "_request")
+    def test_a_change_goes_back_with_everything_that_was_read(self, mock_request):
+        """``channels.update`` replaces the part: a body without the language turns it into English."""
+        current = {"title": "Glass", "description": "Old", "defaultLanguage": "pt", "country": "BR"}
+        mock_request.return_value = _make_response({})
+
+        YouTubeProvider().update_channel_branding("tok", "UC_1", current, {"description": "New"})
+
+        assert mock_request.call_args.args[0] == "PUT"
+        assert mock_request.call_args.kwargs["params"] == {"part": "brandingSettings"}
+        assert mock_request.call_args.kwargs["json"] == {
+            "id": "UC_1",
+            "brandingSettings": {"channel": {**current, "description": "New"}},
+        }
+
+    @patch.object(YouTubeProvider, "_request")
+    def test_the_name_is_not_a_field_to_change(self, mock_request):
+        with pytest.raises(ValueError, match="title"):
+            YouTubeProvider().update_channel_branding("tok", "UC_1", {}, {"title": "Other"})
+        mock_request.assert_not_called()
+
+    @patch.object(YouTubeProvider, "_request")
+    def test_a_channel_youtube_does_not_list_reads_as_empty(self, mock_request):
+        mock_request.return_value = _make_response({"items": []})
+
+        assert YouTubeProvider().get_channel_branding("tok", "UC_1") == {}

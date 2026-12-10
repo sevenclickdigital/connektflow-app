@@ -1999,3 +1999,20 @@ def test_a_refusal_meta_calls_permanent_is_not_retried():
     assert isinstance(error, APIError)
     assert error.retryable is False
     assert error.user_message == "Vídeo inválido."
+
+
+def test_page_details_are_written_as_given_and_only_the_known_ones():
+    provider = FacebookProvider({"client_id": "id", "client_secret": "secret"})
+    provider._request = MagicMock(return_value=_resp({"success": True}))
+
+    provider.update_page_details("page-token", "1001", {"about": "Glassware", "hours": {"mon_1_open": "08:00"}})
+
+    provider._request.assert_called_once_with(
+        "POST",
+        "https://graph.facebook.com/v25.0/1001",
+        access_token="page-token",
+        json={"about": "Glassware", "hours": {"mon_1_open": "08:00"}},
+    )
+    with pytest.raises(ValueError, match="is_permanently_closed"):
+        provider.update_page_details("page-token", "1001", {"is_permanently_closed": True})
+    assert provider._request.call_count == 1

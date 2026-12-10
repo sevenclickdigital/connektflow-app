@@ -325,6 +325,13 @@ class SocialAccount(models.Model):
         """
         return self.account_name or self.account_handle
 
+    @property
+    def profile_editor(self):
+        """How this account's public profile is changed from here (``profile_editing``), or None."""
+        from .profile_editing import editor_for
+
+        return editor_for(self.platform)
+
     # Networks whose public page is addressed by something the contact's
     # channel does not hold: the account's own id, or a network with no contacts.
     PROFILE_URLS = {

@@ -1,0 +1,36 @@
+{% load i18n %}
+{% comment %}
+The form that changes an account's profile on its network. It posts over HTMX
+to social_accounts:account_profile and is replaced by what comes back: itself
+with the errors, or with what was sent.
+Expects: account, workspace_id, editor (profile_editing.ProfileEditor) and
+either load_error or form with profile (the editor's load). The fields are the
+editor's own template (editor.fields_template); the card on top says which
+profile it is (profile.title, profile.address).
+With in_modal (the accounts page's window, _profile_modal.html) its buttons
+are the window's footer bar, and "Cancel" closes the window through the
+account card's ``profile``.
+{% endcomment %}
+{% if load_error %}
+<p class="alert-error text-sm" role="alert">{{ load_error }}</p>
+{% else %}
+<form hx-post="{% url 'social_accounts:account_profile' workspace_id=workspace_id account_id=account.id %}{% if in_modal %}?in=modal{% endif %}"
+      hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" class="space-y-4">
+    {% for error in form.non_field_errors %}
+    <p class="alert-error text-sm" role="alert">{{ error }}</p>
+    {% endfor %}
+
+    {% include editor.fields_template %}
+
+    {% if in_modal %}
+    <div class="modal-footer is-bar">
+        <button type="button" class="btn-outline" @click="profile = false">{% translate "Cancel" %}</button>
+        <button type="submit" class="btn-brand">{% translate "Save profile" %}</button>
+    </div>
+    {% else %}
+    <div class="flex justify-end">
+        <button type="submit" class="btn-brand">{% translate "Save profile" %}</button>
+    </div>
+    {% endif %}
+</form>
+{% endif %}

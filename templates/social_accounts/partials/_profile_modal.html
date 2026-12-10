@@ -1,0 +1,35 @@
+{% load i18n social_accounts_tags %}
+{% comment %}
+The account menu's profile item: the account's public profile on its network
+(account.profile_editor), in a window over the accounts page. Nothing is
+stored, so the form is read from the network the first time the window opens
+(the ``partial=body`` answer of social_accounts:account_profile, asked with
+``in=modal`` so it ends in this window's footer bar) and then posts to the same
+view, replacing itself. Included inside the account card's Alpine scope, which
+owns ``profile``.
+{% endcomment %}
+{% with editor=account.profile_editor %}
+<div x-show="profile" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="account-profile-title-{{ account.id }}"
+     x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+     x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+     @click.self="profile = false">
+    <div class="modal-panel" style="max-width: 48rem;">
+        <button type="button" class="modal-close" @click="profile = false" aria-label="{% translate 'Close' %}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-header">
+            {% include "social_accounts/partials/_platform_tile.html" with platform=account.platform %}
+            <div class="min-w-0">
+                <div id="account-profile-title-{{ account.id }}" class="modal-title">{{ editor.title }}</div>
+                <div class="modal-meta">{{ editor|profile_intro:account }}</div>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div hx-get="{% url 'social_accounts:account_profile' workspace_id=workspace_id account_id=account.id %}?partial=body&amp;in=modal"
+                 hx-trigger="intersect once" hx-swap="innerHTML" data-inline-error="#lazy-load-status">
+                {% blocktranslate with platform=account.get_platform_display asvar loading_label %}Fetching the profile from {{ platform }}…{% endblocktranslate %}{% include "components/_skeleton.html" with variant="table" label=loading_label %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endwith %}

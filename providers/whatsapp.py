@@ -132,6 +132,39 @@ def send_error_message(code) -> str:
     return ""
 
 
+# The business profile people open from a conversation, with WhatsApp's limits.
+BUSINESS_PROFILE_FIELDS = ("about", "address", "description", "email", "websites", "vertical")
+BUSINESS_PROFILE_ABOUT_MAX = 139
+BUSINESS_PROFILE_ADDRESS_MAX = 256
+BUSINESS_PROFILE_DESCRIPTION_MAX = 512
+BUSINESS_PROFILE_EMAIL_MAX = 128
+BUSINESS_PROFILE_WEBSITE_MAX = 256
+BUSINESS_PROFILE_WEBSITES = 2
+BUSINESS_VERTICALS = (
+    "ALCOHOL",
+    "APPAREL",
+    "AUTO",
+    "BEAUTY",
+    "EDU",
+    "ENTERTAIN",
+    "EVENT_PLAN",
+    "FINANCE",
+    "GOVT",
+    "GROCERY",
+    "HEALTH",
+    "HOTEL",
+    "NONPROFIT",
+    "ONLINE_GAMBLING",
+    "OTC_DRUGS",
+    "OTHER",
+    "PHYSICAL_GAMBLING",
+    "PROF_SERVICES",
+    "RESTAURANT",
+    "RETAIL",
+    "TRAVEL",
+)
+
+
 class WhatsAppProvider(SocialProvider):
     """WhatsApp Cloud API through the Graph API."""
 
@@ -418,6 +451,36 @@ class WhatsAppProvider(SocialProvider):
         if len(response.content) > max_bytes:
             raise MessagingError(_("This file is too large to open here."), platform=self.platform_name)
         return response.content, str(meta.get("mime_type") or response.headers.get("content-type") or "")
+
+    # ------------------------------------------------------------------
+    # Business profile
+    # ------------------------------------------------------------------
+
+    def get_business_profile(self, access_token: str) -> dict:
+        """The number's business profile (``BUSINESS_PROFILE_FIELDS``) as WhatsApp holds it."""
+        body = self._request(
+            "GET",
+            f"{BASE_URL}/{self.phone_number_id}/whatsapp_business_profile",
+            access_token=access_token,
+            params={"fields": ",".join(BUSINESS_PROFILE_FIELDS)},
+        ).json()
+        return (body.get("data") or [{}])[0] or {}
+
+    def update_business_profile(self, access_token: str, changes: dict) -> None:
+        """Write ``changes`` (keyed by ``BUSINESS_PROFILE_FIELDS``) to the number's profile.
+
+        A field left out keeps what WhatsApp has. ``about`` cannot be emptied:
+        WhatsApp refuses an empty string for it.
+        """
+        unknown = sorted(set(changes) - set(BUSINESS_PROFILE_FIELDS))
+        if unknown:
+            raise ValueError(f"Not an editable profile field: {', '.join(unknown)}")
+        self._request(
+            "POST",
+            f"{BASE_URL}/{self.phone_number_id}/whatsapp_business_profile",
+            access_token=access_token,
+            json={"messaging_product": "whatsapp", **changes},
+        )
 
     # ------------------------------------------------------------------
     # Message templates

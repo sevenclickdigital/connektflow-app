@@ -92,6 +92,11 @@ _MAX_COMMENT_PAGES = 5
 # reconstructing.
 _MAX_DEEP_COMMENT_PAGES = 50
 
+# What the profile window may change on a channel, with the API's limits.
+CHANNEL_BRANDING_FIELDS = ("description", "keywords", "country")
+CHANNEL_DESCRIPTION_MAX = 1000
+CHANNEL_KEYWORDS_MAX = 500
+
 
 def _quota_scope_for(url: str) -> str:
     """Which of YouTube's separately metered budgets a request to ``url`` spends.
@@ -837,6 +842,39 @@ class YouTubeProvider(SocialProvider):
                     continue
                 result[video_id] = self._post_metrics_from_statistics(item.get("statistics", {}) or {})
         return result
+
+    def get_channel_branding(self, access_token: str, channel_id: str) -> dict:
+        """The channel's ``brandingSettings.channel``: description, keywords, country and the rest."""
+        items = (
+            self._request(
+                "GET",
+                f"{API_BASE}/channels",
+                access_token=access_token,
+                params={"part": "brandingSettings", "id": channel_id},
+            )
+            .json()
+            .get("items", [])
+        )
+        return ((items[0] if items else {}).get("brandingSettings") or {}).get("channel") or {}
+
+    def update_channel_branding(self, access_token: str, channel_id: str, current: dict, changes: dict) -> None:
+        """Write ``changes`` (keyed by ``CHANNEL_BRANDING_FIELDS``) over ``current`` (``get_channel_branding``).
+
+        ``channels.update`` replaces the whole part, so what is not being
+        changed goes back as it was read: a request without ``defaultLanguage``
+        turns the channel's language into English. The name, the handle and the
+        picture are not the API's to change. One call costs 50 quota units.
+        """
+        unknown = sorted(set(changes) - set(CHANNEL_BRANDING_FIELDS))
+        if unknown:
+            raise ValueError(f"Not an editable channel field: {', '.join(unknown)}")
+        self._request(
+            "PUT",
+            f"{API_BASE}/channels",
+            access_token=access_token,
+            params={"part": "brandingSettings"},
+            json={"id": channel_id, "brandingSettings": {"channel": {**current, **changes}}},
+        )
 
     def get_post_preview(self, access_token: str, post_id: str) -> dict | None:
         """The video a comment is on: its title, thumbnail and link.

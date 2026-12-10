@@ -28,8 +28,8 @@ that finds the job finished brings the toast with the result.
      data-name="{{ account.get_platform_display|lower }} {{ account.display_label|lower }}"
      data-account-id="{{ account.id }}"
      x-show="typeof matches !== 'function' || matches($el)"
-     x-data="{ detail: false, manage: false, menu: false, confirmDisconnect: false, importing: false, alerts: false }"
-     @keydown.escape.window="detail = false; manage = false; importing = false; alerts = false">
+     x-data="{ detail: false, manage: false, menu: false, confirmDisconnect: false, importing: false, alerts: false, profile: false }"
+     @keydown.escape.window="detail = false; manage = false; importing = false; alerts = false; profile = false">
     <button type="button" data-drag-handle
             class="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded text-neutral-400 hover:text-neutral-700 hover:bg-neutral-50 cursor-grab active:cursor-grabbing"
             title="{% translate 'Drag to reorder' %}" aria-label="{% translate 'Drag to reorder' %}">
@@ -89,8 +89,8 @@ that finds the job finished brings the toast with the result.
                 {% if account.platform == "whatsapp" %}
                 <a href="{% url 'social_accounts:whatsapp_templates' workspace_id=workspace_id account_id=account.id %}" class="block w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50">{% translate "Message templates" %}</a>
                 {% endif %}
-                {% if account.platform == "google_business" %}
-                <a href="{% url 'social_accounts:google_business_profile' workspace_id=workspace_id account_id=account.id %}" class="block w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50">{% translate "Edit business profile" %}</a>
+                {% if account.profile_editor %}
+                <button type="button" @click="menu = false; profile = true" class="w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 cursor-pointer">{{ account.profile_editor.menu_label }}</button>
                 {% endif %}
                 {% if account.import_options %}
                 <button type="button" @click="menu = false; importing = true" class="w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 cursor-pointer">{% translate "Import data…" %}</button>
@@ -215,6 +215,7 @@ that finds the job finished brings the toast with the result.
     <!-- Manage connection: the Instagram analytics status, and disconnect -->
     {% if account.import_options %}{% include "social_accounts/partials/_import_data_modal.html" %}{% endif %}
     {% include "social_accounts/partials/_inbox_alerts_modal.html" %}
+    {% if account.profile_editor %}{% include "social_accounts/partials/_profile_modal.html" %}{% endif %}
     <div x-show="manage" x-cloak class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="account-manage-title-{{ account.id }}"
          x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
          x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"

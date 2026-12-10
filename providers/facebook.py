@@ -54,6 +54,13 @@ from .types import (
 logger = logging.getLogger(__name__)
 
 BASE_URL = "https://graph.facebook.com/v25.0"
+
+# What the profile window reads and may change on a Page. The Graph API takes
+# more (``start_info``, ``parking``), but answers "field is deprecated" for
+# those, and the long texts of a classic Page (``description``,
+# ``company_overview``, ``mission``) are not shown on the Pages of today.
+PAGE_DETAIL_FIELDS = ("about", "website", "phone", "emails", "hours", "price_range", "temporary_status")
+PAGE_ABOUT_MAX = 255
 OAUTH_URL = "https://www.facebook.com/v25.0/dialog/oauth"
 TOKEN_URL = f"{BASE_URL}/oauth/access_token"
 # Webhook fields we subscribe a connected Page to. ``feed`` carries comments on
@@ -293,6 +300,26 @@ class FacebookProvider(SocialProvider):
             avatar_url=avatar,
             extra=data,
         )
+
+    def get_page_details(self, access_token: str, page_id: str) -> dict:
+        """What the Page says about the business: ``PAGE_DETAIL_FIELDS``, with its name and address to tell which Page it is."""
+        return self._request(
+            "GET",
+            f"{BASE_URL}/{page_id}",
+            access_token=access_token,
+            params={"fields": ",".join(("name", "single_line_address", *PAGE_DETAIL_FIELDS))},
+        ).json()
+
+    def update_page_details(self, access_token: str, page_id: str, changes: dict) -> None:
+        """Write ``changes`` (keyed by ``PAGE_DETAIL_FIELDS``) to the Page.
+
+        Meta takes this from whoever holds the MANAGE task on the Page, with
+        ``pages_manage_metadata``. A field left out keeps what the Page has.
+        """
+        unknown = sorted(set(changes) - set(PAGE_DETAIL_FIELDS))
+        if unknown:
+            raise ValueError(f"Not an editable Page field: {', '.join(unknown)}")
+        self._request("POST", f"{BASE_URL}/{page_id}", access_token=access_token, json=changes)
 
     # ------------------------------------------------------------------
     # Pages

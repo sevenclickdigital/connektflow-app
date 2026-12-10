@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}
+The fields of a Facebook Page's details (facebook_page_profile.PageProfileForm),
+inside _profile_form.html.
+{% endcomment %}
+{% translate "The Page's name, category and address are changed on Facebook itself." as identity_note %}
+{% include "social_accounts/partials/_profile_identity.html" with note=identity_note %}
+
+<div class="a-card p-5 grid gap-4 sm:grid-cols-2">
+    {% include "components/_form_field.html" with field=form.about class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.phone %}
+    {% include "components/_form_field.html" with field=form.email %}
+    {% include "components/_form_field.html" with field=form.website class="sm:col-span-2" %}
+</div>
+
+{% if form.status or form.price_range %}
+<div class="a-card p-5 grid gap-4 sm:grid-cols-2">
+    {% if form.status %}{% include "components/_form_field.html" with field=form.status %}{% endif %}
+    {% if form.price_range %}{% include "components/_form_field.html" with field=form.price_range %}{% endif %}
+</div>
+{% endif %}
+
+{% include "social_accounts/partials/_profile_hours.html" %}

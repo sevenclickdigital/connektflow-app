@@ -101,3 +101,32 @@ def test_a_template_with_something_to_fill_in_is_marked():
         "image": True,
         "link": True,
     }
+
+
+def test_the_business_profile_is_read_from_the_number_and_written_with_the_product():
+    provider = _provider()
+    provider._request = MagicMock(return_value=_resp({"data": [{"about": "Glassware", "vertical": "RETAIL"}]}))
+
+    assert provider.get_business_profile("tok") == {"about": "Glassware", "vertical": "RETAIL"}
+
+    provider.update_business_profile("tok", {"about": "Made to order", "websites": ["https://glass.example/"]})
+
+    provider._request.assert_called_with(
+        "POST",
+        "https://graph.facebook.com/v25.0/pn-1/whatsapp_business_profile",
+        access_token="tok",
+        json={"messaging_product": "whatsapp", "about": "Made to order", "websites": ["https://glass.example/"]},
+    )
+
+
+def test_a_profile_field_whatsapp_does_not_take_is_refused_before_the_request():
+    provider = _provider()
+    provider._request = MagicMock()
+
+    try:
+        provider.update_business_profile("tok", {"profile_picture_handle": "h"})
+    except ValueError as exc:
+        assert "profile_picture_handle" in str(exc)
+    else:
+        raise AssertionError("an unknown field went through")
+    provider._request.assert_not_called()

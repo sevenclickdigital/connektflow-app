@@ -39,8 +39,18 @@ LOCATION_READ_MASK = "name,title,storefrontAddress,phoneNumbers"
 # What the profile screen reads and may change. ``title`` and the address are
 # read to say which business it is; Google reviews a change to either, so they
 # are not edited from here.
-PROFILE_READ_MASK = "name,title,storefrontAddress,phoneNumbers,websiteUri,profile,regularHours"
-PROFILE_WRITE_FIELDS = ("phoneNumbers.primaryPhone", "websiteUri", "profile.description", "regularHours")
+PROFILE_READ_MASK = "name,title,storefrontAddress,phoneNumbers,websiteUri,profile,regularHours,specialHours,openInfo"
+# ``phoneNumbers`` goes whole: Google refuses a mask path inside it ("primary
+# or additional phone numbers cannot be updated independently").
+PROFILE_WRITE_FIELDS = (
+    "phoneNumbers",
+    "websiteUri",
+    "profile.description",
+    "regularHours",
+    "specialHours",
+    "openInfo.status",
+)
+ADDITIONAL_PHONES_MAX = 2
 PROFILE_DESCRIPTION_MAX = 750
 WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 

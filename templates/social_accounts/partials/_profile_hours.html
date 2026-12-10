@@ -1,0 +1,34 @@
+{% load i18n %}
+{% comment %}
+The weekly opening hours of a profile form (profile_editing.WeeklyHoursFormMixin):
+one row per weekday with its open/close pairs, or a note when the form cannot
+hold the hours the network has.
+Usage: {% include "social_accounts/partials/_profile_hours.html" %}
+Expects form and account.
+{% endcomment %}
+<div class="a-card p-5">
+    <h2 class="text-sm font-semibold text-neutral-950">{% translate "Opening hours" %}</h2>
+    {% if form.edit_hours %}
+    <p class="text-xs text-neutral-600 mt-0.5 mb-4">{% translate "Leave a day empty when the business is closed. The second period is for a day with a break, such as lunch." %}</p>
+    <div class="space-y-3">
+        {% for day in form.weekdays %}
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span class="w-24 text-sm font-medium text-neutral-800">{{ day.label }}</span>
+            {% for opens, closes in day.periods %}
+            <span class="inline-flex items-center gap-1.5">
+                {{ opens }}
+                <span class="text-neutral-500 text-sm">{% translate "to" context "opening hours" %}</span>
+                {{ closes }}
+            </span>
+            {% endfor %}
+            {% for opens, closes in day.periods %}
+            {% for error in opens.errors %}<p class="basis-full text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% for error in closes.errors %}<p class="basis-full text-xs text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-neutral-600 mt-1">{% blocktranslate with platform=account.get_platform_display %}These opening hours run past midnight, around the clock or in more than two periods a day, which this form can't hold. Change them on {{ platform }}; the rest of the profile can be changed here.{% endblocktranslate %}</p>
+    {% endif %}
+</div>

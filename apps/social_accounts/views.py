@@ -17,7 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -1555,51 +1555,63 @@ def whatsapp_templates(request, workspace_id, account_id):
 @require_permission("manage_social_accounts")
 @require_http_methods(["GET", "POST"])
 @ratelimit(key="user", rate="20/m", method="POST", block=True)
-def google_business_profile(request, workspace_id, account_id):
-    """The Google Business Profile of a connected location: what Google holds, and a form to change it.
+def account_profile(request, workspace_id, account_id):
+    """A connected account's public profile on its network: what the network holds, and a form to change it.
 
-    The profile is read from Google on every visit, so the form loads after
-    the page (``partial=body``). It posts over HTMX and gets itself back, with
-    its errors or with what Google now holds.
+    Each network that takes a change has an editor (``profile_editing``); an
+    account of any other gets a 404. The profile is read from the network on
+    every visit, so the form loads after the page (``partial=body``). It posts
+    over HTMX and gets itself back, with its errors or with what the network
+    now holds: the form as it was sent, since a network can take minutes to
+    answer a read with the change. ``in=modal`` is the accounts page's window
+    asking: the form then ends in the window's footer bar.
     """
-    from .google_business_profile import BusinessProfileForm, ProfileError, load_profile, save_profile
+    from .profile_editing import ProfileError
 
-    account = get_object_or_404(
-        SocialAccount.objects.for_workspace(workspace_id), id=account_id, platform="google_business"
-    )
-    context = {"account": account, "workspace_id": workspace_id}
-    template = "social_accounts/partials/_google_business_profile_form.html"
+    account = get_object_or_404(SocialAccount.objects.for_workspace(workspace_id), id=account_id)
+    editor = account.profile_editor
+    if editor is None:
+        raise Http404
+    context = {
+        "account": account,
+        "workspace_id": workspace_id,
+        "editor": editor,
+        "in_modal": request.GET.get("in") == "modal",
+    }
+    template = "social_accounts/partials/_profile_form.html"
 
     if request.method == "GET" and not wants_lazy_body(request):
-        return render(request, "social_accounts/google_business_profile.html", {**context, **lazy_body_urls(request)})
+        return render(request, "social_accounts/account_profile.html", {**context, **lazy_body_urls(request)})
 
     try:
-        profile = load_profile(account)
+        profile = editor.load(account)
     except ProfileError as exc:
         return render(request, template, {**context, "load_error": str(exc)})
 
+    # Several accounts' windows share the accounts page: each form's field ids carry its account.
+    form_kwargs = {
+        "initial": profile["initial"],
+        "auto_id": f"profile-{account.id}-%s",
+        **profile.get("form_kwargs", {}),
+    }
     toast = None
     if request.method == "POST":
-        form = BusinessProfileForm(request.POST, initial=profile["initial"], edit_hours=profile["hours_fit"])
+        form = editor.form_class(request.POST, **form_kwargs)
         if form.is_valid():
             try:
-                changed = save_profile(account, form, profile)
+                changed = editor.save(account, form, profile)
             except ProfileError as exc:
                 form.add_error(None, str(exc))
             else:
                 if changed:
                     logger.info(
-                        "User %s changed the Google Business Profile of account %s", request.user.pk, account.id
+                        "User %s changed the %s profile of account %s", request.user.pk, account.platform, account.id
                     )
-                    toast = {
-                        "tone": "success",
-                        "title": _("Profile updated"),
-                        "body": _("Google can take a few minutes to show the change."),
-                    }
+                    toast = {"tone": "success", "title": _("Profile updated"), "body": str(editor.saved_note)}
                 else:
                     toast = {"tone": "info", "title": _("Nothing changed"), "body": ""}
     else:
-        form = BusinessProfileForm(initial=profile["initial"], edit_hours=profile["hours_fit"])
+        form = editor.form_class(**form_kwargs)
 
     response = render(request, template, {**context, "form": form, "profile": profile})
     if toast:

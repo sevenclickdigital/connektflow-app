@@ -1,0 +1,21 @@
+{% load i18n %}
+{% comment %}
+The fields of a WhatsApp business profile (whatsapp_business_profile.WhatsAppProfileForm),
+inside _profile_form.html.
+{% endcomment %}
+{% translate "The display name is changed in WhatsApp Manager, where WhatsApp reviews it." as identity_note %}
+{% include "social_accounts/partials/_profile_identity.html" with note=identity_note %}
+
+<div class="a-card p-5 grid gap-4 sm:grid-cols-2">
+    {% include "components/_form_field.html" with field=form.about class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.description class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.vertical class="sm:col-span-2" %}
+</div>
+
+<div class="a-card p-5 grid gap-4 sm:grid-cols-2">
+    {% include "components/_form_field.html" with field=form.address class="sm:col-span-2" %}
+    {% include "components/_form_field.html" with field=form.email class="sm:col-span-2" %}
+    {% for field in form.website_fields %}
+    {% include "components/_form_field.html" with field=field %}
+    {% endfor %}
+</div>
