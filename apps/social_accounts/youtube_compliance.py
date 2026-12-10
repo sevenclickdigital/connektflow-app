@@ -383,6 +383,7 @@ def check_connection(account, *, provider=None, now=None, enforce=True):
                             delete_comments(InboxMessage.objects.filter(pk=message.pk))
                     else:
                         delete_notification_copies(InboxMessage.objects.filter(pk=message.pk))
+                        video_id = snippet.get("videoId", message.extra.get("video_id", ""))
                         InboxMessage.objects.filter(pk=message.pk).update(
                             body=snippet.get("textOriginal", snippet.get("textDisplay", "")),
                             sender_name=snippet.get("authorDisplayName", ""),
@@ -390,7 +391,8 @@ def check_connection(account, *, provider=None, now=None, enforce=True):
                             sender_avatar_url=snippet.get("authorProfileImageUrl", ""),
                             api_refreshed_at=now,
                             extra={
-                                "video_id": snippet.get("videoId", message.extra.get("video_id", "")),
+                                "video_id": video_id,
+                                "stored_post_id": video_id,
                                 "parent_id": snippet.get("parentId", ""),
                             },
                         )

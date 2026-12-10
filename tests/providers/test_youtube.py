@@ -775,6 +775,29 @@ class TestDeepSweepBounds:
         assert mock_request.call_args_list[3].kwargs["params"]["pageToken"] == "reply-page-2"
         assert provider.last_call_quota_units == 4
 
+    @patch.object(YouTubeProvider, "_request")
+    def test_what_the_channel_itself_wrote_is_not_a_message(self, mock_request):
+        """An answer typed on YouTube would otherwise be filed as a comment the channel received."""
+        answered = _thread("asked", self.NOW, replies=[("answer", self.NOW), ("thanks", self.NOW)])
+        answered["replies"]["comments"][0]["snippet"]["authorChannelId"] = {"value": "UC_test"}
+        pinned = _thread("pinned", self.NOW)
+        pinned["snippet"]["topLevelComment"]["snippet"]["authorChannelId"] = {"value": "UC_test"}
+        mock_request.side_effect = [_make_response(_page([answered, pinned]))]
+
+        batch = YouTubeProvider().get_messages("tok", channel_id="UC_test")
+
+        assert [msg.platform_message_id for msg in batch] == ["asked", "thanks"]
+
+    @patch.object(YouTubeProvider, "_request")
+    def test_a_comment_is_filed_under_its_video_and_read_as_plain_text(self, mock_request):
+        """``stored_post_id`` is the inbox's conversation key; without it every video shares one."""
+        mock_request.side_effect = [_make_response(_page([_thread("c", self.NOW, replies=[("r", self.NOW)])]))]
+
+        batch = YouTubeProvider().get_messages("tok", channel_id="UC_test")
+
+        assert [msg.extra["stored_post_id"] for msg in batch] == ["vid1", "vid1"]
+        assert mock_request.call_args.kwargs["params"]["textFormat"] == "plainText"
+
     def _partly_embedded_thread(self) -> dict:
         thread = _thread("old", self.NOW - timedelta(days=40), replies=[("embedded", self.NOW - timedelta(days=1))])
         thread["snippet"]["totalReplyCount"] = 3

@@ -510,7 +510,18 @@ class YouTubeProvider(SocialProvider):
         thread, even one the previous sweep imported in full. A thread is
         skipped only when the stored count *equals* ``totalReplyCount``: a
         higher stored count means replies were deleted upstream and may hide a
-        new one, so it is fetched. Embedded replies are always read.
+        new one, so it is fetched. Embedded replies are always read. A thread
+        the channel answered never reaches that count, because its own replies
+        are not stored, so a sweep reads its replies again.
+
+        What the channel itself wrote is left out: an answer typed on YouTube
+        is not a message to answer, and filed as one it shows the channel as
+        its own customer. Each comment carries its video in ``stored_post_id``,
+        the key the inbox files a comment's post under, so a person's comments
+        on two videos are two conversations.
+
+        ``textFormat=plainText`` because the default answers in HTML, which
+        would show its ``<br>`` and entities as text.
         """
         if not channel_id:
             # Counted before the call, not after, so a request that raises
@@ -547,6 +558,7 @@ class YouTubeProvider(SocialProvider):
                 "allThreadsRelatedToChannelId": channel_id,
                 "maxResults": 100,
                 "order": "time",
+                "textFormat": "plainText",
             }
             if page_token:
                 params["pageToken"] = page_token
@@ -588,17 +600,20 @@ class YouTubeProvider(SocialProvider):
                 top_comment_id = thread["snippet"]["topLevelComment"]["id"]
                 video_id = top_snippet["videoId"]
 
-                if not since or published >= since:
+                top_author = top_snippet.get("authorChannelId", {}).get("value", "")
+
+                if top_author != channel_id and (not since or published >= since):
                     messages.append(
                         InboxMessage(
                             platform_message_id=top_comment_id,
-                            sender_id=top_snippet.get("authorChannelId", {}).get("value", ""),
+                            sender_id=top_author,
                             sender_name=top_snippet.get("authorDisplayName", ""),
                             text=top_snippet.get("textDisplay", ""),
                             timestamp=published,
                             message_type="comment",
                             extra={
                                 "video_id": video_id,
+                                "stored_post_id": video_id,
                                 "comment_id": top_comment_id,
                                 "sender_avatar_url": top_snippet.get("authorProfileImageUrl", ""),
                             },
@@ -616,18 +631,20 @@ class YouTubeProvider(SocialProvider):
                 for reply in replies:
                     r_snippet = reply["snippet"]
                     r_published = datetime.fromisoformat(r_snippet["publishedAt"].replace("Z", "+00:00"))
-                    if since and r_published < since:
+                    r_author = r_snippet.get("authorChannelId", {}).get("value", "")
+                    if r_author == channel_id or (since and r_published < since):
                         continue
                     messages.append(
                         InboxMessage(
                             platform_message_id=reply["id"],
-                            sender_id=r_snippet.get("authorChannelId", {}).get("value", ""),
+                            sender_id=r_author,
                             sender_name=r_snippet.get("authorDisplayName", ""),
                             text=r_snippet.get("textDisplay", ""),
                             timestamp=r_published,
                             message_type="comment",
                             extra={
                                 "video_id": video_id,
+                                "stored_post_id": video_id,
                                 "comment_id": reply["id"],
                                 "parent_id": top_comment_id,
                                 "sender_avatar_url": r_snippet.get("authorProfileImageUrl", ""),
@@ -670,7 +687,7 @@ class YouTubeProvider(SocialProvider):
         replies: list[dict] = []
         page_token: str | None = None
         while True:
-            params = {"part": "snippet", "parentId": parent_id, "maxResults": 100}
+            params = {"part": "snippet", "parentId": parent_id, "maxResults": 100, "textFormat": "plainText"}
             if page_token:
                 params["pageToken"] = page_token
             self.last_call_quota_units += 1
