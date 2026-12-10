@@ -14,7 +14,6 @@ from PIL import Image
 
 from apps.accounts.models import User
 from apps.composer.models import PlatformPost
-from apps.media_library.services import _fk_referenced_asset_ids
 from apps.members.models import OrgMembership, WorkspaceMembership
 from apps.notifications.models import EventType, Notification
 from apps.organizations.models import Organization
@@ -126,8 +125,6 @@ def test_delivering_every_art_leaves_the_review_to_the_button_which_tells_the_au
     task.refresh_from_db()
     assert task.column.is_review
     assert Notification.objects.filter(user=owner, event_type=EventType.TASK_READY_FOR_REVIEW).exists()
-    # The delivered file is protected from the orphaned-media sweep.
-    assert item.media_asset_id in _fk_referenced_asset_ids()
 
 
 def test_wrong_proportions_are_reported_but_accepted(workspace, owner, designer):
@@ -811,8 +808,6 @@ def test_an_art_request_keeps_its_reference_photos_only_the_workspaces_images(wo
 
     task = Task.objects.get(workspace=workspace)
     assert list(task.references.all()) == [mine]
-    # Kept out of the orphaned-media sweep.
-    assert mine.id in _fk_referenced_asset_ids()
 
 
 def test_the_task_window_replaces_the_reference_photos(workspace, owner):

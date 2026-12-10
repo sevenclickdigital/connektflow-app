@@ -13,18 +13,15 @@ class MediaLibraryConfig(AppConfig):
 
     @staticmethod
     def _register_tasks(sender, **kwargs):
-        from apps.common.background import register_recurring_task
+        from apps.common.background import register_recurring_task, unregister_recurring_task
         from apps.media_library.tasks import (
-            ORPHANED_MEDIA_SWEEP_INTERVAL_SECONDS,
             PENDING_UPLOAD_SWEEP_INTERVAL_SECONDS,
             STALLED_TRIM_SWEEP_INTERVAL_SECONDS,
             fail_stalled_video_trims,
-            run_orphaned_media_sweep,
             sweep_pending_uploads,
         )
 
-        # Reap expired, never-finalized presigned uploads (hourly) and media
-        # assets no longer referenced by any post/idea/template (daily).
+        # Reap expired, never-finalized presigned uploads.
         register_recurring_task(
             sweep_pending_uploads,
             repeat=PENDING_UPLOAD_SWEEP_INTERVAL_SECONDS,
@@ -36,8 +33,8 @@ class MediaLibraryConfig(AppConfig):
             repeat=STALLED_TRIM_SWEEP_INTERVAL_SECONDS,
             verbose_name="fail_stalled_video_trims",
         )
-        register_recurring_task(
-            run_orphaned_media_sweep,
-            repeat=ORPHANED_MEDIA_SWEEP_INTERVAL_SECONDS,
-            verbose_name="run_orphaned_media_sweep",
-        )
+        # A file in the library is the brand's content and is never deleted for
+        # being unused: the logo, a link-in-bio picture and an automation's
+        # audio are held by id from places no sweep can list. A database that
+        # once scheduled such a sweep still has its row.
+        unregister_recurring_task("run_orphaned_media_sweep")

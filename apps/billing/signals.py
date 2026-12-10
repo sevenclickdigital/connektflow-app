@@ -15,8 +15,8 @@ Both directions matter, for different reasons:
   the warning never appearing.
 
 ``post_delete`` fires per row even for a queryset delete, and the
-``file_size`` is still readable on the instance, so bulk cleanups (the
-orphaned-media sweep) are covered too.
+``file_size`` is still readable on the instance, so bulk deletes are covered
+too.
 """
 
 from __future__ import annotations

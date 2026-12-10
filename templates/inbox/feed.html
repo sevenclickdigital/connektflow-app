@@ -156,7 +156,7 @@
         {% endif %}
         {% include "composer/partials/_ideas_hero_toggle.html" with tab="inbox" no_wide=True %}
         {% if funnel %}{% include "inbox/partials/_inbox_tabs.html" with active="funnel" %}{% else %}{% include "inbox/partials/_inbox_tabs.html" with active="conversations" %}{% endif %}
-        {% if sla_config %}
+        {% if request.workspace_membership.effective_permissions.manage_workspace_settings %}
         <a href="{% url 'inbox:sla_config' workspace_id=workspace.id %}" class="btn-outline" title="{% translate 'SLA Settings' %}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             {% translate "SLA" %}

@@ -414,3 +414,21 @@ def test_there_is_only_one_digest_implementation():
 
     assert not hasattr(tasks, "send_daily_digests")
     assert hasattr(tasks, "send_batched_email_digests")
+
+
+@pytest.mark.django_db
+def test_the_preferences_page_offers_no_webhook_and_leaves_a_stored_choice_alone(client, user, org_owner):
+    """Nothing gives a person an address to deliver to, so the toggle is not shown or rewritten."""
+    from django.urls import reverse
+
+    NotificationPreference.objects.create(
+        user=user, event_type=EventType.POST_FAILED, channel=Channel.WEBHOOK, is_enabled=True
+    )
+    client.force_login(user)
+    url = reverse("notifications:preferences")
+
+    page = client.get(url)
+    assert [value for value, _label in page.context["channel_choices"]] == [Channel.IN_APP, Channel.EMAIL]
+
+    client.post(url, {})
+    assert NotificationPreference.objects.get(user=user, channel=Channel.WEBHOOK).is_enabled

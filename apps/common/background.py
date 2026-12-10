@@ -33,3 +33,22 @@ def register_recurring_task(task_func, *, repeat, verbose_name):
         logger.debug("Skipping %s registration (database not ready)", verbose_name)
     except Exception:
         logger.exception("Failed to register recurring task %s", verbose_name)
+
+
+def unregister_recurring_task(verbose_name):
+    """Take a recurring task off the schedule; the counterpart of ``register_recurring_task``.
+
+    The scheduled row outlives the code that put it there, so an app that stops
+    running a task calls this from the same ``post_migrate`` handler. Deleting
+    nothing is fine, and failures are handled as in the registration.
+    """
+    from background_task.models import Task
+
+    try:
+        deleted, _ = Task.objects.filter(verbose_name=verbose_name).delete()
+        if deleted:
+            logger.info("Took recurring task %s off the schedule", verbose_name)
+    except (OperationalError, ProgrammingError):
+        logger.debug("Skipping %s removal (database not ready)", verbose_name)
+    except Exception:
+        logger.exception("Failed to take recurring task %s off the schedule", verbose_name)

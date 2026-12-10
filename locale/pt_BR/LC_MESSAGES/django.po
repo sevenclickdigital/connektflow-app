@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 02:41+0000\n"
+"POT-Creation-Date: 2026-12-10 04:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -5161,7 +5161,7 @@ msgstr ""
 "registrado."
 
 #: apps/brand_profile/services.py:67 apps/email_center/catalog.py:354
-#: apps/email_center/catalog.py:372 apps/media_library/services.py:80
+#: apps/email_center/catalog.py:372 apps/media_library/services.py:76
 #: templates/billing/staff_account.html:157
 #: templates/brand_profile/partials/_identity.html:61
 #: templates/components/_agent_prompt_builder.html:34
@@ -7874,7 +7874,7 @@ msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
 #: apps/composer/views.py:4387 apps/media_library/cropping.py:32
-#: apps/media_library/services.py:1199 apps/media_library/views.py:445
+#: apps/media_library/services.py:1195 apps/media_library/views.py:445
 #: apps/tasks/views.py:1040
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
@@ -9622,51 +9622,51 @@ msgstr "Documento"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:63
+#: apps/media_library/services.py:59
 msgid "A folder with this name already exists here."
 msgstr "Já existe uma pasta com esse nome aqui."
 
-#: apps/media_library/services.py:78
+#: apps/media_library/services.py:74
 msgctxt "media folder"
 msgid "Posts"
 msgstr "Posts"
 
-#: apps/media_library/services.py:79 templates/tasks/board.html:4
+#: apps/media_library/services.py:75 templates/tasks/board.html:4
 #: templates/tasks/board.html:13
 msgid "Tasks"
 msgstr "Tarefas"
 
-#: apps/media_library/services.py:81
+#: apps/media_library/services.py:77
 msgctxt "media folder"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:82 apps/onboarding/models.py:133
+#: apps/media_library/services.py:78 apps/onboarding/models.py:133
 #: templates/base.html:678 templates/bio/editor.html:7
 #: templates/bio/editor.html:30 templates/bio/overview.html:4
 #: templates/bio/overview.html:17
 msgid "Link in bio"
 msgstr "Link da bio"
 
-#: apps/media_library/services.py:204 apps/media_library/services.py:273
+#: apps/media_library/services.py:200 apps/media_library/services.py:269
 msgid "This file has no audio that can be read."
 msgstr "Este arquivo não tem um áudio que possa ser lido."
 
-#: apps/media_library/services.py:242
+#: apps/media_library/services.py:238
 #, python-format
 msgid "The audio is longer than %(minutes)d minutes."
 msgstr "O áudio tem mais de %(minutes)d minutos."
 
-#: apps/media_library/services.py:270
+#: apps/media_library/services.py:266
 #, python-format
 msgid "The audio is larger than %(size)d MB."
 msgstr "O áudio tem mais de %(size)d MB."
 
-#: apps/media_library/services.py:1194 apps/media_library/services.py:1221
+#: apps/media_library/services.py:1190 apps/media_library/services.py:1217
 msgid "The stretch chosen is outside the video. Choose it again."
 msgstr "O trecho escolhido está fora do vídeo. Escolha de novo."
 
-#: apps/media_library/services.py:1196
+#: apps/media_library/services.py:1192
 msgid ""
 "Even compressed, the video is still larger than this destination takes. "
 "Choose a shorter stretch, or publish it in another format."
@@ -9674,43 +9674,43 @@ msgstr ""
 "Mesmo comprimido, o vídeo continua maior do que este destino aceita. Escolha "
 "um trecho menor ou publique-o em outro formato."
 
-#: apps/media_library/services.py:1200
+#: apps/media_library/services.py:1196
 msgid ""
 "The video took too long to trim. Try a shorter stretch, or try again later."
 msgstr ""
 "O corte do vídeo demorou demais. Tente um trecho menor ou tente de novo mais "
 "tarde."
 
-#: apps/media_library/services.py:1201
+#: apps/media_library/services.py:1197
 msgid ""
 "The original video could not be read. Upload it again and try once more."
 msgstr ""
 "Não foi possível ler o vídeo original. Envie-o de novo e tente outra vez."
 
-#: apps/media_library/services.py:1202
+#: apps/media_library/services.py:1198
 msgid "The video processing stopped before it finished. Try again."
 msgstr "O processamento do vídeo parou antes de terminar. Tente novamente."
 
-#: apps/media_library/services.py:1204
+#: apps/media_library/services.py:1200
 msgid "The video could not be trimmed. Try again."
 msgstr "Não foi possível cortar o vídeo. Tente novamente."
 
-#: apps/media_library/services.py:1217 apps/media_library/services.py:1219
+#: apps/media_library/services.py:1213 apps/media_library/services.py:1215
 msgid "Choose the stretch of the video to keep."
 msgstr "Escolha o trecho do vídeo que vai ficar."
 
-#: apps/media_library/services.py:1223
+#: apps/media_library/services.py:1219
 msgid "Keep at least one second of the video."
 msgstr "Mantenha pelo menos um segundo do vídeo."
 
-#: apps/media_library/services.py:1226
+#: apps/media_library/services.py:1222
 #, python-format
 msgid ""
 "Keep at most %(limit)d seconds: that is the longest this destination takes."
 msgstr ""
 "Mantenha no máximo %(limit)d segundos: é o máximo que este destino aceita."
 
-#: apps/media_library/services.py:1262
+#: apps/media_library/services.py:1258
 msgid "Only videos can be trimmed."
 msgstr "Só vídeos podem ser cortados."
 
@@ -9960,7 +9960,7 @@ msgstr "Webhook"
 msgid "Delivered"
 msgstr "Entregue"
 
-#: apps/notifications/views.py:188
+#: apps/notifications/views.py:192
 msgid "Notification preferences saved."
 msgstr "Preferências de notificação salvas."
 
@@ -33226,9 +33226,12 @@ msgid "Enable quiet hours"
 msgstr "Ativar horário de silêncio"
 
 #: templates/notifications/preferences.html:73
-msgid "Non-critical notifications are held until quiet hours end."
+msgid ""
+"During quiet hours, non-critical notifications arrive only here in the app, "
+"without an e-mail."
 msgstr ""
-"As notificações não críticas ficam retidas até o fim do horário de silêncio."
+"Durante o horário de silêncio, as notificações não críticas chegam só aqui no "
+"aplicativo, sem e-mail."
 
 #: templates/notifications/preferences.html:91
 msgid "Start time"
@@ -37738,6 +37741,11 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 #: templates/workspaces/team.html:159
 msgid "Send invitation"
 msgstr "Enviar convite"
+
+#~ msgid "Non-critical notifications are held until quiet hours end."
+#~ msgstr ""
+#~ "As notificações não críticas ficam retidas até o fim do horário de "
+#~ "silêncio."
 
 #~ msgid "Google was unavailable or limiting requests. Try again in a moment."
 #~ msgstr ""

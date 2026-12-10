@@ -436,3 +436,28 @@ def test_retry_ladder_fits_inside_mastodons_idempotency_window():
     per_retry = MEDIA_PROCESSING_TIMEOUT + 120
     assert sum(RETRY_BACKOFF) + MAX_RETRIES * per_retry < IDEMPOTENCY_TTL
     assert len(RETRY_BACKOFF) >= MAX_RETRIES
+
+
+# --- Inbox -------------------------------------------------------------------
+
+
+@patch.object(MastodonProvider, "_request")
+def test_the_inbox_asks_only_for_mentions(mock_request):
+    """A favourite's notification carries the account's own post, which is no message to answer."""
+    mock_request.return_value = _response(
+        200,
+        [
+            {
+                "id": "9",
+                "type": "mention",
+                "created_at": "2026-12-01T10:00:00Z",
+                "account": {"id": "7", "display_name": "Ana"},
+                "status": {"id": "55", "content": "<p>oi @marca</p>"},
+            }
+        ],
+    )
+
+    messages = _provider().get_messages("tok")
+
+    assert mock_request.call_args.kwargs["params"]["types[]"] == ["mention"]
+    assert [(m.message_type, m.text, m.sender_name) for m in messages] == [("mention", "oi @marca", "Ana")]

@@ -42,4 +42,5 @@ Se só as variáveis do caminho B estiverem definidas, o sistema as reusa para o
 
 - `r_member_social` está fechado para novos apps: manter as variáveis `PLATFORM_LINKEDIN_PERSONAL_*` do caminho A, e rever os escopos pessoais do modo Community Management e o trecho do `README.md` quando o caminho B for liberado.
 - As páginas são listadas por `/v2/organizationalEntityAcls` (`providers/linkedin_company.py`), endpoint antigo; a documentação atual aponta `/rest/organizationAcls`. Conferir no primeiro teste real.
+- **Comentários da página na caixa de entrada:** `LinkedInCompanyProvider` herda `get_messages` do perfil pessoal, que busca as publicações de `urn:li:person:{membro}`. Para uma página, o autor tem que ser `urn:li:organization:{id}`; do jeito que está, a caixa de entrada leria os comentários das publicações do membro que conectou, não os da página. Corrigir e testar no primeiro teste real, quando o Development for liberado.
 - `LinkedIn-Version: 202604` em `providers/linkedin.py`: o LinkedIn encerra cada versão cerca de um ano depois, então esta sai por volta de abril de 2027. Planejar a troca antes.

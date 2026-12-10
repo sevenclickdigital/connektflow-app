@@ -13,6 +13,10 @@ from .models import (
     QuietHours,
 )
 
+# The channels the preferences page offers. Webhook is left out: nothing in the
+# application gives a person an address to deliver to, so its toggle would do nothing.
+OFFERED_CHANNELS = [choice for choice in Channel.choices if choice[0] != Channel.WEBHOOK]
+
 
 @login_required
 @require_GET
@@ -118,7 +122,7 @@ def preferences(request):
     matrix = []
     for event_value, event_label in EventType.choices:
         channel_toggles = []
-        for ch_value, ch_label in Channel.choices:
+        for ch_value, ch_label in OFFERED_CHANNELS:
             if (event_value, ch_value) in pref_map:
                 enabled = pref_map[(event_value, ch_value)]
             else:
@@ -143,7 +147,7 @@ def preferences(request):
 
     context = {
         "matrix": matrix,
-        "channel_choices": Channel.choices,
+        "channel_choices": OFFERED_CHANNELS,
         "quiet_hours": quiet_hours,
     }
     return render(request, "notifications/preferences.html", context)
@@ -155,7 +159,7 @@ def _save_preferences(request):
 
     # Save channel toggles
     for event_value, _label in EventType.choices:
-        for ch_value, _label in Channel.choices:
+        for ch_value, _label in OFFERED_CHANNELS:
             field_name = f"pref_{event_value}_{ch_value}"
             is_enabled = field_name in request.POST
 

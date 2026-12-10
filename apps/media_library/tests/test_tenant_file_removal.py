@@ -1,7 +1,7 @@
 """Deleting a workspace or an organization removes its stored files.
 
-The cascade only removes rows, and the orphan sweep starts from rows, so a
-file left behind by a deleted tenant would stay at its public URL for good.
+The cascade only removes rows, so a file left behind by a deleted tenant would
+stay at its public URL for good.
 """
 
 import io

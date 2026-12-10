@@ -267,13 +267,6 @@ class FormatCropTests(CropMediaTestsBase):
         self.assertEqual(self.story.platform_specific_media, [second])
         self.assertNotEqual(first, second)
 
-    def test_the_format_crop_is_kept_by_the_orphan_sweep(self):
-        from apps.media_library.services import _json_referenced_asset_ids
-
-        cropped_id = self._crop_story().json()["asset"]["id"]
-
-        self.assertIn(cropped_id, {str(i) for i in _json_referenced_asset_ids()})
-
     def test_a_format_the_post_does_not_have_is_not_found(self):
         response = self.client.post(
             self.format_url,

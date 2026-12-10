@@ -532,9 +532,14 @@ class MastodonProvider(SocialProvider):
     # ------------------------------------------------------------------
 
     def get_messages(self, access_token: str, since: datetime | None = None) -> list[InboxMessage]:
-        """Fetch mentions, favourites, and reblogs from notifications."""
+        """The posts that mention the account, from its notifications.
+
+        A favourite or a boost is not asked for: its notification carries the
+        account's own post, which would be filed as a message from whoever
+        favourited it, with nothing to answer.
+        """
         params: dict = {
-            "types[]": ["mention", "favourite", "reblog"],
+            "types[]": ["mention"],
         }
         if since:
             params["since_id"] = "0"  # Mastodon uses min_id for pagination
@@ -570,7 +575,7 @@ class MastodonProvider(SocialProvider):
                     sender_name=account.get("display_name", account.get("acct", "")),
                     text=text,
                     timestamp=ts,
-                    message_type=notif.get("type", "mention"),
+                    message_type="mention",
                     extra=notif,
                 )
             )
