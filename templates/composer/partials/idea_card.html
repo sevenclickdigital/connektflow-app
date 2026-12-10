@@ -40,11 +40,17 @@
         {# The menu moves the card without dragging, which is how it reaches a closed column on a touch screen. #}
         <div class="relative -mr-2 -mt-1 flex-shrink-0" x-data="{ open: false }" @click.stop>
             <button type="button" class="w-7 h-7 rounded-md text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center cursor-pointer"
-                    @click="open = !open" :aria-expanded="open.toString()" aria-label="{% translate 'Idea options' %}">
+                    @click="open = !open; if (open) placeMenu($el, $refs.menu)" :aria-expanded="open.toString()" aria-label="{% translate 'Idea options' %}">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
             </button>
-            <div x-show="open" x-cloak @click.outside="open = false" x-transition
-                 class="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg ring-1 ring-neutral-300 py-1 z-50 min-w-[180px]">
+            {% comment %}
+            The menu is fixed to the window beside its button (placeMenu): it opens above the
+            button when the room below is short, and the column's scroll does not cut it. Any
+            scroll closes it.
+            {% endcomment %}
+            <div x-show="open" x-cloak x-transition x-ref="menu" @click.outside="open = false" @keydown.escape="open = false"
+                 @scroll.window.capture="open = false" @resize.window="open = false"
+                 class="fixed bg-white rounded-lg shadow-lg ring-1 ring-neutral-300 py-1 z-50 w-[220px]">
                 <button type="button" class="w-full text-left px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 cursor-pointer"
                         @click="open = false; $el.closest('.idea-card').click()">{% translate "Open idea" %}</button>
                 <div class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 border-t border-neutral-200 mt-1">{% translate "Move to" %}</div>
