@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -323,6 +324,43 @@ class SocialAccount(models.Model):
         ``ui_select`` tag's ``label_field``) still renders the same text.
         """
         return self.account_name or self.account_handle
+
+    # Networks whose public page is addressed by something the contact's
+    # channel does not hold: the account's own id, or a network with no contacts.
+    PROFILE_URLS = {
+        "facebook": ("account_platform_id", "https://www.facebook.com/{}"),
+        "linkedin_company": ("account_platform_id", "https://www.linkedin.com/company/{}/"),
+        "pinterest": ("account_handle", "https://www.pinterest.com/{}/"),
+        "devto": ("account_handle", "https://dev.to/{}"),
+    }
+
+    @property
+    def profile_url(self) -> str:
+        """The account's public page on its network, or "" when nothing stored leads to one.
+
+        Built from what the connection recorded, without a platform read. The
+        networks a person is reached by username share the contact channel's
+        rule (``ContactChannel.profile_url``). A LinkedIn personal profile and a
+        Google Business location have no address in what is stored (a member id
+        and a location id open nothing), and neither has a TikTok account,
+        whose username the connection does not record.
+        """
+        from apps.contacts.models import ContactChannel
+
+        handle = self.account_handle.strip().lstrip("@")
+        if self.platform in self.PROFILE_URLS:
+            field, template = self.PROFILE_URLS[self.platform]
+            value = str(getattr(self, field)).strip().lstrip("@")
+            return template.format(value) if re.fullmatch(r"[\w.-]+", value) else ""
+        if self.platform == "youtube" and not handle:
+            channel_id = self.account_platform_id
+            return f"https://www.youtube.com/channel/{channel_id}" if re.fullmatch(r"[\w-]+", channel_id) else ""
+        if self.platform == "mastodon":
+            server = self.instance_url.rstrip("/")
+            name = handle.split("@")[0]
+            return f"{server}/@{name}" if server and re.fullmatch(r"[\w.-]+", name) else ""
+        kind = "instagram" if self.platform == "instagram_login" else self.platform
+        return ContactChannel(kind=kind, value=handle).profile_url
 
     def token_expires_within(self, window) -> bool:
         """Whether the recorded expiry falls inside ``window`` from now.

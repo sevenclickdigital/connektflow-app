@@ -80,6 +80,9 @@ that finds the job finished brings the toast with the result.
             </button>
             <div x-show="menu" x-cloak @click.away="menu = false" x-transition
                  class="absolute right-0 top-full mt-1 z-20 w-48 bg-white rounded-lg shadow-lg ring-1 ring-neutral-300 py-1">
+                {% if account.profile_url %}
+                <a href="{{ account.profile_url }}" target="_blank" rel="noopener noreferrer" @click="menu = false" class="block w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50">{% translate "Open profile" %}</a>
+                {% endif %}
                 {% if account.platform == "instagram" and account.instagram_analytics_message %}
                 <button type="button" @click="menu = false; manage = true" class="w-full text-left px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 cursor-pointer">{% translate "Manage connection" %}</button>
                 {% endif %}

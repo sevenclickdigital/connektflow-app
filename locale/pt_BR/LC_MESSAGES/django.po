@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 01:50+0000\n"
+"POT-Creation-Date: 2026-12-10 02:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -362,7 +362,7 @@ msgstr "Título"
 #: apps/bio/blocks.py:337 apps/brand_profile/forms.py:752
 #: apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:45
-#: apps/social_accounts/models.py:676 apps/social_accounts/models.py:684
+#: apps/social_accounts/models.py:714 apps/social_accounts/models.py:722
 #: templates/automations/flow_builder.html:1875 templates/bio/editor.html:513
 #: templates/bio/editor.html:602 templates/composer/create_landing.html:430
 #: templates/composer/create_landing.html:615
@@ -689,7 +689,7 @@ msgid "Choosing the ad account"
 msgstr "Escolhendo a conta de anúncios"
 
 #: apps/ads/models.py:41 apps/radar/models.py:23
-#: apps/social_accounts/models.py:70
+#: apps/social_accounts/models.py:71
 #: templates/onboarding/connection_page.html:116
 #: templates/radar/partials/_source_card.html:31
 #: templates/social_accounts/partials/_account_card.html:54
@@ -1243,7 +1243,7 @@ msgstr "CPM"
 msgid "Not informed"
 msgstr "Não informado"
 
-#: apps/ads/services.py:763 apps/social_accounts/models.py:30
+#: apps/ads/services.py:763 apps/social_accounts/models.py:31
 msgid "Feed"
 msgstr "Feed"
 
@@ -1257,7 +1257,7 @@ msgstr "Stories"
 #: apps/ads/services.py:767 apps/ads/services.py:768 apps/ads/services.py:769
 #: apps/analytics/services.py:814 apps/composer/models.py:557
 #: apps/composer/models.py:1151 apps/composer/services.py:1293
-#: apps/social_accounts/models.py:759 apps/tasks/creative_formats.py:103
+#: apps/social_accounts/models.py:797 apps/tasks/creative_formats.py:103
 #: apps/tasks/creative_formats.py:120
 msgid "Reels"
 msgstr "Reels"
@@ -1838,7 +1838,7 @@ msgstr "Carrossel"
 
 #: apps/analytics/services.py:821 apps/composer/idea_icons.py:55
 #: apps/composer/models.py:1153 apps/media_library/models.py:94
-#: apps/social_accounts/models.py:32 apps/tasks/creative_formats.py:71
+#: apps/social_accounts/models.py:33 apps/tasks/creative_formats.py:71
 #: apps/tasks/creative_formats.py:127 apps/tasks/creative_formats.py:138
 #: apps/tasks/creative_formats.py:146 apps/tasks/creative_formats.py:153
 #: apps/tasks/creative_formats.py:175 apps/tasks/creative_formats.py:198
@@ -3224,7 +3224,7 @@ msgstr "Separa grupos de blocos"
 #: apps/bio/blocks.py:256 apps/bio/blocks.py:278 apps/bio/blocks.py:314
 #: apps/bio/blocks.py:374 apps/bio/blocks.py:383 apps/bio/blocks.py:391
 #: apps/brand_profile/forms.py:637 apps/composer/forms.py:252
-#: apps/social_accounts/models.py:722 templates/bio/editor.html:342
+#: apps/social_accounts/models.py:760 templates/bio/editor.html:342
 #: templates/composer/compose.html:600 templates/composer/compose.html:2524
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
@@ -7316,7 +7316,7 @@ msgid "Deadline"
 msgstr "Prazo"
 
 #: apps/composer/idea_icons.py:51 apps/composer/models.py:559
-#: apps/composer/services.py:1295 apps/social_accounts/models.py:761
+#: apps/composer/services.py:1295 apps/social_accounts/models.py:799
 #: apps/tasks/creative_formats.py:171 templates/accounts/settings.html:47
 msgid "Photo"
 msgstr "Foto"
@@ -7413,7 +7413,7 @@ msgid "On Hold"
 msgstr "Em espera"
 
 #: apps/composer/models.py:555 apps/composer/models.py:1149
-#: apps/social_accounts/models.py:33 apps/tasks/creative_formats.py:180
+#: apps/social_accounts/models.py:34 apps/tasks/creative_formats.py:180
 #: templates/analytics/_post_table.html:36
 #: templates/automations/flow_builder.html:1308
 #: templates/inbox/partials/_entry_facts.html:33
@@ -7422,14 +7422,14 @@ msgid "Post"
 msgstr "Publicação"
 
 #: apps/composer/models.py:556 apps/composer/services.py:1292
-#: apps/social_accounts/models.py:758 apps/tasks/creative_formats.py:102
+#: apps/social_accounts/models.py:796 apps/tasks/creative_formats.py:102
 #: apps/tasks/creative_formats.py:119 apps/tasks/creative_formats.py:150
 msgctxt "publishing format"
 msgid "Story"
 msgstr "Story"
 
 #: apps/composer/models.py:558 apps/composer/services.py:1294
-#: apps/social_accounts/models.py:760
+#: apps/social_accounts/models.py:798
 msgid "Shorts"
 msgstr "Shorts"
 
@@ -9385,7 +9385,7 @@ msgid "Reconnect this account before sending DMs."
 msgstr "Reconecte esta conta antes de enviar mensagens diretas."
 
 #: apps/inbox/reply_policy.py:78
-#: templates/social_accounts/partials/_account_card.html:155
+#: templates/social_accounts/partials/_account_card.html:158
 msgid ""
 "Instagram DM access is unavailable for this connection. Contact your "
 "administrator to enable it."
@@ -10759,7 +10759,7 @@ msgid "Not read yet. The reading runs once a week, or now with the button."
 msgstr ""
 "Ainda não lida. A leitura roda uma vez por semana, ou agora pelo botão."
 
-#: apps/radar/models.py:24 apps/social_accounts/models.py:73
+#: apps/radar/models.py:24 apps/social_accounts/models.py:74
 #: templates/social_accounts/partials/_status_badge.html:24
 msgid "Error"
 msgstr "Erro"
@@ -11950,78 +11950,78 @@ msgstr "Informe o horário de abertura e o de fechamento."
 msgid "The second period starts before the first ends."
 msgstr "O segundo período começa antes de o primeiro terminar."
 
-#: apps/social_accounts/models.py:62
+#: apps/social_accounts/models.py:63
 msgid "Not checked"
 msgstr "Não verificado"
 
-#: apps/social_accounts/models.py:63
+#: apps/social_accounts/models.py:64
 msgid "Checking"
 msgstr "Verificando"
 
-#: apps/social_accounts/models.py:64
+#: apps/social_accounts/models.py:65
 msgid "Ready"
 msgstr "Pronto"
 
-#: apps/social_accounts/models.py:65
+#: apps/social_accounts/models.py:66
 msgid "Reconnect required"
 msgstr "Reconexão necessária"
 
-#: apps/social_accounts/models.py:66
+#: apps/social_accounts/models.py:67
 msgid "Operator attention required"
 msgstr "Requer atenção do operador"
 
-#: apps/social_accounts/models.py:67
+#: apps/social_accounts/models.py:68
 msgid "Temporary failure"
 msgstr "Falha temporária"
 
-#: apps/social_accounts/models.py:71
+#: apps/social_accounts/models.py:72
 #: templates/social_accounts/partials/_status_badge.html:14
 msgid "Token Expiring"
 msgstr "Token expirando"
 
-#: apps/social_accounts/models.py:72
+#: apps/social_accounts/models.py:73
 #: templates/social_accounts/partials/_status_badge.html:19
 msgid "Disconnected"
 msgstr "Desconectada"
 
-#: apps/social_accounts/models.py:675
+#: apps/social_accounts/models.py:713
 msgid "Video Title"
 msgstr "Título do vídeo"
 
-#: apps/social_accounts/models.py:683
+#: apps/social_accounts/models.py:721
 msgid "Pin Title"
 msgstr "Título do Pin"
 
-#: apps/social_accounts/models.py:713
+#: apps/social_accounts/models.py:751
 msgid "Article Title"
 msgstr "Título do artigo"
 
-#: apps/social_accounts/models.py:714
+#: apps/social_accounts/models.py:752
 msgid "Body (Markdown)"
 msgstr "Corpo (Markdown)"
 
-#: apps/social_accounts/models.py:723
+#: apps/social_accounts/models.py:761
 #: templates/calendar/partials/list_view.html:14
 #: templates/composer/manual_publish.html:43
 msgid "Caption"
 msgstr "Legenda"
 
-#: apps/social_accounts/models.py:751
+#: apps/social_accounts/models.py:789
 #, python-format
 msgid "%(platform)s Stories"
 msgstr "%(platform)s Stories"
 
-#: apps/social_accounts/models.py:752
+#: apps/social_accounts/models.py:790
 #, python-format
 msgid "%(platform)s Reels"
 msgstr "%(platform)s Reels"
 
-#: apps/social_accounts/models.py:753
+#: apps/social_accounts/models.py:791
 #, python-format
 msgid "%(platform)s Shorts"
 msgstr "%(platform)s Shorts"
 
-#: apps/social_accounts/models.py:754
+#: apps/social_accounts/models.py:792
 #, python-format
 msgid "%(platform)s photo"
 msgstr "%(platform)s · Foto"
@@ -13980,7 +13980,7 @@ msgstr "Não recebeu o e-mail?"
 #: templates/analytics/_meta_ads_body.html:16
 #: templates/analytics/_shopee_body.html:13
 #: templates/calendar/partials/_board_columns.html:95
-#: templates/social_accounts/partials/_account_card.html:194
+#: templates/social_accounts/partials/_account_card.html:197
 msgid "Try again"
 msgstr "Tentar novamente"
 
@@ -14223,9 +14223,9 @@ msgstr ""
 #: templates/accounts/agent_access.html:60
 #: templates/ads/pinterest/settings.html:37 templates/ads/settings.html:46
 #: templates/radar/partials/_source_card.html:61
-#: templates/social_accounts/partials/_account_card.html:105
-#: templates/social_accounts/partials/_account_card.html:203
-#: templates/social_accounts/partials/_account_card.html:238
+#: templates/social_accounts/partials/_account_card.html:108
+#: templates/social_accounts/partials/_account_card.html:206
+#: templates/social_accounts/partials/_account_card.html:241
 #: templates/social_accounts/partials/_ads_card.html:40
 #: templates/social_accounts/partials/_disconnect_confirm.html:56
 msgid "Disconnect"
@@ -15203,10 +15203,10 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/organizations/workspaces.html:283
 #: templates/radar/partials/_share_dialog.html:18
 #: templates/radar/partials/_source_card.html:121
-#: templates/social_accounts/partials/_account_card.html:125
-#: templates/social_accounts/partials/_account_card.html:202
-#: templates/social_accounts/partials/_account_card.html:223
-#: templates/social_accounts/partials/_account_card.html:237
+#: templates/social_accounts/partials/_account_card.html:128
+#: templates/social_accounts/partials/_account_card.html:205
+#: templates/social_accounts/partials/_account_card.html:226
+#: templates/social_accounts/partials/_account_card.html:240
 #: templates/social_accounts/partials/_connect_guide.html:19
 #: templates/social_accounts/partials/_import_data_modal.html:16
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:17
@@ -17257,9 +17257,9 @@ msgstr ""
 #: templates/analytics/_page.html:16
 #: templates/radar/partials/_source_card.html:53
 #: templates/radar/partials/_source_card.html:57
-#: templates/social_accounts/partials/_account_card.html:174
-#: templates/social_accounts/partials/_account_card.html:207
-#: templates/social_accounts/partials/_account_card.html:242
+#: templates/social_accounts/partials/_account_card.html:177
+#: templates/social_accounts/partials/_account_card.html:210
+#: templates/social_accounts/partials/_account_card.html:245
 #: templates/social_accounts/partials/_ads_card.html:26
 #: templates/social_accounts/partials/_ads_card.html:39
 msgid "Reconnect"
@@ -30554,7 +30554,7 @@ msgid "This number has no approved template to send."
 msgstr "Este número não tem modelo aprovado para enviar."
 
 #: templates/inbox/partials/_reply_templates.html:16
-#: templates/social_accounts/partials/_account_card.html:87
+#: templates/social_accounts/partials/_account_card.html:90
 msgid "Message templates"
 msgstr "Modelos de mensagem"
 
@@ -35108,27 +35108,31 @@ msgid "Attention"
 msgstr "Atenção"
 
 #: templates/social_accounts/partials/_account_card.html:84
-#: templates/social_accounts/partials/_account_card.html:229
+msgid "Open profile"
+msgstr "Abrir perfil"
+
+#: templates/social_accounts/partials/_account_card.html:87
+#: templates/social_accounts/partials/_account_card.html:232
 msgid "Manage connection"
 msgstr "Gerenciar conexão"
 
-#: templates/social_accounts/partials/_account_card.html:90
+#: templates/social_accounts/partials/_account_card.html:93
 msgid "Edit business profile"
 msgstr "Editar perfil da empresa"
 
-#: templates/social_accounts/partials/_account_card.html:93
+#: templates/social_accounts/partials/_account_card.html:96
 msgid "Import data…"
 msgstr "Importar dados…"
 
-#: templates/social_accounts/partials/_account_card.html:95
+#: templates/social_accounts/partials/_account_card.html:98
 msgid "Inbox notifications…"
 msgstr "Notificações do Inbox…"
 
-#: templates/social_accounts/partials/_account_card.html:98
+#: templates/social_accounts/partials/_account_card.html:101
 msgid "Remove the old history?"
 msgstr "Remover o histórico antigo?"
 
-#: templates/social_accounts/partials/_account_card.html:99
+#: templates/social_accounts/partials/_account_card.html:102
 #, python-format
 msgid ""
 "The comments and conversations from before %(date)s, the day this account "
@@ -35139,28 +35143,28 @@ msgstr ""
 "foi conectada, saem da caixa de entrada, junto com as respostas e anotações "
 "feitas neles. Nada é apagado na rede social."
 
-#: templates/social_accounts/partials/_account_card.html:100
-#: templates/social_accounts/partials/_account_card.html:102
+#: templates/social_accounts/partials/_account_card.html:103
+#: templates/social_accounts/partials/_account_card.html:105
 msgid "Remove old history"
 msgstr "Remover histórico antigo"
 
-#: templates/social_accounts/partials/_account_card.html:114
+#: templates/social_accounts/partials/_account_card.html:117
 msgid "Removing old history…"
 msgstr "Removendo histórico antigo…"
 
-#: templates/social_accounts/partials/_account_card.html:114
+#: templates/social_accounts/partials/_account_card.html:117
 msgid "Importing history…"
 msgstr "Importando histórico…"
 
-#: templates/social_accounts/partials/_account_card.html:133
+#: templates/social_accounts/partials/_account_card.html:136
 msgid "The connection was lost"
 msgstr "A conexão foi perdida"
 
-#: templates/social_accounts/partials/_account_card.html:133
+#: templates/social_accounts/partials/_account_card.html:136
 msgid "Some features are unavailable."
 msgstr "Alguns recursos estão indisponíveis."
 
-#: templates/social_accounts/partials/_account_card.html:139
+#: templates/social_accounts/partials/_account_card.html:142
 msgid ""
 "Connekt Flow can no longer reach this account. Scheduled posts for it will "
 "fail and new comments stop arriving until you reconnect."
@@ -35169,7 +35173,7 @@ msgstr ""
 "agendadas para ela vão falhar e novos comentários deixam de chegar até você "
 "reconectar."
 
-#: templates/social_accounts/partials/_account_card.html:141
+#: templates/social_accounts/partials/_account_card.html:144
 msgid ""
 "The access to this account expires soon. Reconnect to renew it before "
 "scheduled posts start failing."
@@ -35177,7 +35181,7 @@ msgstr ""
 "O acesso a esta conta expira em breve. Reconecte para renová-lo antes que as "
 "publicações agendadas comecem a falhar."
 
-#: templates/social_accounts/partials/_account_card.html:152
+#: templates/social_accounts/partials/_account_card.html:155
 #, python-format
 msgid ""
 "This account was connected without %(scopes)s. Anything relying on them will "
@@ -35186,7 +35190,7 @@ msgstr ""
 "Esta conta foi conectada sem %(scopes)s. Tudo o que depende disso vai falhar "
 "até a permissão ser concedida — reconecte para tentar de novo."
 
-#: templates/social_accounts/partials/_account_card.html:157
+#: templates/social_accounts/partials/_account_card.html:160
 msgid ""
 "DMs unavailable: grant messaging access on the linked Facebook Page, then "
 "reconnect this account."
@@ -35194,24 +35198,24 @@ msgstr ""
 "DMs indisponíveis: conceda acesso a mensagens na página do Facebook "
 "vinculada e reconecte esta conta."
 
-#: templates/social_accounts/partials/_account_card.html:168
+#: templates/social_accounts/partials/_account_card.html:171
 msgid "Some real-time inbox updates are unavailable."
 msgstr ""
 "Algumas atualizações em tempo real da caixa de entrada não estão disponíveis."
 
-#: templates/social_accounts/partials/_account_card.html:169
+#: templates/social_accounts/partials/_account_card.html:172
 msgid "We couldn't set up real-time updates for this account."
 msgstr ""
 "Não conseguimos configurar as atualizações em tempo real para esta conta."
 
-#: templates/social_accounts/partials/_account_card.html:170
+#: templates/social_accounts/partials/_account_card.html:173
 msgid ""
 "Activity with the required permissions can still arrive through polling."
 msgstr ""
 "A atividade com as permissões necessárias ainda pode chegar por "
 "sincronização periódica."
 
-#: templates/social_accounts/partials/_account_card.html:194
+#: templates/social_accounts/partials/_account_card.html:197
 msgid "Trying…"
 msgstr "Tentando…"
 
@@ -37660,9 +37664,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Opportunity details"
 #~ msgstr "Detalhes da oportunidade"
-
-#~ msgid "See profile"
-#~ msgstr "Ver perfil"
 
 #, python-format
 #~ msgid "Post: %(caption)s"

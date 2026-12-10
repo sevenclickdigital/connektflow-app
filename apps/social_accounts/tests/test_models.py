@@ -242,3 +242,32 @@ class TestAnalyticsPlatformConfigEnabledPlatforms:
         AnalyticsPlatformConfig.objects.create(platform="instagram_personal", is_enabled=True)
 
         assert "instagram_personal" not in AnalyticsPlatformConfig.enabled_platforms()
+
+
+@pytest.mark.parametrize(
+    ("fields", "url"),
+    [
+        ({"platform": "instagram", "account_handle": "fireglasss"}, "https://www.instagram.com/fireglasss/"),
+        ({"platform": "instagram_login", "account_handle": "@fire.glass"}, "https://www.instagram.com/fire.glass/"),
+        (
+            {"platform": "facebook", "account_platform_id": "104759925890976"},
+            "https://www.facebook.com/104759925890976",
+        ),
+        ({"platform": "youtube", "account_handle": "@fireglasss"}, "https://www.youtube.com/@fireglasss"),
+        ({"platform": "youtube", "account_platform_id": "UC_a-1"}, "https://www.youtube.com/channel/UC_a-1"),
+        ({"platform": "pinterest", "account_handle": "fireeglass"}, "https://www.pinterest.com/fireeglass/"),
+        ({"platform": "linkedin_company", "account_platform_id": "12345"}, "https://www.linkedin.com/company/12345/"),
+        (
+            {"platform": "mastodon", "account_handle": "ana", "instance_url": "https://mastodon.social/"},
+            "https://mastodon.social/@ana",
+        ),
+        ({"platform": "whatsapp", "account_handle": "+55 48 99123-4567"}, "https://wa.me/5548991234567"),
+        ({"platform": "google_business", "account_platform_id": "locations/1"}, ""),
+        ({"platform": "linkedin_personal", "account_platform_id": "abc"}, ""),
+        ({"platform": "tiktok", "account_platform_id": "open-id"}, ""),
+        ({"platform": "pinterest", "account_handle": "a/../b?x=1"}, ""),
+        ({"platform": "facebook", "account_platform_id": "1/../x"}, ""),
+    ],
+)
+def test_profile_url_opens_the_public_page_only_from_what_is_stored(fields, url):
+    assert SocialAccount(**fields).profile_url == url
