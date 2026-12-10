@@ -63,6 +63,11 @@ urlpatterns = [
     path("messages/<uuid:account_id>/save/", flow_views.message_flow_save, name="message_flow_save"),
     path("messages/flow/<uuid:rule_id>/", flow_views.message_flow, name="message_flow"),
     path("messages/flow/<uuid:rule_id>/toggle/", flow_views.message_flow_toggle, name="message_flow_toggle"),
+    # A rule that answers the comments on every post of a channel belongs to the channel.
+    path("channel/<uuid:account_id>/create/", flow_views.channel_flow_new, name="channel_create"),
+    path("channel/<uuid:account_id>/save/", flow_views.channel_flow_save, name="channel_flow_save"),
+    path("channel/flow/<uuid:rule_id>/", flow_views.channel_flow, name="channel_flow"),
+    path("channel/flow/<uuid:rule_id>/toggle/", flow_views.channel_flow_toggle, name="channel_flow_toggle"),
     path("", views.rule_list, name="list"),
     path("create/", views.rule_create, name="create"),
     path("<uuid:rule_id>/edit/", views.rule_edit, name="edit"),

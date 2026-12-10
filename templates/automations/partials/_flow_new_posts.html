@@ -1,10 +1,8 @@
 {% comment %}
 The chooser's last step, for a comment trigger: what this rule answers for on the chosen account.
 
-Two shapes, both of which the rule model already supports — ``post_scope``
-is "all" or "specific". The whole-account option is offered because it exists
-in the model and would otherwise be unreachable once this chooser replaces
-the form.
+Two shapes, both of which the rule model supports — ``post_scope`` is "all"
+or "specific" — and each with its canvas: the channel's, or the post's.
 
 The search box asks this same view for the list alone (``list_only``) and
 swaps it under itself, so typing never loses its focus.
@@ -15,11 +13,7 @@ list_only, lookup_failed, at_limit, post_limit, account_wide_rule.
 {% load i18n %}
 {% if not list_only %}
 
-{% comment %}
-Whole-account rules are not drawn on a canvas keyed by a post, so this option
-leads to the rule form's account-wide path rather than the builder. Linked,
-not posted: nothing is created until something is saved.
-{% endcomment %}
+{# Linked, not posted: nothing is created until the canvas is saved. #}
 {% if account_wide_rule %}
 {% comment %}
 An account takes one "every post" rule (``matching.account_wide_rule``), so
@@ -39,7 +33,7 @@ the option is shown taken, with the way to the rule that holds it.
   </a>
 </div>
 {% else %}
-<a href="{% url 'automations:create' workspace_id=workspace.id %}?account={{ account.id }}&kind={{ kind }}"
+<a href="{% url 'automations:channel_create' workspace_id=workspace.id account_id=account.id %}"
    class="flex items-center gap-3 p-3 mb-3 rounded-xl border border-neutral-300 hover:border-brand-300 hover:bg-brand-50/40 transition-colors cursor-pointer">
   <div class="w-9 h-9 rounded-lg bg-brand-50 flex items-center justify-center shrink-0">
     <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>

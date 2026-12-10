@@ -486,9 +486,9 @@ class EditRoutingTests(ChooserTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(str(platform_post.id), response["Location"])
 
-    def test_a_rule_without_a_canvas_keeps_the_form(self):
+    def test_a_rule_for_chosen_posts_without_a_canvas_keeps_the_form(self):
         """Its graph can't be rebuilt from the rule — see PostAutomation."""
-        rule = self._rule(social_account=self._account("facebook"), post_scope="all")
+        rule = self._rule(social_account=self._account("facebook"), post_scope="specific", post_ids=["1"])
 
         response = self.client.get(self._edit_url(rule))
 
@@ -500,16 +500,6 @@ class EditRoutingTests(ChooserTestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/automations/new/", response["Location"])
-
-    def test_the_account_wide_path_still_reaches_the_form(self):
-        account = self._account("facebook")
-
-        response = self.client.get(
-            reverse("automations:create", kwargs={"workspace_id": self.workspace.id}),
-            {"account": str(account.id), "kind": "both"},
-        )
-
-        self.assertEqual(response.status_code, 200)
 
 
 class SeededCanvasTests(ChooserTestCase):

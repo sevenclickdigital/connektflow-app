@@ -63,6 +63,7 @@ __all__ = [
     "default_graph",
     "default_message_graph",
     "default_review_graph",
+    "graph_from_rule",
     "instantiate_graph",
     "numeric_positions",
     "with_layout",
@@ -300,6 +301,81 @@ def rule_graph(rule: Any) -> dict[str, Any]:
     flow = getattr(rule, "post_automation", None)
     graph = getattr(flow, "graph", None) or getattr(rule, "graph", None)
     return graph if isinstance(graph, dict) else {}
+
+
+def graph_from_rule(rule: Any) -> dict[str, Any]:
+    """A drawing that says what a comment rule written outside the canvas does.
+
+    For a rule that has no drawing of its own: the trigger with the rule's
+    keywords, then what it answers in public and in private. A channel with
+    several texts in "random variation" gets a random step leading to one
+    step per text (as many as a random step has outputs), and one with a fixed
+    text gets that text alone, so the drawing compiles back into what the rule
+    already sends.
+    """
+
+    from apps.automations.engine import MAX_RANDOM_BRANCHES
+
+    def words(entries: Any) -> list[str]:
+        return [entry["text"] for entry in _keyword_entries({"keywords": entries})]
+
+    # The canvas has one match mode for the whole trigger: the first keyword's.
+    modes = [entry["mode"] for entry in _keyword_entries({"keywords": rule.include_keywords})]
+    trigger = {
+        "id": "trigger",
+        "type": "trigger_comment",
+        "x": 0,
+        "y": 0,
+        "data": {
+            "keywords": words(rule.include_keywords),
+            "exclude_keywords": words(rule.exclude_keywords),
+            "match_mode": modes[0] if modes else "contains",
+            "top_level_only": bool(rule.top_level_only),
+        },
+    }
+    nodes: list[dict[str, Any]] = [trigger]
+    edges: list[dict[str, Any]] = []
+
+    def channel(prefix: str, node_type: str, enabled: bool, texts: Any, mode: str, left: int) -> int:
+        """Draw one channel's steps under the trigger, from ``left`` on; returns where the next channel starts.
+
+        The editor lines the steps up itself: the positions only keep them apart until it does.
+        """
+        bodies = [text.strip() for text in (texts if isinstance(texts, list) else []) if isinstance(text, str)]
+        bodies = list(dict.fromkeys(body for body in bodies if body))
+        if not enabled or not bodies:
+            return left
+        if mode != "random":
+            bodies = bodies[:1]
+        bodies = bodies[:MAX_RANDOM_BRANCHES]
+        source, row = "trigger", 220
+        if len(bodies) > 1:
+            source, row = f"{prefix}_pick", 440
+            nodes.append(
+                {
+                    "id": source,
+                    "type": "random",
+                    "x": left,
+                    "y": 220,
+                    "data": {"count": len(bodies), "mode": "random"},
+                }
+            )
+            edges.append({"from": "trigger", "to": source})
+        for index, body in enumerate(bodies):
+            step = f"{prefix}_{index}"
+            nodes.append({"id": step, "type": node_type, "x": left, "y": row, "data": {"text": body}})
+            edge = {"from": source, "to": step}
+            if source != "trigger":
+                edge["branch"] = str(index)
+            edges.append(edge)
+            left += 300
+        return left
+
+    beside = channel(
+        "reply", "reply_comment", rule.public_reply_enabled, rule.public_reply_texts, rule.public_reply_mode, 0
+    )
+    channel("dm", "send_dm", rule.private_reply_enabled, rule.private_reply_texts, rule.private_reply_mode, beside)
+    return {"nodes": nodes, "edges": edges}
 
 
 def _message_source(data: Any) -> str:

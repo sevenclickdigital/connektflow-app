@@ -30,7 +30,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -824,11 +824,13 @@ def flow_delete(request, workspace_id, platform_post_id):
 # Flows that hang on an account
 # ---------------------------------------------------------------------------
 #
-# A flow that answers the reviews of a business profile, or the private
-# messages an account receives, is drawn on the same canvas but hangs on the
-# account instead of a post: there is no post to arm it on. Its drawing is
-# kept on the rule itself (``AutomationRule.graph``) and an account may have
-# several, each answering its own star ratings or its own kind of message.
+# A flow that answers the reviews of a business profile, the private messages
+# an account receives, or the comments on every post of a channel, is drawn on
+# the same canvas but hangs on the account instead of a post: there is no post
+# to arm it on. Its drawing is kept on the rule itself
+# (``AutomationRule.graph``). An account may have several review or message
+# flows, each answering its own star ratings or its own kind of message, and
+# one flow for the comments on every post (``matching.account_wide_rule``).
 
 
 @dataclass(frozen=True)
@@ -843,6 +845,14 @@ class AccountFlowKind:
     url_prefix: str
     public_replies: bool
     private_replies: bool
+    #: The platforms where its private steps run, when not all of ``platforms``.
+    private_platforms: frozenset[str] | None = None
+
+    def can_message(self, account) -> bool:
+        """Whether a flow of this kind on ``account`` can write to the person in private."""
+        if not self.private_replies:
+            return False
+        return self.private_platforms is None or account.platform in self.private_platforms
 
 
 REVIEW_FLOW = AccountFlowKind(
@@ -859,6 +869,14 @@ MESSAGE_FLOW = AccountFlowKind(
     public_replies=False,
     private_replies=True,
 )
+CHANNEL_FLOW = AccountFlowKind(
+    trigger_type=AutomationRule.TriggerType.COMMENT,
+    platforms=matching.COMMENT_PLATFORMS,
+    url_prefix="channel",
+    public_replies=True,
+    private_replies=True,
+    private_platforms=matching.PRIVATE_REPLY_PLATFORMS,
+)
 
 
 def _flow_account(workspace, account_id, kind: AccountFlowKind):
@@ -871,12 +889,19 @@ def _flow_account(workspace, account_id, kind: AccountFlowKind):
 
 
 def _account_rules(workspace, kind: AccountFlowKind):
-    """The rules of this kind in ``workspace`` that name their account."""
-    return AutomationRule.objects.filter(
+    """The rules of this kind in ``workspace`` that name their account.
+
+    Of the comment rules, only the ones for every post of the channel: a rule
+    for chosen posts is a post's flow, with its drawing on ``PostAutomation``.
+    """
+    rules = AutomationRule.objects.filter(
         workspace=workspace,
         trigger_type=kind.trigger_type,
         social_account__isnull=False,
     ).select_related("social_account")
+    if kind is CHANNEL_FLOW:
+        rules = rules.filter(post_scope="all", post_automation__isnull=True)
+    return rules
 
 
 def _rule_status(rule) -> tuple[str, str]:
@@ -905,13 +930,17 @@ def _default_account_flow_name(account, kind: AccountFlowKind, source: str = "")
     """The name a new account flow gets until its author writes one."""
     if kind is REVIEW_FLOW:
         return _("Reply to reviews of %(name)s") % {"name": account.account_name}
+    if kind is CHANNEL_FLOW:
+        return _("Comments on every post of %(name)s") % {"name": account.account_name}
     if source:
         return f"{AutomationRule.MessageSource(source).label}: {account.account_name}"
     return _("Direct messages of %(name)s") % {"name": account.account_name}
 
 
-def _compile_account_flow(graph, kind: AccountFlowKind):
-    return flow_compiler.compile_graph(graph, private_replies=kind.private_replies, public_replies=kind.public_replies)
+def _compile_account_flow(graph, kind: AccountFlowKind, account):
+    return flow_compiler.compile_graph(
+        graph, private_replies=kind.can_message(account), public_replies=kind.public_replies
+    )
 
 
 def _account_builder(request, workspace, account, rule, kind: AccountFlowKind):
@@ -922,6 +951,9 @@ def _account_builder(request, workspace, account, rule, kind: AccountFlowKind):
     if not graph:
         if kind is REVIEW_FLOW:
             graph = flow_compiler.default_review_graph()
+        elif kind is CHANNEL_FLOW:
+            # A rule written outside the canvas opens as the drawing of what it does.
+            graph = flow_compiler.graph_from_rule(rule) if rule is not None else flow_compiler.default_graph("blank")
         else:
             # The chooser names the kind of message; one this account cannot
             # receive opens the flow for every message instead.
@@ -945,11 +977,12 @@ def _account_builder(request, workspace, account, rule, kind: AccountFlowKind):
             "account_mode": True,
             "review_mode": kind is REVIEW_FLOW,
             "message_mode": kind is MESSAGE_FLOW,
+            "channel_mode": kind is CHANNEL_FLOW,
             "account": account,
             "rule": rule,
             "graph": graph,
-            "compiled": _compile_account_flow(graph, kind),
-            "private_replies": kind.private_replies,
+            "compiled": _compile_account_flow(graph, kind, account),
+            "private_replies": kind.can_message(account),
             "public_replies": kind.public_replies,
             "message_sources": sources,
             "settings": settings,
@@ -968,8 +1001,8 @@ def _account_builder(request, workspace, account, rule, kind: AccountFlowKind):
             "max_priority": MAX_PRIORITY,
             "keyword_mode_choices": _keyword_mode_choices(),
             "can_manage": request.workspace_membership.effective_permissions.get("reply_from_inbox", False),
-            # A new message flow opens on the templates drawn for its trigger.
-            "offer_templates": kind is MESSAGE_FLOW and rule is None,
+            # A new flow opens on the templates drawn for its trigger; the shelf has none for reviews.
+            "offer_templates": kind is not REVIEW_FLOW and rule is None,
         },
     )
 
@@ -996,7 +1029,7 @@ def _account_flow_save(request, workspace_id, account_id, kind: AccountFlowKind)
         except ValueError:
             return JsonResponse({"ok": False, "error": _("This flow no longer exists.")}, status=404)
 
-    compiled = _compile_account_flow(graph, kind)
+    compiled = _compile_account_flow(graph, kind, account)
     if kind is MESSAGE_FLOW and account.platform not in matching.MESSAGE_SOURCE_PLATFORMS[compiled.message_source]:
         return JsonResponse(
             {"ok": False, "error": _("This channel does not receive that kind of message. Choose another one.")},
@@ -1010,8 +1043,21 @@ def _account_flow_save(request, workspace_id, account_id, kind: AccountFlowKind)
             else _("This flow has nothing to send. Write the message before turning it on.")
         )
         return JsonResponse({"ok": False, "error": nothing, "warnings": compiled.warnings}, status=400)
+    if wants_active and compiled.activation_error:
+        return JsonResponse(
+            {"ok": False, "error": compiled.activation_error, "warnings": compiled.warnings}, status=400
+        )
 
     with transaction.atomic():
+        if kind is CHANNEL_FLOW and not rule_id:
+            # One flow answers every post of a channel. The account's row is
+            # locked so two first saves cannot both find the place free.
+            SocialAccount.objects.select_for_update().filter(pk=account.pk).first()
+            if matching.account_wide_rule(workspace, account):
+                return JsonResponse(
+                    {"ok": False, "error": _("This channel already has a rule that answers every post.")},
+                    status=400,
+                )
         if rule_id:
             rule = (
                 _account_rules(workspace, kind)
@@ -1075,13 +1121,20 @@ def _account_flow_toggle(request, workspace_id, rule_id, kind: AccountFlowKind):
     rule = get_object_or_404(_account_rules(workspace, kind), id=rule_id)
     if rule.is_active:
         rule.is_active = False
-    elif flow_compiler.rule_can_act(rule):
-        rule.is_active = True
-    else:
+    elif not flow_compiler.rule_can_act(rule):
         return JsonResponse(
             {"ok": False, "error": _("This flow has nothing to send, so it was left off.")},
             status=400,
         )
+    else:
+        blocked = (
+            kind is CHANNEL_FLOW
+            and kind.can_message(rule.social_account)
+            and flow_compiler.activation_error(rule.graph)
+        )
+        if blocked:
+            return JsonResponse({"ok": False, "error": blocked}, status=400)
+        rule.is_active = True
     rule.save(update_fields=["is_active", "updated_at"])
     status, status_label = _rule_status(rule)
     return JsonResponse({"ok": True, "status": status, "status_label": status_label})
@@ -1151,6 +1204,46 @@ def message_flow_save(request, workspace_id, account_id):
 def message_flow_toggle(request, workspace_id, rule_id):
     """Pause or resume one message flow."""
     return _account_flow_toggle(request, workspace_id, rule_id, MESSAGE_FLOW)
+
+
+@login_required
+@require_permission("use_inbox")
+def channel_flow_new(request, workspace_id, account_id):
+    """The canvas for a new flow answering the comments on every post of a channel. Writes nothing.
+
+    A channel that already has one opens that flow instead: it takes a single one.
+    """
+    workspace = _get_workspace(request, workspace_id)
+    account = _flow_account(workspace, account_id, CHANNEL_FLOW)
+    existing = matching.account_wide_rule(workspace, account)
+    if existing is not None:
+        return redirect("automations:edit", workspace_id=workspace.id, rule_id=existing.id)
+    return _account_builder(request, workspace, account, None, CHANNEL_FLOW)
+
+
+@login_required
+@require_permission("use_inbox")
+def channel_flow(request, workspace_id, rule_id):
+    """The canvas of one saved flow for every post of a channel."""
+    workspace = _get_workspace(request, workspace_id)
+    rule = get_object_or_404(_account_rules(workspace, CHANNEL_FLOW), id=rule_id)
+    return _account_builder(request, workspace, rule.social_account, rule, CHANNEL_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def channel_flow_save(request, workspace_id, account_id):
+    """Persist the canvas of a channel's flow for every post. See :func:`_account_flow_save`."""
+    return _account_flow_save(request, workspace_id, account_id, CHANNEL_FLOW)
+
+
+@login_required
+@require_permission("reply_from_inbox")
+@require_POST
+def channel_flow_toggle(request, workspace_id, rule_id):
+    """Pause or resume a channel's flow for every post."""
+    return _account_flow_toggle(request, workspace_id, rule_id, CHANNEL_FLOW)
 
 
 # ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ flips a boolean. Delivery belongs to the action layer, driven by the webhook.
 
 import json
 import logging
+import uuid
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -30,6 +31,7 @@ from apps.automations.models import AutomationLog, AutomationRule, PostAutomatio
 from apps.inbox.models import InboxMessage
 from apps.members.decorators import require_permission
 from apps.members.models import WorkspaceMembership
+from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
 
 logger = logging.getLogger(__name__)
@@ -200,16 +202,26 @@ def rule_list(request, workspace_id):
 @login_required
 @require_permission("reply_from_inbox")
 def rule_create(request, workspace_id):
-    """Create a rule. Saved inactive unless the author explicitly turns it on.
+    """Create a rule from the form. Saved inactive unless the author explicitly turns it on.
 
-    Reached from the chooser's "every post on this channel" option, which is
-    the one shape the canvas cannot hold — a graph is bound to a
-    ``PlatformPost`` and an account-wide rule has none. A bare GET redirects
-    to the chooser so there is a single way in to a new rule.
+    No screen leads here: a new rule is drawn on the canvas. A GET goes to the
+    chooser, or, when it names a channel, to the canvas of that channel's flow
+    for every post.
     """
     workspace = _get_workspace(request, workspace_id)
 
-    if request.method == "GET" and not request.GET.get("account"):
+    if request.method == "GET":
+        try:
+            account_id = uuid.UUID(request.GET.get("account", ""))
+        except ValueError:
+            account_id = None
+        account = (
+            SocialAccount.objects.for_workspace(workspace.id)
+            .filter(id=account_id, platform__in=matching.COMMENT_PLATFORMS)
+            .first()
+        )
+        if account is not None:
+            return redirect("automations:channel_create", workspace_id=workspace.id, account_id=account.id)
         return redirect("automations:flow_new", workspace_id=workspace.id)
 
     if request.method == "POST":
@@ -241,12 +253,10 @@ def rule_edit(request, workspace_id, rule_id):
     workspace = _get_workspace(request, workspace_id)
     rule = get_object_or_404(AutomationRule, id=rule_id, workspace=workspace)
 
-    # A rule the author drew is edited where they drew it. Only rules with a
-    # canvas go there: ``PostAutomation.graph`` is presentation state the
-    # engine never reads and which "is not reconstructable from the rule" (see
-    # that model's docstring), so sending an account-wide or form-made rule to
-    # the builder would open a default canvas and save it over what the rule
-    # actually does. Those keep the form until the builder can hold them.
+    # A rule is edited on the canvas: a post's flow on its post's, and a flow
+    # that hangs on the account on that account's. What is left for the form
+    # are the rules the canvas cannot hold: a comment rule for every account
+    # at once, and one for chosen posts written without a flow.
     if rule.trigger_type == AutomationRule.TriggerType.REVIEW:
         return redirect("automations:review_flow", workspace_id=workspace.id, rule_id=rule.id)
     if rule.trigger_type == AutomationRule.TriggerType.MESSAGE:
@@ -259,6 +269,8 @@ def rule_edit(request, workspace_id, rule_id):
             workspace_id=workspace.id,
             platform_post_id=flow.platform_post_id,
         )
+    if flow is None and rule.post_scope == "all" and rule.social_account_id and request.method == "GET":
+        return redirect("automations:channel_flow", workspace_id=workspace.id, rule_id=rule.id)
 
     if request.method == "POST":
         form = AutomationRuleForm(request.POST, instance=rule, workspace=workspace)

@@ -97,7 +97,7 @@ def test_the_step_queues_its_call_and_the_flow_goes_on(account):  # noqa: F811
 def test_a_flow_with_a_webhook_and_one_message_is_walked_step_by_step():
     """Otherwise the single message would go out by the two-channel path and the step would never run."""
     graph = _graph()
-    post_flow = SimpleNamespace(post_automation=SimpleNamespace(graph=graph))
+    post_flow = SimpleNamespace(trigger_type="comment", post_automation=SimpleNamespace(graph=graph))
 
     assert flow_compiler._is_sequential(flow_compiler._nodes(graph), graph)
     assert actions._runs_as_graph(post_flow)

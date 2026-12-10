@@ -455,12 +455,12 @@ def _runs_as_graph(rule: AutomationRule) -> bool:
     with what the author actually drew.
 
     A rule with no flow attached — one written by hand in the rules list — is
-    always False. Those have no graph at all.
+    always False. Those have no graph at all. Nor does a review flow count:
+    its drawing only holds what is answered in public.
     """
-    flow = getattr(rule, "post_automation", None)
-    graph = getattr(flow, "graph", None)
-    if not isinstance(graph, dict):
+    if rule.trigger_type != AutomationRule.TriggerType.COMMENT:
         return False
+    graph = flow_compiler.rule_graph(rule)
     nodes = graph.get("nodes")
     if not isinstance(nodes, list):
         return False

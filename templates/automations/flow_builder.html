@@ -105,14 +105,14 @@ any zoom level.
 
         {% if account_mode %}
         {% comment %}
-        A review flow or a message flow hangs on the account, not on a post:
-        the header says whose reviews or messages it answers.
+        A review flow, a message flow or a channel's flow for every post hangs
+        on the account, not on a post: the header says what of whose it answers.
         {% endcomment %}
         <div class="flex items-center gap-2.5 min-w-0">
             {% include "social_accounts/partials/_platform_tile.html" with platform=account.platform %}
             <div class="min-w-0">
                 <h2 class="text-sm font-semibold text-neutral-950 tracking-tight truncate">{{ account.account_name }}</h2>
-                <p class="text-xs text-neutral-600 truncate">{{ account.get_platform_display }} &middot; {% if review_mode %}{% translate "Answers reviews" %}{% else %}{% translate "Answers private messages" %}{% endif %}</p>
+                <p class="text-xs text-neutral-600 truncate">{{ account.get_platform_display }} &middot; {% if review_mode %}{% translate "Answers reviews" %}{% elif channel_mode %}{% translate "Answers comments on every post" %}{% else %}{% translate "Answers private messages" %}{% endif %}</p>
             </div>
         </div>
         {% else %}
@@ -218,10 +218,10 @@ any zoom level.
 
         {% comment %}
         The test plays the drawing on the canvas, saved or not, and sends
-        nothing. Not on a flow that hangs on the account: it plays a comment
-        and its conversation.
+        nothing. It plays a comment and its conversation, so not on a review
+        flow nor on a message flow.
         {% endcomment %}
-        {% if not account_mode %}
+        {% if not account_mode or channel_mode %}
         <button type="button" @click="openSim()"
                 class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] text-neutral-600 hover:text-neutral-800 hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
                 title="{% translate 'Simulate this flow without sending anything' %}">
@@ -283,6 +283,10 @@ any zoom level.
     {% elif message_mode %}
     <div class="px-5 py-2.5 bg-neutral-100 border-b border-neutral-300 text-[13px] text-neutral-700 shrink-0">
         {% translate "Answers, in private, the messages this account receives while this flow is on. It stays out of a conversation someone on the team answered in the last 24 hours." %}
+    </div>
+    {% elif channel_mode %}
+    <div class="px-5 py-2.5 bg-neutral-100 border-b border-neutral-300 text-[13px] text-neutral-700 shrink-0">
+        {% translate "Answers the comments on every post of this channel while this flow is on, including the posts made later." %}
     </div>
     {% elif not supports_automation %}
     <div class="px-5 py-2.5 bg-neutral-100 border-b border-neutral-300 text-[13px] text-neutral-700 shrink-0">
@@ -1246,10 +1250,10 @@ any zoom level.
         canvas would have, in this browser. Nothing is sent and nothing is
         saved; the rules it follows are the engine's (see ``simStep``).
         {% endcomment %}
-        {% if not account_mode %}
+        {% if not account_mode or channel_mode %}
         <div x-show="sim.open" x-cloak x-ref="sim"
              {# A template has no account: the test shows a stand-in name. #}
-             {% if not template_mode %}data-account="{{ platform_post.social_account.account_name|default:platform_post.social_account.account_handle }}"{% endif %}
+             {% if channel_mode %}data-account="{{ account.account_name|default:account.account_handle }}"{% elif not template_mode %}data-account="{{ platform_post.social_account.account_name|default:platform_post.social_account.account_handle }}"{% endif %}
              @mousedown.stop @wheel.stop
              @keydown.escape.window="sim.open = false"
              class="absolute inset-0 z-30 flex flex-col lg:flex-row items-center lg:justify-center gap-4 lg:gap-8 bg-neutral-950/50 backdrop-blur-sm p-4 overflow-y-auto">

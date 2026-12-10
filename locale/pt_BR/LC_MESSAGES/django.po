@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 22:03+0000\n"
+"POT-Creation-Date: 2026-12-10 01:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -15,7 +15,7 @@ msgstr ""
 
 #: apps/accounts/forms.py:12 apps/brand_profile/forms.py:110
 #: apps/common/templatetags/common_extras.py:104
-#: templates/automations/flow_builder.html:1992
+#: templates/automations/flow_builder.html:1996
 #: templates/calendar/partials/_select_checkbox.html:11
 #: templates/composer/partials/media_picker.html:391
 #: templates/inbox/partials/_message_row.html:33
@@ -341,7 +341,7 @@ msgstr "No máximo %(count)s interesses."
 #: apps/ads/forms.py:149 apps/ads/forms.py:156 apps/ads/forms.py:588
 #: apps/bio/themes.py:99 apps/composer/idea_icons.py:57
 #: apps/media_library/models.py:93 apps/tasks/creative_formats.py:71
-#: templates/automations/flow_builder.html:810 templates/bio/editor.html:194
+#: templates/automations/flow_builder.html:814 templates/bio/editor.html:194
 #: templates/bio/editor.html:605
 msgid "Image"
 msgstr "Imagem"
@@ -363,7 +363,7 @@ msgstr "Título"
 #: apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:45
 #: apps/social_accounts/models.py:676 apps/social_accounts/models.py:684
-#: templates/automations/flow_builder.html:1871 templates/bio/editor.html:513
+#: templates/automations/flow_builder.html:1875 templates/bio/editor.html:513
 #: templates/bio/editor.html:602 templates/composer/create_landing.html:430
 #: templates/composer/create_landing.html:615
 #: templates/composer/partials/_pinterest_pin.html:21
@@ -1256,7 +1256,7 @@ msgstr "Stories"
 
 #: apps/ads/services.py:767 apps/ads/services.py:768 apps/ads/services.py:769
 #: apps/analytics/services.py:814 apps/composer/models.py:557
-#: apps/composer/models.py:1151 apps/composer/services.py:1288
+#: apps/composer/models.py:1151 apps/composer/services.py:1293
 #: apps/social_accounts/models.py:759 apps/tasks/creative_formats.py:103
 #: apps/tasks/creative_formats.py:120
 msgid "Reels"
@@ -1720,13 +1720,13 @@ msgid "Reactions"
 msgstr "Reações"
 
 #: apps/analytics/metrics.py:22 apps/inbox/views.py:283
-#: templates/automations/flow_builder.html:1329
+#: templates/automations/flow_builder.html:1333
 #: templates/composer/compose.html:2065
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:36
 msgid "Comments"
 msgstr "Comentários"
 
-#: apps/analytics/metrics.py:23 templates/automations/flow_builder.html:2049
+#: apps/analytics/metrics.py:23 templates/automations/flow_builder.html:2053
 msgid "Replies"
 msgstr "Respostas"
 
@@ -1825,7 +1825,7 @@ msgstr ""
 "não informados por %(platform)s: %(listed)s."
 
 #: apps/analytics/services.py:511 apps/composer/views.py:907
-#: apps/composer/views.py:916 apps/composer/views.py:5525
+#: apps/composer/views.py:916 apps/composer/views.py:5527
 #: templates/composer/compose.html:1680
 msgid "and"
 msgstr "e"
@@ -1996,7 +1996,7 @@ msgstr "Comentário em uma publicação"
 msgid "Someone comments on a post of this channel."
 msgstr "Alguém comenta em uma publicação deste canal."
 
-#: apps/automations/channels.py:56 templates/automations/flow_builder.html:2195
+#: apps/automations/channels.py:56 templates/automations/flow_builder.html:2199
 #: templates/automations/staff_template_list.html:53
 #: templates/automations/staff_template_list.html:102
 msgid "Message in the direct"
@@ -2043,7 +2043,7 @@ msgstr "Clique em um anúncio"
 msgid "Someone starts a conversation from an ad that opens the direct."
 msgstr "Alguém inicia uma conversa a partir de um anúncio que abre o direct."
 
-#: apps/automations/flow.py:649
+#: apps/automations/flow.py:722
 msgid ""
 "This channel has no private messages: only the comment replies are sent. The "
 "message, card, condition, wait and webhook steps do not run."
@@ -2052,13 +2052,13 @@ msgstr ""
 "enviadas. As etapas de mensagem, card, condição, espera e webhook não são "
 "executadas."
 
-#: apps/automations/flow.py:658
+#: apps/automations/flow.py:731
 msgid "This flow answers private messages: the comment reply steps do not run."
 msgstr ""
 "Este fluxo responde mensagens privadas: as etapas de resposta a comentário "
 "não são executadas."
 
-#: apps/automations/flow.py:819
+#: apps/automations/flow.py:892
 msgid ""
 "This flow sends more than one private message before the person answers, and "
 "Instagram and Facebook only deliver the first. Put everything in one "
@@ -2070,19 +2070,19 @@ msgstr ""
 "só, ou adicione um botão de resposta à primeira mensagem e ligue as próximas "
 "a ele."
 
-#: apps/automations/flow.py:915
+#: apps/automations/flow.py:988
 msgid "A webhook step has no valid https address and will not be called."
 msgstr ""
 "Uma etapa de webhook não tem um endereço https válido e não será chamada."
 
-#: apps/automations/flow.py:917
+#: apps/automations/flow.py:990
 msgid ""
 "A webhook step has a header that cannot be sent; it is left out of the call."
 msgstr ""
 "Uma etapa de webhook tem um cabeçalho que não pode ser enviado; ele fica "
 "fora da chamada."
 
-#: apps/automations/flow.py:919
+#: apps/automations/flow.py:992
 msgid ""
 "A webhook step's body is not valid JSON; the standard content is sent "
 "instead."
@@ -2090,29 +2090,34 @@ msgstr ""
 "O corpo de uma etapa de webhook não é um JSON válido; o conteúdo padrão é "
 "enviado no lugar."
 
-#: apps/automations/flow_views.py:895
+#: apps/automations/flow_views.py:920
 msgid "Every message"
 msgstr "Todas as mensagens"
 
-#: apps/automations/flow_views.py:907
+#: apps/automations/flow_views.py:932
 #, python-format
 msgid "Reply to reviews of %(name)s"
 msgstr "Responder avaliações de %(name)s"
 
-#: apps/automations/flow_views.py:910
+#: apps/automations/flow_views.py:934
+#, python-format
+msgid "Comments on every post of %(name)s"
+msgstr "Comentários em todas as publicações de %(name)s"
+
+#: apps/automations/flow_views.py:937
 #, python-format
 msgid "Direct messages of %(name)s"
 msgstr "Mensagens no direct de %(name)s"
 
-#: apps/automations/flow_views.py:997 apps/automations/flow_views.py:1023
+#: apps/automations/flow_views.py:1030 apps/automations/flow_views.py:1069
 msgid "This flow no longer exists."
 msgstr "Este fluxo não existe mais."
 
-#: apps/automations/flow_views.py:1002
+#: apps/automations/flow_views.py:1035
 msgid "This channel does not receive that kind of message. Choose another one."
 msgstr "Este canal não recebe esse tipo de mensagem. Escolha outro."
 
-#: apps/automations/flow_views.py:1008
+#: apps/automations/flow_views.py:1041
 msgid ""
 "This flow has nothing to send. Write the reply to the review before turning "
 "it on."
@@ -2120,19 +2125,23 @@ msgstr ""
 "Este fluxo não tem nada a enviar. Escreva a resposta à avaliação antes de "
 "ligá-lo."
 
-#: apps/automations/flow_views.py:1010
+#: apps/automations/flow_views.py:1043
 msgid "This flow has nothing to send. Write the message before turning it on."
 msgstr "Este fluxo não tem nada a enviar. Escreva a mensagem antes de ligá-lo."
 
-#: apps/automations/flow_views.py:1082
+#: apps/automations/flow_views.py:1058
+msgid "This channel already has a rule that answers every post."
+msgstr "Este canal já tem uma regra que responde a todas as publicações."
+
+#: apps/automations/flow_views.py:1126
 msgid "This flow has nothing to send, so it was left off."
 msgstr "Este fluxo não tem nada a enviar, por isso continuou desligado."
 
-#: apps/automations/flow_views.py:1279
+#: apps/automations/flow_views.py:1372
 msgid "No audio was sent."
 msgstr "Nenhum áudio foi enviado."
 
-#: apps/automations/flow_views.py:1292
+#: apps/automations/flow_views.py:1385
 msgid "There is no storage space left for this audio."
 msgstr "Não há mais espaço de armazenamento para este áudio."
 
@@ -3407,8 +3416,8 @@ msgstr "Foto, nome, descrição, preço e botão"
 #: templates/ads/partials/_campaign_edit_modal.html:27
 #: templates/affiliates/_affiliate_fields.html:11
 #: templates/api_keys/_issue_modal.html:33
-#: templates/automations/flow_builder.html:1530
-#: templates/automations/flow_builder.html:1865
+#: templates/automations/flow_builder.html:1534
+#: templates/automations/flow_builder.html:1869
 #: templates/billing/partials/_staff_account_details.html:41
 #: templates/billing/staff_account.html:234
 #: templates/billing/staff_console.html:57
@@ -3561,7 +3570,7 @@ msgid "Phone"
 msgstr "Telefone"
 
 #: apps/bio/blocks.py:397 apps/bio/services.py:514
-#: templates/automations/flow_builder.html:1496
+#: templates/automations/flow_builder.html:1500
 #: templates/composer/partials/_preview_post.html:270
 #: templates/inbox/partials/_draft_reply_item.html:30
 #: templates/inbox/partials/_reply_templates.html:40
@@ -5043,7 +5052,7 @@ msgid "Intermediate"
 msgstr "Intermediário"
 
 #: apps/brand_profile/models.py:255
-#: templates/automations/flow_builder.html:1186
+#: templates/automations/flow_builder.html:1190
 #: templates/composer/compose.html:1235 templates/composer/compose.html:1378
 msgid "Advanced"
 msgstr "Avançado"
@@ -5100,7 +5109,8 @@ msgstr "Para seguir a marca e ver o conteúdo do dia a dia."
 #: apps/brand_profile/services.py:47
 msgid ""
 "When the invitation is to talk to someone now: questions, quotes, orders."
-msgstr "Quando o convite é falar com alguém agora: dúvidas, orçamentos, pedidos."
+msgstr ""
+"Quando o convite é falar com alguém agora: dúvidas, orçamentos, pedidos."
 
 #: apps/brand_profile/services.py:48
 msgid "To follow the brand's page and take part in its community."
@@ -5132,11 +5142,14 @@ msgstr "Para inspiração e referências visuais."
 
 #: apps/brand_profile/services.py:55
 msgid "To join the brand's channel or group and get its news first."
-msgstr "Para entrar no canal ou grupo da marca e receber as novidades primeiro."
+msgstr ""
+"Para entrar no canal ou grupo da marca e receber as novidades primeiro."
 
 #: apps/brand_profile/services.py:56
 msgid "For formal contact: proposals, documents, support that needs a record."
-msgstr "Para contato formal: propostas, documentos, atendimento que precisa ficar registrado."
+msgstr ""
+"Para contato formal: propostas, documentos, atendimento que precisa ficar "
+"registrado."
 
 #: apps/brand_profile/services.py:67 apps/email_center/catalog.py:354
 #: apps/email_center/catalog.py:372 apps/media_library/services.py:80
@@ -6822,7 +6835,7 @@ msgstr "Você só pode mover as suas publicações."
 msgid "You don't have permission to approve posts."
 msgstr "Você não tem permissão para aprovar publicações."
 
-#: apps/calendar/status_board.py:131 apps/composer/views.py:1776
+#: apps/calendar/status_board.py:131 apps/composer/views.py:1778
 msgid "This post has to be approved before it is scheduled."
 msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 
@@ -7303,7 +7316,7 @@ msgid "Deadline"
 msgstr "Prazo"
 
 #: apps/composer/idea_icons.py:51 apps/composer/models.py:559
-#: apps/composer/services.py:1290 apps/social_accounts/models.py:761
+#: apps/composer/services.py:1295 apps/social_accounts/models.py:761
 #: apps/tasks/creative_formats.py:171 templates/accounts/settings.html:47
 msgid "Photo"
 msgstr "Foto"
@@ -7402,20 +7415,20 @@ msgstr "Em espera"
 #: apps/composer/models.py:555 apps/composer/models.py:1149
 #: apps/social_accounts/models.py:33 apps/tasks/creative_formats.py:180
 #: templates/analytics/_post_table.html:36
-#: templates/automations/flow_builder.html:1304
+#: templates/automations/flow_builder.html:1308
 #: templates/inbox/partials/_entry_facts.html:33
 #: templates/tasks/partials/_task_summary.html:83
 msgid "Post"
 msgstr "Publicação"
 
-#: apps/composer/models.py:556 apps/composer/services.py:1287
+#: apps/composer/models.py:556 apps/composer/services.py:1292
 #: apps/social_accounts/models.py:758 apps/tasks/creative_formats.py:102
 #: apps/tasks/creative_formats.py:119 apps/tasks/creative_formats.py:150
 msgctxt "publishing format"
 msgid "Story"
 msgstr "Story"
 
-#: apps/composer/models.py:558 apps/composer/services.py:1289
+#: apps/composer/models.py:558 apps/composer/services.py:1294
 #: apps/social_accounts/models.py:760
 msgid "Shorts"
 msgstr "Shorts"
@@ -7531,7 +7544,16 @@ msgstr ""
 "O YouTube faz Shorts de vídeos de até %(limit)d minutos e este tem "
 "%(duration)d segundos. Corte o vídeo ou publique-o como vídeo comum."
 
-#: apps/composer/services.py:930
+#: apps/composer/services.py:932
+#, python-format
+msgid ""
+"%(platform)s takes one photo per post and this one has %(count)d. Keep only "
+"one before scheduling it."
+msgstr ""
+"O %(platform)s aceita uma foto por publicação e esta tem %(count)d. Deixe "
+"apenas uma antes de agendá-la."
+
+#: apps/composer/services.py:935
 #, python-format
 msgid ""
 "%(platform)s takes up to %(limit)d photos in one post and this one has "
@@ -7540,7 +7562,7 @@ msgstr ""
 "O %(platform)s aceita até %(limit)d fotos em uma publicação e esta tem "
 "%(count)d. Remova algumas antes de agendá-la."
 
-#: apps/composer/services.py:985
+#: apps/composer/services.py:990
 msgid ""
 "Pinterest needs a board for every pin. Choose one for this post in the "
 "composer before scheduling it."
@@ -7548,7 +7570,7 @@ msgstr ""
 "O Pinterest precisa de uma pasta para cada pin. Escolha uma para esta "
 "publicação no editor antes de agendá-la."
 
-#: apps/composer/services.py:1013
+#: apps/composer/services.py:1018
 #, python-format
 msgid ""
 "There is nothing to publish on %(platform)s. Write the text or add an image "
@@ -7557,7 +7579,7 @@ msgstr ""
 "Não há nada para publicar no %(platform)s. Escreva o texto ou adicione uma "
 "imagem ou um vídeo."
 
-#: apps/composer/services.py:1018
+#: apps/composer/services.py:1023
 #, python-format
 msgid ""
 "The text has %(count)s characters and %(platform)s takes up to %(limit)s. "
@@ -7566,18 +7588,18 @@ msgstr ""
 "O texto tem %(count)s caracteres e o %(platform)s aceita até %(limit)s. "
 "Encurte o texto."
 
-#: apps/composer/services.py:1024
+#: apps/composer/services.py:1029
 msgid "DEV.to needs a title for the article. Write one before scheduling it."
 msgstr ""
 "O DEV.to precisa de um título para o artigo. Escreva um antes de agendar."
 
-#: apps/composer/services.py:1073
+#: apps/composer/services.py:1078
 #, python-format
 msgid "This post is scheduled as %(format)s on %(platform)s. %(reason)s"
 msgstr ""
 "Esta publicação está agendada como %(format)s no %(platform)s. %(reason)s"
 
-#: apps/composer/services.py:1084
+#: apps/composer/services.py:1089
 #, python-format
 msgid ""
 "This post is scheduled to %(platform)s, which needs a video on it. Keep one "
@@ -7587,7 +7609,7 @@ msgstr ""
 "nela. Mantenha um na publicação ou cancele primeiro o agendamento no "
 "%(platform)s."
 
-#: apps/composer/services.py:1089
+#: apps/composer/services.py:1094
 #, python-format
 msgid ""
 "This post is scheduled to %(platform)s, which needs an image or a video on "
@@ -7660,113 +7682,113 @@ msgstr[0] ""
 msgstr[1] ""
 "Adicione uma imagem ou um vídeo a esta publicação ou desmarque essas contas."
 
-#: apps/composer/views.py:1742
+#: apps/composer/views.py:1744
 msgid "This post is already being saved."
 msgstr "Esta publicação já está sendo salva."
 
-#: apps/composer/views.py:1816 templates/composer/compose.html:2574
+#: apps/composer/views.py:1818 templates/composer/compose.html:2574
 msgid "Scheduled time must be in the future."
 msgstr "O horário agendado precisa estar no futuro."
 
-#: apps/composer/views.py:1829
+#: apps/composer/views.py:1831
 msgid "Date and time required."
 msgstr "Data e hora são obrigatórias."
 
-#: apps/composer/views.py:1852 apps/composer/views.py:1896
+#: apps/composer/views.py:1854 apps/composer/views.py:1898
 msgid "No active queue found for the selected channel."
 msgstr "Nenhuma fila ativa encontrada para o canal selecionado."
 
-#: apps/composer/views.py:2176
+#: apps/composer/views.py:2178
 msgid "Read-only — not saved"
 msgstr "Somente leitura — não salvo"
 
-#: apps/composer/views.py:2214
+#: apps/composer/views.py:2216
 msgid "Nothing to save yet"
 msgstr "Nada para salvar ainda"
 
-#: apps/composer/views.py:2244
+#: apps/composer/views.py:2246
 #, python-format
 msgid "Saved %(time)s"
 msgstr "Salvo às %(time)s"
 
-#: apps/composer/views.py:2504 apps/composer/views.py:3502
-#: apps/composer/views.py:4544
+#: apps/composer/views.py:2506 apps/composer/views.py:3504
+#: apps/composer/views.py:4546
 msgid "No file provided"
 msgstr "Nenhum arquivo enviado"
 
-#: apps/composer/views.py:2509
+#: apps/composer/views.py:2511
 msgid "Only image files are allowed"
 msgstr "Apenas arquivos de imagem são permitidos"
 
-#: apps/composer/views.py:2755
+#: apps/composer/views.py:2757
 msgid "Could not read video duration."
 msgstr "Não foi possível ler a duração do vídeo."
 
-#: apps/composer/views.py:2770
+#: apps/composer/views.py:2772
 msgid "Could not extract frames."
 msgstr "Não foi possível extrair os quadros."
 
-#: apps/composer/views.py:2811
+#: apps/composer/views.py:2813
 msgid "Missing search query"
 msgstr "Informe um termo de busca"
 
-#: apps/composer/views.py:2824
+#: apps/composer/views.py:2826
 msgid "Could not reach Unsplash. Try again."
 msgstr "Não foi possível acessar o Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2829
+#: apps/composer/views.py:2831
 msgid "Unsplash rate limit reached. Try again in a few minutes."
 msgstr ""
 "Limite de requisições do Unsplash atingido. Tente novamente em alguns "
 "minutos."
 
-#: apps/composer/views.py:2831 templates/composer/compose.html:2562
+#: apps/composer/views.py:2833 templates/composer/compose.html:2562
 #: templates/media_library/_stock_photos.html:12
 msgid "Unsplash search failed. Try again."
 msgstr "A busca no Unsplash falhou. Tente novamente."
 
-#: apps/composer/views.py:2859
+#: apps/composer/views.py:2861
 msgid "Unexpected response from Unsplash. Try again."
 msgstr "Resposta inesperada do Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2899
+#: apps/composer/views.py:2901
 msgid "No photos selected"
 msgstr "Nenhuma foto selecionada"
 
-#: apps/composer/views.py:2902
+#: apps/composer/views.py:2904
 #, python-format
 msgid "Select at most %(count)s photos per import."
 msgstr "Selecione no máximo %(count)s fotos por importação."
 
-#: apps/composer/views.py:3027 templates/media_library/_stock_photos.html:13
+#: apps/composer/views.py:3029 templates/media_library/_stock_photos.html:13
 msgid "Could not import the selected photos."
 msgstr "Não foi possível importar as fotos selecionadas."
 
-#: apps/composer/views.py:3074 apps/composer/views.py:3126
+#: apps/composer/views.py:3076 apps/composer/views.py:3128
 msgid "Pinterest refused to renew the connection. Reconnect the account."
 msgstr "O Pinterest recusou renovar a conexão. Reconecte a conta."
 
-#: apps/composer/views.py:3092 templates/composer/compose.html:2599
+#: apps/composer/views.py:3094 templates/composer/compose.html:2599
 msgid "Failed to fetch boards"
 msgstr "Não foi possível carregar as pastas"
 
-#: apps/composer/views.py:3122
+#: apps/composer/views.py:3124
 msgid "This pin has no Pinterest id yet."
 msgstr "Este pin ainda não tem ID no Pinterest."
 
-#: apps/composer/views.py:3132
+#: apps/composer/views.py:3134
 msgid "Pinterest did not answer for this pin."
 msgstr "O Pinterest não respondeu sobre este pin."
 
-#: apps/composer/views.py:3164
+#: apps/composer/views.py:3166
 msgid "Name the board."
 msgstr "Dê um nome à pasta."
 
-#: apps/composer/views.py:3172 templates/composer/compose.html:2595
+#: apps/composer/views.py:3174 templates/composer/compose.html:2595
 msgid "Pinterest did not create the board."
 msgstr "O Pinterest não criou a pasta."
 
-#: apps/composer/views.py:3212
+#: apps/composer/views.py:3214
 msgid ""
 "Place search isn't enabled for this app on Meta yet: it needs the Page "
 "Public Metadata Access feature approved in App Review."
@@ -7774,24 +7796,24 @@ msgstr ""
 "A busca de locais ainda não está liberada para este app na Meta: ela precisa "
 "do recurso Page Public Metadata Access aprovado na revisão do app."
 
-#: apps/composer/views.py:3216
+#: apps/composer/views.py:3218
 msgid "Could not search places right now. Try again in a moment."
 msgstr "Não foi possível buscar locais agora. Tente de novo em instantes."
 
-#: apps/composer/views.py:3684 apps/composer/views.py:3773
-#: apps/composer/views.py:3834
+#: apps/composer/views.py:3686 apps/composer/views.py:3775
+#: apps/composer/views.py:3836
 msgid "This post has already published and can't be edited."
 msgstr "Esta publicação já foi publicada e não pode ser editada."
 
-#: apps/composer/views.py:3879
+#: apps/composer/views.py:3881
 msgid "Marked as published. Thank you!"
 msgstr "Marcado como publicado. Obrigado!"
 
-#: apps/composer/views.py:3956
+#: apps/composer/views.py:3958
 msgid "You don't have permission to delete this post."
 msgstr "Você não tem permissão para excluir esta publicação."
 
-#: apps/composer/views.py:4034
+#: apps/composer/views.py:4036
 #, python-format
 msgid ""
 "%(network)s didn't give this post's link. The post may be gone from there, "
@@ -7800,30 +7822,30 @@ msgstr ""
 "%(network)s não informou o link desta publicação. Ela pode ter sido removida "
 "de lá, ou a conta pode precisar ser reconectada."
 
-#: apps/composer/views.py:4094
+#: apps/composer/views.py:4096
 msgid "Brainstorming"
 msgstr "Brainstorming"
 
-#: apps/composer/views.py:4095
+#: apps/composer/views.py:4097
 msgctxt "idea column"
 msgid "Under review"
 msgstr "Em avaliação"
 
-#: apps/composer/views.py:4096
+#: apps/composer/views.py:4098
 msgctxt "idea column"
 msgid "Approved"
 msgstr "Aprovadas"
 
-#: apps/composer/views.py:4097
+#: apps/composer/views.py:4099
 msgctxt "idea column"
 msgid "Discarded"
 msgstr "Descartadas"
 
-#: apps/composer/views.py:4129
+#: apps/composer/views.py:4131
 msgid "This is a place to plan ✍️ your content"
 msgstr "Este é o lugar para planejar ✍️ seu conteúdo"
 
-#: apps/composer/views.py:4131
+#: apps/composer/views.py:4133
 msgid ""
 "Save your Ideas before converting them into posts. Brainstorm, plan ahead, "
 "and keep everything organized in one place."
@@ -7831,91 +7853,91 @@ msgstr ""
 "Salve suas ideias antes de transformá-las em publicações. Tenha ideias, "
 "planeje com antecedência e mantenha tudo organizado em um só lugar."
 
-#: apps/composer/views.py:4163
+#: apps/composer/views.py:4165
 msgid "First ideas to explore."
 msgstr "Ideias iniciais para explorar."
 
-#: apps/composer/views.py:4164
+#: apps/composer/views.py:4166
 msgid "Weighing whether it works and in which format."
 msgstr "Analisando a viabilidade e o formato."
 
-#: apps/composer/views.py:4165
+#: apps/composer/views.py:4167
 msgid "Ideas ready for production."
 msgstr "Ideias prontas para produção."
 
-#: apps/composer/views.py:4166
+#: apps/composer/views.py:4168
 msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
-#: apps/composer/views.py:4385 apps/media_library/cropping.py:32
+#: apps/composer/views.py:4387 apps/media_library/cropping.py:32
 #: apps/media_library/services.py:1199 apps/media_library/views.py:445
 #: apps/tasks/views.py:1040
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
 
-#: apps/composer/views.py:4458
+#: apps/composer/views.py:4460
 msgid "The template is now one of your ideas."
 msgstr "O modelo agora é uma das suas ideias."
 
-#: apps/composer/views.py:4959
+#: apps/composer/views.py:4961
 msgid "Name is required."
 msgstr "O nome é obrigatório."
 
-#: apps/composer/views.py:4988
+#: apps/composer/views.py:4990
 msgid "Column must be empty before deleting."
 msgstr "A coluna precisa estar vazia antes de ser excluída."
 
-#: apps/composer/views.py:5052
+#: apps/composer/views.py:5054
 msgid "Give the category a name and a colour."
 msgstr "Dê um nome e uma cor para a categoria."
 
-#: apps/composer/views.py:5057
+#: apps/composer/views.py:5059
 msgid "This brand already has a category with this name."
 msgstr "Esta marca já tem uma categoria com esse nome."
 
-#: apps/composer/views.py:5243
+#: apps/composer/views.py:5245
 msgid "CSV file too large (max 5 MB)."
 msgstr "Arquivo CSV muito grande (máx. 5 MB)."
 
-#: apps/composer/views.py:5253
+#: apps/composer/views.py:5255
 msgid "CSV file is empty."
 msgstr "O arquivo CSV está vazio."
 
-#: apps/composer/views.py:5565
+#: apps/composer/views.py:5567
 msgid "Tag name is required."
 msgstr "O nome da tag é obrigatório."
 
-#: apps/composer/views.py:5568
+#: apps/composer/views.py:5570
 msgid "Unknown tag kind."
 msgstr "Tipo de etiqueta desconhecido."
 
-#: apps/composer/views.py:5583
+#: apps/composer/views.py:5585
 msgid "Group name is required."
 msgstr "O nome do grupo é obrigatório."
 
-#: apps/composer/views.py:5594
+#: apps/composer/views.py:5596
 msgid "A group with this name already exists."
 msgstr "Já existe um grupo com este nome."
 
-#: apps/composer/views.py:5617
+#: apps/composer/views.py:5619
 msgid "The template was not sent."
 msgstr "O modelo não foi enviado."
 
-#: apps/composer/views.py:5630
+#: apps/composer/views.py:5632
 #, python-format
 msgid "You already have %(count)s templates waiting for approval."
 msgstr "Você já tem %(count)s modelos aguardando aprovação."
 
-#: apps/composer/views.py:5635
+#: apps/composer/views.py:5637
 msgid "Template sent. Thank you!"
 msgstr "Modelo enviado. Obrigado!"
 
-#: apps/composer/views.py:5636
+#: apps/composer/views.py:5638
 msgid "It reaches every brand's shelf once our team approves it."
 msgstr "Ele aparece para todas as marcas assim que a nossa equipe aprovar."
 
-#: apps/composer/views.py:5668
+#: apps/composer/views.py:5670
 msgid "This tag no longer exists."
 msgstr "Esta tag não existe mais."
 
@@ -9213,7 +9235,7 @@ msgid "Assign"
 msgstr "Atribuir"
 
 #: apps/inbox/forms.py:54 templates/affiliates/staff_affiliates.html:112
-#: templates/automations/flow_builder.html:411
+#: templates/automations/flow_builder.html:415
 #: templates/automations/staff_template_list.html:145
 #: templates/calendar/calendar.html:566 templates/calendar/calendar.html:597
 #: templates/calendar/partials/_delete_post_modal.html:81
@@ -9228,7 +9250,7 @@ msgstr "Atribuir"
 #: templates/composer/partials/_media_thumb_actions.html:24
 #: templates/composer/partials/_tag_manager.html:97
 #: templates/composer/partials/_tag_manager.html:104
-#: templates/composer/partials/idea_card.html:59
+#: templates/composer/partials/idea_card.html:66
 #: templates/composer/staff_idea_template_form.html:154
 #: templates/contacts/form.html:199
 #: templates/contacts/partials/_results.html:32
@@ -9590,7 +9612,7 @@ msgstr "Esta imagem é grande demais para editar."
 msgid "Document"
 msgstr "Documento"
 
-#: apps/media_library/models.py:97 templates/automations/flow_builder.html:2210
+#: apps/media_library/models.py:97 templates/automations/flow_builder.html:2214
 msgid "Audio"
 msgstr "Áudio"
 
@@ -9924,7 +9946,7 @@ msgstr "Dicas e lembretes"
 msgid "In-App"
 msgstr "No app"
 
-#: apps/notifications/models.py:39 templates/automations/flow_builder.html:1957
+#: apps/notifications/models.py:39 templates/automations/flow_builder.html:1961
 msgid "Webhook"
 msgstr "Webhook"
 
@@ -12388,7 +12410,7 @@ msgid "Language"
 msgstr "Idioma"
 
 #: apps/social_accounts/whatsapp_templates.py:66
-#: templates/automations/flow_builder.html:857
+#: templates/automations/flow_builder.html:861
 #: templates/social_accounts/partials/_whatsapp_templates_list.html:22
 #: templates/support/email/ticket_opened_team.html:12
 #: templates/support/partials/_chat_widget.html:115
@@ -12671,7 +12693,7 @@ msgid "Short"
 msgstr "Short"
 
 #: apps/tasks/creative_formats.py:155
-#: templates/automations/flow_builder.html:1878
+#: templates/automations/flow_builder.html:1882
 #: templates/intelligence/_panel_score_packaging.html:44
 msgid "Thumbnail"
 msgstr "Miniatura"
@@ -12813,10 +12835,10 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/ads/partials/_creative_source.html:24
 #: templates/ads/partials/_interest_pick.html:19
 #: templates/ads/partials/_multi_pick.html:28
-#: templates/automations/flow_builder.html:708
-#: templates/automations/flow_builder.html:736
-#: templates/automations/flow_builder.html:899
-#: templates/automations/flow_builder.html:1098
+#: templates/automations/flow_builder.html:712
+#: templates/automations/flow_builder.html:740
+#: templates/automations/flow_builder.html:903
+#: templates/automations/flow_builder.html:1102
 #: templates/billing/checkout.html:233 templates/bio/editor.html:107
 #: templates/bio/editor.html:662 templates/bio/editor.html:731
 #: templates/bio/editor.html:751
@@ -13800,10 +13822,10 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/affiliates/panel.html:229 templates/api_keys/_issue_modal.html:83
 #: templates/api_keys/_key_row.html:178 templates/api_keys/_key_row.html:243
 #: templates/approvals/partials/_approval_row.html:148
-#: templates/automations/flow_builder.html:1265
-#: templates/automations/flow_builder.html:1588
-#: templates/automations/flow_builder.html:1828
-#: templates/automations/flow_builder.html:2042
+#: templates/automations/flow_builder.html:1269
+#: templates/automations/flow_builder.html:1592
+#: templates/automations/flow_builder.html:1832
+#: templates/automations/flow_builder.html:2046
 #: templates/automations/flow_new.html:206 templates/automations/form.html:392
 #: templates/base.html:1229 templates/base.html:1286
 #: templates/billing/checkout.html:570 templates/billing/checkout.html:599
@@ -14116,7 +14138,7 @@ msgstr ""
 #: templates/ads/pinterest/partials/_settings_body.html:40
 #: templates/affiliates/_edit_affiliate_modal.html:21
 #: templates/automations/flow_builder.html:264
-#: templates/automations/flow_builder.html:1592
+#: templates/automations/flow_builder.html:1596
 #: templates/brand_profile/partials/_form_window.html:50
 #: templates/brand_profile/partials/_pillars_window.html:48
 #: templates/calendar/partials/_post_card.html:53
@@ -14471,7 +14493,7 @@ msgid "Sign-in disabled"
 msgstr "Acesso desativado"
 
 #: templates/accounts/staff_team.html:69
-#: templates/automations/flow_builder.html:2228
+#: templates/automations/flow_builder.html:2232
 msgid "Your account"
 msgstr "Sua conta"
 
@@ -15113,10 +15135,10 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/affiliates/_new_affiliate_modal.html:15
 #: templates/affiliates/_pay_payout_modal.html:13
 #: templates/affiliates/panel.html:219
-#: templates/automations/flow_builder.html:669
-#: templates/automations/flow_builder.html:1398
-#: templates/automations/flow_builder.html:1812
-#: templates/automations/flow_builder.html:2034
+#: templates/automations/flow_builder.html:673
+#: templates/automations/flow_builder.html:1402
+#: templates/automations/flow_builder.html:1816
+#: templates/automations/flow_builder.html:2038
 #: templates/billing/checkout.html:632 templates/billing/staff_account.html:216
 #: templates/billing/staff_console.html:347 templates/bio/editor.html:818
 #: templates/bio/overview.html:65 templates/bio/public.html:374
@@ -17946,6 +17968,10 @@ msgid "Answers reviews"
 msgstr "Responde avaliações"
 
 #: templates/automations/flow_builder.html:120
+msgid "Answers comments on every post"
+msgstr "Responde aos comentários de todas as publicações"
+
+#: templates/automations/flow_builder.html:120
 msgid "Answers private messages"
 msgstr "Responde mensagens privadas"
 
@@ -17966,12 +17992,12 @@ msgid "Not set up"
 msgstr "Não configurado"
 
 #: templates/automations/flow_builder.html:202
-#: templates/automations/flow_builder.html:1856
+#: templates/automations/flow_builder.html:1860
 msgid "Template details"
 msgstr "Detalhes do modelo"
 
 #: templates/automations/flow_builder.html:221
-#: templates/automations/flow_builder.html:1520
+#: templates/automations/flow_builder.html:1524
 msgid "Automation settings"
 msgstr "Configurações da automação"
 
@@ -17988,9 +18014,9 @@ msgid "Start from a ready-made flow"
 msgstr "Começar com um fluxo pronto"
 
 #: templates/automations/flow_builder.html:264
-#: templates/automations/flow_builder.html:1120
-#: templates/automations/flow_builder.html:1144
-#: templates/automations/flow_builder.html:1592
+#: templates/automations/flow_builder.html:1124
+#: templates/automations/flow_builder.html:1148
+#: templates/automations/flow_builder.html:1596
 #: templates/composer/compose.html:2555
 #: templates/composer/partials/_crop_editor.html:64
 msgid "Saving…"
@@ -18027,6 +18053,14 @@ msgstr ""
 "nas últimas 24 horas."
 
 #: templates/automations/flow_builder.html:300
+msgid ""
+"Answers the comments on every post of this channel while this flow is on, "
+"including the posts made later."
+msgstr ""
+"Responde aos comentários de todas as publicações deste canal enquanto este "
+"fluxo estiver ligado, incluindo as publicações feitas depois."
+
+#: templates/automations/flow_builder.html:304
 #, python-format
 msgid ""
 "Comment automations run on Instagram and Facebook only. This account is "
@@ -18036,7 +18070,7 @@ msgstr ""
 "Esta conta é <strong>%(platform)s</strong>, então este fluxo não pode ser "
 "executado."
 
-#: templates/automations/flow_builder.html:311
+#: templates/automations/flow_builder.html:315
 msgid ""
 "This post isn't published yet. Save the flow now — it starts watching for "
 "comments by itself the moment the post goes live."
@@ -18044,115 +18078,115 @@ msgstr ""
 "Esta publicação ainda não foi publicada. Salve o fluxo agora — ele começa a "
 "monitorar os comentários sozinho assim que a publicação entrar no ar."
 
-#: templates/automations/flow_builder.html:424
+#: templates/automations/flow_builder.html:428
 msgid "Remove this connection"
 msgstr "Remover esta conexão"
 
-#: templates/automations/flow_builder.html:477
-#: templates/automations/flow_builder.html:666
+#: templates/automations/flow_builder.html:481
+#: templates/automations/flow_builder.html:670
 msgid "Edit step"
 msgstr "Editar etapa"
 
-#: templates/automations/flow_builder.html:482
+#: templates/automations/flow_builder.html:486
 msgid "Duplicate step"
 msgstr "Duplicar etapa"
 
-#: templates/automations/flow_builder.html:486
-#: templates/automations/flow_builder.html:1260
+#: templates/automations/flow_builder.html:490
+#: templates/automations/flow_builder.html:1264
 msgid "Delete step"
 msgstr "Excluir etapa"
 
-#: templates/automations/flow_builder.html:504
+#: templates/automations/flow_builder.html:508
 msgid "Every comment on this post"
 msgstr "Todo comentário nesta publicação"
 
-#: templates/automations/flow_builder.html:518
-#: templates/automations/flow_builder.html:766
+#: templates/automations/flow_builder.html:522
+#: templates/automations/flow_builder.html:770
 #: templates/automations/partials/_rule_row.html:60
 msgid "Only the person's first message"
 msgstr "Só a primeira mensagem da pessoa"
 
-#: templates/automations/flow_builder.html:526
+#: templates/automations/flow_builder.html:530
 #: templates/automations/partials/_rule_row.html:56
 msgid "Every review"
 msgstr "Todas as avaliações"
 
-#: templates/automations/flow_builder.html:538
+#: templates/automations/flow_builder.html:542
 msgid "Nothing written yet"
 msgstr "Nada escrito ainda"
 
-#: templates/automations/flow_builder.html:554
+#: templates/automations/flow_builder.html:558
 msgid "One path each time, picked at random"
 msgstr "Um caminho por vez, escolhido ao acaso"
 
-#: templates/automations/flow_builder.html:555
+#: templates/automations/flow_builder.html:559
 msgid "One path each time, in sequence"
 msgstr "Um caminho por vez, em sequência"
 
-#: templates/automations/flow_builder.html:564
+#: templates/automations/flow_builder.html:568
 msgid "This path stops here"
 msgstr "Este caminho termina aqui"
 
-#: templates/automations/flow_builder.html:585
-#: templates/automations/flow_builder.html:1252
+#: templates/automations/flow_builder.html:589
+#: templates/automations/flow_builder.html:1256
 msgid "Saved with the flow, but this step doesn't run yet."
 msgstr "Salvo com o fluxo, mas esta etapa ainda não é executada."
 
-#: templates/automations/flow_builder.html:608
+#: templates/automations/flow_builder.html:612
 msgid "Click to choose the next step, or drag to a step already on the canvas"
 msgstr ""
 "Clique para escolher a próxima etapa ou arraste até uma etapa que já está no "
 "fluxo"
 
-#: templates/automations/flow_builder.html:630
+#: templates/automations/flow_builder.html:634
 msgid "The message text"
 msgstr "O texto da mensagem"
 
-#: templates/automations/flow_builder.html:630
+#: templates/automations/flow_builder.html:634
 msgid "The comment text"
 msgstr "O texto do comentário"
 
-#: templates/automations/flow_builder.html:631
+#: templates/automations/flow_builder.html:635
 msgid "The person's name"
 msgstr "O nome da pessoa"
 
-#: templates/automations/flow_builder.html:632
+#: templates/automations/flow_builder.html:636
 msgid "They follow the account"
 msgstr "Seguem a conta"
 
-#: templates/automations/flow_builder.html:633
+#: templates/automations/flow_builder.html:637
 msgid "The account follows them"
 msgstr "A conta segue a pessoa"
 
-#: templates/automations/flow_builder.html:634
+#: templates/automations/flow_builder.html:638
 msgid "Their profile is verified"
 msgstr "O perfil é verificado"
 
-#: templates/automations/flow_builder.html:635
+#: templates/automations/flow_builder.html:639
 msgid "Their follower count"
 msgstr "Quantidade de seguidores"
 
-#: templates/automations/flow_builder.html:636
+#: templates/automations/flow_builder.html:640
 msgid "Contains"
 msgstr "Contém"
 
-#: templates/automations/flow_builder.html:637
+#: templates/automations/flow_builder.html:641
 msgid "Does not contain"
 msgstr "Não contém"
 
-#: templates/automations/flow_builder.html:638
+#: templates/automations/flow_builder.html:642
 msgid "Is exactly"
 msgstr "É exatamente"
 
-#: templates/automations/flow_builder.html:639
+#: templates/automations/flow_builder.html:643
 msgid "Is empty"
 msgstr "Está vazio"
 
-#: templates/automations/flow_builder.html:640
+#: templates/automations/flow_builder.html:644
 msgid "Is not empty"
 msgstr "Não está vazio"
 
-#: templates/automations/flow_builder.html:641
+#: templates/automations/flow_builder.html:645
 #: templates/billing/staff_plans.html:185
 #: templates/intelligence/_benchmark_video_result.html:191
 #: templates/intelligence/_benchmark_video_result.html:201
@@ -18160,7 +18194,7 @@ msgstr "Não está vazio"
 msgid "Yes"
 msgstr "Sim"
 
-#: templates/automations/flow_builder.html:642
+#: templates/automations/flow_builder.html:646
 #: templates/billing/staff_plans.html:187
 #: templates/intelligence/_benchmark_video_result.html:193
 #: templates/intelligence/_benchmark_video_result.html:203
@@ -18168,15 +18202,15 @@ msgstr "Sim"
 msgid "No"
 msgstr "Não"
 
-#: templates/automations/flow_builder.html:643
+#: templates/automations/flow_builder.html:647
 msgid "Is more than"
 msgstr "É maior que"
 
-#: templates/automations/flow_builder.html:644
+#: templates/automations/flow_builder.html:648
 msgid "Is less than"
 msgstr "É menor que"
 
-#: templates/automations/flow_builder.html:681
+#: templates/automations/flow_builder.html:685
 msgid ""
 "Runs when someone comments on <strong class=\"text-neutral-800\">this post</"
 "strong>."
@@ -18184,7 +18218,7 @@ msgstr ""
 "Roda quando alguém comenta <strong class=\"text-neutral-800\">nesta "
 "publicação</strong>."
 
-#: templates/automations/flow_builder.html:684
+#: templates/automations/flow_builder.html:688
 msgid ""
 "Runs when someone sends this account a <strong class=\"text-"
 "neutral-800\">private message</strong>."
@@ -18192,30 +18226,30 @@ msgstr ""
 "É executado quando alguém envia uma <strong class=\"text-"
 "neutral-800\">mensagem privada</strong> para esta conta."
 
-#: templates/automations/flow_builder.html:689
+#: templates/automations/flow_builder.html:693
 msgid "Which messages"
 msgstr "Quais mensagens"
 
-#: templates/automations/flow_builder.html:701
+#: templates/automations/flow_builder.html:705
 msgid "Comment includes"
 msgstr "O comentário contém"
 
-#: templates/automations/flow_builder.html:702
+#: templates/automations/flow_builder.html:706
 msgid "Message includes"
 msgstr "A mensagem contém"
 
-#: templates/automations/flow_builder.html:713
+#: templates/automations/flow_builder.html:717
 msgid "Add a keyword, then press Enter"
 msgstr "Digite uma palavra-chave e pressione Enter"
 
-#: templates/automations/flow_builder.html:717
+#: templates/automations/flow_builder.html:721
 msgid ""
 "No keyword means <strong>every</strong> comment on this post fires the flow."
 msgstr ""
 "Sem palavra-chave, <strong>todo</strong> comentário nesta publicação dispara "
 "o fluxo."
 
-#: templates/automations/flow_builder.html:720
+#: templates/automations/flow_builder.html:724
 msgid ""
 "No keyword means <strong>every</strong> message of this kind fires the flow, "
 "at most once a day for each person."
@@ -18223,30 +18257,30 @@ msgstr ""
 "Sem palavra-chave, <strong>toda</strong> mensagem desse tipo dispara o "
 "fluxo, no máximo uma vez por dia para cada pessoa."
 
-#: templates/automations/flow_builder.html:731
+#: templates/automations/flow_builder.html:735
 msgid "But not if it includes"
 msgstr "Mas não se contiver"
 
-#: templates/automations/flow_builder.html:741
+#: templates/automations/flow_builder.html:745
 msgid "Word that blocks the flow…"
 msgstr "Palavra que bloqueia o fluxo…"
 
-#: templates/automations/flow_builder.html:747
+#: templates/automations/flow_builder.html:751
 msgid "How to match"
 msgstr "Como comparar"
 
-#: templates/automations/flow_builder.html:759
+#: templates/automations/flow_builder.html:763
 msgid "Ignore replies to other comments"
 msgstr "Ignorar respostas a outros comentários"
 
-#: templates/automations/flow_builder.html:767
+#: templates/automations/flow_builder.html:771
 msgid ""
 "For a welcome: someone who already wrote to this account before does not "
 "start the flow."
 msgstr ""
 "Para boas-vindas: quem já escreveu para esta conta antes não inicia o fluxo."
 
-#: templates/automations/flow_builder.html:777
+#: templates/automations/flow_builder.html:781
 msgid ""
 "Runs when someone leaves a <strong class=\"text-neutral-800\">review on "
 "Google</strong>."
@@ -18254,96 +18288,96 @@ msgstr ""
 "Roda quando alguém deixa uma <strong class=\"text-neutral-800\">avaliação no "
 "Google</strong>."
 
-#: templates/automations/flow_builder.html:780
+#: templates/automations/flow_builder.html:784
 msgid "Stars"
 msgstr "Estrelas"
 
-#: templates/automations/flow_builder.html:794
+#: templates/automations/flow_builder.html:798
 msgid "No star picked means <strong>every</strong> review fires the flow."
 msgstr "Sem estrela marcada, <strong>toda</strong> avaliação dispara o fluxo."
 
-#: templates/automations/flow_builder.html:817
+#: templates/automations/flow_builder.html:821
 msgid "Remove the image"
 msgstr "Remover a imagem"
 
-#: templates/automations/flow_builder.html:835
+#: templates/automations/flow_builder.html:839
 msgid "https://… the card image"
 msgstr "https://… a imagem do card"
 
-#: templates/automations/flow_builder.html:849 templates/bio/editor.html:274
+#: templates/automations/flow_builder.html:853 templates/bio/editor.html:274
 #: templates/bio/editor.html:616
 msgid "Change image"
 msgstr "Trocar imagem"
 
-#: templates/automations/flow_builder.html:849
+#: templates/automations/flow_builder.html:853
 msgid "Choose an image"
 msgstr "Escolher uma imagem"
 
-#: templates/automations/flow_builder.html:858
+#: templates/automations/flow_builder.html:862
 msgid "Card title"
 msgstr "Título do card"
 
-#: templates/automations/flow_builder.html:863
+#: templates/automations/flow_builder.html:867
 msgid "The DM this person receives…"
 msgstr "A DM que esta pessoa recebe…"
 
-#: templates/automations/flow_builder.html:865
+#: templates/automations/flow_builder.html:869
 msgid "The card title…"
 msgstr "O título do card…"
 
-#: templates/automations/flow_builder.html:866
+#: templates/automations/flow_builder.html:870
 msgid "The public reply to their review…"
 msgstr "A resposta pública à avaliação dela…"
 
-#: templates/automations/flow_builder.html:866
+#: templates/automations/flow_builder.html:870
 msgid "The public reply under their comment…"
 msgstr "A resposta pública sob o comentário dela…"
 
-#: templates/automations/flow_builder.html:869
+#: templates/automations/flow_builder.html:873
 msgid "Insert:"
 msgstr "Inserir:"
 
-#: templates/automations/flow_builder.html:871
+#: templates/automations/flow_builder.html:875
 msgid "Person's name"
 msgstr "Nome da pessoa"
 
-#: templates/automations/flow_builder.html:873
+#: templates/automations/flow_builder.html:877
 #: templates/billing/partials/_staff_account_details.html:71
 msgid "Account name"
 msgstr "Nome da conta"
 
-#: templates/automations/flow_builder.html:875
+#: templates/automations/flow_builder.html:879
 #: templates/intelligence/_benchmark_channel_result.html:152
 #: templates/intelligence/_benchmark_channel_result.html:153
 #: templates/intelligence/_benchmark_video_result.html:185
 msgid "characters"
 msgstr "caracteres"
 
-#: templates/automations/flow_builder.html:887
+#: templates/automations/flow_builder.html:891
 msgid "Buttons"
 msgstr "Botões"
 
-#: templates/automations/flow_builder.html:893
+#: templates/automations/flow_builder.html:897
 msgid "Open a link"
 msgstr "Abrir um link"
 
-#: templates/automations/flow_builder.html:894
+#: templates/automations/flow_builder.html:898
 msgid "Continue the flow"
 msgstr "Continuar o fluxo"
 
-#: templates/automations/flow_builder.html:897
+#: templates/automations/flow_builder.html:901
 msgid "Button label (max 20)"
 msgstr "Texto do botão (máx. 20)"
 
-#: templates/automations/flow_builder.html:915
+#: templates/automations/flow_builder.html:919
 msgid "Add button"
 msgstr "Adicionar botão"
 
-#: templates/automations/flow_builder.html:932
+#: templates/automations/flow_builder.html:936
 msgid "Wait for the person's answer"
 msgstr "Esperar a resposta da pessoa"
 
-#: templates/automations/flow_builder.html:933
+#: templates/automations/flow_builder.html:937
 msgid ""
 "Adds two outputs: one for when the person writes back, another for when they "
 "don't."
@@ -18351,34 +18385,34 @@ msgstr ""
 "Adiciona duas saídas: uma para quando a pessoa responde, outra para quando "
 "não responde."
 
-#: templates/automations/flow_builder.html:937
+#: templates/automations/flow_builder.html:941
 msgid "Give up waiting after"
 msgstr "Parar de esperar depois de"
 
-#: templates/automations/flow_builder.html:941
-#: templates/automations/flow_builder.html:1073
+#: templates/automations/flow_builder.html:945
+#: templates/automations/flow_builder.html:1077
 msgid "Unit of time"
 msgstr "Unidade de tempo"
 
-#: templates/automations/flow_builder.html:944
-#: templates/automations/flow_builder.html:1076
-#: templates/automations/flow_builder.html:1961
+#: templates/automations/flow_builder.html:948
+#: templates/automations/flow_builder.html:1080
+#: templates/automations/flow_builder.html:1965
 msgid "seconds"
 msgstr "segundos"
 
-#: templates/automations/flow_builder.html:945
-#: templates/automations/flow_builder.html:1077
-#: templates/automations/flow_builder.html:1962
+#: templates/automations/flow_builder.html:949
+#: templates/automations/flow_builder.html:1081
+#: templates/automations/flow_builder.html:1966
 msgid "minutes"
 msgstr "minutos"
 
-#: templates/automations/flow_builder.html:946
-#: templates/automations/flow_builder.html:1078
-#: templates/automations/flow_builder.html:1963 templates/bio/public.html:333
+#: templates/automations/flow_builder.html:950
+#: templates/automations/flow_builder.html:1082
+#: templates/automations/flow_builder.html:1967 templates/bio/public.html:333
 msgid "hours"
 msgstr "horas"
 
-#: templates/automations/flow_builder.html:949
+#: templates/automations/flow_builder.html:953
 msgid ""
 "Up to 23 hours. Someone who never answered or tapped a button cannot get "
 "another private message: on that output, use a comment reply or end the flow."
@@ -18387,21 +18421,21 @@ msgstr ""
 "outra mensagem privada: nessa saída, use uma resposta ao comentário ou "
 "encerre o fluxo."
 
-#: templates/automations/flow_builder.html:955
-#: templates/automations/flow_builder.html:1034
-#: templates/automations/flow_builder.html:1058
+#: templates/automations/flow_builder.html:959
+#: templates/automations/flow_builder.html:1038
+#: templates/automations/flow_builder.html:1062
 msgid "Outputs"
 msgstr "Saídas"
 
-#: templates/automations/flow_builder.html:956
+#: templates/automations/flow_builder.html:960
 msgid "One output: the step connected to it comes next."
 msgstr "Uma saída: a etapa ligada a ela vem em seguida."
 
-#: templates/automations/flow_builder.html:957
+#: templates/automations/flow_builder.html:961
 msgid "Next step: runs right after the message is sent."
 msgstr "Próxima etapa: é executada logo depois que a mensagem é enviada."
 
-#: templates/automations/flow_builder.html:958
+#: templates/automations/flow_builder.html:962
 msgid ""
 "One output per \"Continue the flow\" button: it runs when the person taps "
 "that button."
@@ -18409,7 +18443,7 @@ msgstr ""
 "Uma saída por botão \"Continuar o fluxo\": é executada quando a pessoa toca "
 "nesse botão."
 
-#: templates/automations/flow_builder.html:959
+#: templates/automations/flow_builder.html:963
 msgid ""
 "Answered: runs when the person writes back. No answer: runs when the time is "
 "up and they neither wrote nor tapped a button."
@@ -18417,7 +18451,7 @@ msgstr ""
 "Respondeu: é executada quando a pessoa escreve de volta. Sem resposta: é "
 "executada quando o tempo acaba e ela não escreveu nem tocou em um botão."
 
-#: templates/automations/flow_builder.html:961
+#: templates/automations/flow_builder.html:965
 msgid ""
 "A comment gets a single public reply: when the flow has several reply steps, "
 "one of them is used."
@@ -18425,23 +18459,23 @@ msgstr ""
 "Cada comentário recebe uma única resposta pública: quando o fluxo tem várias "
 "etapas de resposta, uma delas é usada."
 
-#: templates/automations/flow_builder.html:971
+#: templates/automations/flow_builder.html:975
 msgid "What to check"
 msgstr "O que verificar"
 
-#: templates/automations/flow_builder.html:974
+#: templates/automations/flow_builder.html:978
 msgid "What they wrote"
 msgstr "O que escreveram"
 
-#: templates/automations/flow_builder.html:978
+#: templates/automations/flow_builder.html:982
 msgid "Who they are"
 msgstr "Quem são"
 
-#: templates/automations/flow_builder.html:1013
+#: templates/automations/flow_builder.html:1017
 msgid "Word to look for…"
 msgstr "Palavra a procurar…"
 
-#: templates/automations/flow_builder.html:1030
+#: templates/automations/flow_builder.html:1034
 msgid ""
 "Put this after a button: the platform only answers once the person has "
 "replied to you."
@@ -18449,32 +18483,32 @@ msgstr ""
 "Coloque isto depois de um botão: a plataforma só responde depois que a "
 "pessoa te responder."
 
-#: templates/automations/flow_builder.html:1035
+#: templates/automations/flow_builder.html:1039
 msgid "Two outputs: Yes when the condition holds, No when it doesn't."
 msgstr "Duas saídas: Sim quando a condição é atendida, Não quando não é."
 
-#: templates/automations/flow_builder.html:1044
+#: templates/automations/flow_builder.html:1048
 msgid "Number of paths"
 msgstr "Quantidade de caminhos"
 
-#: templates/automations/flow_builder.html:1047
+#: templates/automations/flow_builder.html:1051
 msgid "From 2 to 10."
 msgstr "De 2 a 10."
 
-#: templates/automations/flow_builder.html:1050
+#: templates/automations/flow_builder.html:1054
 msgid "How the path is chosen"
 msgstr "Como o caminho é escolhido"
 
-#: templates/automations/flow_builder.html:1053
-#: templates/automations/flow_builder.html:2202
+#: templates/automations/flow_builder.html:1057
+#: templates/automations/flow_builder.html:2206
 msgid "At random"
 msgstr "Ao acaso"
 
-#: templates/automations/flow_builder.html:1054
+#: templates/automations/flow_builder.html:1058
 msgid "In sequence: 1, 2, 3… and back to 1"
 msgstr "Em sequência: 1, 2, 3… e volta ao 1"
 
-#: templates/automations/flow_builder.html:1059
+#: templates/automations/flow_builder.html:1063
 msgid ""
 "One output per path. One of them is followed each time, picked at random: "
 "connect each to the reply or the message that path sends. A path left "
@@ -18484,7 +18518,7 @@ msgstr ""
 "acaso: ligue cada saída à resposta ou à mensagem que aquele caminho envia. "
 "Um caminho sem ligação nunca é escolhido."
 
-#: templates/automations/flow_builder.html:1060
+#: templates/automations/flow_builder.html:1064
 msgid ""
 "One output per path. Each time, the flow follows the path after the one it "
 "took the time before, and after the last it starts again at the first: "
@@ -18496,11 +18530,11 @@ msgstr ""
 "resposta ou à mensagem que aquele caminho envia. Um caminho sem ligação é "
 "pulado."
 
-#: templates/automations/flow_builder.html:1069
+#: templates/automations/flow_builder.html:1073
 msgid "Wait for"
 msgstr "Esperar por"
 
-#: templates/automations/flow_builder.html:1081
+#: templates/automations/flow_builder.html:1085
 msgid ""
 "Up to 23 hours: the platforms only accept a message within 24 hours of the "
 "person's last interaction."
@@ -18508,13 +18542,13 @@ msgstr ""
 "Até 23 horas: as plataformas só aceitam uma mensagem até 24 horas depois da "
 "última interação da pessoa."
 
-#: templates/automations/flow_builder.html:1084
-#: templates/automations/flow_builder.html:1150
-#: templates/automations/flow_builder.html:1236
+#: templates/automations/flow_builder.html:1088
+#: templates/automations/flow_builder.html:1154
+#: templates/automations/flow_builder.html:1240
 msgid "How it works"
 msgstr "Como funciona"
 
-#: templates/automations/flow_builder.html:1085
+#: templates/automations/flow_builder.html:1089
 msgid ""
 "The step connected after this one only runs when the time is up. The other "
 "paths of the flow go on without waiting."
@@ -18522,43 +18556,43 @@ msgstr ""
 "A etapa ligada depois desta só é executada quando o tempo acaba. Os outros "
 "caminhos do fluxo seguem sem esperar."
 
-#: templates/automations/flow_builder.html:1103
+#: templates/automations/flow_builder.html:1107
 msgid "Record an audio now, or open the gallery to choose one or send a file."
 msgstr ""
 "Grave um áudio agora, ou abra a biblioteca de conteúdo para escolher um ou "
 "enviar um arquivo."
 
-#: templates/automations/flow_builder.html:1113
+#: templates/automations/flow_builder.html:1117
 msgid "Record"
 msgstr "Gravar"
 
-#: templates/automations/flow_builder.html:1118
+#: templates/automations/flow_builder.html:1122
 #: templates/brand_profile/partials/_visual.html:33
 msgid "Choose from the gallery"
 msgstr "Escolher da biblioteca de conteúdo"
 
-#: templates/automations/flow_builder.html:1127
+#: templates/automations/flow_builder.html:1131
 msgid "Recording…"
 msgstr "Gravando…"
 
-#: templates/automations/flow_builder.html:1129
+#: templates/automations/flow_builder.html:1133
 msgid "Stop"
 msgstr "Parar"
 
-#: templates/automations/flow_builder.html:1135
+#: templates/automations/flow_builder.html:1139
 msgid "Name in the gallery"
 msgstr "Nome na biblioteca de conteúdo"
 
-#: templates/automations/flow_builder.html:1140
+#: templates/automations/flow_builder.html:1144
 #: templates/inbox/partials/_draft_reply_item.html:37
 msgid "Discard"
 msgstr "Descartar"
 
-#: templates/automations/flow_builder.html:1143
+#: templates/automations/flow_builder.html:1147
 msgid "Save and use"
 msgstr "Salvar e usar"
 
-#: templates/automations/flow_builder.html:1151
+#: templates/automations/flow_builder.html:1155
 msgid ""
 "The audio goes alone, without text or buttons, and arrives as an audio file "
 "in the conversation. Up to 10 minutes."
@@ -18566,7 +18600,7 @@ msgstr ""
 "O áudio vai sozinho, sem texto nem botões, e chega como um arquivo de áudio "
 "na conversa. Até 10 minutos."
 
-#: templates/automations/flow_builder.html:1153
+#: templates/automations/flow_builder.html:1157
 msgid ""
 "In a flow that starts from a comment, put it after a message with a button: "
 "the first private message to a comment cannot be an audio."
@@ -18575,15 +18609,15 @@ msgstr ""
 "com botão: a primeira mensagem privada para um comentário não pode ser um "
 "áudio."
 
-#: templates/automations/flow_builder.html:1163
+#: templates/automations/flow_builder.html:1167
 msgid "Address (URL)"
 msgstr "Endereço (URL)"
 
-#: templates/automations/flow_builder.html:1167
+#: templates/automations/flow_builder.html:1171
 msgid "Use a complete address that starts with https://"
 msgstr "Use um endereço completo que comece com https://"
 
-#: templates/automations/flow_builder.html:1168
+#: templates/automations/flow_builder.html:1172
 msgid ""
 "The address your other system gave you to receive notifications, for example "
 "from an automation tool or your CRM."
@@ -18591,59 +18625,59 @@ msgstr ""
 "O endereço que o seu outro sistema forneceu para receber notificações, por "
 "exemplo de uma ferramenta de automação ou do seu CRM."
 
-#: templates/automations/flow_builder.html:1171
+#: templates/automations/flow_builder.html:1175
 msgid "Note (optional)"
 msgstr "Observação (opcional)"
 
-#: templates/automations/flow_builder.html:1173
+#: templates/automations/flow_builder.html:1177
 msgid "For example: asked to talk to the team"
 msgstr "Por exemplo: pediu para falar com a equipe"
 
-#: templates/automations/flow_builder.html:1175
+#: templates/automations/flow_builder.html:1179
 msgid ""
 "Sent along, so whoever receives it knows which point of the flow the person "
 "reached."
 msgstr ""
 "Vai junto, para quem receber saber a que ponto do fluxo a pessoa chegou."
 
-#: templates/automations/flow_builder.html:1191
+#: templates/automations/flow_builder.html:1195
 msgid "Headers"
 msgstr "Cabeçalhos"
 
-#: templates/automations/flow_builder.html:1192
+#: templates/automations/flow_builder.html:1196
 msgid "Sent with the call, for example the key the other system asks for."
 msgstr ""
 "Enviados junto com a chamada, por exemplo a chave que o outro sistema pede."
 
-#: templates/automations/flow_builder.html:1197
+#: templates/automations/flow_builder.html:1201
 msgid "Header name"
 msgstr "Nome do cabeçalho"
 
-#: templates/automations/flow_builder.html:1200
+#: templates/automations/flow_builder.html:1204
 msgid "Header value"
 msgstr "Valor do cabeçalho"
 
-#: templates/automations/flow_builder.html:1203
+#: templates/automations/flow_builder.html:1207
 msgid "Remove header"
 msgstr "Remover cabeçalho"
 
-#: templates/automations/flow_builder.html:1212
+#: templates/automations/flow_builder.html:1216
 msgid "Add header"
 msgstr "Adicionar cabeçalho"
 
-#: templates/automations/flow_builder.html:1217
+#: templates/automations/flow_builder.html:1221
 msgid "Body (JSON)"
 msgstr "Corpo (JSON)"
 
-#: templates/automations/flow_builder.html:1220
+#: templates/automations/flow_builder.html:1224
 msgid "Use an example"
 msgstr "Usar um exemplo"
 
-#: templates/automations/flow_builder.html:1225
+#: templates/automations/flow_builder.html:1229
 msgid "This is not valid JSON. It must be an object or a list."
 msgstr "Este JSON não é válido. Precisa ser um objeto ou uma lista."
 
-#: templates/automations/flow_builder.html:1226
+#: templates/automations/flow_builder.html:1230
 msgid ""
 "Left empty, the standard content is sent. These are replaced inside the "
 "texts:"
@@ -18651,7 +18685,7 @@ msgstr ""
 "Se ficar vazio, o conteúdo padrão é enviado. Estes são substituídos dentro "
 "dos textos:"
 
-#: templates/automations/flow_builder.html:1237
+#: templates/automations/flow_builder.html:1241
 msgid ""
 "When the flow gets here, the address receives the name of the flow, the "
 "account, who wrote, what they wrote and your note. The flow goes on without "
@@ -18661,7 +18695,7 @@ msgstr ""
 "escreveu, o que escreveu e a sua observação. O fluxo continua sem esperar a "
 "resposta."
 
-#: templates/automations/flow_builder.html:1238
+#: templates/automations/flow_builder.html:1242
 msgid ""
 "If the address does not answer, it is tried three times, and the failure "
 "appears in the automation's history."
@@ -18669,7 +18703,7 @@ msgstr ""
 "Se o endereço não responder, são feitas três tentativas, e a falha aparece "
 "no histórico da automação."
 
-#: templates/automations/flow_builder.html:1246
+#: templates/automations/flow_builder.html:1250
 msgid ""
 "The flow stops on this path: this step has no output, and nothing runs after "
 "it. The other paths go on."
@@ -18677,88 +18711,88 @@ msgstr ""
 "O fluxo termina neste caminho: esta etapa não tem saída e nada é executado "
 "depois dela. Os outros caminhos seguem."
 
-#: templates/automations/flow_builder.html:1269
+#: templates/automations/flow_builder.html:1273
 #: templates/billing/checkout.html:533 templates/bio/editor.html:163
 #: templates/components/_period_picker.html:48
 msgid "Apply"
 msgstr "Aplicar"
 
-#: templates/automations/flow_builder.html:1330
+#: templates/automations/flow_builder.html:1334
 msgid "No comments yet."
 msgstr "Nenhum comentário ainda."
 
-#: templates/automations/flow_builder.html:1342
-#: templates/automations/flow_builder.html:1361
+#: templates/automations/flow_builder.html:1346
+#: templates/automations/flow_builder.html:1365
 #: templates/composer/partials/_preview_post.html:124
 #: templates/composer/partials/_preview_post.html:504
 msgid "Just now"
 msgstr "Agora mesmo"
 
-#: templates/automations/flow_builder.html:1342
+#: templates/automations/flow_builder.html:1346
 #: templates/composer/partials/_preview_post.html:189
 #: templates/composer/partials/_preview_post.html:267
 msgid "Like"
 msgstr "Curtir"
 
-#: templates/automations/flow_builder.html:1342
+#: templates/automations/flow_builder.html:1346
 #: templates/inbox/partials/_chat_incoming.html:39
 #: templates/inbox/partials/_reply_item.html:32
 msgctxt "message action"
 msgid "Reply"
 msgstr "Responder"
 
-#: templates/automations/flow_builder.html:1357
+#: templates/automations/flow_builder.html:1361
 #: templates/calendar/partials/list_view.html:16
 msgid "Author"
 msgstr "Autor"
 
-#: templates/automations/flow_builder.html:1370
+#: templates/automations/flow_builder.html:1374
 msgid "Words that fire this flow:"
 msgstr "Palavras que disparam este fluxo:"
 
-#: templates/automations/flow_builder.html:1371
+#: templates/automations/flow_builder.html:1375
 msgid "Any comment fires this flow."
 msgstr "Qualquer comentário dispara este fluxo."
 
-#: templates/automations/flow_builder.html:1381
+#: templates/automations/flow_builder.html:1385
 msgid "Write a comment…"
 msgstr "Escreva um comentário…"
 
-#: templates/automations/flow_builder.html:1385
+#: templates/automations/flow_builder.html:1389
 #: templates/tasks/partials/_task_modal.html:159
 msgctxt "verb"
 msgid "Comment"
 msgstr "Comentar"
 
-#: templates/automations/flow_builder.html:1397
+#: templates/automations/flow_builder.html:1401
 msgid "Flow test"
 msgstr "Teste do fluxo"
 
-#: templates/automations/flow_builder.html:1409
+#: templates/automations/flow_builder.html:1413
 msgid "Simulation"
 msgstr "Simulação"
 
-#: templates/automations/flow_builder.html:1411
+#: templates/automations/flow_builder.html:1415
 msgid "Start over"
 msgstr "Recomeçar"
 
-#: templates/automations/flow_builder.html:1488
+#: templates/automations/flow_builder.html:1492
 msgid "Simulate no answer"
 msgstr "Simular sem resposta"
 
-#: templates/automations/flow_builder.html:1533
+#: templates/automations/flow_builder.html:1537
 msgid "e.g. Send the guide"
 msgstr "ex.: Enviar o guia"
 
-#: templates/automations/flow_builder.html:1536
+#: templates/automations/flow_builder.html:1540
 msgid "How this automation appears in your list."
 msgstr "Como esta automação aparece na sua lista."
 
-#: templates/automations/flow_builder.html:1542
+#: templates/automations/flow_builder.html:1546
 msgid "Replies per hour"
 msgstr "Respostas por hora"
 
-#: templates/automations/flow_builder.html:1548
+#: templates/automations/flow_builder.html:1552
 msgid ""
 "A ceiling, so one busy post cannot turn into a flood. Zero stops this flow "
 "sending at all."
@@ -18766,11 +18800,11 @@ msgstr ""
 "Um teto, para uma publicação movimentada não virar uma enxurrada. Zero "
 "impede este fluxo de enviar."
 
-#: templates/automations/flow_builder.html:1559
+#: templates/automations/flow_builder.html:1563
 msgid "Answer each person only once"
 msgstr "Responder cada pessoa uma única vez"
 
-#: templates/automations/flow_builder.html:1561
+#: templates/automations/flow_builder.html:1565
 msgid ""
 "Someone who already started this flow does not start it again, whatever they "
 "write later."
@@ -18778,51 +18812,51 @@ msgstr ""
 "Quem já iniciou este fluxo não o inicia de novo, não importa o que escreva "
 "depois."
 
-#: templates/automations/flow_builder.html:1564
+#: templates/automations/flow_builder.html:1568
 #: templates/automations/form.html:340
 msgid "One reply per person, per post"
 msgstr "Uma resposta por pessoa, por publicação"
 
-#: templates/automations/flow_builder.html:1566
+#: templates/automations/flow_builder.html:1570
 msgid "Someone who comments five times still hears from you once."
 msgstr "Quem comentar cinco vezes recebe resposta uma vez só."
 
-#: templates/automations/flow_builder.html:1576
+#: templates/automations/flow_builder.html:1580
 #: templates/automations/form.html:358 templates/tasks/board.html:79
 #: templates/tasks/board.html:112 templates/tasks/partials/_task_fields.html:59
 #: templates/tasks/partials/_task_summary.html:24
 msgid "Priority"
 msgstr "Prioridade"
 
-#: templates/automations/flow_builder.html:1581
+#: templates/automations/flow_builder.html:1585
 msgid "When several automations match one comment, the lowest number answers."
 msgstr ""
 "Quando várias automações combinam com um comentário, o menor número responde."
 
-#: templates/automations/flow_builder.html:1634
+#: templates/automations/flow_builder.html:1638
 msgid "Media library"
 msgstr "Biblioteca de mídia"
 
-#: templates/automations/flow_builder.html:1645
+#: templates/automations/flow_builder.html:1649
 msgid "Search images…"
 msgstr "Buscar imagens…"
 
-#: templates/automations/flow_builder.html:1653
+#: templates/automations/flow_builder.html:1657
 #: templates/composer/compose.html:2537
 #: templates/composer/partials/media_picker.html:271
 #: templates/tasks/partials/_art_thumb.html:46
 msgid "Uploading…"
 msgstr "Enviando…"
 
-#: templates/automations/flow_builder.html:1653
+#: templates/automations/flow_builder.html:1657
 #: templates/composer/compose.html:2538
 #: templates/composer/partials/_media_picker_modal.html:75
 #: templates/media_library/library_index.html:43
 msgid "Upload"
 msgstr "Enviar"
 
-#: templates/automations/flow_builder.html:1684
-#: templates/automations/flow_builder.html:1747
+#: templates/automations/flow_builder.html:1688
+#: templates/automations/flow_builder.html:1751
 #: templates/calendar/partials/_post_card.html:145
 #: templates/calendar/partials/publish_approvals.html:110
 #: templates/calendar/partials/publish_calendar_shell.html:59
@@ -18834,185 +18868,185 @@ msgstr "Enviar"
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: templates/automations/flow_builder.html:1692
+#: templates/automations/flow_builder.html:1696
 msgid "No image matches that name."
 msgstr "Nenhuma imagem com esse nome."
 
-#: templates/automations/flow_builder.html:1692
+#: templates/automations/flow_builder.html:1696
 msgid "No images in the library yet."
 msgstr "Ainda não há imagens na biblioteca."
 
-#: templates/automations/flow_builder.html:1693
+#: templates/automations/flow_builder.html:1697
 msgid "Use Upload above to add one."
 msgstr "Use Enviar acima para adicionar uma."
 
-#: templates/automations/flow_builder.html:1736
+#: templates/automations/flow_builder.html:1740
 msgid "Start from a template"
 msgstr "Começar a partir de um modelo"
 
-#: templates/automations/flow_builder.html:1737
+#: templates/automations/flow_builder.html:1741
 msgid "Ready-made flows you can edit afterwards."
 msgstr "Fluxos prontos que você pode editar depois."
 
-#: templates/automations/flow_builder.html:1762
+#: templates/automations/flow_builder.html:1766
 #: templates/automations/staff_template_list.html:160
 #: templates/composer/templates_list.html:64
 msgid "No templates yet"
 msgstr "Nenhum modelo ainda"
 
-#: templates/automations/flow_builder.html:1763
+#: templates/automations/flow_builder.html:1767
 msgid "Ready-made flows will appear here once they are published."
 msgstr "Os fluxos prontos aparecerão aqui assim que forem publicados."
 
-#: templates/automations/flow_builder.html:1784
+#: templates/automations/flow_builder.html:1788
 msgid "steps"
 msgstr "etapas"
 
-#: templates/automations/flow_builder.html:1799
+#: templates/automations/flow_builder.html:1803
 msgid "Or draw the flow yourself, step by step."
 msgstr "Ou monte o fluxo você mesmo, etapa por etapa."
 
-#: templates/automations/flow_builder.html:1802
+#: templates/automations/flow_builder.html:1806
 msgid "Start blank"
 msgstr "Começar em branco"
 
-#: templates/automations/flow_builder.html:1820
+#: templates/automations/flow_builder.html:1824
 msgid "Replace the flow with this template?"
 msgstr "Substituir o fluxo por este modelo?"
 
-#: templates/automations/flow_builder.html:1825
+#: templates/automations/flow_builder.html:1829
 msgid "Everything on the canvas is replaced by the template's steps."
 msgstr "Tudo o que está na tela será substituído pelas etapas do modelo."
 
-#: templates/automations/flow_builder.html:1829
+#: templates/automations/flow_builder.html:1833
 msgid "Replace flow"
 msgstr "Substituir fluxo"
 
-#: templates/automations/flow_builder.html:1873
+#: templates/automations/flow_builder.html:1877
 msgid "One line, shown under the name"
 msgstr "Uma linha, exibida abaixo do nome"
 
-#: templates/automations/flow_builder.html:1885
+#: templates/automations/flow_builder.html:1889
 msgid "Remove it"
 msgstr "Remover"
 
-#: templates/automations/flow_builder.html:1891
+#: templates/automations/flow_builder.html:1895
 msgid ""
 "PNG, JPEG, WebP or GIF, under 4 MB. A screenshot of the flow works well."
 msgstr ""
 "PNG, JPEG, WebP ou GIF, com menos de 4 MB. Uma captura de tela do fluxo "
 "funciona bem."
 
-#: templates/automations/flow_builder.html:1895
+#: templates/automations/flow_builder.html:1899
 msgid "Position on the shelf"
 msgstr "Posição na vitrine"
 
-#: templates/automations/flow_builder.html:1898
+#: templates/automations/flow_builder.html:1902
 msgid "Lowest first."
 msgstr "Menor primeiro."
 
-#: templates/automations/flow_builder.html:1905
+#: templates/automations/flow_builder.html:1909
 msgid "Show it to customers"
 msgstr "Mostrar aos clientes"
 
-#: templates/automations/flow_builder.html:1906
+#: templates/automations/flow_builder.html:1910
 msgid "Unpublished templates stay editable here and appear in nobody's picker."
 msgstr ""
 "Modelos não publicados continuam editáveis aqui e não aparecem para ninguém "
 "na seleção."
 
-#: templates/automations/flow_builder.html:1920
+#: templates/automations/flow_builder.html:1924
 msgid "Save the canvas first — this reloads the page."
 msgstr "Salve a tela primeiro — isso recarrega a página."
 
-#: templates/automations/flow_builder.html:1923
+#: templates/automations/flow_builder.html:1927
 msgid "Save details"
 msgstr "Salvar detalhes"
 
-#: templates/automations/flow_builder.html:1939
+#: templates/automations/flow_builder.html:1943
 msgid "Reply to review"
 msgstr "Responder à avaliação"
 
-#: templates/automations/flow_builder.html:1940
+#: templates/automations/flow_builder.html:1944
 msgid "A public reply to the review."
 msgstr "Uma resposta pública à avaliação."
 
-#: templates/automations/flow_builder.html:1942
+#: templates/automations/flow_builder.html:1946
 #: templates/inbox/partials/_reply_composer.html:199
 msgid "Reply to comment"
 msgstr "Responder ao comentário"
 
-#: templates/automations/flow_builder.html:1943
+#: templates/automations/flow_builder.html:1947
 msgid "A public reply under the comment."
 msgstr "Uma resposta pública sob o comentário."
 
-#: templates/automations/flow_builder.html:1945
+#: templates/automations/flow_builder.html:1949
 #: templates/automations/form.html:266
 msgid "Send a DM"
 msgstr "Enviar uma DM"
 
-#: templates/automations/flow_builder.html:1946
+#: templates/automations/flow_builder.html:1950
 msgid "A private message to whoever wrote."
 msgstr "Uma mensagem privada para quem escreveu."
 
-#: templates/automations/flow_builder.html:1946
+#: templates/automations/flow_builder.html:1950
 msgid "A private message to whoever commented."
 msgstr "Uma mensagem privada para quem comentou."
 
-#: templates/automations/flow_builder.html:1947
-#: templates/automations/flow_builder.html:2199
+#: templates/automations/flow_builder.html:1951
+#: templates/automations/flow_builder.html:2203
 msgid "Card with image"
 msgstr "Card com imagem"
 
-#: templates/automations/flow_builder.html:1948
+#: templates/automations/flow_builder.html:1952
 msgid "A private message with an image and buttons."
 msgstr "Uma mensagem privada com imagem e botões."
 
-#: templates/automations/flow_builder.html:1949
+#: templates/automations/flow_builder.html:1953
 msgid "Send an audio"
 msgstr "Enviar áudio"
 
-#: templates/automations/flow_builder.html:1950
+#: templates/automations/flow_builder.html:1954
 msgid "A private message with an audio, recorded here or from the gallery."
 msgstr ""
 "Uma mensagem privada com um áudio, gravado aqui ou escolhido na biblioteca "
 "de conteúdo."
 
-#: templates/automations/flow_builder.html:1951
-#: templates/automations/flow_builder.html:2201
+#: templates/automations/flow_builder.html:1955
+#: templates/automations/flow_builder.html:2205
 msgid "Condition"
 msgstr "Condição"
 
-#: templates/automations/flow_builder.html:1952
+#: templates/automations/flow_builder.html:1956
 msgid "Takes one path or another, by what the message says."
 msgstr "Segue um caminho ou outro, conforme o que a mensagem diz."
 
-#: templates/automations/flow_builder.html:1952
+#: templates/automations/flow_builder.html:1956
 msgid "Takes one path or another, by what the comment says."
 msgstr "Segue um caminho ou outro, conforme o que o comentário diz."
 
-#: templates/automations/flow_builder.html:1953
-#: templates/automations/flow_builder.html:2204
+#: templates/automations/flow_builder.html:1957
+#: templates/automations/flow_builder.html:2208
 msgid "Randomize"
 msgstr "Randomizar"
 
-#: templates/automations/flow_builder.html:1954
+#: templates/automations/flow_builder.html:1958
 msgid "Follows one of several paths, picked at random."
 msgstr "Segue um entre vários caminhos, escolhido ao acaso."
 
-#: templates/automations/flow_builder.html:1955
+#: templates/automations/flow_builder.html:1959
 msgid "Wait"
 msgstr "Esperar"
 
-#: templates/automations/flow_builder.html:1956
+#: templates/automations/flow_builder.html:1960
 msgid "A timer before the next step."
 msgstr "Um temporizador antes da próxima etapa."
 
-#: templates/automations/flow_builder.html:1958
+#: templates/automations/flow_builder.html:1962
 msgid "Notifies another system that the flow got here."
 msgstr "Avisa outro sistema de que o fluxo chegou aqui."
 
-#: templates/automations/flow_builder.html:1959
+#: templates/automations/flow_builder.html:1963
 #: templates/calendar/partials/event_form.html:80
 #: templates/media_library/_video_trimmer.html:100
 #: templates/media_library/_video_trimmer.html:116
@@ -19020,40 +19054,40 @@ msgstr "Avisa outro sistema de que o fluxo chegou aqui."
 msgid "End"
 msgstr "Fim"
 
-#: templates/automations/flow_builder.html:1960
+#: templates/automations/flow_builder.html:1964
 msgid "Stops the flow on this path."
 msgstr "Encerra o fluxo neste caminho."
 
-#: templates/automations/flow_builder.html:1982
+#: templates/automations/flow_builder.html:1986
 msgid "Map of the flow: click or drag to move around"
 msgstr "Mapa do fluxo: clique ou arraste para navegar"
 
-#: templates/automations/flow_builder.html:1998
+#: templates/automations/flow_builder.html:2002
 msgid "Move the canvas (or hold space)"
 msgstr "Mover o quadro (ou segure espaço)"
 
-#: templates/automations/flow_builder.html:2004
+#: templates/automations/flow_builder.html:2008
 msgid "Zoom out"
 msgstr "Afastar"
 
-#: templates/automations/flow_builder.html:2008
+#: templates/automations/flow_builder.html:2012
 msgid "Zoom in"
 msgstr "Aproximar"
 
-#: templates/automations/flow_builder.html:2014
+#: templates/automations/flow_builder.html:2018
 msgid "Fit the whole flow in the window"
 msgstr "Ajustar: mostra o fluxo inteiro na janela"
 
-#: templates/automations/flow_builder.html:2017
+#: templates/automations/flow_builder.html:2021
 msgid "Line the steps up again, from top to bottom"
 msgstr "Organizar: alinha as etapas de novo, de cima para baixo"
 
-#: templates/automations/flow_builder.html:2027
-#: templates/automations/flow_builder.html:2033
+#: templates/automations/flow_builder.html:2031
+#: templates/automations/flow_builder.html:2037
 msgid "Add step"
 msgstr "Adicionar etapa"
 
-#: templates/automations/flow_builder.html:2039
+#: templates/automations/flow_builder.html:2043
 msgid ""
 "Click a step to add it under the selected one. The + under a step chooses "
 "the exact output."
@@ -19061,188 +19095,188 @@ msgstr ""
 "Clique em uma etapa para adicioná-la abaixo da selecionada. O + abaixo de "
 "uma etapa escolhe a saída exata."
 
-#: templates/automations/flow_builder.html:2041
+#: templates/automations/flow_builder.html:2045
 msgid "Choose what comes next on the output you clicked."
 msgstr "Escolha o que vem em seguida na saída em que você clicou."
 
-#: templates/automations/flow_builder.html:2044
+#: templates/automations/flow_builder.html:2048
 msgid "Search steps…"
 msgstr "Buscar etapas…"
 
-#: templates/automations/flow_builder.html:2104
+#: templates/automations/flow_builder.html:2108
 msgid "Logic"
 msgstr "Lógica"
 
-#: templates/automations/flow_builder.html:2190
+#: templates/automations/flow_builder.html:2194
 #: templates/automations/form.html:70
 #: templates/billing/staff_subscriptions.html:261
 msgid "When"
 msgstr "Quando"
 
-#: templates/automations/flow_builder.html:2191
+#: templates/automations/flow_builder.html:2195
 msgid "Comments on your post"
 msgstr "Comentários na sua publicação"
 
-#: templates/automations/flow_builder.html:2192
+#: templates/automations/flow_builder.html:2196
 msgid "Then reply"
 msgstr "Então responder"
 
-#: templates/automations/flow_builder.html:2193
+#: templates/automations/flow_builder.html:2197
 msgid "Reply to the review"
 msgstr "Resposta à avaliação"
 
-#: templates/automations/flow_builder.html:2193
+#: templates/automations/flow_builder.html:2197
 msgid "Reply under the comment"
 msgstr "Resposta sob o comentário"
 
-#: templates/automations/flow_builder.html:2194
+#: templates/automations/flow_builder.html:2198
 msgid "Reviews on Google"
 msgstr "Avaliações no Google"
 
-#: templates/automations/flow_builder.html:2196
+#: templates/automations/flow_builder.html:2200
 msgid "Then send"
 msgstr "Então enviar"
 
-#: templates/automations/flow_builder.html:2197
+#: templates/automations/flow_builder.html:2201
 msgid "Direct message"
 msgstr "Mensagem direta"
 
-#: templates/automations/flow_builder.html:2198
+#: templates/automations/flow_builder.html:2202
 msgid "Step"
 msgstr "Etapa"
 
-#: templates/automations/flow_builder.html:2200
+#: templates/automations/flow_builder.html:2204
 msgid "Only if"
 msgstr "Somente se"
 
-#: templates/automations/flow_builder.html:2203
+#: templates/automations/flow_builder.html:2207
 msgid "In sequence"
 msgstr "Em sequência"
 
-#: templates/automations/flow_builder.html:2205
+#: templates/automations/flow_builder.html:2209
 msgid "Timer"
 msgstr "Temporizador"
 
-#: templates/automations/flow_builder.html:2206
+#: templates/automations/flow_builder.html:2210
 msgid "Stops here"
 msgstr "Termina aqui"
 
-#: templates/automations/flow_builder.html:2207
+#: templates/automations/flow_builder.html:2211
 msgid "Then notify"
 msgstr "Então avisar"
 
-#: templates/automations/flow_builder.html:2208
+#: templates/automations/flow_builder.html:2212
 msgid "No address yet"
 msgstr "Nenhum endereço ainda"
 
-#: templates/automations/flow_builder.html:2209
+#: templates/automations/flow_builder.html:2213
 msgid "The webhook would be called here."
 msgstr "O webhook seria chamado aqui."
 
-#: templates/automations/flow_builder.html:2211
+#: templates/automations/flow_builder.html:2215
 msgid "No audio chosen yet"
 msgstr "Nenhum áudio escolhido ainda"
 
-#: templates/automations/flow_builder.html:2212
+#: templates/automations/flow_builder.html:2216
 msgid "An audio would be sent here."
 msgstr "Um áudio seria enviado aqui."
 
-#: templates/automations/flow_builder.html:2213
+#: templates/automations/flow_builder.html:2217
 msgid "Recording"
 msgstr "Gravação"
 
-#: templates/automations/flow_builder.html:2214
+#: templates/automations/flow_builder.html:2218
 msgid ""
 "The microphone could not be used. Allow it in the browser and try again."
 msgstr ""
 "Não foi possível usar o microfone. Permita o acesso no navegador e tente de "
 "novo."
 
-#: templates/automations/flow_builder.html:2215
+#: templates/automations/flow_builder.html:2219
 msgid "The audio could not be saved."
 msgstr "Não foi possível salvar o áudio."
 
-#: templates/automations/flow_builder.html:2216
+#: templates/automations/flow_builder.html:2220
 msgid "The audio could not be saved. Check your connection and try again."
 msgstr ""
 "Não foi possível salvar o áudio. Verifique sua conexão e tente novamente."
 
-#: templates/automations/flow_builder.html:2217
+#: templates/automations/flow_builder.html:2221
 msgid "second"
 msgstr "segundo"
 
-#: templates/automations/flow_builder.html:2218
+#: templates/automations/flow_builder.html:2222
 msgid "minute"
 msgstr "minuto"
 
-#: templates/automations/flow_builder.html:2219
+#: templates/automations/flow_builder.html:2223
 msgid "hour"
 msgstr "hora"
 
-#: templates/automations/flow_builder.html:2220
+#: templates/automations/flow_builder.html:2224
 #, python-format
 msgid "Waits %(time)s"
 msgstr "Espera %(time)s"
 
-#: templates/automations/flow_builder.html:2221
+#: templates/automations/flow_builder.html:2225
 #, python-format
 msgid "Waits for an answer for %(time)s"
 msgstr "Espera a resposta por %(time)s"
 
-#: templates/automations/flow_builder.html:2222
+#: templates/automations/flow_builder.html:2226
 msgid "Next step"
 msgstr "Próxima etapa"
 
-#: templates/automations/flow_builder.html:2223
+#: templates/automations/flow_builder.html:2227
 #: templates/inbox/partials/_post_comment_rows.html:25
 msgid "Answered"
 msgstr "Respondeu"
 
-#: templates/automations/flow_builder.html:2224
+#: templates/automations/flow_builder.html:2228
 msgid "No answer"
 msgstr "Sem resposta"
 
-#: templates/automations/flow_builder.html:2225
+#: templates/automations/flow_builder.html:2229
 msgid "Test started. No message will be sent."
 msgstr "Teste iniciado. Nenhuma mensagem será enviada."
 
-#: templates/automations/flow_builder.html:2226
+#: templates/automations/flow_builder.html:2230
 msgid "Comment on the post to start the flow."
 msgstr "Comente na publicação para começar o fluxo."
 
-#: templates/automations/flow_builder.html:2227
+#: templates/automations/flow_builder.html:2231
 msgid "Maria"
 msgstr "Maria"
 
-#: templates/automations/flow_builder.html:2229
+#: templates/automations/flow_builder.html:2233
 msgid "This flow has no trigger to start from."
 msgstr "Este fluxo não tem um gatilho por onde começar."
 
-#: templates/automations/flow_builder.html:2230
+#: templates/automations/flow_builder.html:2234
 msgid "This comment does not start the flow: it has none of the keywords."
 msgstr ""
 "Este comentário não dispara o fluxo: não tem nenhuma das palavras-chave."
 
-#: templates/automations/flow_builder.html:2231
+#: templates/automations/flow_builder.html:2235
 msgid "This comment does not start the flow: it has a blocked word."
 msgstr "Este comentário não dispara o fluxo: tem uma palavra bloqueada."
 
-#: templates/automations/flow_builder.html:2232
+#: templates/automations/flow_builder.html:2236
 #, python-format
 msgid "Waits %(time)s. In the test it passes at once."
 msgstr "Espera %(time)s. No teste passa na hora."
 
-#: templates/automations/flow_builder.html:2233
+#: templates/automations/flow_builder.html:2237
 #, python-format
 msgid "Path %(number)s was picked."
 msgstr "O caminho %(number)s foi escolhido."
 
-#: templates/automations/flow_builder.html:2234
+#: templates/automations/flow_builder.html:2238
 #, python-format
 msgid "No answer after %(time)s."
 msgstr "Sem resposta depois de %(time)s."
 
-#: templates/automations/flow_builder.html:2235
+#: templates/automations/flow_builder.html:2239
 msgid ""
 "Meta only tells this once the person has answered or tapped a button, so the "
 "flow follows “No”."
@@ -19250,7 +19284,7 @@ msgstr ""
 "a Meta só informa isso depois que a pessoa responde ou toca em um botão, "
 "então o fluxo segue por “Não”."
 
-#: templates/automations/flow_builder.html:2236
+#: templates/automations/flow_builder.html:2240
 msgid ""
 "This message would not be sent: until the person answers or taps a button, "
 "only one private message can go out."
@@ -19258,78 +19292,78 @@ msgstr ""
 "Esta mensagem não seria enviada: até a pessoa responder ou tocar em um "
 "botão, só uma mensagem privada pode sair."
 
-#: templates/automations/flow_builder.html:2237
+#: templates/automations/flow_builder.html:2241
 msgid "This reply would not be posted: a comment gets one public reply."
 msgstr ""
 "Esta resposta não seria publicada: um comentário recebe uma única resposta "
 "pública."
 
-#: templates/automations/flow_builder.html:2238
+#: templates/automations/flow_builder.html:2242
 msgid ""
 "This message would not be sent: private messages do not run on this network."
 msgstr ""
 "Esta mensagem não seria enviada: mensagens privadas não funcionam nesta rede."
 
-#: templates/automations/flow_builder.html:2239
+#: templates/automations/flow_builder.html:2243
 msgid "Nothing is connected to this output, so the flow ends here."
 msgstr "Não há nada ligado a esta saída, então o fluxo termina aqui."
 
-#: templates/automations/flow_builder.html:2240
+#: templates/automations/flow_builder.html:2244
 msgid "The flow has ended."
 msgstr "O fluxo terminou."
 
-#: templates/automations/flow_builder.html:2241
+#: templates/automations/flow_builder.html:2245
 msgid "Write an answer…"
 msgstr "Escreva uma resposta…"
 
-#: templates/automations/flow_builder.html:2242
+#: templates/automations/flow_builder.html:2246
 msgid "Tap a button to continue."
 msgstr "Toque em um botão para continuar."
 
-#: templates/automations/flow_builder.html:2243
+#: templates/automations/flow_builder.html:2247
 msgid "Answer the question above."
 msgstr "Responda à pergunta acima."
 
-#: templates/automations/flow_builder.html:2244
+#: templates/automations/flow_builder.html:2248
 msgid "The flow could not be saved."
 msgstr "Não foi possível salvar o fluxo."
 
-#: templates/automations/flow_builder.html:2245
+#: templates/automations/flow_builder.html:2249
 msgid "The flow could not be saved. Check your connection and try again."
 msgstr ""
 "Não foi possível salvar o fluxo. Verifique sua conexão e tente novamente.Não "
 "foi possível salvar o fluxo. Verifique sua conexão e tente novamente."
 
-#: templates/automations/flow_builder.html:2246
+#: templates/automations/flow_builder.html:2250
 msgid "The flow could not be changed."
 msgstr "Não foi possível alterar o fluxo."
 
-#: templates/automations/flow_builder.html:2247
+#: templates/automations/flow_builder.html:2251
 msgid "The flow could not be changed. Check your connection and try again."
 msgstr ""
 "Não foi possível alterar o fluxo. Verifique sua conexão e tente "
 "novamente.Não foi possível alterar o fluxo. Verifique sua conexão e tente "
 "novamente."
 
-#: templates/automations/flow_builder.html:2248
+#: templates/automations/flow_builder.html:2252
 msgid "The templates could not be loaded."
 msgstr "Não foi possível carregar os modelos."
 
-#: templates/automations/flow_builder.html:2249
+#: templates/automations/flow_builder.html:2253
 msgid "The templates could not be loaded. Check your connection and try again."
 msgstr ""
 "Não foi possível carregar os modelos. Verifique sua conexão e tente "
 "novamente."
 
-#: templates/automations/flow_builder.html:2250
+#: templates/automations/flow_builder.html:2254
 msgid "That template is empty."
 msgstr "Esse modelo está vazio."
 
-#: templates/automations/flow_builder.html:4374
+#: templates/automations/flow_builder.html:4378
 msgid "The upload failed."
 msgstr "O envio falhou."
 
-#: templates/automations/flow_builder.html:4383
+#: templates/automations/flow_builder.html:4387
 msgid "The upload failed. Check your connection and try again."
 msgstr ""
 "O envio falhou. Verifique sua conexão e tente novamente.Não foi possível "
@@ -19730,12 +19764,12 @@ msgstr "Tente limpar os filtros."
 msgid "Once a rule replies to a comment, it shows up here."
 msgstr "Assim que uma regra responder a um comentário, ele aparece aqui."
 
-#: templates/automations/partials/_flow_new_posts.html:33
-#: templates/automations/partials/_flow_new_posts.html:48
+#: templates/automations/partials/_flow_new_posts.html:27
+#: templates/automations/partials/_flow_new_posts.html:42
 msgid "Every post on this channel"
 msgstr "Todas as publicações deste canal"
 
-#: templates/automations/partials/_flow_new_posts.html:34
+#: templates/automations/partials/_flow_new_posts.html:28
 #, python-format
 msgid ""
 "Already answered by the rule “%(name)s”. A channel takes one rule for every "
@@ -19744,59 +19778,59 @@ msgstr ""
 "Já atendida pela regra “%(name)s”. Um canal aceita uma única regra para "
 "todas as publicações."
 
-#: templates/automations/partials/_flow_new_posts.html:38
+#: templates/automations/partials/_flow_new_posts.html:32
 msgid "Open rule"
 msgstr "Abrir regra"
 
-#: templates/automations/partials/_flow_new_posts.html:49
+#: templates/automations/partials/_flow_new_posts.html:43
 msgid "Runs on anything published here, including posts made later."
 msgstr "Vale para tudo que for publicado aqui, incluindo publicações futuras."
 
-#: templates/automations/partials/_flow_new_posts.html:56
+#: templates/automations/partials/_flow_new_posts.html:50
 msgid "Or a single post"
 msgstr "Ou uma publicação específica"
 
-#: templates/automations/partials/_flow_new_posts.html:60
+#: templates/automations/partials/_flow_new_posts.html:54
 msgid "Search posts"
 msgstr "Buscar publicações"
 
-#: templates/automations/partials/_flow_new_posts.html:63
+#: templates/automations/partials/_flow_new_posts.html:57
 msgid "Search by the post’s text or link…"
 msgstr "Busque pelo texto ou pelo link da publicação…"
 
-#: templates/automations/partials/_flow_new_posts.html:102
+#: templates/automations/partials/_flow_new_posts.html:96
 msgid "Post with no caption"
 msgstr "Publicação sem legenda"
 
-#: templates/automations/partials/_flow_new_posts.html:125
+#: templates/automations/partials/_flow_new_posts.html:119
 #, python-format
 msgid "Showing the %(count)s most recent posts. Search to find an older one."
 msgstr ""
 "Mostrando as %(count)s publicações mais recentes. Use a busca para encontrar "
 "uma mais antiga."
 
-#: templates/automations/partials/_flow_new_posts.html:131
+#: templates/automations/partials/_flow_new_posts.html:125
 #, python-format
 msgid "We could not look for this link on %(network)s."
 msgstr "Não foi possível procurar este link no %(network)s."
 
-#: templates/automations/partials/_flow_new_posts.html:132
+#: templates/automations/partials/_flow_new_posts.html:126
 msgid "Try again in a moment, or check that the account is still connected."
 msgstr "Tente de novo em instantes ou confira se a conta continua conectada."
 
-#: templates/automations/partials/_flow_new_posts.html:136
+#: templates/automations/partials/_flow_new_posts.html:130
 msgid "No post matches this search."
 msgstr "Nenhuma publicação corresponde a esta busca."
 
-#: templates/automations/partials/_flow_new_posts.html:137
+#: templates/automations/partials/_flow_new_posts.html:131
 msgid "Try another part of the text, or paste the post’s link."
 msgstr "Tente outro trecho do texto ou cole o link da publicação."
 
-#: templates/automations/partials/_flow_new_posts.html:141
+#: templates/automations/partials/_flow_new_posts.html:135
 msgid "No posts on this channel yet."
 msgstr "Nenhuma publicação neste canal ainda."
 
-#: templates/automations/partials/_flow_new_posts.html:142
+#: templates/automations/partials/_flow_new_posts.html:136
 msgid "Create a post first, or let this rule answer every post on the channel."
 msgstr ""
 "Crie uma publicação primeiro, ou deixe esta regra valer para todas as do "
@@ -24174,7 +24208,12 @@ msgid ""
 "WhatsApp, a contact form, a sign-up. A network left blank follows the "
 "suggestion shown in its field, and the default link is used when no other "
 "fits."
-msgstr "O agente escolhe o link pelo que o conteúdo pede que a pessoa faça. Em \"Quando usar\", diga para que serve cada um: uma página para um público, uma conversa no WhatsApp, um formulário de contato, um cadastro. Uma rede deixada em branco segue a sugestão mostrada no campo, e o link padrão é usado quando nenhum outro serve."
+msgstr ""
+"O agente escolhe o link pelo que o conteúdo pede que a pessoa faça. Em "
+"\"Quando usar\", diga para que serve cada um: uma página para um público, "
+"uma conversa no WhatsApp, um formulário de contato, um cadastro. Uma rede "
+"deixada em branco segue a sugestão mostrada no campo, e o link padrão é "
+"usado quando nenhum outro serve."
 
 #: templates/brand_profile/partials/_link_fields.html:38
 #: templates/brand_profile/partials/_link_fields.html:57
@@ -24840,7 +24879,7 @@ msgid "Channel"
 msgstr "Canal"
 
 #: templates/calendar/partials/_list_table.html:23
-#: templates/composer/partials/idea_card.html:80
+#: templates/composer/partials/idea_card.html:87
 #: templates/tasks/partials/_calendar.html:31
 #: templates/tasks/partials/_task_card.html:75
 #: templates/tasks/partials/_task_summary.html:30
@@ -26942,36 +26981,54 @@ msgstr "Escreva um título para o artigo."
 
 #: templates/composer/compose.html:2601
 #, python-brace-format
+msgid ""
+"{platform} takes one photo per post and this one has {count}. Keep only one, "
+"or deselect this channel."
+msgstr ""
+"O {platform} aceita uma foto por publicação e esta tem {count}. Deixe apenas "
+"uma ou desmarque este canal."
+
+#: templates/composer/compose.html:2602
+#, python-brace-format
+msgid ""
+"{platform} takes up to {limit} photos in one post and this one has {count}. "
+"Remove some, or deselect this channel."
+msgstr ""
+"O {platform} aceita até {limit} fotos em uma publicação e esta tem {count}. "
+"Remova algumas ou desmarque este canal."
+
+#: templates/composer/compose.html:2603
+#, python-brace-format
 msgid "Trim the video for {format}"
 msgstr "Cortar o vídeo para {format}"
 
-#: templates/composer/compose.html:2602
+#: templates/composer/compose.html:2604
 #, python-brace-format
 msgid "Compress the video for {format}"
 msgstr "Comprimir o vídeo para {format}"
 
-#: templates/composer/compose.html:2603
+#: templates/composer/compose.html:2605
 msgid "Adjust length"
 msgstr "Ajustar duração"
 
-#: templates/composer/compose.html:2604
+#: templates/composer/compose.html:2606
 #: templates/media_library/_video_trimmer.html:160
 msgid "Compress video"
 msgstr "Comprimir vídeo"
 
-#: templates/composer/compose.html:2605
+#: templates/composer/compose.html:2607
 msgid ""
 "Preparing the video for this format. It can be published once it is ready."
 msgstr ""
 "Preparando o vídeo para este formato. Dá para publicar assim que ele ficar "
 "pronto."
 
-#: templates/composer/compose.html:2606
+#: templates/composer/compose.html:2608
 #, python-brace-format
 msgid "The video for {format} is ready."
 msgstr "O vídeo para {format} está pronto."
 
-#: templates/composer/compose.html:2607
+#: templates/composer/compose.html:2609
 #, python-brace-format
 msgid "The video for {format} could not be adjusted: {reason}"
 msgstr "Não foi possível ajustar o vídeo para {format}: {reason}"
@@ -28253,11 +28310,11 @@ msgstr "https://exemplo.com/feed"
 msgid "Idea options"
 msgstr "Opções da ideia"
 
-#: templates/composer/partials/idea_card.html:50
+#: templates/composer/partials/idea_card.html:57
 msgid "Open idea"
 msgstr "Abrir ideia"
 
-#: templates/composer/partials/idea_card.html:51
+#: templates/composer/partials/idea_card.html:58
 #: templates/tasks/partials/_task_card.html:28
 msgid "Move to"
 msgstr "Mover para"
@@ -37713,9 +37770,6 @@ msgstr "Enviar convite"
 #, python-format
 #~ msgid "Variation %(number)s"
 #~ msgstr "Variação %(number)s"
-
-#~ msgid "This channel has no reviews to answer."
-#~ msgstr "Este canal não tem avaliações para responder."
 
 #~ msgid "Write the reply before turning the rule on."
 #~ msgstr "Escreva a resposta antes de ligar a regra."
