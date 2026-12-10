@@ -155,8 +155,9 @@
                 },
 
                 refresh: function () {
+                    // A save can end after the editor was left: the frame is gone by then.
                     var frame = this.$refs.frame;
-                    if (!frame.contentWindow) return;
+                    if (!frame || !frame.contentWindow) return;
                     this._scrollY = frame.contentWindow.scrollY || 0;
                     frame.contentWindow.location.reload();
                 },
