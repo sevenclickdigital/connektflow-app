@@ -6,6 +6,7 @@ from datetime import timedelta
 from functools import partial
 from typing import Any
 
+import httpx
 from background_task import background
 from django.conf import settings
 from django.db import transaction
@@ -470,6 +471,20 @@ class InboxSyncEngine:
                 account.platform,
                 status,
                 reason,
+            )
+            self._mark_polled(account)
+            return
+        except httpx.TransportError as exc:
+            # The connection dropped before the platform answered (reset, DNS,
+            # timeout). As transient as a 5xx and handled the same way: the next
+            # poll asks from the same ``since``, so nothing is lost, and an
+            # error-level log here would page someone for a network blip.
+            logger.warning(
+                "get_messages() failed for account %s (%s): network error %s: %s",
+                account.id,
+                account.platform,
+                type(exc).__name__,
+                exc,
             )
             self._mark_polled(account)
             return

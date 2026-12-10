@@ -1,9 +1,11 @@
 """The inbox sync engine suppresses first-sync history but never the first real message."""
 
+import logging
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from django.utils import timezone
 
@@ -409,6 +411,34 @@ def test_mastodon_503_does_not_stop_other_accounts(workspace):
         InboxSyncEngine().sync_all()
 
     assert InboxMessage.objects.filter(social_account=instagram, platform_message_id="still-polled").exists()
+
+
+@pytest.mark.django_db
+def test_a_dropped_connection_is_a_warning_and_marks_the_account_polled(workspace, caplog):
+    account = SocialAccount.objects.create(
+        workspace=workspace,
+        platform="google_business",
+        account_platform_id="locations/1",
+        account_name="Google Business Sync Test",
+        oauth_access_token="google-token",
+    )
+    provider = MagicMock()
+    provider.get_messages.side_effect = httpx.ConnectError("[Errno 104] Connection reset by peer")
+
+    with (
+        patch("apps.publisher.engine._resolve_publish_credentials", return_value={}),
+        patch("apps.inbox.tasks.get_provider", return_value=provider),
+        patch("apps.inbox.tasks._poll_access_token", return_value="google-token"),
+        caplog.at_level(logging.WARNING, logger="apps.inbox.tasks"),
+    ):
+        InboxSyncEngine().sync_all()
+
+    account.refresh_from_db()
+    assert account.inbox_last_polled_at is not None
+    failures = [r for r in caplog.records if "get_messages() failed" in r.getMessage()]
+    assert failures
+    assert all(r.levelno == logging.WARNING for r in failures)
+    assert "ConnectError" in failures[0].getMessage()
 
 
 @pytest.mark.django_db
@@ -877,7 +907,6 @@ def test_the_cycle_reports_what_it_spent(workspace, caplog):
     straight out to a daily one — which is the question worth asking, and the
     one nobody could answer the first time the budget ran dry.
     """
-    import logging
 
     _youtube_account(workspace)
     provider = MagicMock()
@@ -899,7 +928,6 @@ def test_the_cycle_reports_what_it_spent(workspace, caplog):
 @pytest.mark.django_db
 def test_a_platform_that_meters_nothing_is_not_tallied(connected_account, caplog):
     """last_call_quota_units defaults to 0, so those platforms never appear."""
-    import logging
 
     with (
         patch("apps.inbox.tasks.get_provider") as get_provider,
@@ -915,7 +943,6 @@ def test_a_platform_that_meters_nothing_is_not_tallied(connected_account, caplog
 @pytest.mark.django_db
 def test_a_failed_poll_still_counts_the_pages_it_bought(workspace, caplog):
     """A tally that only counted successes would understate the worst days."""
-    import logging
 
     _youtube_account(workspace)
     provider = MagicMock()
@@ -1037,7 +1064,6 @@ def test_the_tally_is_reset_once_per_account_not_once_per_call(workspace, caplog
     tally — a per-call counter reported only the retry. The cost of that is
     that somebody has to zero it, and the unit of work is one account's poll.
     """
-    import logging
 
     for i in range(2):
         SocialAccount.objects.create(
