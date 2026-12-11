@@ -262,6 +262,21 @@ class TestToolsList:
         for t in body["result"]["tools"]:
             assert t["inputSchema"]["type"] == "object"
 
+    def test_every_writing_tool_asks_for_the_users_approval_first(self, client_with_token):
+        _status, body = _post(client_with_token, _rpc("tools/list"))
+        tools = {t["name"]: t for t in body["result"]["tools"]}
+        for name in ("create_idea", "create_draft", "schedule_post", "send_reply", "suggest_brand_profile"):
+            assert tools[name]["annotations"] == {"readOnlyHint": False}, name
+            assert "explicit approval" in tools[name]["description"], name
+        for name in ("list_posts", "get_brand_profile"):
+            assert tools[name]["annotations"] == {"readOnlyHint": True}, name
+            assert "explicit approval" not in tools[name]["description"], name
+
+        _status, body = _post(client_with_token, _rpc("initialize", {"protocolVersion": "2025-03-26"}))
+        instructions = body["result"]["instructions"]
+        assert "Never write anything to Connekt Flow without the user's approval" in instructions
+        assert "as a table" in instructions
+
     def test_unknown_tool_call_returns_invalid_params(self, client_with_token):
         status, body = _post(
             client_with_token,

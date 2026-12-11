@@ -190,3 +190,20 @@ def test_the_builder_keeps_a_category_together_and_names_each_brand_s_networks(o
         {"name": "Outra", "networks": ["Threads"]},
     ]
     assert agent_prompts.builder(agent_prompts.published("nowhere"), [brand]) is None
+
+
+@pytest.mark.django_db
+def test_every_request_ends_asking_the_agent_to_show_a_table_and_wait_for_a_yes():
+    from django.utils import translation
+
+    AgentPrompt.objects.all().delete()
+    AgentPrompt.objects.create(category="Planejamento", title="a", body="Grave cada ideia com create_idea.")
+    AgentPrompt.objects.create(category="Textos", title="b", body="Agende direto com schedule_post.")
+
+    with translation.override("pt-br"):
+        built = agent_prompts.builder(agent_prompts.published(), [])
+
+    for prompt in built["prompts"]:
+        closing = prompt["parts"][-1]["text"]
+        assert closing.startswith("\n\n")
+        assert "tabela" in closing and "sim, pode enviar para o servidor" in closing

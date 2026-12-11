@@ -14,6 +14,10 @@ in before copying it:
   begin with (a long list of them is shown as a menu).
 
 The same label written twice is one blank, filled in once.
+
+Every request ends with ``approval_step()``, added here rather than written in
+each text, so no request (the operator's included) lets the agent save
+anything before the customer has seen it and said yes.
 """
 
 import re
@@ -73,6 +77,17 @@ def parse(body: str) -> dict:
     return {"parts": parts, "fields": list(fields.values())}
 
 
+def approval_step() -> str:
+    """The closing paragraph of every request: show it all first, save only after a yes."""
+    return _(
+        "Before saving anything in Connekt Flow (ideas, drafts, schedules, tasks, replies or profile "
+        "suggestions), show me everything you are going to send in a table, one row per item, with every "
+        "field that will be saved. Then ask me whether you can send it, and only save after I explicitly "
+        'confirm, for example "yes, you can send it to the server". If I ask for changes, show me the new '
+        "table and ask again. This holds even where this request says to save or schedule."
+    )
+
+
 def published(page: str | None = None):
     """The requests customers see: every one, or those of a page's banner."""
     found = AgentPrompt.objects.filter(is_published=True)
@@ -122,6 +137,9 @@ def builder(prompts, workspaces) -> dict | None:
         }
         for prompt in prompts
     ]
+    closing = {"text": f"\n\n{approval_step()}"}
+    for item in listed:
+        item["parts"].append(closing)
     if not listed:
         return None
     # A category's requests stay together, the categories in the order their first request comes.

@@ -41,7 +41,7 @@ from apps.mcp.protocol import (
     dispatch,
     make_error,
 )
-from apps.mcp.tools import BRAND_ARGUMENT, all_tools, get_tool
+from apps.mcp.tools import APPROVAL_RULE, BRAND_ARGUMENT, all_tools, get_tool
 
 router = Router(tags=["mcp"])
 
@@ -120,7 +120,9 @@ INSTRUCTIONS = (
     "Connekt Flow manages social media for one or more brands. Every tool except list_brands works "
     "inside one brand. Call list_brands first; when it returns more than one brand, ask the user which "
     "brand the work is for before reading or changing anything, and pass that brand's id as brand_id "
-    "on every call. Never carry an id (account, post, media, task, idea) from one brand to another."
+    "on every call. Never carry an id (account, post, media, task, idea) from one brand to another.\n\n"
+    f"{APPROVAL_RULE} This holds even when the request says to save or schedule right away: "
+    "the user reviews first. Reading tools need no approval."
 )
 
 

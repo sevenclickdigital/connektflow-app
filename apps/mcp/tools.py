@@ -34,6 +34,25 @@ _BRAND_ARGUMENT_SCHEMA = {
 }
 
 
+#: How an agent treats every tool that writes: the user sees what will be sent
+#: and says yes before the call. Sent in the handshake (``transport.INSTRUCTIONS``)
+#: and at the end of each writing tool's description, where a client that drops
+#: the instructions still shows it.
+APPROVAL_RULE = (
+    "Never write anything to Connekt Flow without the user's approval. Before calling a tool that "
+    "creates, changes, schedules, sends or deletes something, show the user exactly what will be sent "
+    "as a table (one row per item, with every field that will be saved), ask whether to send it, and "
+    'call the tool only after the user explicitly confirms (e.g. "yes, send it to the server"). '
+    "If the user asks for changes, show the new table and ask again."
+)
+
+#: Appended to the description of every tool that writes.
+_WRITE_NOTE = (
+    "Writes to the brand's account: call it only after showing the user, as a table, exactly what "
+    "will be sent and getting their explicit approval."
+)
+
+
 @dataclass(frozen=True)
 class Tool:
     name: str
@@ -58,8 +77,9 @@ class Tool:
             }
         return {
             "name": self.name,
-            "description": self.description,
+            "description": self.description if self.read_only else f"{self.description}\n\n{_WRITE_NOTE}",
             "inputSchema": schema,
+            "annotations": {"readOnlyHint": self.read_only},
         }
 
 
