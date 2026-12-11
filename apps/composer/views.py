@@ -531,9 +531,12 @@ def _apply_format_extras(request, pp, acc_id):
     """Record the per-format choices the composer offers on ``pp``.
 
     A Story can be delivered by notifying someone to post it by hand; a
-    Google Business photo has a gallery category. Only applied when the save
-    comes from the composer's picker, which renders those controls.
+    Google Business photo has a gallery category; an Instagram Reel can be a
+    trial Reel. Only applied when the save comes from the composer's picker,
+    which renders those controls.
     """
+    from providers.meta_feed_extras import IG_TRIAL_STRATEGIES
+
     if "selected_targets" not in request.POST:
         return
     extra = {**(pp.platform_extra or {})}
@@ -548,6 +551,14 @@ def _apply_format_extras(request, pp, acc_id):
         extra["photo_category"] = category if category in PROFILE_PHOTO_CATEGORIES else "ADDITIONAL"
     else:
         extra.pop("photo_category", None)
+    # The trial choice sits in the Instagram card's Reels block; without the
+    # card's marker the field was not on screen, so the stored choice stays.
+    if f"instagram_custom_{acc_id}" in request.POST:
+        trial = request.POST.get(f"instagram_trial_reel_{acc_id}", "")
+        if pp.format == PlatformPost.Format.REEL and trial in IG_TRIAL_STRATEGIES:
+            extra["trial_reel"] = trial
+        else:
+            extra.pop("trial_reel", None)
     pp.platform_extra = extra
 
 
@@ -1182,6 +1193,8 @@ def compose(request, workspace_id, post_id=None):
                 format_extras.setdefault(str(pp.social_account_id), {})["story_delivery"] = NOTIFY_DELIVERY
             if pp.format == PlatformPost.Format.PROFILE_PHOTO and extra.get("photo_category"):
                 format_extras.setdefault(str(pp.social_account_id), {})["photo_category"] = extra["photo_category"]
+            if pp.format == PlatformPost.Format.REEL and extra.get("trial_reel"):
+                format_extras.setdefault(str(pp.social_account_id), {})["trial_reel"] = extra["trial_reel"]
         template_data = None
     else:
         post = None

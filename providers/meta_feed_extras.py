@@ -172,6 +172,12 @@ IG_MAX_USER_TAGS = 20
 # Instagram usernames: letters, digits, dots and underscores, up to 30.
 _IG_USERNAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 
+# How a trial Reel (shown first to people who don't follow the account) reaches
+# the followers: "MANUAL" when someone shares it from the Instagram app,
+# "SS_PERFORMANCE" when Instagram shares it once it performs well. Sent as
+# ``trial_params.graduation_strategy``; Reels only.
+IG_TRIAL_STRATEGIES = ("MANUAL", "SS_PERFORMANCE")
+
 # Where a tag sits on the photo, as a fraction of its width and height. The
 # API requires a position for every tag on an image; the composer has no
 # picker, so tags sit in the centre, where Instagram shows them on a tap.
@@ -206,15 +212,21 @@ def apply_instagram_extras(payload: dict, extra: dict, *, kind: str) -> dict:
     a Reel and a Story, positioned on images only (a position on a video is
     refused, subcode 2207064); a Reel's cover moment
     (``thumb_offset``) and whether it stays off the profile grid
-    (``share_to_feed``) on Reels. Mutates and returns ``payload``.
+    (``share_to_feed``) on Reels. A trial Reel (``trial_reel``, one of
+    ``IG_TRIAL_STRATEGIES``) goes out with ``trial_params`` and without
+    collaborators or ``share_to_feed``, which a trial does not take.
+    Mutates and returns ``payload``.
 
     Unlike the Facebook feeling, nothing here is stripped when Meta refuses
     it: a username that doesn't exist fails the publish with Meta's message,
     so the post never goes out without the people it was meant to credit.
     """
     extra = extra or {}
+    trial = extra.get("trial_reel") if kind == "reel" else None
+    if trial not in IG_TRIAL_STRATEGIES:
+        trial = None
     collaborators = parse_instagram_usernames(extra.get("collaborators"), limit=IG_MAX_COLLABORATORS)
-    if collaborators and kind in ("image", "reel", "carousel"):
+    if collaborators and kind in ("image", "reel", "carousel") and not trial:
         payload["collaborators"] = collaborators
 
     tagged = parse_instagram_usernames(extra.get("user_tags"), limit=IG_MAX_USER_TAGS)
@@ -233,7 +245,9 @@ def apply_instagram_extras(payload: dict, extra: dict, *, kind: str) -> dict:
         cover_ms = extra.get("video_cover_timestamp_ms")
         if isinstance(cover_ms, int) and not isinstance(cover_ms, bool) and cover_ms >= 0:
             payload["thumb_offset"] = cover_ms
+        if trial:
+            payload["trial_params"] = {"graduation_strategy": trial}
         # Instagram shows a Reel on the profile grid unless told otherwise.
-        if extra.get("share_to_feed") is False:
+        elif extra.get("share_to_feed") is False:
             payload["share_to_feed"] = False
     return payload

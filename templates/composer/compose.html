@@ -885,6 +885,7 @@
                              igCollaborators: (platformExtras[t.accId]?.collaborators || []).map(name => '@' + name).join(', '),
                              igUserTags: (platformExtras[t.accId]?.user_tags || []).map(name => '@' + name).join(', '),
                              igShareToFeed: platformExtras[t.accId]?.share_to_feed !== false,
+                             igTrial: formatExtras[t.accId]?.trial_reel || '',
                              placeQuery: '',
                              placeResults: [],
                              placeSearching: false,
@@ -1062,6 +1063,7 @@
                                                    placeholder="{% translate '@profile1, @profile2' %}"
                                                    class="w-full text-sm px-3 py-2 rounded-lg border border-neutral-300 bg-white outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-100 transition-all">
                                             <p class="text-[11px] text-neutral-500 mt-1">{% translate "Up to 3 profiles. Each gets an invite and, once accepted, the post shows on their profile too. Feed and Reels only." %}</p>
+                                            <p class="text-[11px] text-amber-700 mt-1" x-show="igTrial && igCollaborators.trim() && (selectedFormats[accId] || []).includes('reel')" x-cloak>{% translate "The trial Reel goes out without these collaborators." %}</p>
                                         </div>
                                     </template>
                                     <div>
@@ -1080,11 +1082,43 @@
                                     <template x-if="(selectedFormats[accId] || []).includes('reel')">
                                         <div class="space-y-3">
                                             {% include "composer/partials/_video_cover_picker.html" with field="instagram_reel_cover_ms" %}
-                                            <label class="flex items-center gap-2 text-sm text-neutral-800 cursor-pointer">
+                                            <label class="flex items-center gap-2 text-sm text-neutral-800 cursor-pointer" x-show="!igTrial">
                                                 <input type="checkbox" :name="'instagram_share_to_feed_' + accId" value="1" x-model="igShareToFeed"
                                                        class="rounded border-neutral-400 text-brand-700 focus:ring-brand-200">
                                                 {% translate "Also show the Reel on the profile grid" %}
                                             </label>
+                                            {% comment %}
+                                            Trial Reel: shown first to people who don't follow the
+                                            account. The two values are Instagram's graduation
+                                            strategies (providers.meta_feed_extras.IG_TRIAL_STRATEGIES).
+                                            {% endcomment %}
+                                            <div class="rounded-lg border border-neutral-300 bg-white p-3 space-y-2.5">
+                                                <input type="hidden" :name="'instagram_trial_reel_' + accId" :value="igTrial">
+                                                <label class="flex items-start gap-2 cursor-pointer">
+                                                    <input type="checkbox" class="mt-0.5 rounded border-neutral-400 text-brand-700 focus:ring-brand-200"
+                                                           :checked="!!igTrial" @change="igTrial = $event.target.checked ? 'MANUAL' : ''">
+                                                    <span>
+                                                        <span class="block text-sm font-medium text-neutral-900">{% translate "Trial Reel" %}</span>
+                                                        <span class="block text-[11px] text-neutral-600">{% translate "Shown first to people who don't follow the account, to test it before your followers see it." %}</span>
+                                                    </span>
+                                                </label>
+                                                <div x-show="igTrial" x-cloak class="space-y-2 pl-6">
+                                                    <label class="flex items-start gap-2 text-sm text-neutral-800 cursor-pointer">
+                                                        <input type="radio" value="MANUAL" x-model="igTrial" class="mt-0.5 border-neutral-400 text-brand-700 focus:ring-brand-200">
+                                                        <span>{% translate "I share it with my followers in the Instagram app" %}</span>
+                                                    </label>
+                                                    <label class="flex items-start gap-2 text-sm text-neutral-800 cursor-pointer">
+                                                        <input type="radio" value="SS_PERFORMANCE" x-model="igTrial" class="mt-0.5 border-neutral-400 text-brand-700 focus:ring-brand-200">
+                                                        <span>{% translate "Instagram shares it with my followers if it performs well" %}</span>
+                                                    </label>
+                                                    <ul class="text-[11px] text-neutral-600 list-disc pl-4 space-y-0.5">
+                                                        <li>{% translate "Only for Reels. Your followers don't see it until it is shared with them." %}</li>
+                                                        <li>{% translate "Sharing it by hand is done in the Instagram app; Connekt Flow can't do it for you." %}</li>
+                                                        <li>{% translate "No collaborators, and it doesn't go to the profile grid while it is a trial." %}</li>
+                                                        <li>{% translate "Not every account has trial Reels yet. If yours doesn't, the publication fails with Instagram's message." %}</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
                                         </div>
                                     </template>
                                 </div>

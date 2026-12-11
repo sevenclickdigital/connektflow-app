@@ -439,7 +439,7 @@ Accounts" screen and on the account card in "Social Accounts".
 
 #### `instagram_content_publish`
 
-- **Para que serve:** `POST /{ig-user}/media` (imagem, item de carrossel, Reel, Story), `GET /{container}?fields=status_code,status`, `POST /{ig-user}/media_publish`.
+- **Para que serve:** `POST /{ig-user}/media` (imagem, item de carrossel, Reel, Story), `GET /{container}?fields=status_code,status`, `POST /{ig-user}/media_publish`. O Reel de teste usa a mesma chamada, com `trial_params` no contêiner do Reel; não pede permissão nova.
 - **Texto para enviar:**
 
 ```

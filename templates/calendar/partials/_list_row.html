@@ -49,7 +49,7 @@ no channel or format to show.
     </div>
 
     <div class="pl-col-format">
-        <span class="pl-format">{% include "partials/_format_icon.html" with format=pp.format show_default=True cls="w-3.5 h-3.5" %}{{ pp.get_format_display }}</span>
+        <span class="pl-format">{% include "partials/_format_icon.html" with format=pp.format show_default=True cls="w-3.5 h-3.5" %}{{ pp.get_format_display }}{% if pp.format == "reel" and pp.platform_extra.trial_reel %} · {% translate "Trial" context "trial reel" %}{% endif %}</span>
     </div>
     {% endif %}
 

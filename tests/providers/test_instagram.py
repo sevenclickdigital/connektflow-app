@@ -1404,6 +1404,59 @@ def test_a_reel_carries_its_cover_moment_and_can_stay_off_the_grid():
     assert payload["share_to_feed"] is False
 
 
+@pytest.mark.parametrize("strategy", ["MANUAL", "SS_PERFORMANCE"])
+def test_a_trial_reel_sends_its_graduation_strategy_without_collaborators_or_grid_choice(strategy):
+    [payload] = _captured_containers(
+        PublishContent(
+            media_urls=["https://cdn/a.mp4"],
+            media_types=["video"],
+            post_type=PostType.REEL,
+            extra={
+                "ig_user_id": "ig-1",
+                "trial_reel": strategy,
+                "collaborators": ["ana"],
+                "share_to_feed": False,
+                "place_id": "loc-9",
+            },
+        )
+    )
+
+    assert payload["media_type"] == "REELS"
+    assert payload["trial_params"] == {"graduation_strategy": strategy}
+    assert "collaborators" not in payload
+    assert "share_to_feed" not in payload
+    # The rest of the Reel's extras still go.
+    assert payload["location_id"] == "loc-9"
+
+
+def test_a_trial_choice_never_reaches_anything_but_a_reel():
+    [payload] = _captured_containers(
+        PublishContent(
+            media_urls=["https://cdn/a.jpg"],
+            media_types=["image"],
+            post_type=PostType.IMAGE,
+            extra={"ig_user_id": "ig-1", "trial_reel": "MANUAL", "collaborators": ["ana"]},
+        )
+    )
+
+    assert "trial_params" not in payload
+    assert payload["collaborators"] == ["ana"]
+
+
+def test_an_unknown_trial_strategy_is_not_sent():
+    [payload] = _captured_containers(
+        PublishContent(
+            media_urls=["https://cdn/a.mp4"],
+            media_types=["video"],
+            post_type=PostType.REEL,
+            extra={"ig_user_id": "ig-1", "trial_reel": "ALWAYS", "collaborators": ["ana"]},
+        )
+    )
+
+    assert "trial_params" not in payload
+    assert payload["collaborators"] == ["ana"]
+
+
 def test_a_reel_left_on_the_grid_does_not_send_share_to_feed():
     [payload] = _captured_containers(
         PublishContent(

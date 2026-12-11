@@ -445,6 +445,37 @@ class FormatTargetsTests(AccountScopeTestsBase):
         self.assertEqual(reel.platform_extra["video_cover_timestamp_ms"], 2500)
         self.assertIs(reel.platform_extra["share_to_feed"], False)
 
+    def test_a_trial_reel_is_stored_on_the_reel_row_only(self):
+        acc = str(self.instagram.id)
+        fields = {f"instagram_custom_{acc}": "1", f"instagram_trial_reel_{acc}": "SS_PERFORMANCE"}
+        self.client.post(self.save_url, data=self._targets_payload(self.instagram, "default", "reel", **fields))
+
+        reel = self.post.platform_posts.get(social_account=self.instagram, format="reel")
+        feed = self.post.platform_posts.get(social_account=self.instagram, format="default")
+        self.assertEqual(reel.platform_extra["trial_reel"], "SS_PERFORMANCE")
+        self.assertNotIn("trial_reel", feed.platform_extra)
+
+        # A save that did not render the card keeps the choice.
+        self.client.post(self.save_url, data=self._targets_payload(self.instagram, "default", "reel"))
+        reel.refresh_from_db()
+        self.assertEqual(reel.platform_extra["trial_reel"], "SS_PERFORMANCE")
+
+        # Turned off in the card, it goes.
+        self.client.post(
+            self.save_url,
+            data=self._targets_payload(self.instagram, "reel", **{f"instagram_custom_{acc}": "1"}),
+        )
+        reel.refresh_from_db()
+        self.assertNotIn("trial_reel", reel.platform_extra)
+
+    def test_an_unknown_trial_strategy_is_not_stored(self):
+        acc = str(self.instagram.id)
+        fields = {f"instagram_custom_{acc}": "1", f"instagram_trial_reel_{acc}": "ALWAYS"}
+        self.client.post(self.save_url, data=self._targets_payload(self.instagram, "reel", **fields))
+
+        reel = self.post.platform_posts.get(social_account=self.instagram, format="reel")
+        self.assertNotIn("trial_reel", reel.platform_extra)
+
     def test_a_refused_place_search_tells_the_user_why(self):
         from unittest.mock import patch
 

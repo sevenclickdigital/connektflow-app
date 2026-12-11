@@ -25608,6 +25608,11 @@ msgstr "Não foi possível excluir a publicação. Tente novamente."
 msgid "Deleting..."
 msgstr "Excluindo..."
 
+#: templates/calendar/partials/_list_row.html:52
+msgctxt "trial reel"
+msgid "Trial"
+msgstr "Teste"
+
 #: templates/calendar/partials/_list_row.html:59
 #: templates/composer/drafts_list.html:40
 msgid "Proposed publishing time"
@@ -26996,11 +27001,15 @@ msgstr ""
 "Até 3 perfis. Cada um recebe um convite e, ao aceitar, a publicação aparece "
 "também no perfil dele. Só no Feed e no Reels."
 
-#: templates/composer/compose.html:1085
+#: templates/composer/compose.html:1083
+msgid "The trial Reel goes out without these collaborators."
+msgstr "O Reel de teste sai sem esses colaboradores."
+
+#: templates/composer/compose.html:1087
 msgid "Tag people"
 msgstr "Marcar pessoas"
 
-#: templates/composer/compose.html:1089
+#: templates/composer/compose.html:1091
 msgid ""
 "Public profiles only. Tagged on the photo (the first one in a carousel), on "
 "Reels and on Stories."
@@ -27008,159 +27017,207 @@ msgstr ""
 "Só perfis públicos. A marcação vai na foto (a primeira, no carrossel), nos "
 "Reels e nos Stories."
 
-#: templates/composer/compose.html:1103
+#: templates/composer/compose.html:1105
 msgid "Also show the Reel on the profile grid"
 msgstr "Mostrar o Reels também na grade do perfil"
 
-#: templates/composer/compose.html:1162
+#: templates/composer/compose.html:1119
+msgid "Trial Reel"
+msgstr "Reel de teste"
+
+#: templates/composer/compose.html:1120
+msgid ""
+"Shown first to people who don't follow the account, to test it before your "
+"followers see it."
+msgstr ""
+"Aparece primeiro para quem não segue a conta, para testar antes que seus "
+"seguidores vejam."
+
+#: templates/composer/compose.html:1126
+msgid "I share it with my followers in the Instagram app"
+msgstr "Eu libero para os meus seguidores no app do Instagram"
+
+#: templates/composer/compose.html:1130
+msgid "Instagram shares it with my followers if it performs well"
+msgstr "O Instagram libera para os meus seguidores se o Reel for bem"
+
+#: templates/composer/compose.html:1133
+msgid ""
+"Only for Reels. Your followers don't see it until it is shared with them."
+msgstr ""
+"Só para Reels. Seus seguidores não veem até que ele seja liberado para eles."
+
+#: templates/composer/compose.html:1134
+msgid ""
+"Sharing it by hand is done in the Instagram app; Connekt Flow can't do it "
+"for you."
+msgstr ""
+"A liberação manual é feita no app do Instagram; o Connekt Flow não consegue "
+"fazer isso por você."
+
+#: templates/composer/compose.html:1135
+msgid ""
+"No collaborators, and it doesn't go to the profile grid while it is a trial."
+msgstr ""
+"Sem colaboradores, e não aparece na grade do perfil enquanto for teste."
+
+#: templates/composer/compose.html:1136
+msgid ""
+"Not every account has trial Reels yet. If yours doesn't, the publication "
+"fails with Instagram's message."
+msgstr ""
+"Nem toda conta tem Reels de teste ainda. Se a sua não tiver, a publicação "
+"falha com a mensagem do Instagram."
+
+#: templates/composer/compose.html:1197
 msgid "Select Board"
 msgstr "Selecionar pasta"
 
-#: templates/composer/compose.html:1168
+#: templates/composer/compose.html:1203
 msgid "Select a board…"
 msgstr "Selecione uma pasta…"
 
-#: templates/composer/compose.html:1175
+#: templates/composer/compose.html:1210
 msgid "Loading boards…"
 msgstr "Carregando pastas…"
 
-#: templates/composer/compose.html:1177
+#: templates/composer/compose.html:1212
 msgid "This account has no board yet. Create one here."
 msgstr "Esta conta ainda não tem pastas. Crie uma aqui."
 
-#: templates/composer/compose.html:1187
+#: templates/composer/compose.html:1222
 msgid "New board"
 msgstr "Nova pasta"
 
-#: templates/composer/compose.html:1190
+#: templates/composer/compose.html:1225
 msgid "Reload boards"
 msgstr "Atualizar pastas"
 
-#: templates/composer/compose.html:1195
+#: templates/composer/compose.html:1230
 msgid "Board name"
 msgstr "Nome da pasta"
 
-#: templates/composer/compose.html:1206
+#: templates/composer/compose.html:1241
 msgid "Destination Link"
 msgstr "Link de destino"
 
-#: templates/composer/compose.html:1210
+#: templates/composer/compose.html:1245
 msgid "https://example.com/your-page"
 msgstr "https://exemplo.com/sua-pagina"
 
-#: templates/composer/compose.html:1213
+#: templates/composer/compose.html:1248
 msgid "Where people go when they click the pin"
 msgstr "Para onde as pessoas vão ao clicar no pin"
 
-#: templates/composer/compose.html:1217
+#: templates/composer/compose.html:1252
 msgid "Tag Products"
 msgstr "Marcar produtos"
 
-#: templates/composer/compose.html:1221
+#: templates/composer/compose.html:1256
 msgid "Product URLs or IDs (comma-separated)"
 msgstr "URLs ou IDs de produtos (separados por vírgula)"
 
-#: templates/composer/compose.html:1223
+#: templates/composer/compose.html:1258
 msgid "Requires a connected product catalog"
 msgstr "Requer um catálogo de produtos conectado"
 
-#: templates/composer/compose.html:1245
+#: templates/composer/compose.html:1280
 msgid "Allow people to comment"
 msgstr "Permitir comentários"
 
-#: templates/composer/compose.html:1254
+#: templates/composer/compose.html:1289
 msgid "Show similar products"
 msgstr "Mostrar produtos semelhantes"
 
-#: templates/composer/compose.html:1258
+#: templates/composer/compose.html:1293
 msgid "Alt Text"
 msgstr "Texto alternativo"
 
-#: templates/composer/compose.html:1260
+#: templates/composer/compose.html:1295
 msgid "Describe this pin for accessibility…"
 msgstr "Descreva este pin para acessibilidade…"
 
-#: templates/composer/compose.html:1269
+#: templates/composer/compose.html:1304
 msgid "Video Cover Image"
 msgstr "Imagem de capa do vídeo"
 
-#: templates/composer/compose.html:1299
+#: templates/composer/compose.html:1334
 msgid "Required for video pins. PNG or JPG, same dimensions as video."
 msgstr ""
 "Obrigatória para pins de vídeo. PNG ou JPG, nas mesmas dimensões do vídeo."
 
-#: templates/composer/compose.html:1319
+#: templates/composer/compose.html:1354
 msgid "Custom Thumbnail"
 msgstr "Miniatura personalizada"
 
-#: templates/composer/compose.html:1340
+#: templates/composer/compose.html:1375
 #: templates/intelligence/_panel_score_packaging.html:68
 msgid "Remove thumbnail"
 msgstr "Remover miniatura"
 
-#: templates/composer/compose.html:1355
+#: templates/composer/compose.html:1390
 #: templates/media_library/asset_detail.html:4
 msgid "Media Library"
 msgstr "Biblioteca de mídia"
 
-#: templates/composer/compose.html:1360
+#: templates/composer/compose.html:1395
 msgid "Visibility"
 msgstr "Visibilidade"
 
-#: templates/composer/compose.html:1363
+#: templates/composer/compose.html:1398
 msgid "Public"
 msgstr "Pública"
 
-#: templates/composer/compose.html:1364
+#: templates/composer/compose.html:1399
 msgid "Unlisted"
 msgstr "Não listada"
 
-#: templates/composer/compose.html:1365
+#: templates/composer/compose.html:1400
 msgid "Private"
 msgstr "Privada"
 
-#: templates/composer/compose.html:1389
+#: templates/composer/compose.html:1424
 msgid "Made for Kids"
 msgstr "Conteúdo infantil"
 
-#: templates/composer/compose.html:1390
+#: templates/composer/compose.html:1425
 msgid "Required by COPPA - mark if this video is directed at children under 13"
 msgstr ""
 "Exigido pela COPPA — marque se este vídeo é direcionado a menores de 13 anos"
 
-#: templates/composer/compose.html:1399
+#: templates/composer/compose.html:1434
 msgid "vlog, travel, daily"
 msgstr "vlog, viagem, dia a dia"
 
-#: templates/composer/compose.html:1401
+#: templates/composer/compose.html:1436
 msgid "Comma-separated"
 msgstr "Separados por vírgula"
 
-#: templates/composer/compose.html:1408
+#: templates/composer/compose.html:1443
 msgid "Remove override"
 msgstr "Remover personalização"
 
-#: templates/composer/compose.html:1490
+#: templates/composer/compose.html:1525
 msgid "TikTok only publishes videos."
 msgstr "O TikTok só publica vídeos."
 
-#: templates/composer/compose.html:1491
+#: templates/composer/compose.html:1526
 msgid "Add a video to schedule this post, or deselect the account."
 msgstr "Adicione um vídeo para agendar esta publicação, ou desmarque a conta."
 
-#: templates/composer/compose.html:1496
+#: templates/composer/compose.html:1531
 msgid "Who can see this post"
 msgstr "Quem pode ver esta publicação"
 
-#: templates/composer/compose.html:1561 templates/composer/compose.html:1577
+#: templates/composer/compose.html:1596 templates/composer/compose.html:1612
 msgid "Branded content visibility cannot be set to private."
 msgstr "Conteúdo de marca não pode ter visibilidade privada."
 
-#: templates/composer/compose.html:1573
+#: templates/composer/compose.html:1608
 msgid "Loading account settings…"
 msgstr "Carregando configurações da conta…"
 
-#: templates/composer/compose.html:1575
+#: templates/composer/compose.html:1610
 msgid ""
 "This TikTok app hasn't passed TikTok's content audit yet — only private "
 "posting (“Only you”) is available until the audit is approved."
