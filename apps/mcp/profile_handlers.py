@@ -36,8 +36,12 @@ register_tool(
             "What the brand is and how it writes: what it sells and to whom, its objective and the focus of the "
             "moment, tone of voice, words to use and to avoid, default link and call to action, the brand's other "
             "links with when to use each (link_choice says how to pick one), reference texts, "
-            "offers, proofs it may cite, personas, content strategy and visual identity. Read it before writing "
-            "anything for the brand. missing_essentials lists what the brand has not filled in yet."
+            "offers, proofs it may cite, personas (with their photo), content strategy and visual identity: colours, "
+            "typefaces, image style, usage guidelines, the logo's versions (light and dark backgrounds, icon) and "
+            "variations, reference images and the mascot as a full character (concept, story, traits, flaws, humour, "
+            "phrases, poses with their images and the content series it leads, with mascot.how_to_use). "
+            "Every image comes with its media_id and a url to download it (visual.images_note). Read it before "
+            "writing or creating any art for the brand. missing_essentials lists what the brand has not filled in yet."
         ),
         input_schema={"type": "object", "properties": {}, "additionalProperties": False},
         handler=_get_brand_profile,
@@ -81,7 +85,12 @@ register_tool(
             "each case, testimonial, client or certification an item of proof, every one with its own fields: "
             "never write them into the offer, audience or differentiator cards, which hold one short paragraph "
             "each. An item can only be added: do not propose one get_brand_profile already lists. "
-            "Sections and their fields:\n" + suggestions.sections_reference()
+            "To create or complete the brand's mascot or character, propose its sections one by one: mascot (who it "
+            "is), mascot_traits, mascot_flaws, mascot_humor, mascot_voice (signature phrase and phrases by situation), "
+            "mascot_looks (how it appears and the pose of each expression) and mascot_series; each list is sent whole "
+            "and replaces the current one, so include the items get_brand_profile already lists that should stay. "
+            "Each field's limit is in brackets: a value past it is refused, never cut, so write within it and "
+            "keep to what the field is for. Sections and their fields:\n" + suggestions.sections_reference()
         ),
         input_schema={
             "type": "object",

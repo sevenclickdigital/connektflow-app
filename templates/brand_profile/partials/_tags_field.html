@@ -7,7 +7,8 @@ what is still being typed is kept when the box loses focus, so a save does not
 lose it. Pasted text with several items is split. The form's own field stays
 in the page, hidden, and is rewritten with one item per line at every change.
 
-Expects field (its widget has tag_mode, "terms" or "lines", and tag_limit, 0 for none).
+Expects field (its widget has tag_mode, "terms" or "lines", tag_limit, 0 for none,
+and tag_length, the most characters an item takes: the box stops there).
 {% endcomment %}
 <div data-mode="{{ field.field.widget.tag_mode }}" data-limit="{{ field.field.widget.tag_limit }}"
      x-data="{
@@ -37,7 +38,7 @@ Expects field (its widget has tag_mode, "terms" or "lines", and tag_limit, 0 for
                 </button>
             </span>
         </template>
-        <input type="text" id="{{ field.id_for_label }}_entry" x-ref="entry" x-model="draft" x-show="!full()" autocomplete="off"
+        <input type="text" id="{{ field.id_for_label }}_entry" x-ref="entry" x-model="draft" x-show="!full()" autocomplete="off" maxlength="{{ field.field.widget.tag_length }}"
                class="flex-1 min-w-[9rem] bg-transparent outline-none text-[0.9375rem] py-0.5"
                :placeholder="items.length ? '' : $el.dataset.placeholder" data-placeholder="{{ field.field.widget.attrs.placeholder }}"
                @keydown.enter.prevent="add(draft)"

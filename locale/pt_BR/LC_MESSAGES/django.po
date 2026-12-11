@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 20:15+0000\n"
+"POT-Creation-Date: 2026-12-11 18:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -13,7 +13,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: apps/accounts/forms.py:12 apps/brand_profile/forms.py:110
+#: apps/accounts/forms.py:12 apps/brand_profile/forms.py:139
 #: apps/common/templatetags/common_extras.py:104
 #: templates/automations/flow_builder.html:1996
 #: templates/calendar/partials/_select_checkbox.html:11
@@ -339,8 +339,9 @@ msgid "At most %(count)s interests."
 msgstr "No máximo %(count)s interesses."
 
 #: apps/ads/forms.py:149 apps/ads/forms.py:156 apps/ads/forms.py:588
-#: apps/bio/themes.py:99 apps/composer/idea_icons.py:57
-#: apps/media_library/models.py:93 apps/tasks/creative_formats.py:71
+#: apps/bio/themes.py:99 apps/brand_profile/forms.py:1671
+#: apps/composer/idea_icons.py:57 apps/media_library/models.py:93
+#: apps/tasks/creative_formats.py:71
 #: templates/automations/flow_builder.html:814 templates/bio/editor.html:194
 #: templates/bio/editor.html:605 templates/blog/partials/_images.html:11
 msgid "Image"
@@ -359,10 +360,10 @@ msgid "Headline"
 msgstr "Título"
 
 #: apps/ads/forms.py:164 apps/ads/forms.py:591 apps/bio/blocks.py:279
-#: apps/bio/blocks.py:337 apps/brand_profile/forms.py:752
+#: apps/bio/blocks.py:337 apps/brand_profile/forms.py:843
 #: apps/composer/forms.py:253
 #: apps/social_accounts/google_business_profile.py:44
-#: apps/social_accounts/models.py:721 apps/social_accounts/models.py:729
+#: apps/social_accounts/models.py:726 apps/social_accounts/models.py:734
 #: apps/social_accounts/whatsapp_business_profile.py:60
 #: apps/social_accounts/youtube_channel_profile.py:21
 #: templates/automations/flow_builder.html:1875 templates/bio/editor.html:513
@@ -398,8 +399,8 @@ msgstr "O link deve começar com https://."
 msgid "Campaign name"
 msgstr "Nome da campanha"
 
-#: apps/ads/forms.py:242 apps/ads/forms.py:572 apps/composer/forms.py:174
-#: templates/ads/campaign_new.html:262
+#: apps/ads/forms.py:242 apps/ads/forms.py:572 apps/brand_profile/forms.py:1697
+#: apps/composer/forms.py:174 templates/ads/campaign_new.html:262
 #: templates/ads/pinterest/campaign_new.html:229
 #: templates/brand_profile/partials/_essentials.html:32
 #: templates/composer/partials/template_gallery.html:356
@@ -692,7 +693,7 @@ msgid "Choosing the ad account"
 msgstr "Escolhendo a conta de anúncios"
 
 #: apps/ads/models.py:41 apps/radar/models.py:23
-#: apps/social_accounts/models.py:71
+#: apps/social_accounts/models.py:76
 #: templates/onboarding/connection_page.html:116
 #: templates/radar/partials/_source_card.html:31
 #: templates/social_accounts/partials/_account_card.html:54
@@ -1265,7 +1266,7 @@ msgstr "Stories"
 #: apps/ads/services.py:767 apps/ads/services.py:768 apps/ads/services.py:769
 #: apps/analytics/services.py:814 apps/composer/models.py:557
 #: apps/composer/models.py:1151 apps/composer/services.py:1293
-#: apps/social_accounts/models.py:804 apps/tasks/creative_formats.py:103
+#: apps/social_accounts/models.py:809 apps/tasks/creative_formats.py:103
 #: apps/tasks/creative_formats.py:120
 msgid "Reels"
 msgstr "Reels"
@@ -1730,7 +1731,7 @@ msgstr "Reações"
 #: apps/analytics/metrics.py:22 apps/inbox/views.py:283
 #: templates/automations/flow_builder.html:1333
 #: templates/automations/partials/_rule_row.html:77
-#: templates/composer/compose.html:2065
+#: templates/composer/compose.html:2100
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:36
 msgid "Comments"
 msgstr "Comentários"
@@ -1760,7 +1761,7 @@ msgid "New follows"
 msgstr "Novos seguidores"
 
 #: apps/analytics/metrics.py:30 templates/analytics/_page_header.html:124
-#: templates/composer/compose.html:2543
+#: templates/composer/compose.html:2578
 #: templates/radar/partials/_instagram_results.html:28
 msgid "Followers"
 msgstr "Seguidores"
@@ -1833,9 +1834,9 @@ msgstr ""
 "Os dados de origem vêm de %(platform)s. São calculados pelo Connekt Flow, e "
 "não informados por %(platform)s: %(listed)s."
 
-#: apps/analytics/services.py:511 apps/composer/views.py:907
-#: apps/composer/views.py:916 apps/composer/views.py:5527
-#: templates/composer/compose.html:1680
+#: apps/analytics/services.py:511 apps/composer/views.py:918
+#: apps/composer/views.py:927 apps/composer/views.py:5540
+#: templates/composer/compose.html:1715
 msgid "and"
 msgstr "e"
 
@@ -1863,7 +1864,7 @@ msgid "Single image"
 msgstr "Imagem única"
 
 #: apps/analytics/services.py:824 apps/bio/blocks.py:259 apps/bio/blocks.py:261
-#: apps/blog/forms.py:82 apps/brand_profile/forms.py:637
+#: apps/blog/forms.py:82 apps/brand_profile/forms.py:728
 #: apps/composer/forms.py:286 apps/composer/idea_icons.py:61
 #: templates/bio/editor.html:354
 #: templates/composer/partials/template_gallery.html:186
@@ -2287,7 +2288,7 @@ msgstr "A imagem é grande demais. Use uma com menos de 4 MB."
 msgid "“%(name)s” was deleted."
 msgstr "“%(name)s” foi excluído."
 
-#: apps/automations/template_views.py:398 apps/brand_profile/services.py:322
+#: apps/automations/template_views.py:398 apps/brand_profile/services.py:352
 #, python-format
 msgid "%(name)s (copy)"
 msgstr "%(name)s (cópia)"
@@ -2368,7 +2369,7 @@ msgid "Your data on %(name)s will be removed soon"
 msgstr "Os dados da organização %(name)s serão removidos em breve"
 
 #: apps/billing/models.py:74 apps/billing/models.py:296
-#: apps/billing/models.py:753 apps/brand_profile/models.py:316
+#: apps/billing/models.py:753 apps/brand_profile/models.py:370
 #: apps/composer/models.py:563 apps/composer/models.py:1039
 #: apps/notifications/models.py:43 apps/radar/reports.py:53
 #: templates/automations/log.html:80
@@ -3210,7 +3211,7 @@ msgstr "Foto"
 msgid "Highlight"
 msgstr "Destaque"
 
-#: apps/bio/blocks.py:207 templates/composer/compose.html:1052
+#: apps/bio/blocks.py:207 templates/composer/compose.html:1053
 msgid "None"
 msgstr "Nenhum"
 
@@ -3315,10 +3316,10 @@ msgstr "Separa grupos de blocos"
 
 #: apps/bio/blocks.py:256 apps/bio/blocks.py:278 apps/bio/blocks.py:314
 #: apps/bio/blocks.py:374 apps/bio/blocks.py:383 apps/bio/blocks.py:391
-#: apps/blog/forms.py:79 apps/brand_profile/forms.py:637
-#: apps/composer/forms.py:252 apps/social_accounts/models.py:767
-#: templates/bio/editor.html:342 templates/composer/compose.html:600
-#: templates/composer/compose.html:2524
+#: apps/blog/forms.py:79 apps/brand_profile/forms.py:728
+#: apps/brand_profile/forms.py:1394 apps/composer/forms.py:252
+#: apps/social_accounts/models.py:772 templates/bio/editor.html:342
+#: templates/composer/compose.html:600 templates/composer/compose.html:2559
 #: templates/composer/create_landing.html:395
 #: templates/composer/create_landing.html:578
 #: templates/composer/partials/_pinterest_pin.html:20
@@ -3502,8 +3503,9 @@ msgstr "Produto / oferta"
 msgid "Picture, name, description, price and button"
 msgstr "Foto, nome, descrição, preço e botão"
 
-#: apps/bio/blocks.py:336 apps/brand_profile/forms.py:751
-#: apps/brand_profile/forms.py:943
+#: apps/bio/blocks.py:336 apps/brand_profile/forms.py:842
+#: apps/brand_profile/forms.py:1034 apps/brand_profile/forms.py:1393
+#: apps/brand_profile/forms.py:1600 apps/brand_profile/forms.py:1618
 #: apps/social_accounts/whatsapp_templates.py:49
 #: templates/accounts/staff_team.html:30
 #: templates/ads/partials/_campaign_edit_modal.html:27
@@ -3524,7 +3526,7 @@ msgstr "Foto, nome, descrição, preço e botão"
 msgid "Name"
 msgstr "Nome"
 
-#: apps/bio/blocks.py:338 apps/brand_profile/forms.py:757
+#: apps/bio/blocks.py:338 apps/brand_profile/forms.py:848
 #: templates/billing/checkout.html:163
 msgid "Price"
 msgstr "Valor"
@@ -3852,7 +3854,7 @@ msgstr "A página chegou ao limite de %(max)d blocos."
 
 #: apps/bio/services.py:205 apps/bio/services.py:221 apps/bio/services.py:232
 #: apps/bio/services.py:263 apps/bio/views.py:333 apps/bio/views.py:381
-#: apps/brand_profile/services.py:427 apps/brand_profile/services.py:483
+#: apps/brand_profile/services.py:457 apps/brand_profile/services.py:513
 msgid "Choose an image from the gallery."
 msgstr "Escolha uma imagem da biblioteca de conteúdo."
 
@@ -4136,12 +4138,12 @@ msgstr "Aplicar este visual?"
 msgid "The image must be a JPEG, PNG or WebP of up to 5 MB."
 msgstr "A imagem deve ser JPEG, PNG ou WebP de até 5 MB."
 
-#: apps/blog/forms.py:50 apps/brand_profile/forms.py:184
+#: apps/blog/forms.py:50 apps/brand_profile/forms.py:273
 #: apps/composer/forms.py:255
 #: apps/social_accounts/whatsapp_business_profile.py:66
 #: apps/social_accounts/whatsapp_templates.py:56
 #: templates/calendar/partials/_staff_date_rows.html:33
-#: templates/composer/compose.html:1766
+#: templates/composer/compose.html:1801
 #: templates/composer/partials/template_gallery.html:35
 #: templates/composer/partials/template_gallery.html:126
 #: templates/composer/staff_idea_templates.html:44
@@ -4153,7 +4155,7 @@ msgid "Category"
 msgstr "Categoria"
 
 #: apps/blog/forms.py:51 templates/calendar/partials/_period_toolbar.html:108
-#: templates/composer/compose.html:1395
+#: templates/composer/compose.html:1430
 #: templates/composer/partials/_tag_field.html:26
 #: templates/contacts/form.html:128
 #: templates/contacts/partials/_results.html:87 templates/funnels/board.html:93
@@ -4196,7 +4198,7 @@ msgstr ""
 msgid "Remove this image"
 msgstr "Remover esta imagem"
 
-#: apps/blog/forms.py:81 apps/brand_profile/forms.py:163
+#: apps/blog/forms.py:81 apps/brand_profile/forms.py:252
 msgid "Short description"
 msgstr "Descrição curta"
 
@@ -4294,80 +4296,104 @@ msgstr "Artigo removido."
 msgid "Choose an image."
 msgstr "Escolha uma imagem."
 
-#: apps/brand_profile/forms.py:55
+#: apps/brand_profile/forms.py:60
 msgctxt "tone trait"
 msgid "Professional"
 msgstr "Profissional"
 
-#: apps/brand_profile/forms.py:56
+#: apps/brand_profile/forms.py:61
 msgctxt "tone trait"
 msgid "Friendly"
 msgstr "Amigável"
 
-#: apps/brand_profile/forms.py:57
+#: apps/brand_profile/forms.py:62
 msgctxt "tone trait"
 msgid "Didactic"
 msgstr "Didática"
 
-#: apps/brand_profile/forms.py:58
+#: apps/brand_profile/forms.py:63
 msgctxt "tone trait"
 msgid "Inspiring"
 msgstr "Inspiradora"
 
-#: apps/brand_profile/forms.py:59
+#: apps/brand_profile/forms.py:64
 msgctxt "tone trait"
 msgid "Fun"
 msgstr "Divertida"
 
-#: apps/brand_profile/forms.py:60
+#: apps/brand_profile/forms.py:65
 msgctxt "tone trait"
 msgid "Direct"
 msgstr "Direta"
 
-#: apps/brand_profile/forms.py:61
+#: apps/brand_profile/forms.py:66
 msgctxt "tone trait"
 msgid "Welcoming"
 msgstr "Acolhedora"
 
-#: apps/brand_profile/forms.py:62
+#: apps/brand_profile/forms.py:67
 msgctxt "tone trait"
 msgid "Bold"
 msgstr "Ousada"
 
-#: apps/brand_profile/forms.py:63
+#: apps/brand_profile/forms.py:68
 msgctxt "tone trait"
 msgid "Technical"
 msgstr "Técnica"
 
-#: apps/brand_profile/forms.py:64
+#: apps/brand_profile/forms.py:69
 msgctxt "tone trait"
 msgid "Sophisticated"
 msgstr "Sofisticada"
 
-#: apps/brand_profile/forms.py:161 templates/billing/checkout.html:177
+#: apps/brand_profile/forms.py:103
+#, python-format
+msgid "Each item takes up to %(max)d characters. Shorten: %(item)s"
+msgstr "Cada item tem até %(max)d caracteres. Encurte: %(item)s"
+
+#: apps/brand_profile/forms.py:108 apps/brand_profile/forms.py:1566
+#, python-format
+msgid "This list takes up to %(max)d items; %(count)d were given."
+msgstr "Esta lista aceita até %(max)d itens; foram enviados %(count)d."
+
+#: apps/brand_profile/forms.py:175
+#, python-format
+msgid "Up to %(lines)d lines and %(chars)d characters."
+msgstr "Até %(lines)d linhas e %(chars)d caracteres."
+
+#: apps/brand_profile/forms.py:211
+#, python-format
+msgid ""
+"Keep it to %(max)d lines; it has %(count)d. What does not fit here has its "
+"own field."
+msgstr ""
+"Use no máximo %(max)d linhas; o texto tem %(count)d. O que não cabe aqui tem "
+"um campo próprio."
+
+#: apps/brand_profile/forms.py:250 templates/billing/checkout.html:177
 #: templates/billing/checkout.html:229
 msgid "Brand name"
 msgstr "Nome da marca"
 
-#: apps/brand_profile/forms.py:166
+#: apps/brand_profile/forms.py:255
 msgid "What the brand does, in one or two sentences."
 msgstr "O que a marca faz, em uma ou duas frases."
 
-#: apps/brand_profile/forms.py:169
+#: apps/brand_profile/forms.py:258
 #: templates/brand_profile/partials/_identity.html:56
 msgid "Time zone"
 msgstr "Fuso horário"
 
-#: apps/brand_profile/forms.py:170
+#: apps/brand_profile/forms.py:259
 msgid "The calendar and the publishing times of this brand follow it."
 msgstr ""
 "O calendário e os horários das publicações desta marca seguem este fuso."
 
-#: apps/brand_profile/forms.py:174 templates/contacts/partials/_tabs.html:11
+#: apps/brand_profile/forms.py:263 templates/contacts/partials/_tabs.html:11
 msgid "Segments"
 msgstr "Segmentos"
 
-#: apps/brand_profile/forms.py:176
+#: apps/brand_profile/forms.py:265
 msgid ""
 "They bring each market's commemorative dates and hashtags to the Create "
 "screen and the calendar."
@@ -4375,42 +4401,42 @@ msgstr ""
 "Eles trazem as datas comemorativas e as hashtags de mercado de cada um para "
 "a tela Criar e para o calendário."
 
-#: apps/brand_profile/forms.py:185
+#: apps/brand_profile/forms.py:274
 msgid "Year founded"
 msgstr "Ano de fundação"
 
-#: apps/brand_profile/forms.py:186
+#: apps/brand_profile/forms.py:275
 #: templates/billing/partials/_staff_account_details.html:54
 msgid "Team size"
 msgstr "Tamanho da equipe"
 
-#: apps/brand_profile/forms.py:187
+#: apps/brand_profile/forms.py:276
 msgid "Where it serves"
 msgstr "Onde atende"
 
-#: apps/brand_profile/forms.py:188
+#: apps/brand_profile/forms.py:277
 #: templates/brand_profile/partials/_essentials.html:16
 msgid "About the brand"
 msgstr "Sobre a marca"
 
-#: apps/brand_profile/forms.py:190
+#: apps/brand_profile/forms.py:279
 #: templates/brand_profile/partials/_essentials.html:16
 msgid "History, mission and values, in your own words."
 msgstr "História, missão e valores, com as suas palavras."
 
-#: apps/brand_profile/forms.py:192
+#: apps/brand_profile/forms.py:281
 msgid "e.g. Digital marketing agency"
 msgstr "ex.: Agência de marketing digital"
 
-#: apps/brand_profile/forms.py:194
+#: apps/brand_profile/forms.py:283
 msgid "e.g. 5 to 10 people"
 msgstr "ex.: 5 a 10 pessoas"
 
-#: apps/brand_profile/forms.py:195
+#: apps/brand_profile/forms.py:284
 msgid "e.g. All of Brazil, mainly the South"
 msgstr "ex.: Todo o Brasil, principalmente o Sul"
 
-#: apps/brand_profile/forms.py:197
+#: apps/brand_profile/forms.py:287
 msgid ""
 "e.g. We started in 2019 to help small shops sell online without depending on "
 "marketplaces."
@@ -4418,24 +4444,24 @@ msgstr ""
 "ex.: Começamos em 2019 para ajudar pequenos lojistas a vender online sem "
 "depender de marketplaces."
 
-#: apps/brand_profile/forms.py:217
+#: apps/brand_profile/forms.py:308
 msgid "Other time zones"
 msgstr "Outros fusos horários"
 
-#: apps/brand_profile/forms.py:226
+#: apps/brand_profile/forms.py:317
 msgid "Enter the year the brand was founded, with four digits."
 msgstr "Informe o ano de fundação da marca, com quatro dígitos."
 
-#: apps/brand_profile/forms.py:245
+#: apps/brand_profile/forms.py:336
 msgid "What the brand sells"
 msgstr "O que a marca vende"
 
-#: apps/brand_profile/forms.py:246
+#: apps/brand_profile/forms.py:337
 msgid "Products, services or solutions, the way you would tell a customer."
 msgstr ""
 "Produtos, serviços ou soluções, do jeito que você contaria a um cliente."
 
-#: apps/brand_profile/forms.py:249
+#: apps/brand_profile/forms.py:341
 msgid ""
 "e.g. Websites and online shops, paid traffic and social media management for "
 "small companies."
@@ -4443,16 +4469,16 @@ msgstr ""
 "ex.: Sites e lojas virtuais, tráfego pago e gestão de redes sociais para "
 "pequenas empresas."
 
-#: apps/brand_profile/forms.py:258
+#: apps/brand_profile/forms.py:351
 msgid "Ideal customer in one sentence"
 msgstr "Cliente ideal em uma frase"
 
-#: apps/brand_profile/forms.py:259
+#: apps/brand_profile/forms.py:352
 msgid "Who buys the most and is the best fit. The personas go into detail."
 msgstr ""
 "Quem mais compra e mais combina com a marca. As personas entram nos detalhes."
 
-#: apps/brand_profile/forms.py:262
+#: apps/brand_profile/forms.py:355
 msgid ""
 "e.g. Small and medium companies that want more visibility, leads and sales "
 "online."
@@ -4460,17 +4486,17 @@ msgstr ""
 "ex.: Empresas de pequeno e médio porte que querem mais visibilidade, "
 "contatos e vendas no digital."
 
-#: apps/brand_profile/forms.py:271
+#: apps/brand_profile/forms.py:364
 msgid "Why customers choose the brand"
 msgstr "Por que os clientes escolhem a marca"
 
-#: apps/brand_profile/forms.py:272
+#: apps/brand_profile/forms.py:365
 msgid "What the brand does that others do not, in terms a customer would use."
 msgstr ""
 "O que a marca faz que as outras não fazem, com as palavras que um cliente "
 "usaria."
 
-#: apps/brand_profile/forms.py:275
+#: apps/brand_profile/forms.py:368
 msgid ""
 "e.g. One team for the site, the ads and the support, with a fixed monthly "
 "price."
@@ -4478,456 +4504,456 @@ msgstr ""
 "ex.: Uma equipe só para o site, os anúncios e o suporte, com mensalidade "
 "fixa."
 
-#: apps/brand_profile/forms.py:289
+#: apps/brand_profile/forms.py:382
 msgid "Current objective"
 msgstr "Objetivo atual"
 
-#: apps/brand_profile/forms.py:290
+#: apps/brand_profile/forms.py:383
 msgid "Focus of the moment"
 msgstr "Foco do momento"
 
-#: apps/brand_profile/forms.py:291
+#: apps/brand_profile/forms.py:384
 msgid "Starts on"
 msgstr "Começa em"
 
-#: apps/brand_profile/forms.py:292
+#: apps/brand_profile/forms.py:385
 msgid "Ends on"
 msgstr "Termina em"
 
-#: apps/brand_profile/forms.py:295
+#: apps/brand_profile/forms.py:388
 msgid ""
 "What the content is for right now. Agents steer what they write towards it."
 msgstr ""
 "Para que serve o conteúdo neste momento. Os agentes direcionam o que "
 "escrevem para isso."
 
-#: apps/brand_profile/forms.py:296
+#: apps/brand_profile/forms.py:389
 msgid "A launch, a campaign or a theme the content should favour for now."
 msgstr ""
 "Um lançamento, uma campanha ou um tema que o conteúdo deve priorizar por "
 "enquanto."
 
-#: apps/brand_profile/forms.py:297
+#: apps/brand_profile/forms.py:390
 msgid "Before this day the focus does not guide the content yet."
 msgstr "Antes desse dia o foco ainda não orienta o conteúdo."
 
-#: apps/brand_profile/forms.py:298
+#: apps/brand_profile/forms.py:391
 msgid "After this day the focus stops guiding the content."
 msgstr "Depois desse dia o foco deixa de orientar o conteúdo."
 
-#: apps/brand_profile/forms.py:302
+#: apps/brand_profile/forms.py:395
 msgid "e.g. Black Friday campaign"
 msgstr "ex.: Campanha de Black Friday"
 
-#: apps/brand_profile/forms.py:311 apps/brand_profile/forms.py:395
-#: apps/brand_profile/forms.py:964
+#: apps/brand_profile/forms.py:404 apps/brand_profile/forms.py:488
+#: apps/brand_profile/forms.py:1055
 msgid "Not defined"
 msgstr "Não definido"
 
-#: apps/brand_profile/forms.py:326
+#: apps/brand_profile/forms.py:419
 msgid "The focus cannot end before it starts."
 msgstr "O foco não pode terminar antes de começar."
 
-#: apps/brand_profile/forms.py:338
+#: apps/brand_profile/forms.py:431
 msgid "How the brand sounds"
 msgstr "Como a marca soa"
 
-#: apps/brand_profile/forms.py:343
+#: apps/brand_profile/forms.py:436
 msgid "Other traits"
 msgstr "Outros traços"
 
-#: apps/brand_profile/forms.py:345 apps/brand_profile/forms.py:366
-#: apps/brand_profile/forms.py:372 apps/brand_profile/forms.py:923
-#: apps/brand_profile/forms.py:1296
+#: apps/brand_profile/forms.py:438 apps/brand_profile/forms.py:459
+#: apps/brand_profile/forms.py:465 apps/brand_profile/forms.py:1014
+#: apps/brand_profile/forms.py:1367
 msgid "Type a word and press Enter or a comma."
 msgstr "Digite uma palavra e aperte Enter ou vírgula."
 
-#: apps/brand_profile/forms.py:346
+#: apps/brand_profile/forms.py:439
 msgid "e.g. Welcoming, straightforward"
 msgstr "ex.: Acolhedora, direta"
 
-#: apps/brand_profile/forms.py:349
+#: apps/brand_profile/forms.py:442
 #: templates/brand_profile/partials/_essentials.html:95
 msgid "Formality"
 msgstr "Formalidade"
 
-#: apps/brand_profile/forms.py:351
+#: apps/brand_profile/forms.py:444
 msgid "From a chat between friends (1) to an official statement (5)."
 msgstr "De uma conversa entre amigos (1) a um comunicado oficial (5)."
 
-#: apps/brand_profile/forms.py:355
+#: apps/brand_profile/forms.py:448
 msgid "1 · Casual"
 msgstr "1 · Casual"
 
-#: apps/brand_profile/forms.py:359
+#: apps/brand_profile/forms.py:452
 msgid "5 · Formal"
 msgstr "5 · Formal"
 
-#: apps/brand_profile/forms.py:364
+#: apps/brand_profile/forms.py:457
 #: templates/brand_profile/partials/_essentials.html:100
 msgid "Words to use"
 msgstr "Palavras para usar"
 
-#: apps/brand_profile/forms.py:367
+#: apps/brand_profile/forms.py:460
 msgid "e.g. partnership, result"
 msgstr "ex.: parceria, resultado"
 
-#: apps/brand_profile/forms.py:370
+#: apps/brand_profile/forms.py:463
 #: templates/brand_profile/partials/_essentials.html:104
 msgid "Words to avoid"
 msgstr "Palavras para evitar"
 
-#: apps/brand_profile/forms.py:373
+#: apps/brand_profile/forms.py:466
 msgid "e.g. cheap, miracle"
 msgstr "ex.: barato, milagre"
 
-#: apps/brand_profile/forms.py:379
+#: apps/brand_profile/forms.py:472
 #: templates/brand_profile/partials/_essentials.html:96
 msgid "How to address the reader"
 msgstr "Como tratar o leitor"
 
-#: apps/brand_profile/forms.py:379
+#: apps/brand_profile/forms.py:472
 #: templates/brand_profile/partials/_essentials.html:97
 msgid "Emojis"
 msgstr "Emojis"
 
-#: apps/brand_profile/forms.py:408
+#: apps/brand_profile/forms.py:501
 #, python-format
 msgid "Choose up to %(max)d traits, so the voice stays clear."
 msgstr "Escolha até %(max)d traços, para a voz ficar clara."
 
-#: apps/brand_profile/forms.py:434
+#: apps/brand_profile/forms.py:525
 msgid "Default link"
 msgstr "Link padrão"
 
-#: apps/brand_profile/forms.py:434
+#: apps/brand_profile/forms.py:525
 #: templates/brand_profile/partials/_essentials.html:62
 msgid "Call to action"
 msgstr "Chamada para ação"
 
-#: apps/brand_profile/forms.py:435
+#: apps/brand_profile/forms.py:526
 msgid "Where a post sends people when it has no link of its own."
 msgstr "Para onde uma publicação leva as pessoas quando não tem link próprio."
 
-#: apps/brand_profile/forms.py:438
+#: apps/brand_profile/forms.py:529
 msgid "e.g. Talk to us"
 msgstr "ex.: Fale com a gente"
 
-#: apps/brand_profile/forms.py:453
+#: apps/brand_profile/forms.py:544
 #, python-format
 msgid "%(name)s: when to use"
 msgstr "%(name)s: quando usar"
 
-#: apps/brand_profile/forms.py:461 apps/brand_profile/forms.py:469
+#: apps/brand_profile/forms.py:552 apps/brand_profile/forms.py:560
 #, python-format
 msgid "Link %(number)d: name"
 msgstr "Link %(number)d: nome"
 
-#: apps/brand_profile/forms.py:468
+#: apps/brand_profile/forms.py:559
 msgid "Name, e.g. Blog, Store"
 msgstr "Nome, ex.: Blog, Loja"
 
-#: apps/brand_profile/forms.py:474 apps/brand_profile/forms.py:482
+#: apps/brand_profile/forms.py:565 apps/brand_profile/forms.py:573
 #, python-format
 msgid "Link %(number)d: group"
 msgstr "Link %(number)d: grupo"
 
-#: apps/brand_profile/forms.py:481
+#: apps/brand_profile/forms.py:572
 msgid "Group (optional)"
 msgstr "Grupo (opcional)"
 
-#: apps/brand_profile/forms.py:489 apps/brand_profile/forms.py:497
+#: apps/brand_profile/forms.py:580 apps/brand_profile/forms.py:588
 #, python-format
 msgid "Link %(number)d: address"
 msgstr "Link %(number)d: endereço"
 
-#: apps/brand_profile/forms.py:502
+#: apps/brand_profile/forms.py:593
 #, python-format
 msgid "Link %(number)d: when to use"
 msgstr "Link %(number)d: quando usar"
 
-#: apps/brand_profile/forms.py:504
+#: apps/brand_profile/forms.py:595
 msgid "e.g. When the content talks to agencies"
 msgstr "ex.: Quando o conteúdo fala com agências"
 
-#: apps/brand_profile/forms.py:552
+#: apps/brand_profile/forms.py:643
 msgid "Enter a valid address, like https://mybrand.com."
 msgstr "Informe um endereço válido, como https://minhamarca.com."
 
-#: apps/brand_profile/forms.py:564 apps/brand_profile/forms.py:580
+#: apps/brand_profile/forms.py:655 apps/brand_profile/forms.py:671
 msgid "This does not look like a valid address."
 msgstr "Isso não parece um endereço válido."
 
-#: apps/brand_profile/forms.py:582
+#: apps/brand_profile/forms.py:673
 msgid "Give this link a name."
 msgstr "Dê um nome a este link."
 
-#: apps/brand_profile/forms.py:612 apps/brand_profile/services.py:317
+#: apps/brand_profile/forms.py:703 apps/brand_profile/services.py:347
 #, python-format
 msgid "This list keeps up to %(max)d items. Remove one to add another."
 msgstr "Esta lista guarda até %(max)d itens. Remova um para adicionar outro."
 
-#: apps/brand_profile/forms.py:639
+#: apps/brand_profile/forms.py:730
 msgid "Only to find it in the list."
 msgstr "Serve só para encontrar o texto na lista."
 
-#: apps/brand_profile/forms.py:640
+#: apps/brand_profile/forms.py:731
 msgid ""
 "Paste it exactly as it was published: agents learn the brand's voice from it."
 msgstr ""
 "Cole exatamente como foi publicado: os agentes aprendem a voz da marca com "
 "ele."
 
-#: apps/brand_profile/forms.py:643
+#: apps/brand_profile/forms.py:734
 msgid "e.g. Caption of the anniversary post"
 msgstr "ex.: Legenda da publicação de aniversário"
 
-#: apps/brand_profile/forms.py:685
+#: apps/brand_profile/forms.py:776
 msgid "Write the text or pick one of the published posts."
 msgstr "Escreva o texto ou escolha uma das publicações já feitas."
 
-#: apps/brand_profile/forms.py:711
+#: apps/brand_profile/forms.py:802
 msgid "e.g. Organic cotton T-shirt"
 msgstr "ex.: Camiseta de algodão orgânico"
 
-#: apps/brand_profile/forms.py:712
+#: apps/brand_profile/forms.py:803
 msgid "e.g. Monthly social media management"
 msgstr "ex.: Gestão mensal de redes sociais"
 
-#: apps/brand_profile/forms.py:715
+#: apps/brand_profile/forms.py:806
 msgid "What it is, what it is made of and what comes with it."
 msgstr "O que é, do que é feito e o que acompanha."
 
-#: apps/brand_profile/forms.py:716
+#: apps/brand_profile/forms.py:807
 msgid "What is done, how it works and what the customer receives."
 msgstr "O que é feito, como funciona e o que o cliente recebe."
 
-#: apps/brand_profile/forms.py:719
+#: apps/brand_profile/forms.py:810
 msgid "e.g. People who want basic clothes that last and are made responsibly."
 msgstr ""
 "ex.: Quem quer roupas básicas que duram e são feitas com responsabilidade."
 
-#: apps/brand_profile/forms.py:720
+#: apps/brand_profile/forms.py:811
 msgid "e.g. Small companies without a marketing team of their own."
 msgstr "ex.: Pequenas empresas sem equipe própria de marketing."
 
-#: apps/brand_profile/forms.py:723
+#: apps/brand_profile/forms.py:814
 msgid "e.g. T-shirts that lose their shape after a few washes."
 msgstr "ex.: Camisetas que deformam depois de poucas lavagens."
 
-#: apps/brand_profile/forms.py:724
+#: apps/brand_profile/forms.py:815
 msgid "e.g. Posting without a plan and seeing no result."
 msgstr "ex.: Publicar sem planejamento e não ver resultado."
 
-#: apps/brand_profile/forms.py:727
+#: apps/brand_profile/forms.py:818
 msgid "e.g. Certified cotton, made in Brazil, free exchange for 30 days."
 msgstr ""
 "ex.: Algodão certificado, feita no Brasil, troca grátis em até 30 dias."
 
-#: apps/brand_profile/forms.py:728
+#: apps/brand_profile/forms.py:819
 msgid "e.g. A monthly plan, a report with numbers and no lock-in contract."
 msgstr ""
 "ex.: Planejamento mensal, relatório com números e sem contrato de fidelidade."
 
-#: apps/brand_profile/forms.py:731
+#: apps/brand_profile/forms.py:822
 msgid "e.g. R$ 89.90"
 msgstr "ex.: R$ 89,90"
 
-#: apps/brand_profile/forms.py:732
+#: apps/brand_profile/forms.py:823
 msgid "e.g. From R$ 1,200 a month"
 msgstr "ex.: A partir de R$ 1.200 por mês"
 
-#: apps/brand_profile/forms.py:750
+#: apps/brand_profile/forms.py:841
 msgid "Is it a product or a service?"
 msgstr "É um produto ou um serviço?"
 
-#: apps/brand_profile/forms.py:753 apps/brand_profile/services.py:69
+#: apps/brand_profile/forms.py:844 apps/brand_profile/services.py:69
 #: templates/brand_profile/partials/_offer.html:27
 #: templates/brand_profile/partials/_offer.html:126
 msgid "Who it is for"
 msgstr "Para quem"
 
-#: apps/brand_profile/forms.py:754
+#: apps/brand_profile/forms.py:845
 #: templates/brand_profile/partials/_offer.html:132
 msgid "Problem it solves"
 msgstr "Problema que resolve"
 
-#: apps/brand_profile/forms.py:755 apps/brand_profile/services.py:70
+#: apps/brand_profile/forms.py:846 apps/brand_profile/services.py:70
 #: templates/brand_profile/partials/_offer.html:38
 #: templates/brand_profile/partials/_offer.html:138
 msgid "Differentiator"
 msgstr "Diferencial"
 
-#: apps/brand_profile/forms.py:756
+#: apps/brand_profile/forms.py:847
 #: templates/brand_profile/partials/_offer.html:146
 msgid "May the price be mentioned?"
 msgstr "O preço pode ser citado?"
 
-#: apps/brand_profile/forms.py:760
+#: apps/brand_profile/forms.py:851
 msgid "The examples in the fields below follow what you choose."
 msgstr "Os exemplos dos campos abaixo acompanham o que você escolher."
 
-#: apps/brand_profile/forms.py:761
+#: apps/brand_profile/forms.py:852
 msgid "What it is and what comes with it, in up to 300 characters."
 msgstr "O que é e o que acompanha, em até 300 caracteres."
 
-#: apps/brand_profile/forms.py:762
+#: apps/brand_profile/forms.py:853
 msgid "Why a customer picks this one and not another."
 msgstr "Por que o cliente escolhe esta e não outra."
 
-#: apps/brand_profile/forms.py:763
+#: apps/brand_profile/forms.py:854
 msgid "Agents only write about the price the way you allow here."
 msgstr "Os agentes só falam do preço da forma que você permitir aqui."
 
-#: apps/brand_profile/forms.py:764
+#: apps/brand_profile/forms.py:855
 msgid "As it should be written in a post."
 msgstr "Como deve aparecer em uma publicação."
 
-#: apps/brand_profile/forms.py:796 apps/brand_profile/forms.py:804
+#: apps/brand_profile/forms.py:887 apps/brand_profile/forms.py:895
 #, python-format
 msgid "Objection %(number)d"
 msgstr "Objeção %(number)d"
 
-#: apps/brand_profile/forms.py:803
+#: apps/brand_profile/forms.py:894
 msgid "What the customer says, e.g. It is too expensive"
 msgstr "O que o cliente diz, ex.: É muito caro"
 
-#: apps/brand_profile/forms.py:809 apps/brand_profile/forms.py:817
+#: apps/brand_profile/forms.py:900 apps/brand_profile/forms.py:908
 #, python-format
 msgid "Answer %(number)d"
 msgstr "Resposta %(number)d"
 
-#: apps/brand_profile/forms.py:816
+#: apps/brand_profile/forms.py:907
 msgid "How the brand answers it"
 msgstr "Como a marca responde"
 
-#: apps/brand_profile/forms.py:847
+#: apps/brand_profile/forms.py:938
 msgid "Write the objection this answers."
 msgstr "Escreva a objeção que esta resposta atende."
 
-#: apps/brand_profile/forms.py:867
+#: apps/brand_profile/forms.py:958
 msgid "e.g. +320% leads in 3 months for a technology company."
 msgstr "ex.: +320% de leads em 3 meses para uma empresa de tecnologia."
 
-#: apps/brand_profile/forms.py:869
+#: apps/brand_profile/forms.py:960
 msgid ""
 "The customer's own words, e.g. In two months the site was paying for itself."
 msgstr ""
 "As palavras do próprio cliente, ex.: Em dois meses o site já se pagava."
 
-#: apps/brand_profile/forms.py:871
+#: apps/brand_profile/forms.py:962
 msgid ""
 "e.g. We look after the social media of a chain of 12 building supply stores."
 msgstr ""
 "ex.: Cuidamos das redes sociais de uma rede de 12 lojas de materiais de "
 "construção."
 
-#: apps/brand_profile/forms.py:872
+#: apps/brand_profile/forms.py:963
 msgid "e.g. Google Partner agency since 2021."
 msgstr "ex.: Agência Google Partner desde 2021."
 
-#: apps/brand_profile/forms.py:875
+#: apps/brand_profile/forms.py:966
 msgid "The customer of the case, e.g. Bem Viver Clinic"
 msgstr "O cliente do case, ex.: Clínica Bem Viver"
 
-#: apps/brand_profile/forms.py:876
+#: apps/brand_profile/forms.py:967
 msgid "Who said it, e.g. Ana Souza, owner of Padaria Ana"
 msgstr "Quem disse, ex.: Ana Souza, dona da Padaria Ana"
 
-#: apps/brand_profile/forms.py:877
+#: apps/brand_profile/forms.py:968
 msgid "The customer's name, e.g. Casa & Obra"
 msgstr "O nome do cliente, ex.: Casa & Obra"
 
-#: apps/brand_profile/forms.py:878
+#: apps/brand_profile/forms.py:969
 msgid "Who issued it, e.g. Google"
 msgstr "Quem emitiu, ex.: Google"
 
-#: apps/brand_profile/forms.py:886
+#: apps/brand_profile/forms.py:977
 msgid "What kind of proof is it?"
 msgstr "Que tipo de prova é?"
 
-#: apps/brand_profile/forms.py:887
+#: apps/brand_profile/forms.py:978
 msgid "The proof"
 msgstr "A prova"
 
-#: apps/brand_profile/forms.py:888
+#: apps/brand_profile/forms.py:979
 msgid "Who said it or who it is about"
 msgstr "Quem disse ou de quem se trata"
 
-#: apps/brand_profile/forms.py:889
+#: apps/brand_profile/forms.py:980
 msgid "May be mentioned in the content"
 msgstr "Pode ser citada no conteúdo"
 
-#: apps/brand_profile/forms.py:892
+#: apps/brand_profile/forms.py:983
 msgid "Write it the way it may appear in a post: agents use it as written."
 msgstr ""
 "Escreva do jeito que pode aparecer em uma publicação: os agentes usam como "
 "está escrito."
 
-#: apps/brand_profile/forms.py:893
+#: apps/brand_profile/forms.py:984
 msgid "Optional. It heads the proof in the list."
 msgstr "Opcional. Aparece como título da prova na lista."
 
-#: apps/brand_profile/forms.py:894
+#: apps/brand_profile/forms.py:985
 msgid ""
 "Switched off, the proof stays here for the team and agents do not receive it."
 msgstr "Desligado, a prova fica aqui para a equipe e os agentes não a recebem."
 
-#: apps/brand_profile/forms.py:921
+#: apps/brand_profile/forms.py:1012
 msgid "Where they consume content"
 msgstr "Onde consome conteúdo"
 
-#: apps/brand_profile/forms.py:924
+#: apps/brand_profile/forms.py:1015
 msgid "e.g. Instagram, YouTube, business blogs"
 msgstr "ex.: Instagram, YouTube, blogs de negócios"
 
-#: apps/brand_profile/forms.py:927
+#: apps/brand_profile/forms.py:1018
 #: templates/brand_profile/partials/_offer.html:350
 msgid "Pains"
 msgstr "Dores"
 
-#: apps/brand_profile/forms.py:929
+#: apps/brand_profile/forms.py:1020
 msgid "What bothers them today. Type one and press Enter."
 msgstr "O que incomoda hoje. Digite um item e aperte Enter."
 
-#: apps/brand_profile/forms.py:930
+#: apps/brand_profile/forms.py:1021
 msgid "e.g. Has no time to post"
 msgstr "ex.: Não tem tempo para postar"
 
-#: apps/brand_profile/forms.py:933
+#: apps/brand_profile/forms.py:1024
 #: templates/brand_profile/partials/_offer.html:356
 msgid "Desires"
 msgstr "Desejos"
 
-#: apps/brand_profile/forms.py:935
+#: apps/brand_profile/forms.py:1026
 msgid "What they want to reach. Type one and press Enter."
 msgstr "O que quer alcançar. Digite um item e aperte Enter."
 
-#: apps/brand_profile/forms.py:936
+#: apps/brand_profile/forms.py:1027
 msgid "e.g. Sell more without depending on ads"
 msgstr "ex.: Vender mais sem depender de anúncios"
 
-#: apps/brand_profile/forms.py:944
+#: apps/brand_profile/forms.py:1035
 msgid "Who they are, in one sentence"
 msgstr "Quem é, em uma frase"
 
-#: apps/brand_profile/forms.py:945
+#: apps/brand_profile/forms.py:1036
 msgid "Segment or size"
 msgstr "Segmento ou porte"
 
-#: apps/brand_profile/forms.py:946
+#: apps/brand_profile/forms.py:1037
 msgid "How much do they know about what the brand sells?"
 msgstr "Quanto ela conhece do que a marca vende?"
 
-#: apps/brand_profile/forms.py:947
+#: apps/brand_profile/forms.py:1038
 msgid "Other information"
 msgstr "Outras informações"
 
-#: apps/brand_profile/forms.py:950
+#: apps/brand_profile/forms.py:1041
 msgid "A nickname that reminds the team who this is."
 msgstr "Um apelido que lembre a equipe de quem se trata."
 
-#: apps/brand_profile/forms.py:951
+#: apps/brand_profile/forms.py:1042
 msgid ""
 "Agents explain more to a beginner and go straight to the point with an "
 "advanced one."
@@ -4935,7 +4961,7 @@ msgstr ""
 "Os agentes explicam mais para quem é iniciante e vão direto ao ponto com "
 "quem é avançado."
 
-#: apps/brand_profile/forms.py:952
+#: apps/brand_profile/forms.py:1043
 msgid ""
 "Whatever else helps to talk to them: age, routine, words they use, what they "
 "already tried."
@@ -4943,28 +4969,29 @@ msgstr ""
 "O que mais ajudar a falar com ela: idade, rotina, palavras que usa, o que já "
 "tentou."
 
-#: apps/brand_profile/forms.py:955
+#: apps/brand_profile/forms.py:1046
 msgid "e.g. Mariana, entrepreneur"
 msgstr "ex.: Mariana, empreendedora"
 
-#: apps/brand_profile/forms.py:956
+#: apps/brand_profile/forms.py:1047
 msgid "e.g. Owns a small shop, does everything herself and has little time."
 msgstr "ex.: Dona de uma loja pequena, faz tudo sozinha e tem pouco tempo."
 
-#: apps/brand_profile/forms.py:957
+#: apps/brand_profile/forms.py:1048
 msgid "e.g. Local shops with up to 10 employees"
 msgstr "ex.: Comércios locais com até 10 funcionários"
 
-#: apps/brand_profile/forms.py:983 apps/brand_profile/services.py:74
+#: apps/brand_profile/forms.py:1065 apps/brand_profile/services.py:74
+#: apps/brand_profile/services.py:113
 #: templates/brand_profile/partials/_content.html:13
 msgid "Content strategy"
 msgstr "Estratégia de conteúdo"
 
-#: apps/brand_profile/forms.py:984
+#: apps/brand_profile/forms.py:1066
 msgid "The general direction: what the content should achieve and how."
 msgstr "A direção geral: o que o conteúdo deve alcançar e como."
 
-#: apps/brand_profile/forms.py:987
+#: apps/brand_profile/forms.py:1069
 msgid ""
 "e.g. Teach before selling: three posts that help for each one that offers "
 "something."
@@ -4972,141 +4999,141 @@ msgstr ""
 "ex.: Ensinar antes de vender: três publicações que ajudam para cada uma que "
 "oferece algo."
 
-#: apps/brand_profile/forms.py:994
+#: apps/brand_profile/forms.py:1076
 msgid "Formats the brand publishes"
 msgstr "Formatos que a marca publica"
 
-#: apps/brand_profile/forms.py:996
+#: apps/brand_profile/forms.py:1078
 msgid "Agents suggest only the formats ticked here."
 msgstr "Os agentes sugerem apenas os formatos marcados aqui."
 
-#: apps/brand_profile/forms.py:1012
+#: apps/brand_profile/forms.py:1094
 msgid "Days it publishes on"
 msgstr "Dias em que publica"
 
-#: apps/brand_profile/forms.py:1014
+#: apps/brand_profile/forms.py:1096
 msgid "The days agents plan posts for."
 msgstr "Os dias para os quais os agentes planejam publicações."
 
-#: apps/brand_profile/forms.py:1020
+#: apps/brand_profile/forms.py:1102
 #: templates/workspaces/partials/_dashboard_goal.html:29
 msgid "Posts per month"
 msgstr "Posts por mês"
 
-#: apps/brand_profile/forms.py:1024
+#: apps/brand_profile/forms.py:1106
 msgid "The same goal the dashboard follows. Leave it empty for none."
 msgstr "A mesma meta que o painel acompanha. Deixe vazio para não ter meta."
 
-#: apps/brand_profile/forms.py:1049 apps/brand_profile/services.py:77
+#: apps/brand_profile/forms.py:1131 apps/brand_profile/services.py:77
 #: templates/brand_profile/partials/_content.html:78
 msgid "Recurring themes"
 msgstr "Temas recorrentes"
 
-#: apps/brand_profile/forms.py:1051
+#: apps/brand_profile/forms.py:1133
 msgid "Type one and press Enter, in the order they matter."
 msgstr "Digite um item e aperte Enter, na ordem de importância."
 
-#: apps/brand_profile/forms.py:1052
+#: apps/brand_profile/forms.py:1134
 msgid "e.g. Mistakes that hurt results"
 msgstr "ex.: Erros que prejudicam os resultados"
 
-#: apps/brand_profile/forms.py:1073
+#: apps/brand_profile/forms.py:1150
 #: templates/brand_profile/partials/_content.html:105
 msgid "Other calls to action"
 msgstr "Outras chamadas para ação"
 
-#: apps/brand_profile/forms.py:1075 apps/brand_profile/forms.py:1081
-#: apps/brand_profile/forms.py:1087
+#: apps/brand_profile/forms.py:1152 apps/brand_profile/forms.py:1158
+#: apps/brand_profile/forms.py:1164 apps/brand_profile/forms.py:1638
 msgid "Type one and press Enter."
 msgstr "Digite um item e aperte Enter."
 
-#: apps/brand_profile/forms.py:1076
+#: apps/brand_profile/forms.py:1153
 msgid "e.g. Ask for a quote on WhatsApp"
 msgstr "ex.: Peça um orçamento pelo WhatsApp"
 
-#: apps/brand_profile/forms.py:1079
+#: apps/brand_profile/forms.py:1156
 msgid "Do (say it like this)"
 msgstr "Faça (diga assim)"
 
-#: apps/brand_profile/forms.py:1082
+#: apps/brand_profile/forms.py:1159
 msgid "e.g. Grow your results with strategy."
 msgstr "ex.: Aumente seus resultados com estratégia."
 
-#: apps/brand_profile/forms.py:1085
+#: apps/brand_profile/forms.py:1162
 msgid "Don't (avoid this)"
 msgstr "Não faça (evite isto)"
 
-#: apps/brand_profile/forms.py:1088
+#: apps/brand_profile/forms.py:1165
 msgid "e.g. Guaranteed results overnight."
 msgstr "ex.: Resultado garantido da noite para o dia."
 
-#: apps/brand_profile/forms.py:1127
-#: templates/brand_profile/partials/_visual.html:100
+#: apps/brand_profile/forms.py:1198
+#: templates/brand_profile/partials/_visual.html:133
 msgid "Main colour"
 msgstr "Cor principal"
 
-#: apps/brand_profile/forms.py:1128
-#: templates/brand_profile/partials/_visual.html:106
+#: apps/brand_profile/forms.py:1199
+#: templates/brand_profile/partials/_visual.html:139
 msgid "Secondary colour"
 msgstr "Cor secundária"
 
-#: apps/brand_profile/forms.py:1143 apps/brand_profile/forms.py:1151
+#: apps/brand_profile/forms.py:1214 apps/brand_profile/forms.py:1222
 #, python-format
 msgid "Colour %(number)d: name"
 msgstr "Cor %(number)d: nome"
 
-#: apps/brand_profile/forms.py:1150
+#: apps/brand_profile/forms.py:1221
 msgid "Name, e.g. Text, Background"
 msgstr "Nome, ex.: Texto, Fundo"
 
-#: apps/brand_profile/forms.py:1156 apps/brand_profile/forms.py:1165
+#: apps/brand_profile/forms.py:1227 apps/brand_profile/forms.py:1236
 #, python-format
 msgid "Colour %(number)d: code"
 msgstr "Cor %(number)d: código"
 
-#: apps/brand_profile/forms.py:1192 apps/brand_profile/forms.py:1200
+#: apps/brand_profile/forms.py:1263 apps/brand_profile/forms.py:1271
 msgid "Use a colour code like #7C3AED."
 msgstr "Use um código de cor como #7C3AED."
 
-#: apps/brand_profile/forms.py:1229
+#: apps/brand_profile/forms.py:1300
 msgid "Font for titles"
 msgstr "Fonte dos títulos"
 
-#: apps/brand_profile/forms.py:1229
+#: apps/brand_profile/forms.py:1300
 msgid "Font for texts"
 msgstr "Fonte dos textos"
 
-#: apps/brand_profile/forms.py:1240 apps/brand_profile/forms.py:1248
+#: apps/brand_profile/forms.py:1311 apps/brand_profile/forms.py:1319
 #, python-format
 msgid "Font %(number)d: name"
 msgstr "Fonte %(number)d: nome"
 
-#: apps/brand_profile/forms.py:1247
+#: apps/brand_profile/forms.py:1318
 msgid "Font, e.g. Playfair Display"
 msgstr "Fonte, ex.: Playfair Display"
 
-#: apps/brand_profile/forms.py:1253 apps/brand_profile/forms.py:1261
+#: apps/brand_profile/forms.py:1324 apps/brand_profile/forms.py:1332
 #, python-format
 msgid "Font %(number)d: use"
 msgstr "Fonte %(number)d: uso"
 
-#: apps/brand_profile/forms.py:1260
+#: apps/brand_profile/forms.py:1331
 msgid "Used for, e.g. Quotes, numbers"
 msgstr "Uso, ex.: Citações, números"
 
-#: apps/brand_profile/forms.py:1294
+#: apps/brand_profile/forms.py:1365
 msgid "How the images look"
 msgstr "Como são as imagens"
 
-#: apps/brand_profile/forms.py:1297
+#: apps/brand_profile/forms.py:1368
 msgid "e.g. Modern, professional, human"
 msgstr "ex.: Moderno, profissional, humano"
 
-#: apps/brand_profile/forms.py:1303
+#: apps/brand_profile/forms.py:1374
 msgid "How the images should be produced"
 msgstr "Como as imagens devem ser produzidas"
 
-#: apps/brand_profile/forms.py:1306
+#: apps/brand_profile/forms.py:1377
 msgid ""
 "e.g. Real photos of the team and the customers, natural light, no stock-"
 "photo look."
@@ -5114,7 +5141,291 @@ msgstr ""
 "ex.: Fotos reais da equipe e dos clientes, luz natural, sem cara de banco de "
 "imagens."
 
-#: apps/brand_profile/forms.py:1321
+#: apps/brand_profile/forms.py:1395
+msgid "Central concept"
+msgstr "Conceito central"
+
+#: apps/brand_profile/forms.py:1396
+#: templates/brand_profile/partials/_visual.html:81
+msgid "Mania"
+msgstr "Mania"
+
+#: apps/brand_profile/forms.py:1397
+#: templates/brand_profile/partials/_visual.html:82
+msgid "Motivation"
+msgstr "Motivação"
+
+#: apps/brand_profile/forms.py:1398
+#: templates/brand_profile/partials/_visual.html:83
+msgid "Mission"
+msgstr "Missão"
+
+#: apps/brand_profile/forms.py:1399
+#: templates/brand_profile/partials/_visual.html:84
+msgid "Comic fear"
+msgstr "Medo cômico"
+
+#: apps/brand_profile/forms.py:1400
+#: templates/brand_profile/partials/_visual.html:88
+msgid "Origin story"
+msgstr "História de origem"
+
+#: apps/brand_profile/forms.py:1403
+msgid "Who it is, in a few words."
+msgstr "Quem ele é, em poucas palavras."
+
+#: apps/brand_profile/forms.py:1404
+msgid "Who it is, how it thinks and what sets it apart from other mascots."
+msgstr "Quem ele é, como pensa e o que o diferencia de outros mascotes."
+
+#: apps/brand_profile/forms.py:1405
+msgid "Where it came from, why it was created and how it became who it is."
+msgstr "De onde veio, por que foi criado e como se tornou quem é."
+
+#: apps/brand_profile/forms.py:1408
+msgid "e.g. Pipo"
+msgstr "ex.: Pipo"
+
+#: apps/brand_profile/forms.py:1409
+msgid "e.g. The official curious one of the brand"
+msgstr "ex.: O curioso oficial da marca"
+
+#: apps/brand_profile/forms.py:1413
+msgid ""
+"e.g. Curious by nature, ironic by vocation and helpful because it can't help "
+"it. It loves to understand how things work and always ends up suggesting a "
+"solution."
+msgstr ""
+"ex.: Curioso por natureza, irônico por vocação e prestativo porque não "
+"consegue evitar. Adora entender como as coisas funcionam e sempre acaba "
+"sugerindo uma solução."
+
+#: apps/brand_profile/forms.py:1418
+msgid "e.g. Asking questions until it understands"
+msgstr "ex.: Fazer perguntas até entender"
+
+#: apps/brand_profile/forms.py:1419
+msgid "e.g. Making the routine simpler"
+msgstr "ex.: Tornar a rotina mais simples"
+
+#: apps/brand_profile/forms.py:1420
+msgid "e.g. Helping businesses get organised"
+msgstr "ex.: Ajudar negócios a se organizarem"
+
+#: apps/brand_profile/forms.py:1421
+msgid "e.g. A file called \"final final v2\""
+msgstr "ex.: Um arquivo chamado \"final final v2\""
+
+#: apps/brand_profile/forms.py:1512
+msgid "No image"
+msgstr "Sem imagem"
+
+#: apps/brand_profile/forms.py:1586
+#, python-format
+msgid "Fill in %(column)s, or clear the line."
+msgstr "Preencha %(column)s ou limpe a linha."
+
+#: apps/brand_profile/forms.py:1600 apps/brand_profile/forms.py:1669
+msgid "e.g. Curious"
+msgstr "ex.: Curioso"
+
+#: apps/brand_profile/forms.py:1601 apps/brand_profile/forms.py:1619
+msgid "How it shows"
+msgstr "Como se manifesta"
+
+#: apps/brand_profile/forms.py:1601
+msgid "What it does, how it reacts"
+msgstr "O que faz, como reage"
+
+#: apps/brand_profile/forms.py:1602 apps/brand_profile/forms.py:1620
+#: apps/brand_profile/forms.py:1633
+#: templates/intelligence/_preview_badge.html:12
+msgid "Example"
+msgstr "Exemplo"
+
+#: apps/brand_profile/forms.py:1602
+msgid "A line it would say"
+msgstr "Uma fala que ele diria"
+
+#: apps/brand_profile/forms.py:1607
+msgid "Traits"
+msgstr "Traços"
+
+#: apps/brand_profile/forms.py:1607
+msgid "Add trait"
+msgstr "Adicionar traço"
+
+#: apps/brand_profile/forms.py:1616 apps/brand_profile/services.py:84
+#: templates/brand_profile/partials/_mascot_sections.html:26
+msgid "Flaws"
+msgstr "Defeitos"
+
+#: apps/brand_profile/forms.py:1616
+msgid "Add flaw"
+msgstr "Adicionar defeito"
+
+#: apps/brand_profile/forms.py:1618
+msgid "e.g. Asks too many questions"
+msgstr "ex.: Pergunta demais"
+
+#: apps/brand_profile/forms.py:1619
+msgid "When it happens and how it ends"
+msgstr "Quando acontece e como termina"
+
+#: apps/brand_profile/forms.py:1620
+msgid "A line or a short scene"
+msgstr "Uma fala ou uma cena curta"
+
+#: apps/brand_profile/forms.py:1629
+msgid "Kinds of humour"
+msgstr "Tipos de humor"
+
+#: apps/brand_profile/forms.py:1629
+msgid "Add kind of humour"
+msgstr "Adicionar tipo de humor"
+
+#: apps/brand_profile/forms.py:1631
+msgid "Kind of humour"
+msgstr "Tipo de humor"
+
+#: apps/brand_profile/forms.py:1631
+msgid "e.g. Smart irony"
+msgstr "ex.: Ironia inteligente"
+
+#: apps/brand_profile/forms.py:1632
+#: templates/automations/flow_builder.html:1088
+#: templates/automations/flow_builder.html:1154
+#: templates/automations/flow_builder.html:1240
+msgid "How it works"
+msgstr "Como funciona"
+
+#: apps/brand_profile/forms.py:1632
+msgid "e.g. Unexpected remarks"
+msgstr "ex.: Observações inesperadas"
+
+#: apps/brand_profile/forms.py:1633
+msgid "A line in this humour"
+msgstr "Uma fala nesse humor"
+
+#: apps/brand_profile/forms.py:1636
+#: templates/brand_profile/partials/_mascot_sections.html:43
+msgid "What does not suit it"
+msgstr "O que não combina com ele"
+
+#: apps/brand_profile/forms.py:1639
+msgid "e.g. Aggressive humour"
+msgstr "ex.: Humor agressivo"
+
+#: apps/brand_profile/forms.py:1652
+msgid "Phrases by situation"
+msgstr "Falas por situação"
+
+#: apps/brand_profile/forms.py:1652
+msgid "Add phrase"
+msgstr "Adicionar fala"
+
+#: apps/brand_profile/forms.py:1654
+#: apps/social_accounts/facebook_page_profile.py:66
+#: apps/social_accounts/google_business_profile.py:62
+#: templates/social_accounts/partials/_profile_fields_google_business.html:23
+msgid "Situation"
+msgstr "Situação"
+
+#: apps/brand_profile/forms.py:1654
+msgid "e.g. Discovered something"
+msgstr "ex.: Descobriu algo"
+
+#: apps/brand_profile/forms.py:1655
+msgid "What it says"
+msgstr "O que ele diz"
+
+#: apps/brand_profile/forms.py:1655
+msgid "e.g. \"Interesting... very interesting!\""
+msgstr "ex.: \"Interessante... muito interessante!\""
+
+#: apps/brand_profile/forms.py:1661
+msgid "Signature phrase"
+msgstr "Frase de assinatura"
+
+#: apps/brand_profile/forms.py:1662
+msgid "The line people recognise it by."
+msgstr "A fala pela qual as pessoas o reconhecem."
+
+#: apps/brand_profile/forms.py:1663
+msgid "e.g. \"Just asking...\""
+msgstr "ex.: \"Só estou perguntando...\""
+
+#: apps/brand_profile/forms.py:1667 apps/brand_profile/services.py:87
+#: templates/brand_profile/partials/_mascot_sections.html:76
+msgid "Expressions and poses"
+msgstr "Expressões e poses"
+
+#: apps/brand_profile/forms.py:1667
+msgid "Add pose"
+msgstr "Adicionar pose"
+
+#: apps/brand_profile/forms.py:1669
+msgid "Expression"
+msgstr "Expressão"
+
+#: apps/brand_profile/forms.py:1670
+msgid "Pose"
+msgstr "Pose"
+
+#: apps/brand_profile/forms.py:1670
+msgid "e.g. Head slightly tilted, hand on chin"
+msgstr "ex.: Cabeça levemente inclinada, mão no queixo"
+
+#: apps/brand_profile/forms.py:1677
+msgid "How it appears in the arts"
+msgstr "Como aparece nas artes"
+
+#: apps/brand_profile/forms.py:1678
+msgid "When it shows up, where it stands in the art and what it never does."
+msgstr "Quando aparece, onde fica na arte e o que nunca faz."
+
+#: apps/brand_profile/forms.py:1683
+msgid ""
+"e.g. Always in full body, beside the product and never covering it. Keeps "
+"the official model in every pose."
+msgstr ""
+"ex.: Sempre de corpo inteiro, ao lado do produto e sem cobri-lo. Mantém o "
+"modelo oficial em todas as poses."
+
+#: apps/brand_profile/forms.py:1692 apps/brand_profile/forms.py:1694
+msgid "Series"
+msgstr "Quadro"
+
+#: apps/brand_profile/forms.py:1692
+#: templates/brand_profile/partials/_mascot_sections.html:119
+msgid "Add series"
+msgstr "Adicionar quadro"
+
+#: apps/brand_profile/forms.py:1694
+msgid "e.g. \"Just asking\""
+msgstr "ex.: \"Só estou perguntando\""
+
+#: apps/brand_profile/forms.py:1695
+msgid "What happens in it"
+msgstr "O que acontece nele"
+
+#: apps/brand_profile/forms.py:1695
+msgid "e.g. Questions that make people relate"
+msgstr "ex.: Perguntas que geram identificação"
+
+#: apps/brand_profile/forms.py:1696
+msgid "Examples"
+msgstr "Exemplos"
+
+#: apps/brand_profile/forms.py:1696
+msgid "One per line, up to 3"
+msgstr "Um por linha, até 3"
+
+#: apps/brand_profile/forms.py:1697
+msgid "e.g. Comments and shares"
+msgstr "ex.: Comentários e compartilhamentos"
+
+#: apps/brand_profile/forms.py:1708
 msgid ""
 "LOGO\n"
 "- Always use the official files; never redraw, distort, tilt, outline or add "
@@ -5160,16 +5471,16 @@ msgstr ""
 "- O texto sobre a imagem precisa continuar fácil de ler e não pode cobrir "
 "rostos ou produtos."
 
-#: apps/brand_profile/forms.py:1350 apps/brand_profile/services.py:82
-#: templates/brand_profile/partials/_visual.html:191
+#: apps/brand_profile/forms.py:1737 apps/brand_profile/services.py:89
+#: templates/brand_profile/partials/_visual.html:224
 msgid "Usage guidelines"
 msgstr "Diretrizes de uso"
 
-#: apps/brand_profile/forms.py:1351
+#: apps/brand_profile/forms.py:1738
 msgid "Rules for the logo, colours, typography and images."
 msgstr "Regras para a logo, as cores, a tipografia e as imagens."
 
-#: apps/brand_profile/forms.py:1354
+#: apps/brand_profile/forms.py:1742
 msgid ""
 "e.g. Never stretch the logo or place it over busy photos. Titles always in "
 "the main colour."
@@ -5258,7 +5569,7 @@ msgid "Mention the exact price"
 msgstr "Citar o preço exato"
 
 #: apps/brand_profile/models.py:191 templates/analytics/_shopee_orders.html:24
-#: templates/composer/compose.html:982
+#: templates/composer/compose.html:983
 msgid "Product"
 msgstr "Produto"
 
@@ -5294,7 +5605,7 @@ msgstr "Intermediário"
 
 #: apps/brand_profile/models.py:255
 #: templates/automations/flow_builder.html:1190
-#: templates/composer/compose.html:1235 templates/composer/compose.html:1378
+#: templates/composer/compose.html:1270 templates/composer/compose.html:1413
 msgid "Advanced"
 msgstr "Avançado"
 
@@ -5326,11 +5637,11 @@ msgstr "Referência visual"
 msgid "Mascot reference"
 msgstr "Referência do mascote"
 
-#: apps/brand_profile/models.py:317
+#: apps/brand_profile/models.py:371
 msgid "Accepted"
 msgstr "Aceita"
 
-#: apps/brand_profile/models.py:318
+#: apps/brand_profile/models.py:372
 msgid "Dismissed"
 msgstr "Dispensada"
 
@@ -5438,80 +5749,99 @@ msgid "Writing rules"
 msgstr "Regras de escrita"
 
 #: apps/brand_profile/services.py:79
-#: templates/brand_profile/partials/_visual.html:93
+#: templates/brand_profile/partials/_visual.html:126
 msgid "Brand colours"
 msgstr "Cores da marca"
 
 #: apps/brand_profile/services.py:80 templates/bio/editor.html:336
-#: templates/brand_profile/partials/_visual.html:123
+#: templates/brand_profile/partials/_visual.html:156
 msgid "Typography"
 msgstr "Tipografia"
 
 #: apps/brand_profile/services.py:81
-#: templates/brand_profile/partials/_visual.html:160
+#: templates/brand_profile/partials/_visual.html:193
 msgid "Image style"
 msgstr "Estilo de imagem"
 
-#: apps/brand_profile/services.py:87
+#: apps/brand_profile/services.py:82
+#: templates/brand_profile/partials/_visual.html:70
+msgid "Mascot"
+msgstr "Mascote"
+
+#: apps/brand_profile/services.py:83
+#: templates/brand_profile/partials/_mascot_sections.html:14
+msgid "Personality traits"
+msgstr "Traços de personalidade"
+
+#: apps/brand_profile/services.py:85 apps/composer/idea_icons.py:82
+#: templates/brand_profile/partials/_mascot_sections.html:38
+msgid "Humour"
+msgstr "Humor"
+
+#: apps/brand_profile/services.py:86
+#: templates/brand_profile/partials/_mascot_sections.html:54
+msgid "How it talks"
+msgstr "Como ele fala"
+
+#: apps/brand_profile/services.py:88
+#: templates/brand_profile/partials/_mascot_sections.html:105
+msgid "Content series"
+msgstr "Quadros editoriais"
+
+#: apps/brand_profile/services.py:94
 msgid "Reference text"
 msgstr "Texto de referência"
 
-#: apps/brand_profile/services.py:88 apps/composer/idea_icons.py:33
+#: apps/brand_profile/services.py:95 apps/composer/idea_icons.py:33
 #: templates/brand_profile/partials/_offer.html:72
 msgid "Offer"
 msgstr "Oferta"
 
-#: apps/brand_profile/services.py:89
+#: apps/brand_profile/services.py:96
 msgid "Proof"
 msgstr "Prova"
 
-#: apps/brand_profile/services.py:90
+#: apps/brand_profile/services.py:97
 msgid "Persona"
 msgstr "Persona"
 
-#: apps/brand_profile/services.py:96
+#: apps/brand_profile/services.py:103
 #: templates/brand_profile/partials/_essentials.html:110
 msgid "Reference texts"
 msgstr "Textos de referência"
 
-#: apps/brand_profile/services.py:104
-#: templates/brand_profile/partials/_body.html:34
-msgid "Essentials"
-msgstr "Essencial"
+#: apps/brand_profile/services.py:111
+msgid "Brand and voice"
+msgstr "Marca e voz"
 
-#: apps/brand_profile/services.py:105
-msgid "Offer and audience"
-msgstr "Oferta e público"
+#: apps/brand_profile/services.py:112
+msgid "Products and customers"
+msgstr "Produtos e clientes"
 
-#: apps/brand_profile/services.py:106
-msgid "Content"
-msgstr "Conteúdo"
+#: apps/brand_profile/services.py:114
+msgid "Visual identity"
+msgstr "Identidade visual"
 
-#: apps/brand_profile/services.py:107
-#: templates/intelligence/_score_video_hook_result.html:92
-msgid "Visual"
-msgstr "Visual"
-
-#: apps/brand_profile/services.py:399
+#: apps/brand_profile/services.py:429
 msgid "This image could not be used as the logo. Try another one."
 msgstr "Não foi possível usar esta imagem como logo. Tente outra."
 
-#: apps/brand_profile/services.py:424
+#: apps/brand_profile/services.py:454
 msgid "Unknown kind of image."
 msgstr "Tipo de imagem desconhecido."
 
-#: apps/brand_profile/services.py:450
+#: apps/brand_profile/services.py:480
 #, python-format
 msgid "This list keeps up to %(max)d images. Remove one to add another."
 msgstr ""
 "Esta lista guarda até %(max)d imagens. Remova uma para adicionar outra."
 
-#: apps/brand_profile/services.py:641
+#: apps/brand_profile/services.py:760
 #, python-format
 msgid "Time to review the profile of %(brand)s"
 msgstr "Hora de revisar o perfil de %(brand)s"
 
-#: apps/brand_profile/services.py:642
+#: apps/brand_profile/services.py:761
 msgid "Check that what the AI agents know about the brand is still true."
 msgstr ""
 "Confira se o que os agentes de IA sabem sobre a marca continua valendo."
@@ -5521,22 +5851,22 @@ msgstr ""
 msgid "New: %(item)s"
 msgstr "Novo item: %(item)s"
 
-#: apps/brand_profile/suggestions.py:50
+#: apps/brand_profile/suggestions.py:54
 #, python-format
 msgid "Unknown section: %(section)s."
 msgstr "Seção desconhecida: %(section)s."
 
-#: apps/brand_profile/suggestions.py:73
+#: apps/brand_profile/suggestions.py:77
 msgid "Send the fields to change in values."
 msgstr "Envie em values os campos a alterar."
 
-#: apps/brand_profile/suggestions.py:78
+#: apps/brand_profile/suggestions.py:82
 #, python-format
 msgid "None of the fields sent belong to this section. Its fields: %(fields)s."
 msgstr ""
 "Nenhum dos campos enviados pertence a esta seção. Os campos dela: %(fields)s."
 
-#: apps/brand_profile/suggestions.py:84
+#: apps/brand_profile/suggestions.py:88
 msgid ""
 "This brand already has many suggestions waiting. Ask the team to answer them "
 "first."
@@ -5544,42 +5874,42 @@ msgstr ""
 "Esta marca já tem muitas sugestões aguardando. Peça à equipe para respondê-"
 "las primeiro."
 
-#: apps/brand_profile/views.py:175
+#: apps/brand_profile/views.py:190
 msgid "Profile saved."
 msgstr "Perfil salvo."
 
-#: apps/brand_profile/views.py:197 apps/brand_profile/views.py:265
-#: apps/brand_profile/views.py:278
+#: apps/brand_profile/views.py:212 apps/brand_profile/views.py:280
+#: apps/brand_profile/views.py:293
 msgid "Saved."
 msgstr "Salvo."
 
-#: apps/brand_profile/views.py:228 apps/brand_profile/views.py:291
+#: apps/brand_profile/views.py:243 apps/brand_profile/views.py:306
 msgid "Removed."
 msgstr "Removido."
 
-#: apps/brand_profile/views.py:240
+#: apps/brand_profile/views.py:255
 msgid "Order changed."
 msgstr "Ordem alterada."
 
-#: apps/brand_profile/views.py:252
+#: apps/brand_profile/views.py:267
 msgid "Offer duplicated."
 msgstr "Oferta duplicada."
 
-#: apps/brand_profile/views.py:318 apps/brand_profile/views.py:341
+#: apps/brand_profile/views.py:333 apps/brand_profile/views.py:356
 msgid "Suggestion accepted."
 msgstr "Sugestão aceita."
 
-#: apps/brand_profile/views.py:340
+#: apps/brand_profile/views.py:355
 msgid ""
 "This suggestion no longer fits as it is. Open it to adjust before accepting."
 msgstr ""
 "Esta sugestão não cabe mais como está. Abra para ajustar antes de aceitar."
 
-#: apps/brand_profile/views.py:349
+#: apps/brand_profile/views.py:364
 msgid "Suggestion dismissed."
 msgstr "Sugestão dispensada."
 
-#: apps/brand_profile/views.py:357
+#: apps/brand_profile/views.py:372
 msgid "Profile marked as reviewed."
 msgstr "Perfil marcado como revisado."
 
@@ -7071,7 +7401,7 @@ msgstr "Você só pode mover as suas publicações."
 msgid "You don't have permission to approve posts."
 msgstr "Você não tem permissão para aprovar publicações."
 
-#: apps/calendar/status_board.py:131 apps/composer/views.py:1778
+#: apps/calendar/status_board.py:131 apps/composer/views.py:1791
 msgid "This post has to be approved before it is scheduled."
 msgstr "Esta publicação precisa ser aprovada antes de ser agendada."
 
@@ -7549,7 +7879,7 @@ msgid "Deadline"
 msgstr "Prazo"
 
 #: apps/composer/idea_icons.py:51 apps/composer/models.py:559
-#: apps/composer/services.py:1295 apps/social_accounts/models.py:806
+#: apps/composer/services.py:1295 apps/social_accounts/models.py:811
 #: apps/tasks/creative_formats.py:171 templates/accounts/settings.html:47
 msgid "Photo"
 msgstr "Foto"
@@ -7563,10 +7893,6 @@ msgstr "Educativo"
 #: templates/support/chat_history_detail.html:7
 msgid "Conversation"
 msgstr "Conversa"
-
-#: apps/composer/idea_icons.py:82
-msgid "Humour"
-msgstr "Humor"
 
 #: apps/composer/idea_icons.py:89
 msgid "Flag"
@@ -7655,14 +7981,14 @@ msgid "Post"
 msgstr "Publicação"
 
 #: apps/composer/models.py:556 apps/composer/services.py:1292
-#: apps/social_accounts/models.py:803 apps/tasks/creative_formats.py:102
+#: apps/social_accounts/models.py:808 apps/tasks/creative_formats.py:102
 #: apps/tasks/creative_formats.py:119 apps/tasks/creative_formats.py:150
 msgctxt "publishing format"
 msgid "Story"
 msgstr "Story"
 
 #: apps/composer/models.py:558 apps/composer/services.py:1294
-#: apps/social_accounts/models.py:805
+#: apps/social_accounts/models.py:810
 msgid "Shorts"
 msgstr "Shorts"
 
@@ -7722,22 +8048,22 @@ msgstr ""
 "O %(platform)s precisa de uma imagem ou um vídeo. Adicione um a esta "
 "publicação antes de agendá-la."
 
-#: apps/composer/services.py:749 templates/composer/compose.html:2583
+#: apps/composer/services.py:749 templates/composer/compose.html:2618
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Story needs at least one photo or video."
 msgstr "Um Story precisa de pelo menos uma foto ou um vídeo."
 
-#: apps/composer/services.py:751 templates/composer/compose.html:2584
+#: apps/composer/services.py:751 templates/composer/compose.html:2619
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Reel needs exactly one video."
 msgstr "Um Reel precisa de exatamente um vídeo."
 
-#: apps/composer/services.py:753 templates/composer/compose.html:2585
+#: apps/composer/services.py:753 templates/composer/compose.html:2620
 #: templates/composer/partials/_preview_vertical.html:101
 msgid "A Short needs exactly one video."
 msgstr "Um Short precisa de exatamente um vídeo."
 
-#: apps/composer/services.py:754 templates/composer/compose.html:2600
+#: apps/composer/services.py:754 templates/composer/compose.html:2635
 #: templates/composer/partials/_preview_vertical.html:16
 #: templates/composer/partials/_preview_vertical.html:22
 msgid "A profile photo needs exactly one image."
@@ -7761,7 +8087,7 @@ msgstr ""
 "O %(platform)s aceita vídeos de até %(limit)d MB no Story e este tem "
 "%(size).1f MB. Comprima o vídeo ou publique-o como Reels."
 
-#: apps/composer/services.py:907 templates/composer/compose.html:2588
+#: apps/composer/services.py:907 templates/composer/compose.html:2623
 msgid ""
 "YouTube only makes Shorts of vertical or square videos and this one is "
 "horizontal. Use a vertical video, or publish it as an ordinary video."
@@ -7873,12 +8199,12 @@ msgstr ""
 "Nenhum horário livre dentro do período de agendamento — adicione horários de "
 "publicação ou libere um."
 
-#: apps/composer/views.py:710
+#: apps/composer/views.py:721
 #, python-format
 msgid "Select a Pinterest board for %(account)s."
 msgstr "Selecione uma pasta do Pinterest para %(account)s."
 
-#: apps/composer/views.py:832
+#: apps/composer/views.py:843
 #, python-format
 msgid ""
 "%(account)s: Instagram publishes a single video in the feed as a Reel. "
@@ -7887,27 +8213,27 @@ msgstr ""
 "%(account)s: o Instagram publica um vídeo único no feed como Reel. Escolha "
 "Feed ou Reels, não os dois."
 
-#: apps/composer/views.py:903
+#: apps/composer/views.py:914
 #, python-format
 msgid "%(platforms)s can only publish videos."
 msgid_plural "%(platforms)s can only publish videos."
 msgstr[0] "O %(platforms)s só publica vídeos."
 msgstr[1] "%(platforms)s só publicam vídeos."
 
-#: apps/composer/views.py:912
+#: apps/composer/views.py:923
 #, python-format
 msgid "%(platforms)s needs an image or a video."
 msgid_plural "%(platforms)s need an image or a video."
 msgstr[0] "O %(platforms)s precisa de uma imagem ou um vídeo."
 msgstr[1] "%(platforms)s precisam de uma imagem ou um vídeo."
 
-#: apps/composer/views.py:924
+#: apps/composer/views.py:935
 msgid "Add a video to this post, or deselect that account."
 msgid_plural "Add a video to this post, or deselect those accounts."
 msgstr[0] "Adicione um vídeo a esta publicação ou desmarque essa conta."
 msgstr[1] "Adicione um vídeo a esta publicação ou desmarque essas contas."
 
-#: apps/composer/views.py:932
+#: apps/composer/views.py:943
 msgid "Add an image or a video to this post, or deselect that account."
 msgid_plural ""
 "Add an image or a video to this post, or deselect those accounts."
@@ -7916,113 +8242,113 @@ msgstr[0] ""
 msgstr[1] ""
 "Adicione uma imagem ou um vídeo a esta publicação ou desmarque essas contas."
 
-#: apps/composer/views.py:1744
+#: apps/composer/views.py:1757
 msgid "This post is already being saved."
 msgstr "Esta publicação já está sendo salva."
 
-#: apps/composer/views.py:1818 templates/composer/compose.html:2574
+#: apps/composer/views.py:1831 templates/composer/compose.html:2609
 msgid "Scheduled time must be in the future."
 msgstr "O horário agendado precisa estar no futuro."
 
-#: apps/composer/views.py:1831
+#: apps/composer/views.py:1844
 msgid "Date and time required."
 msgstr "Data e hora são obrigatórias."
 
-#: apps/composer/views.py:1854 apps/composer/views.py:1898
+#: apps/composer/views.py:1867 apps/composer/views.py:1911
 msgid "No active queue found for the selected channel."
 msgstr "Nenhuma fila ativa encontrada para o canal selecionado."
 
-#: apps/composer/views.py:2178
+#: apps/composer/views.py:2191
 msgid "Read-only — not saved"
 msgstr "Somente leitura — não salvo"
 
-#: apps/composer/views.py:2216
+#: apps/composer/views.py:2229
 msgid "Nothing to save yet"
 msgstr "Nada para salvar ainda"
 
-#: apps/composer/views.py:2246
+#: apps/composer/views.py:2259
 #, python-format
 msgid "Saved %(time)s"
 msgstr "Salvo às %(time)s"
 
-#: apps/composer/views.py:2506 apps/composer/views.py:3504
-#: apps/composer/views.py:4546
+#: apps/composer/views.py:2519 apps/composer/views.py:3517
+#: apps/composer/views.py:4559
 msgid "No file provided"
 msgstr "Nenhum arquivo enviado"
 
-#: apps/composer/views.py:2511
+#: apps/composer/views.py:2524
 msgid "Only image files are allowed"
 msgstr "Apenas arquivos de imagem são permitidos"
 
-#: apps/composer/views.py:2757
+#: apps/composer/views.py:2770
 msgid "Could not read video duration."
 msgstr "Não foi possível ler a duração do vídeo."
 
-#: apps/composer/views.py:2772
+#: apps/composer/views.py:2785
 msgid "Could not extract frames."
 msgstr "Não foi possível extrair os quadros."
 
-#: apps/composer/views.py:2813
+#: apps/composer/views.py:2826
 msgid "Missing search query"
 msgstr "Informe um termo de busca"
 
-#: apps/composer/views.py:2826
+#: apps/composer/views.py:2839
 msgid "Could not reach Unsplash. Try again."
 msgstr "Não foi possível acessar o Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2831
+#: apps/composer/views.py:2844
 msgid "Unsplash rate limit reached. Try again in a few minutes."
 msgstr ""
 "Limite de requisições do Unsplash atingido. Tente novamente em alguns "
 "minutos."
 
-#: apps/composer/views.py:2833 templates/composer/compose.html:2562
+#: apps/composer/views.py:2846 templates/composer/compose.html:2597
 #: templates/media_library/_stock_photos.html:12
 msgid "Unsplash search failed. Try again."
 msgstr "A busca no Unsplash falhou. Tente novamente."
 
-#: apps/composer/views.py:2861
+#: apps/composer/views.py:2874
 msgid "Unexpected response from Unsplash. Try again."
 msgstr "Resposta inesperada do Unsplash. Tente novamente."
 
-#: apps/composer/views.py:2901
+#: apps/composer/views.py:2914
 msgid "No photos selected"
 msgstr "Nenhuma foto selecionada"
 
-#: apps/composer/views.py:2904
+#: apps/composer/views.py:2917
 #, python-format
 msgid "Select at most %(count)s photos per import."
 msgstr "Selecione no máximo %(count)s fotos por importação."
 
-#: apps/composer/views.py:3029 templates/media_library/_stock_photos.html:13
+#: apps/composer/views.py:3042 templates/media_library/_stock_photos.html:13
 msgid "Could not import the selected photos."
 msgstr "Não foi possível importar as fotos selecionadas."
 
-#: apps/composer/views.py:3076 apps/composer/views.py:3128
+#: apps/composer/views.py:3089 apps/composer/views.py:3141
 msgid "Pinterest refused to renew the connection. Reconnect the account."
 msgstr "O Pinterest recusou renovar a conexão. Reconecte a conta."
 
-#: apps/composer/views.py:3094 templates/composer/compose.html:2599
+#: apps/composer/views.py:3107 templates/composer/compose.html:2634
 msgid "Failed to fetch boards"
 msgstr "Não foi possível carregar as pastas"
 
-#: apps/composer/views.py:3124
+#: apps/composer/views.py:3137
 msgid "This pin has no Pinterest id yet."
 msgstr "Este pin ainda não tem ID no Pinterest."
 
-#: apps/composer/views.py:3134
+#: apps/composer/views.py:3147
 msgid "Pinterest did not answer for this pin."
 msgstr "O Pinterest não respondeu sobre este pin."
 
-#: apps/composer/views.py:3166
+#: apps/composer/views.py:3179
 msgid "Name the board."
 msgstr "Dê um nome à pasta."
 
-#: apps/composer/views.py:3174 templates/composer/compose.html:2595
+#: apps/composer/views.py:3187 templates/composer/compose.html:2630
 msgid "Pinterest did not create the board."
 msgstr "O Pinterest não criou a pasta."
 
-#: apps/composer/views.py:3214
+#: apps/composer/views.py:3227
 msgid ""
 "Place search isn't enabled for this app on Meta yet: it needs the Page "
 "Public Metadata Access feature approved in App Review."
@@ -8030,24 +8356,24 @@ msgstr ""
 "A busca de locais ainda não está liberada para este app na Meta: ela precisa "
 "do recurso Page Public Metadata Access aprovado na revisão do app."
 
-#: apps/composer/views.py:3218
+#: apps/composer/views.py:3231
 msgid "Could not search places right now. Try again in a moment."
 msgstr "Não foi possível buscar locais agora. Tente de novo em instantes."
 
-#: apps/composer/views.py:3686 apps/composer/views.py:3775
-#: apps/composer/views.py:3836
+#: apps/composer/views.py:3699 apps/composer/views.py:3788
+#: apps/composer/views.py:3849
 msgid "This post has already published and can't be edited."
 msgstr "Esta publicação já foi publicada e não pode ser editada."
 
-#: apps/composer/views.py:3881
+#: apps/composer/views.py:3894
 msgid "Marked as published. Thank you!"
 msgstr "Marcado como publicado. Obrigado!"
 
-#: apps/composer/views.py:3958
+#: apps/composer/views.py:3971
 msgid "You don't have permission to delete this post."
 msgstr "Você não tem permissão para excluir esta publicação."
 
-#: apps/composer/views.py:4036
+#: apps/composer/views.py:4049
 #, python-format
 msgid ""
 "%(network)s didn't give this post's link. The post may be gone from there, "
@@ -8056,30 +8382,30 @@ msgstr ""
 "%(network)s não informou o link desta publicação. Ela pode ter sido removida "
 "de lá, ou a conta pode precisar ser reconectada."
 
-#: apps/composer/views.py:4096
+#: apps/composer/views.py:4109
 msgid "Brainstorming"
 msgstr "Brainstorming"
 
-#: apps/composer/views.py:4097
+#: apps/composer/views.py:4110
 msgctxt "idea column"
 msgid "Under review"
 msgstr "Em avaliação"
 
-#: apps/composer/views.py:4098
+#: apps/composer/views.py:4111
 msgctxt "idea column"
 msgid "Approved"
 msgstr "Aprovadas"
 
-#: apps/composer/views.py:4099
+#: apps/composer/views.py:4112
 msgctxt "idea column"
 msgid "Discarded"
 msgstr "Descartadas"
 
-#: apps/composer/views.py:4131
+#: apps/composer/views.py:4144
 msgid "This is a place to plan ✍️ your content"
 msgstr "Este é o lugar para planejar ✍️ seu conteúdo"
 
-#: apps/composer/views.py:4133
+#: apps/composer/views.py:4146
 msgid ""
 "Save your Ideas before converting them into posts. Brainstorm, plan ahead, "
 "and keep everything organized in one place."
@@ -8087,91 +8413,91 @@ msgstr ""
 "Salve suas ideias antes de transformá-las em publicações. Tenha ideias, "
 "planeje com antecedência e mantenha tudo organizado em um só lugar."
 
-#: apps/composer/views.py:4165
+#: apps/composer/views.py:4178
 msgid "First ideas to explore."
 msgstr "Ideias iniciais para explorar."
 
-#: apps/composer/views.py:4166
+#: apps/composer/views.py:4179
 msgid "Weighing whether it works and in which format."
 msgstr "Analisando a viabilidade e o formato."
 
-#: apps/composer/views.py:4167
+#: apps/composer/views.py:4180
 msgid "Ideas ready for production."
 msgstr "Ideias prontas para produção."
 
-#: apps/composer/views.py:4168
+#: apps/composer/views.py:4181
 msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
-#: apps/composer/views.py:4387 apps/media_library/cropping.py:32
+#: apps/composer/views.py:4400 apps/media_library/cropping.py:32
 #: apps/media_library/services.py:1195 apps/media_library/views.py:445
 #: apps/tasks/views.py:1040
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
 
-#: apps/composer/views.py:4460
+#: apps/composer/views.py:4473
 msgid "The template is now one of your ideas."
 msgstr "O modelo agora é uma das suas ideias."
 
-#: apps/composer/views.py:4961
+#: apps/composer/views.py:4974
 msgid "Name is required."
 msgstr "O nome é obrigatório."
 
-#: apps/composer/views.py:4990
+#: apps/composer/views.py:5003
 msgid "Column must be empty before deleting."
 msgstr "A coluna precisa estar vazia antes de ser excluída."
 
-#: apps/composer/views.py:5054
+#: apps/composer/views.py:5067
 msgid "Give the category a name and a colour."
 msgstr "Dê um nome e uma cor para a categoria."
 
-#: apps/composer/views.py:5059
+#: apps/composer/views.py:5072
 msgid "This brand already has a category with this name."
 msgstr "Esta marca já tem uma categoria com esse nome."
 
-#: apps/composer/views.py:5245
+#: apps/composer/views.py:5258
 msgid "CSV file too large (max 5 MB)."
 msgstr "Arquivo CSV muito grande (máx. 5 MB)."
 
-#: apps/composer/views.py:5255
+#: apps/composer/views.py:5268
 msgid "CSV file is empty."
 msgstr "O arquivo CSV está vazio."
 
-#: apps/composer/views.py:5567
+#: apps/composer/views.py:5580
 msgid "Tag name is required."
 msgstr "O nome da tag é obrigatório."
 
-#: apps/composer/views.py:5570
+#: apps/composer/views.py:5583
 msgid "Unknown tag kind."
 msgstr "Tipo de etiqueta desconhecido."
 
-#: apps/composer/views.py:5585
+#: apps/composer/views.py:5598
 msgid "Group name is required."
 msgstr "O nome do grupo é obrigatório."
 
-#: apps/composer/views.py:5596
+#: apps/composer/views.py:5609
 msgid "A group with this name already exists."
 msgstr "Já existe um grupo com este nome."
 
-#: apps/composer/views.py:5619
+#: apps/composer/views.py:5632
 msgid "The template was not sent."
 msgstr "O modelo não foi enviado."
 
-#: apps/composer/views.py:5632
+#: apps/composer/views.py:5645
 #, python-format
 msgid "You already have %(count)s templates waiting for approval."
 msgstr "Você já tem %(count)s modelos aguardando aprovação."
 
-#: apps/composer/views.py:5637
+#: apps/composer/views.py:5650
 msgid "Template sent. Thank you!"
 msgstr "Modelo enviado. Obrigado!"
 
-#: apps/composer/views.py:5638
+#: apps/composer/views.py:5651
 msgid "It reaches every brand's shelf once our team approves it."
 msgstr "Ele aparece para todas as marcas assim que a nossa equipe aprovar."
 
-#: apps/composer/views.py:5670
+#: apps/composer/views.py:5683
 msgid "This tag no longer exists."
 msgstr "Esta tag não existe mais."
 
@@ -9482,8 +9808,8 @@ msgstr "Atribuir"
 #: templates/calendar/partials/_delete_post_modal.html:81
 #: templates/calendar/partials/_post_actions_menu.html:43
 #: templates/calendar/partials/_post_card.html:194
-#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1819
-#: templates/composer/compose.html:2558
+#: templates/calendar/staff_dates.html:79 templates/composer/compose.html:1854
+#: templates/composer/compose.html:2593
 #: templates/composer/create_landing.html:473
 #: templates/composer/create_landing.html:659
 #: templates/composer/create_landing.html:718
@@ -9530,7 +9856,7 @@ msgstr ""
 "variáveis."
 
 #: apps/inbox/models.py:17 templates/approvals/partials/comment_form.html:40
-#: templates/composer/compose.html:1591
+#: templates/composer/compose.html:1626
 #: templates/composer/partials/_preview_post.html:193
 #: templates/composer/partials/_preview_post.html:268
 #: templates/tasks/partials/_task_modal.html:164
@@ -10696,7 +11022,7 @@ msgstr "Facebook"
 msgid "TikTok"
 msgstr "TikTok"
 
-#: apps/organizations/models.py:32 templates/composer/compose.html:1316
+#: apps/organizations/models.py:32 templates/composer/compose.html:1351
 msgid "YouTube"
 msgstr "YouTube"
 
@@ -10744,7 +11070,7 @@ msgstr "Mais de 50 clientes"
 msgid "Retail and e-commerce"
 msgstr "Varejo e e-commerce"
 
-#: apps/organizations/models.py:51 templates/composer/compose.html:984
+#: apps/organizations/models.py:51 templates/composer/compose.html:985
 msgid "Food and drink"
 msgstr "Comidas e bebidas"
 
@@ -10999,7 +11325,7 @@ msgid "Not read yet. The reading runs once a week, or now with the button."
 msgstr ""
 "Ainda não lida. A leitura roda uma vez por semana, ou agora pelo botão."
 
-#: apps/radar/models.py:24 apps/social_accounts/models.py:74
+#: apps/radar/models.py:24 apps/social_accounts/models.py:79
 #: templates/social_accounts/partials/_status_badge.html:24
 msgid "Error"
 msgstr "Erro"
@@ -12032,7 +12358,7 @@ msgstr ""
 "Esta é uma marca de demonstração, por isso os posts dela nunca são "
 "publicados nas redes sociais."
 
-#: apps/social_accounts/error_messages.py:108
+#: apps/social_accounts/error_messages.py:111
 msgid ""
 "The network refused to delete this post with the permissions this account "
 "granted. Reconnect the account, or untick the option to remove the post only "
@@ -12042,7 +12368,7 @@ msgstr ""
 "concedeu. Reconecte a conta ou desmarque a opção para remover a publicação "
 "só do Connekt Flow."
 
-#: apps/social_accounts/error_messages.py:111
+#: apps/social_accounts/error_messages.py:114
 msgid ""
 "The network was unavailable, so the post wasn't deleted. Try again in a "
 "moment."
@@ -12050,7 +12376,7 @@ msgstr ""
 "A rede estava indisponível, então a publicação não foi excluída. Tente "
 "novamente em instantes."
 
-#: apps/social_accounts/error_messages.py:112
+#: apps/social_accounts/error_messages.py:115
 msgid ""
 "The network's request limit was reached, so the post wasn't deleted. Try "
 "again later."
@@ -12058,7 +12384,7 @@ msgstr ""
 "O limite de requisições da rede foi atingido, então a publicação não foi "
 "excluída. Tente novamente mais tarde."
 
-#: apps/social_accounts/error_messages.py:114
+#: apps/social_accounts/error_messages.py:117
 msgid ""
 "The network refused to delete this post. It may already be gone, or be one "
 "it doesn't let apps delete, such as a post used in an ad. Untick the option "
@@ -12069,11 +12395,11 @@ msgstr ""
 "publicação usada em anúncio. Desmarque a opção para removê-la só do Connekt "
 "Flow."
 
-#: apps/social_accounts/error_messages.py:117
+#: apps/social_accounts/error_messages.py:120
 msgid "The post couldn't be deleted from the network. Try again."
 msgstr "Não foi possível excluir a publicação da rede. Tente novamente."
 
-#: apps/social_accounts/error_messages.py:120
+#: apps/social_accounts/error_messages.py:123
 msgid ""
 "The network refused to change this post with the permissions this account "
 "granted. Reconnect the account."
@@ -12081,7 +12407,7 @@ msgstr ""
 "A rede recusou a alteração desta publicação com as permissões que esta conta "
 "concedeu. Reconecte a conta."
 
-#: apps/social_accounts/error_messages.py:122
+#: apps/social_accounts/error_messages.py:125
 msgid ""
 "The network was unavailable, so the post wasn't changed. Try again in a "
 "moment."
@@ -12089,7 +12415,7 @@ msgstr ""
 "A rede estava indisponível, então a publicação não foi alterada. Tente "
 "novamente em instantes."
 
-#: apps/social_accounts/error_messages.py:123
+#: apps/social_accounts/error_messages.py:126
 msgid ""
 "The network's request limit was reached, so the post wasn't changed. Try "
 "again later."
@@ -12097,7 +12423,7 @@ msgstr ""
 "O limite de requisições da rede foi atingido, então a publicação não foi "
 "alterada. Tente novamente mais tarde."
 
-#: apps/social_accounts/error_messages.py:125
+#: apps/social_accounts/error_messages.py:128
 msgid ""
 "The network refused to change this post. It may already be gone, or be one "
 "it doesn't let apps edit, such as a post used in an ad."
@@ -12106,11 +12432,11 @@ msgstr ""
 "ou ser de um tipo que a rede não deixa aplicativos editarem, como uma "
 "publicação usada em anúncio."
 
-#: apps/social_accounts/error_messages.py:128
+#: apps/social_accounts/error_messages.py:131
 msgid "The post couldn't be changed on the network. Try again."
 msgstr "Não foi possível alterar a publicação na rede. Tente novamente."
 
-#: apps/social_accounts/error_messages.py:131
+#: apps/social_accounts/error_messages.py:134
 msgid ""
 "WhatsApp refused this with the permissions this number granted. Reconnect "
 "the number and try again."
@@ -12118,13 +12444,13 @@ msgstr ""
 "O WhatsApp recusou o pedido com as permissões que este número concedeu. "
 "Reconecte o número e tente de novo."
 
-#: apps/social_accounts/error_messages.py:133
+#: apps/social_accounts/error_messages.py:136
 msgid "WhatsApp was unavailable or limiting requests. Try again in a moment."
 msgstr ""
 "O WhatsApp estava indisponível ou limitando as requisições. Tente de novo em "
 "instantes."
 
-#: apps/social_accounts/error_messages.py:135
+#: apps/social_accounts/error_messages.py:138
 msgid ""
 "WhatsApp refused this template. Check that the name isn't already used in "
 "this language and that the message fits the category."
@@ -12132,11 +12458,11 @@ msgstr ""
 "O WhatsApp recusou este modelo. Confira se o nome já não é usado neste "
 "idioma e se a mensagem combina com a categoria."
 
-#: apps/social_accounts/error_messages.py:138
+#: apps/social_accounts/error_messages.py:141
 msgid "WhatsApp didn't answer as expected. Try again."
 msgstr "O WhatsApp não respondeu como esperado. Tente de novo."
 
-#: apps/social_accounts/error_messages.py:142
+#: apps/social_accounts/error_messages.py:145
 #, python-format
 msgid ""
 "%(platform)s refused this with the permissions this connection granted. "
@@ -12145,7 +12471,7 @@ msgstr ""
 "%(platform)s recusou a operação com as permissões concedidas nesta conexão. "
 "Reconecte a conta e tente de novo."
 
-#: apps/social_accounts/error_messages.py:144
+#: apps/social_accounts/error_messages.py:147
 #, python-format
 msgid ""
 "%(platform)s was unavailable or limiting requests. Try again in a moment."
@@ -12153,7 +12479,7 @@ msgstr ""
 "%(platform)s estava indisponível ou limitando as requisições. Tente de novo "
 "em instantes."
 
-#: apps/social_accounts/error_messages.py:145
+#: apps/social_accounts/error_messages.py:148
 #, python-format
 msgid ""
 "%(platform)s refused these details. Check what you filled in and try again."
@@ -12161,17 +12487,17 @@ msgstr ""
 "%(platform)s recusou esses dados. Confira o que você preencheu e tente de "
 "novo."
 
-#: apps/social_accounts/error_messages.py:146
+#: apps/social_accounts/error_messages.py:149
 #, python-format
 msgid "%(platform)s didn't answer as expected. Try again."
 msgstr "%(platform)s não respondeu como esperado. Tente de novo."
 
-#: apps/social_accounts/error_messages.py:616
+#: apps/social_accounts/error_messages.py:619
 #, python-format
 msgid "%(platform)s refused the connection, so the account wasn't connected."
 msgstr "%(platform)s recusou a conexão, então a conta não foi conectada."
 
-#: apps/social_accounts/error_messages.py:618
+#: apps/social_accounts/error_messages.py:621
 #, python-format
 msgid ""
 "%(platform)s refused the connection, so the account wasn't connected. "
@@ -12180,7 +12506,7 @@ msgstr ""
 "%(platform)s recusou a conexão, então a conta não foi conectada. "
 "%(platform)s informou: “%(reason)s”"
 
-#: apps/social_accounts/error_messages.py:621
+#: apps/social_accounts/error_messages.py:624
 #, python-format
 msgid ""
 "%(platform)s is temporarily unavailable, so the account wasn't connected. "
@@ -12189,11 +12515,11 @@ msgstr ""
 "%(platform)s está temporariamente indisponível, então a conta não foi "
 "conectada. Tente novamente em alguns minutos."
 
-#: apps/social_accounts/error_messages.py:623
+#: apps/social_accounts/error_messages.py:626
 msgid "Failed to connect account. Please try again."
 msgstr "Não foi possível conectar a conta. Tente novamente."
 
-#: apps/social_accounts/error_messages.py:660
+#: apps/social_accounts/error_messages.py:663
 msgid "The platform"
 msgstr "A plataforma"
 
@@ -12204,12 +12530,6 @@ msgstr "Bio"
 #: apps/social_accounts/facebook_page_profile.py:61
 msgid "Price range"
 msgstr "Faixa de preço"
-
-#: apps/social_accounts/facebook_page_profile.py:66
-#: apps/social_accounts/google_business_profile.py:62
-#: templates/social_accounts/partials/_profile_fields_google_business.html:23
-msgid "Situation"
-msgstr "Situação"
 
 #: apps/social_accounts/facebook_page_profile.py:67
 #: apps/social_accounts/google_business_profile.py:63
@@ -12282,78 +12602,78 @@ msgstr ""
 msgid "Google can take a few minutes to show the change."
 msgstr "O Google pode levar alguns minutos para mostrar a alteração."
 
-#: apps/social_accounts/models.py:63
+#: apps/social_accounts/models.py:68
 msgid "Not checked"
 msgstr "Não verificado"
 
-#: apps/social_accounts/models.py:64
+#: apps/social_accounts/models.py:69
 msgid "Checking"
 msgstr "Verificando"
 
-#: apps/social_accounts/models.py:65
+#: apps/social_accounts/models.py:70
 msgid "Ready"
 msgstr "Pronto"
 
-#: apps/social_accounts/models.py:66
+#: apps/social_accounts/models.py:71
 msgid "Reconnect required"
 msgstr "Reconexão necessária"
 
-#: apps/social_accounts/models.py:67
+#: apps/social_accounts/models.py:72
 msgid "Operator attention required"
 msgstr "Requer atenção do operador"
 
-#: apps/social_accounts/models.py:68
+#: apps/social_accounts/models.py:73
 msgid "Temporary failure"
 msgstr "Falha temporária"
 
-#: apps/social_accounts/models.py:72
+#: apps/social_accounts/models.py:77
 #: templates/social_accounts/partials/_status_badge.html:14
 msgid "Token Expiring"
 msgstr "Token expirando"
 
-#: apps/social_accounts/models.py:73
+#: apps/social_accounts/models.py:78
 #: templates/social_accounts/partials/_status_badge.html:19
 msgid "Disconnected"
 msgstr "Desconectada"
 
-#: apps/social_accounts/models.py:720
+#: apps/social_accounts/models.py:725
 msgid "Video Title"
 msgstr "Título do vídeo"
 
-#: apps/social_accounts/models.py:728
+#: apps/social_accounts/models.py:733
 msgid "Pin Title"
 msgstr "Título do Pin"
 
-#: apps/social_accounts/models.py:758
+#: apps/social_accounts/models.py:763
 msgid "Article Title"
 msgstr "Título do artigo"
 
-#: apps/social_accounts/models.py:759
+#: apps/social_accounts/models.py:764
 msgid "Body (Markdown)"
 msgstr "Corpo (Markdown)"
 
-#: apps/social_accounts/models.py:768
+#: apps/social_accounts/models.py:773
 #: templates/calendar/partials/list_view.html:14
 #: templates/composer/manual_publish.html:43
 msgid "Caption"
 msgstr "Legenda"
 
-#: apps/social_accounts/models.py:796
+#: apps/social_accounts/models.py:801
 #, python-format
 msgid "%(platform)s Stories"
 msgstr "%(platform)s Stories"
 
-#: apps/social_accounts/models.py:797
+#: apps/social_accounts/models.py:802
 #, python-format
 msgid "%(platform)s Reels"
 msgstr "%(platform)s Reels"
 
-#: apps/social_accounts/models.py:798
+#: apps/social_accounts/models.py:803
 #, python-format
 msgid "%(platform)s Shorts"
 msgstr "%(platform)s Shorts"
 
-#: apps/social_accounts/models.py:799
+#: apps/social_accounts/models.py:804
 #, python-format
 msgid "%(platform)s photo"
 msgstr "%(platform)s · Foto"
@@ -13348,10 +13668,10 @@ msgstr "Não foi possível salvar a imagem. Tente novamente."
 #: templates/brand_profile/partials/_profile_image.html:21
 #: templates/brand_profile/partials/_profile_image.html:23
 #: templates/brand_profile/partials/_row_remove_button.html:8
-#: templates/brand_profile/partials/_tags_field.html:35
+#: templates/brand_profile/partials/_tags_field.html:36
 #: templates/calendar/partials/_staff_date_rows.html:18
 #: templates/client_portal/admin/partials/client_row.html:54
-#: templates/composer/compose.html:1297
+#: templates/composer/compose.html:1332
 #: templates/composer/partials/_place_picker.html:20
 #: templates/composer/partials/_template_art_items.html:39
 #: templates/composer/partials/feeds_tab.html:93
@@ -14341,8 +14661,8 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/components/_confirm_dialog.html:36
 #: templates/components/_period_picker.html:47
 #: templates/composer/categories.html:45 templates/composer/categories.html:91
-#: templates/composer/compose.html:1200 templates/composer/compose.html:2313
-#: templates/composer/compose.html:2389 templates/composer/compose.html:2477
+#: templates/composer/compose.html:1235 templates/composer/compose.html:2348
+#: templates/composer/compose.html:2424 templates/composer/compose.html:2512
 #: templates/composer/create_landing.html:281
 #: templates/composer/create_landing.html:800
 #: templates/composer/create_landing.html:836
@@ -15148,7 +15468,7 @@ msgstr ""
 
 #: templates/ads/campaign_new.html:34
 #: templates/ads/pinterest/campaign_new.html:27
-#: templates/composer/compose.html:2541 templates/tasks/board.html:64
+#: templates/composer/compose.html:2576 templates/tasks/board.html:64
 #: templates/tasks/board.html:69
 msgid "Everyone"
 msgstr "Todos"
@@ -15649,7 +15969,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/calendar/partials/publish_calendar_shell.html:56
 #: templates/calendar/partials/publish_calendar_shell.html:68
 #: templates/components/_media_preview.html:23
-#: templates/composer/compose.html:2149
+#: templates/composer/compose.html:2184
 #: templates/composer/create_landing.html:362
 #: templates/composer/create_landing.html:475
 #: templates/composer/create_landing.html:548
@@ -15857,7 +16177,7 @@ msgstr "Adicionar"
 
 #: templates/ads/partials/_creative_source.html:30
 #: templates/affiliates/_new_affiliate_modal.html:32
-#: templates/composer/compose.html:2535
+#: templates/composer/compose.html:2570
 msgid "Change"
 msgstr "Alterar"
 
@@ -18307,7 +18627,7 @@ msgstr "compartilhado com o cliente"
 #: templates/billing/staff_account.html:93
 #: templates/calendar/partials/_list_row.html:64
 #: templates/client_portal/activity.html:46
-#: templates/composer/compose.html:2025 templates/composer/compose.html:2057
+#: templates/composer/compose.html:2060 templates/composer/compose.html:2092
 #: templates/composer/drafts_list.html:34
 #: templates/composer/partials/feed_events_batch.html:41
 #: templates/funnels/board.html:143
@@ -18327,7 +18647,7 @@ msgstr "Ver alterações"
 
 #: templates/approvals/partials/_approval_row.html:102
 #: templates/client_portal/_client_card.html:64
-#: templates/composer/compose.html:2036
+#: templates/composer/compose.html:2071
 #: templates/composer/staff_idea_templates.html:91
 #: templates/tasks/partials/_task_modal.html:278
 msgid "Approve"
@@ -18524,7 +18844,7 @@ msgstr "Começar com um fluxo pronto"
 #: templates/automations/flow_builder.html:1124
 #: templates/automations/flow_builder.html:1148
 #: templates/automations/flow_builder.html:1596
-#: templates/composer/compose.html:2555
+#: templates/composer/compose.html:2590
 #: templates/composer/partials/_crop_editor.html:64
 msgid "Saving…"
 msgstr "Salvando…"
@@ -19049,12 +19369,6 @@ msgstr ""
 "Até 23 horas: as plataformas só aceitam uma mensagem até 24 horas depois da "
 "última interação da pessoa."
 
-#: templates/automations/flow_builder.html:1088
-#: templates/automations/flow_builder.html:1154
-#: templates/automations/flow_builder.html:1240
-msgid "How it works"
-msgstr "Como funciona"
-
 #: templates/automations/flow_builder.html:1089
 msgid ""
 "The step connected after this one only runs when the time is up. The other "
@@ -19344,14 +19658,14 @@ msgid "Search images…"
 msgstr "Buscar imagens…"
 
 #: templates/automations/flow_builder.html:1657
-#: templates/composer/compose.html:2537
+#: templates/composer/compose.html:2572
 #: templates/composer/partials/media_picker.html:271
 #: templates/tasks/partials/_art_thumb.html:46
 msgid "Uploading…"
 msgstr "Enviando…"
 
 #: templates/automations/flow_builder.html:1657
-#: templates/composer/compose.html:2538
+#: templates/composer/compose.html:2573
 #: templates/composer/partials/_media_picker_modal.html:75
 #: templates/media_library/library_index.html:43
 msgid "Upload"
@@ -20762,7 +21076,7 @@ msgstr "Dê um nome acima para começar a desenhá-lo na tela."
 msgid "Dismiss"
 msgstr "Dispensar"
 
-#: templates/base.html:317 templates/composer/compose.html:2570
+#: templates/base.html:317 templates/composer/compose.html:2605
 #: templates/media_library/_video_trimmer.html:28
 msgid "Something went wrong. Please try again."
 msgstr "Algo deu errado. Tente novamente."
@@ -20911,7 +21225,7 @@ msgid "Create workspace"
 msgstr "Criar marca"
 
 #: templates/base.html:1233 templates/base.html:1289
-#: templates/calendar/queues.html:64 templates/composer/compose.html:1198
+#: templates/calendar/queues.html:64 templates/composer/compose.html:1233
 #: templates/composer/create_landing.html:4
 #: templates/composer/create_landing.html:288
 #: templates/composer/create_landing.html:843
@@ -23813,7 +24127,7 @@ msgstr "Abrir página"
 #: templates/calendar/calendar.html:4 templates/calendar/calendar.html:565
 #: templates/calendar/calendar.html:597
 #: templates/calendar/partials/_list_row.html:107
-#: templates/composer/compose.html:2526
+#: templates/composer/compose.html:2561
 msgid "Publish"
 msgstr "Publicar"
 
@@ -24589,8 +24903,8 @@ msgstr "Se o texto ainda a usa, a imagem deixa de aparecer nele."
 #: templates/brand_profile/partials/_offer.html:21
 #: templates/brand_profile/partials/_offer.html:32
 #: templates/brand_profile/partials/_offer.html:43
-#: templates/brand_profile/partials/_visual.html:165
-#: templates/brand_profile/partials/_visual.html:196
+#: templates/brand_profile/partials/_visual.html:198
+#: templates/brand_profile/partials/_visual.html:229
 msgid "Nothing written yet."
 msgstr "Nada escrito ainda."
 
@@ -24720,6 +25034,10 @@ msgstr "Editar perfil"
 #: templates/brand_profile/partials/_body.html:26
 msgid "Profile sections"
 msgstr "Seções do perfil"
+
+#: templates/brand_profile/partials/_body.html:34
+msgid "Essentials"
+msgstr "Essencial"
 
 #: templates/brand_profile/partials/_body.html:38
 #, python-format
@@ -25025,6 +25343,91 @@ msgstr ""
 "A marca guarda até %(max)s links com nome próprio. Remova um para adicionar "
 "outro."
 
+#: templates/brand_profile/partials/_mascot_list_fields.html:42
+#, python-format
+msgid "Up to %(max)s lines. A line left empty is not kept."
+msgstr "Até %(max)s linhas. Uma linha deixada vazia não é guardada."
+
+#: templates/brand_profile/partials/_mascot_sections.html:14
+msgid "What it is like, how each trait shows and a line that shows it."
+msgstr "Como ele é, como cada traço se manifesta e uma fala que o mostra."
+
+#: templates/brand_profile/partials/_mascot_sections.html:19
+msgid "No trait yet."
+msgstr "Nenhum traço ainda."
+
+#: templates/brand_profile/partials/_mascot_sections.html:19
+msgid "Add traits"
+msgstr "Adicionar traços"
+
+#: templates/brand_profile/partials/_mascot_sections.html:26
+msgid ""
+"What makes it imperfect, and funny: they feed its humour, never frustration."
+msgstr ""
+"O que o torna imperfeito, e engraçado: alimentam o humor, nunca a frustração."
+
+#: templates/brand_profile/partials/_mascot_sections.html:31
+msgid "No flaw yet."
+msgstr "Nenhum defeito ainda."
+
+#: templates/brand_profile/partials/_mascot_sections.html:31
+msgid "Add flaws"
+msgstr "Adicionar defeitos"
+
+#: templates/brand_profile/partials/_mascot_sections.html:38
+msgid "The kinds of humour that are its signature, and what does not suit it."
+msgstr ""
+"Os tipos de humor que são a sua assinatura e o que não combina com ele."
+
+#: templates/brand_profile/partials/_mascot_sections.html:47
+msgid "Its humour is not written yet."
+msgstr "O humor dele ainda não foi escrito."
+
+#: templates/brand_profile/partials/_mascot_sections.html:47
+msgid "Describe its humour"
+msgstr "Descrever o humor"
+
+#: templates/brand_profile/partials/_mascot_sections.html:54
+msgid "Its signature phrase and what it says in each situation."
+msgstr "A frase de assinatura e o que ele diz em cada situação."
+
+#: templates/brand_profile/partials/_mascot_sections.html:69
+msgid "How it talks is not written yet."
+msgstr "O jeito de falar dele ainda não foi escrito."
+
+#: templates/brand_profile/partials/_mascot_sections.html:69
+msgid "Add its phrases"
+msgstr "Adicionar falas"
+
+#: templates/brand_profile/partials/_mascot_sections.html:76
+msgid ""
+"How it appears in the arts, and the official pose of each expression with "
+"its image."
+msgstr ""
+"Como aparece nas artes e a pose oficial de cada expressão, com a imagem dela."
+
+#: templates/brand_profile/partials/_mascot_sections.html:98
+msgid "Its expressions and poses are not written yet."
+msgstr "As expressões e poses dele ainda não foram escritas."
+
+#: templates/brand_profile/partials/_mascot_sections.html:98
+msgid "Add expressions"
+msgstr "Adicionar expressões"
+
+#: templates/brand_profile/partials/_mascot_sections.html:105
+msgid "The recurring formats it leads, with examples and what each is for."
+msgstr ""
+"Os formatos recorrentes que ele protagoniza, com exemplos e para que serve "
+"cada um."
+
+#: templates/brand_profile/partials/_mascot_sections.html:114
+msgid "Objective:"
+msgstr "Objetivo:"
+
+#: templates/brand_profile/partials/_mascot_sections.html:119
+msgid "No series yet."
+msgstr "Nenhum quadro ainda."
+
 #: templates/brand_profile/partials/_objection_fields.html:11
 #: templates/brand_profile/partials/_offer.html:154
 msgid "Common objections"
@@ -25318,69 +25721,77 @@ msgstr "Outras variações"
 msgid "Add variation from the gallery"
 msgstr "Adicionar variação da biblioteca de conteúdo"
 
-#: templates/brand_profile/partials/_visual.html:69
-msgid "Mascot"
-msgstr "Mascote"
-
-#: templates/brand_profile/partials/_visual.html:69
+#: templates/brand_profile/partials/_visual.html:70
 msgid ""
-"If the brand has a mascot, or wants one: images that show how it looks, in "
-"different poses and expressions, for whoever creates it or uses it in the "
-"arts."
+"If the brand has a mascot, or wants one: who it is, how it behaves, talks "
+"and appears, for whoever creates it or uses it in the content and the arts."
 msgstr ""
-"Se a marca tem um mascote, ou quer ter um: imagens que mostram como ele é, "
-"em poses e expressões diferentes, para quem vai criá-lo ou usá-lo nas artes."
+"Se a marca tem um mascote, ou quer ter: quem ele é, como age, fala e "
+"aparece, para quem o cria ou o usa nos conteúdos e nas artes."
 
-#: templates/brand_profile/partials/_visual.html:78
+#: templates/brand_profile/partials/_visual.html:91
+msgid "Who the mascot is, its concept and its story are not written yet."
+msgstr ""
+"Quem é o mascote, o conceito e a história dele ainda não foram escritos."
+
+#: templates/brand_profile/partials/_visual.html:92
+msgid "Describe the mascot"
+msgstr "Descrever o mascote"
+
+#: templates/brand_profile/partials/_visual.html:99
+msgid "Images"
+msgstr "Imagens"
+
+#: templates/brand_profile/partials/_visual.html:107
 msgid "No mascot image yet."
 msgstr "Nenhuma imagem do mascote ainda."
 
-#: templates/brand_profile/partials/_visual.html:85
-#: templates/brand_profile/partials/_visual.html:184
+#: templates/brand_profile/partials/_visual.html:114
+#: templates/brand_profile/partials/_visual.html:217
 msgid "Add images from the gallery"
 msgstr "Adicionar imagens da biblioteca de conteúdo"
 
-#: templates/brand_profile/partials/_visual.html:93
+#: templates/brand_profile/partials/_visual.html:126
 msgid "The two main colours and the ones that go with them."
 msgstr "As duas cores principais e as que as acompanham."
 
-#: templates/brand_profile/partials/_visual.html:117
+#: templates/brand_profile/partials/_visual.html:150
 msgid "No colour yet."
 msgstr "Nenhuma cor ainda."
 
-#: templates/brand_profile/partials/_visual.html:123
+#: templates/brand_profile/partials/_visual.html:156
 msgid "The typefaces of the brand's titles and texts."
 msgstr "As fontes dos títulos e dos textos da marca."
 
-#: templates/brand_profile/partials/_visual.html:135
+#: templates/brand_profile/partials/_visual.html:168
 msgid "Titles"
 msgstr "Títulos"
 
-#: templates/brand_profile/partials/_visual.html:141
+#: templates/brand_profile/partials/_visual.html:174
 msgid "Texts"
 msgstr "Textos"
 
-#: templates/brand_profile/partials/_visual.html:147
+#: templates/brand_profile/partials/_visual.html:180
 msgid "Other font"
 msgstr "Outra fonte"
 
-#: templates/brand_profile/partials/_visual.html:153
+#: templates/brand_profile/partials/_visual.html:186
 msgid "No typeface yet."
 msgstr "Nenhuma fonte ainda."
 
-#: templates/brand_profile/partials/_visual.html:160
+#: templates/brand_profile/partials/_visual.html:193
 msgid "How the brand's photos, videos and arts look."
 msgstr "Como são as fotos, os vídeos e as artes da marca."
 
-#: templates/brand_profile/partials/_visual.html:169
+#: templates/brand_profile/partials/_visual.html:202
 msgid "Reference images"
 msgstr "Imagens de referência"
 
-#: templates/brand_profile/partials/_visual.html:177
+#: templates/brand_profile/partials/_visual.html:210
 msgid "No reference image yet."
 msgstr "Nenhuma imagem de referência ainda."
 
-#: templates/brand_profile/partials/_visual.html:191
+#: templates/brand_profile/partials/_visual.html:224
 msgid "What may and may not be done with the brand's identity."
 msgstr "O que pode e o que não pode ser feito com a identidade da marca."
 
@@ -25553,7 +25964,7 @@ msgid "Item"
 msgstr "Item"
 
 #: templates/calendar/partials/_day_posts.html:41
-#: templates/composer/compose.html:1935
+#: templates/composer/compose.html:1970
 msgid "Time"
 msgstr "Hora"
 
@@ -25570,12 +25981,12 @@ msgid "No posts on this day."
 msgstr "Nenhuma publicação neste dia."
 
 #: templates/calendar/partials/_delete_post_modal.html:39
-#: templates/composer/compose.html:2458
+#: templates/composer/compose.html:2493
 msgid "Delete post?"
 msgstr "Excluir publicação?"
 
 #: templates/calendar/partials/_delete_post_modal.html:40
-#: templates/composer/compose.html:2459
+#: templates/composer/compose.html:2494
 msgid ""
 "This action cannot be undone. The post and all associated data will be "
 "permanently removed."
@@ -25584,13 +25995,13 @@ msgstr ""
 "serão removidos permanentemente."
 
 #: templates/calendar/partials/_delete_post_modal.html:46
-#: templates/composer/compose.html:2465
+#: templates/composer/compose.html:2500
 #, python-format
 msgid "Also delete it from %(network)s"
 msgstr "Excluir também do %(network)s"
 
 #: templates/calendar/partials/_delete_post_modal.html:47
-#: templates/composer/compose.html:2466
+#: templates/composer/compose.html:2501
 msgid ""
 "Unticked, the post stays live there and only its record here is removed."
 msgstr ""
@@ -25598,7 +26009,7 @@ msgstr ""
 "removido."
 
 #: templates/calendar/partials/_delete_post_modal.html:50
-#: templates/composer/compose.html:2471
+#: templates/composer/compose.html:2506
 #, python-format
 msgid ""
 "This post stays live on %(network)s: it can't be deleted from here. Only its "
@@ -25608,7 +26019,7 @@ msgstr ""
 "aqui. Só o registro no Connekt Flow é removido."
 
 #: templates/calendar/partials/_delete_post_modal.html:59
-#: templates/composer/compose.html:2480
+#: templates/composer/compose.html:2515
 msgid "The post couldn't be deleted. Try again."
 msgstr "Não foi possível excluir a publicação. Tente novamente."
 
@@ -26794,7 +27205,7 @@ msgstr ""
 "Campos compartilhados, como a legenda, também são usados por aquela "
 "publicação — editá-los aqui altera o registro dela."
 
-#: templates/composer/compose.html:623 templates/composer/compose.html:2522
+#: templates/composer/compose.html:623 templates/composer/compose.html:2557
 msgid "Post content"
 msgstr "Conteúdo da publicação"
 
@@ -26802,7 +27213,7 @@ msgstr "Conteúdo da publicação"
 msgid "What would you like to share?"
 msgstr "O que você quer compartilhar?"
 
-#: templates/composer/compose.html:665 templates/composer/compose.html:2248
+#: templates/composer/compose.html:665 templates/composer/compose.html:2283
 msgid "Search Unsplash"
 msgstr "Buscar no Unsplash"
 
@@ -26885,11 +27296,11 @@ msgstr "Disponível em breve"
 msgid "AI assistant"
 msgstr "Assistente IA"
 
-#: templates/composer/compose.html:935
+#: templates/composer/compose.html:936
 msgid "Customization"
 msgstr "Personalização"
 
-#: templates/composer/compose.html:944
+#: templates/composer/compose.html:945
 msgid ""
 "The post may go out with black bars or be cropped by the platform. Adjust "
 "the crop of these media."
@@ -26897,15 +27308,15 @@ msgstr ""
 "A publicação pode sair com bordas pretas ou ser cortada pela plataforma. "
 "Ajuste o corte dessas mídias."
 
-#: templates/composer/compose.html:948
+#: templates/composer/compose.html:949
 msgid "Adjust"
 msgstr "Ajustar"
 
-#: templates/composer/compose.html:965
+#: templates/composer/compose.html:966
 msgid "Notify me to publish the Story by hand"
 msgstr "Me avisar para publicar o Story manualmente"
 
-#: templates/composer/compose.html:968
+#: templates/composer/compose.html:969
 msgid ""
 "Nothing is sent to the platform. At the scheduled time you get an e-mail and "
 "a notification with the media to download and the caption to copy, so you "
@@ -26915,7 +27326,7 @@ msgstr ""
 "e uma notificação com a mídia para baixar e a legenda para copiar, e publica "
 "pelo app com música, figurinhas ou enquetes."
 
-#: templates/composer/compose.html:969
+#: templates/composer/compose.html:970
 msgid ""
 "Stories disappear after 24 hours and are published without the caption. Use "
 "a vertical photo or video (9:16)."
@@ -26923,44 +27334,44 @@ msgstr ""
 "Stories somem depois de 24 horas e são publicados sem a legenda. Use uma "
 "foto ou vídeo na vertical (9:16)."
 
-#: templates/composer/compose.html:975
+#: templates/composer/compose.html:976
 msgid "Photo category"
 msgstr "Categoria da foto"
 
-#: templates/composer/compose.html:979
+#: templates/composer/compose.html:980
 msgid "Additional"
 msgstr "Adicional"
 
-#: templates/composer/compose.html:980
+#: templates/composer/compose.html:981
 msgid "Exterior"
 msgstr "Fachada"
 
-#: templates/composer/compose.html:981
+#: templates/composer/compose.html:982
 msgid "Interior"
 msgstr "Interior"
 
-#: templates/composer/compose.html:983
+#: templates/composer/compose.html:984
 msgid "At work"
 msgstr "No trabalho"
 
-#: templates/composer/compose.html:985
+#: templates/composer/compose.html:986
 msgid "Menu"
 msgstr "Cardápio"
 
-#: templates/composer/compose.html:986
+#: templates/composer/compose.html:987
 msgid "Common area"
 msgstr "Áreas comuns"
 
-#: templates/composer/compose.html:987
+#: templates/composer/compose.html:988
 msgid "Rooms"
 msgstr "Quartos"
 
-#: templates/composer/compose.html:988
+#: templates/composer/compose.html:989
 msgctxt "google business photo"
 msgid "Team"
 msgstr "Equipe"
 
-#: templates/composer/compose.html:990
+#: templates/composer/compose.html:991
 msgid ""
 "Adds the image to the photos on your Business Profile instead of creating a "
 "post. The caption becomes the photo description."
@@ -26968,11 +27379,11 @@ msgstr ""
 "Adiciona a imagem às fotos do seu Perfil da Empresa em vez de criar uma "
 "postagem. A legenda vira a descrição da foto."
 
-#: templates/composer/compose.html:1007
+#: templates/composer/compose.html:1008
 msgid "Caption for this channel"
 msgstr "Legenda para este canal"
 
-#: templates/composer/compose.html:1038
+#: templates/composer/compose.html:1039
 msgid ""
 "Facebook doesn't take a location or a feeling on a feed video. A Reel takes "
 "the location."
@@ -26980,28 +27391,28 @@ msgstr ""
 "O Facebook não aceita localização nem sentimento em vídeo do feed. O Reels "
 "aceita a localização."
 
-#: templates/composer/compose.html:1043 templates/composer/compose.html:1094
+#: templates/composer/compose.html:1044 templates/composer/compose.html:1096
 msgid "Shown on the feed post and on Reels. Stories don't take a location."
 msgstr ""
 "Aparece na publicação do feed e nos Reels. Stories não aceitam localização."
 
-#: templates/composer/compose.html:1049
+#: templates/composer/compose.html:1050
 msgid "Feeling / activity"
 msgstr "Sentimento / atividade"
 
-#: templates/composer/compose.html:1057
+#: templates/composer/compose.html:1058
 msgid "Feed post only: text, link or up to 10 photos."
 msgstr "Só na publicação do feed: texto, link ou até 10 fotos."
 
-#: templates/composer/compose.html:1077
+#: templates/composer/compose.html:1078
 msgid "Collaborators"
 msgstr "Colaboradores"
 
-#: templates/composer/compose.html:1079 templates/composer/compose.html:1087
+#: templates/composer/compose.html:1080 templates/composer/compose.html:1089
 msgid "@profile1, @profile2"
 msgstr "@perfil1, @perfil2"
 
-#: templates/composer/compose.html:1081
+#: templates/composer/compose.html:1082
 msgid ""
 "Up to 3 profiles. Each gets an invite and, once accepted, the post shows on "
 "their profile too. Feed and Reels only."
@@ -27234,43 +27645,43 @@ msgstr ""
 "só a publicação privada (“Somente você”) fica disponível até a auditoria ser "
 "aprovada."
 
-#: templates/composer/compose.html:1585
+#: templates/composer/compose.html:1620
 msgid "Allow users to:"
 msgstr "Permitir que usuários:"
 
-#: templates/composer/compose.html:1597
+#: templates/composer/compose.html:1632
 msgid "Duet"
 msgstr "Duetem"
 
-#: templates/composer/compose.html:1603
+#: templates/composer/compose.html:1638
 msgid "Stitch"
 msgstr "Usem Stitch"
 
-#: templates/composer/compose.html:1611
+#: templates/composer/compose.html:1646
 msgid "Disclose post content"
 msgstr "Divulgar o conteúdo da publicação"
 
-#: templates/composer/compose.html:1612
+#: templates/composer/compose.html:1647
 msgid "Let others know this post promotes a brand, product or service."
 msgstr "Avise que esta publicação promove uma marca, produto ou serviço."
 
-#: templates/composer/compose.html:1626
+#: templates/composer/compose.html:1661
 msgid "Your brand"
 msgstr "Sua marca"
 
-#: templates/composer/compose.html:1627
+#: templates/composer/compose.html:1662
 msgid "You are promoting yourself or your own business."
 msgstr "Você está promovendo a si mesmo ou seu próprio negócio."
 
-#: templates/composer/compose.html:1637
+#: templates/composer/compose.html:1672
 msgid "Branded content"
 msgstr "Conteúdo de marca"
 
-#: templates/composer/compose.html:1638
+#: templates/composer/compose.html:1673
 msgid "You are promoting another brand or a third party."
 msgstr "Você está promovendo outra marca ou um terceiro."
 
-#: templates/composer/compose.html:1644
+#: templates/composer/compose.html:1679
 msgid ""
 "Branded content isn't available until your TikTok app passes TikTok's "
 "content audit, because branded content can't be posted privately."
@@ -27279,44 +27690,44 @@ msgstr ""
 "pela auditoria de conteúdo do TikTok, porque conteúdo de marca não pode ser "
 "publicado de forma privada."
 
-#: templates/composer/compose.html:1647
+#: templates/composer/compose.html:1682
 msgid ""
 "Set visibility to public, friends, or followers to enable branded content."
 msgstr ""
 "Defina a visibilidade como pública, amigos ou seguidores para habilitar "
 "conteúdo de marca."
 
-#: templates/composer/compose.html:1655
+#: templates/composer/compose.html:1690
 msgid ""
 "You need to indicate if your content promotes yourself, a third party, or "
 "both."
 msgstr ""
 "Você precisa indicar se o conteúdo promove você, um terceiro, ou ambos."
 
-#: templates/composer/compose.html:1666
+#: templates/composer/compose.html:1701
 msgid "AI-generated content"
 msgstr "Conteúdo gerado por IA"
 
-#: templates/composer/compose.html:1667
+#: templates/composer/compose.html:1702
 msgid ""
 "Add TikTok's AI-generated label if the post contains AI-generated content."
 msgstr ""
 "Adicione o selo de IA do TikTok se a publicação contiver conteúdo gerado por "
 "IA."
 
-#: templates/composer/compose.html:1678
+#: templates/composer/compose.html:1713
 msgid "By posting, you agree to TikTok's"
 msgstr "Ao publicar, você concorda com a"
 
-#: templates/composer/compose.html:1680
+#: templates/composer/compose.html:1715
 msgid "Branded Content Policy"
 msgstr "Política de Conteúdo de Marca"
 
-#: templates/composer/compose.html:1682
+#: templates/composer/compose.html:1717
 msgid "Music Usage Confirmation"
 msgstr "Confirmação de Uso de Música"
 
-#: templates/composer/compose.html:1686
+#: templates/composer/compose.html:1721
 msgid ""
 "After you publish, it may take a few minutes for your video to process and "
 "appear on your TikTok profile."
@@ -27324,63 +27735,63 @@ msgstr ""
 "Depois de publicar, pode levar alguns minutos até o vídeo ser processado e "
 "aparecer no seu perfil do TikTok."
 
-#: templates/composer/compose.html:1708
+#: templates/composer/compose.html:1743
 msgid "Comment automation"
 msgstr "Automação de comentários"
 
-#: templates/composer/compose.html:1756 templates/composer/compose.html:2533
+#: templates/composer/compose.html:1791 templates/composer/compose.html:2568
 msgid "Set up flow"
 msgstr "Configurar fluxo"
 
-#: templates/composer/compose.html:1769
+#: templates/composer/compose.html:1804
 msgid "No category"
 msgstr "Sem categoria"
 
-#: templates/composer/compose.html:1787
+#: templates/composer/compose.html:1822
 msgid "First Comment"
 msgstr "Primeiro comentário"
 
-#: templates/composer/compose.html:1790
+#: templates/composer/compose.html:1825
 msgid "First comment posted after the main post…"
 msgstr "Primeiro comentário publicado após a publicação principal…"
 
-#: templates/composer/compose.html:1799
+#: templates/composer/compose.html:1834
 msgid "Posted on:"
 msgstr "Vai em:"
 
-#: templates/composer/compose.html:1801
+#: templates/composer/compose.html:1836
 msgid "Not on:"
 msgstr "Não vai em:"
 
-#: templates/composer/compose.html:1829
+#: templates/composer/compose.html:1864
 msgid "Draft saved"
 msgstr "Rascunho salvo"
 
-#: templates/composer/compose.html:1845
+#: templates/composer/compose.html:1880
 msgid "Save Draft"
 msgstr "Salvar rascunho"
 
-#: templates/composer/compose.html:1856
+#: templates/composer/compose.html:1891
 msgid "Submit for Approval"
 msgstr "Enviar para aprovação"
 
-#: templates/composer/compose.html:1857
+#: templates/composer/compose.html:1892
 msgid "For Approval"
 msgstr "Para aprovação"
 
-#: templates/composer/compose.html:1868
+#: templates/composer/compose.html:1903
 msgid "Resubmit"
 msgstr "Enviar novamente"
 
-#: templates/composer/compose.html:1888 templates/composer/compose.html:2525
+#: templates/composer/compose.html:1923 templates/composer/compose.html:2560
 msgid "Schedule"
 msgstr "Agendar"
 
-#: templates/composer/compose.html:1893
+#: templates/composer/compose.html:1928
 msgid "Schedule Post"
 msgstr "Agendar publicação"
 
-#: templates/composer/compose.html:1957
+#: templates/composer/compose.html:1992
 msgid ""
 "Saving as a draft keeps this as a <span class=\"font-medium text-"
 "neutral-600\">proposed</span> time. Use <span class=\"font-medium text-"
@@ -27390,291 +27801,291 @@ msgstr ""
 "neutral-600\">proposto</span>. Use <span class=\"font-medium text-"
 "neutral-600\">Definir agendamento</span> para publicar neste horário."
 
-#: templates/composer/compose.html:1962
+#: templates/composer/compose.html:1997
 msgid "Set Schedule"
 msgstr "Definir agendamento"
 
-#: templates/composer/compose.html:1974
+#: templates/composer/compose.html:2009
 msgid "Publish now"
 msgstr "Publicar agora"
 
-#: templates/composer/compose.html:1988
+#: templates/composer/compose.html:2023
 msgid "Awaiting internal review"
 msgstr "Aguardando revisão interna"
 
-#: templates/composer/compose.html:1993
+#: templates/composer/compose.html:2028
 msgid "Awaiting client approval"
 msgstr "Aguardando aprovação do cliente"
 
-#: templates/composer/compose.html:1998
+#: templates/composer/compose.html:2033
 msgid "Changes requested - edit and resubmit"
 msgstr "Alterações solicitadas — edite e reenvie"
 
-#: templates/composer/compose.html:2003
+#: templates/composer/compose.html:2038
 msgid "Rejected - edit and resubmit or delete"
 msgstr "Rejeitada — edite e reenvie ou exclua"
 
-#: templates/composer/compose.html:2008
+#: templates/composer/compose.html:2043
 msgid "Approved - saving changes sends it back for re-approval"
 msgstr "Aprovada — salvar alterações a envia de volta para nova aprovação"
 
-#: templates/composer/compose.html:2013
+#: templates/composer/compose.html:2048
 msgid "On hold - a client paused this; resume it from the approvals queue"
 msgstr "Em espera — um cliente pausou; retome pela fila de aprovações"
 
-#: templates/composer/compose.html:2023
+#: templates/composer/compose.html:2058
 msgid "Reviewer"
 msgstr "Revisor"
 
-#: templates/composer/compose.html:2024
+#: templates/composer/compose.html:2059
 msgid "rejected"
 msgstr "rejeitou"
 
-#: templates/composer/compose.html:2024
+#: templates/composer/compose.html:2059
 msgid "requested changes"
 msgstr "solicitou alterações"
 
-#: templates/composer/compose.html:2037
+#: templates/composer/compose.html:2072
 msgid "Request Changes"
 msgstr "Solicitar alterações"
 
-#: templates/composer/compose.html:2039
+#: templates/composer/compose.html:2074
 msgid "What needs to change?"
 msgstr "O que precisa mudar?"
 
-#: templates/composer/compose.html:2043
+#: templates/composer/compose.html:2078
 msgid "Submit"
 msgstr "Enviar"
 
-#: templates/composer/compose.html:2049
+#: templates/composer/compose.html:2084
 msgid "Approval History"
 msgstr "Histórico de aprovações"
 
-#: templates/composer/compose.html:2112
+#: templates/composer/compose.html:2147
 msgid "Post preview"
 msgstr "Prévia da publicação"
 
-#: templates/composer/compose.html:2116
+#: templates/composer/compose.html:2151
 msgid "Previous platform"
 msgstr "Plataforma anterior"
 
-#: templates/composer/compose.html:2119
+#: templates/composer/compose.html:2154
 msgid "Next platform"
 msgstr "Próxima plataforma"
 
-#: templates/composer/compose.html:2148
+#: templates/composer/compose.html:2183
 msgid "Media to adjust"
 msgstr "Mídias para ajustar"
 
-#: templates/composer/compose.html:2155
+#: templates/composer/compose.html:2190
 msgid "Select a media to adjust it."
 msgstr "Selecione uma mídia para ajustá-la."
 
-#: templates/composer/compose.html:2210
+#: templates/composer/compose.html:2245
 msgid "Select Thumbnail"
 msgstr "Selecionar miniatura"
 
-#: templates/composer/compose.html:2249
+#: templates/composer/compose.html:2284
 msgid "Free high-resolution photos &middot; add one or many"
 msgstr "Fotos gratuitas em alta resolução &middot; adicione uma ou várias"
 
-#: templates/composer/compose.html:2261
+#: templates/composer/compose.html:2296
 msgid "Search free high-resolution photos…"
 msgstr "Buscar fotos gratuitas em alta resolução…"
 
-#: templates/composer/compose.html:2264
+#: templates/composer/compose.html:2299
 #: templates/composer/staff_idea_templates.html:51
 #: templates/media_library/_stock_photos.html:22
 #: templates/radar/instagram.html:95 templates/radar/shopee.html:138
 msgid "Search"
 msgstr "Buscar"
 
-#: templates/composer/compose.html:2281
+#: templates/composer/compose.html:2316
 msgid "No results. Try another search."
 msgstr "Nenhum resultado. Tente outra busca."
 
-#: templates/composer/compose.html:2297
+#: templates/composer/compose.html:2332
 #: templates/media_library/_asset_info.html:50
 #: templates/media_library/_stock_photos.html:54
 msgctxt "Unsplash credit"
 msgid "Photo by"
 msgstr "Foto de"
 
-#: templates/composer/compose.html:2300
+#: templates/composer/compose.html:2335
 #: templates/media_library/_asset_info.html:52
 #: templates/media_library/_stock_photos.html:56
 msgctxt "Unsplash credit"
 msgid "on"
 msgstr "no"
 
-#: templates/composer/compose.html:2344
+#: templates/composer/compose.html:2379
 msgid "Choose thumbnail from video"
 msgstr "Escolher miniatura do vídeo"
 
-#: templates/composer/compose.html:2345
+#: templates/composer/compose.html:2380
 msgid "Scrub to the frame you want, then grab it"
 msgstr "Avance até o quadro que quiser e capture"
 
-#: templates/composer/compose.html:2385
+#: templates/composer/compose.html:2420
 msgid "Frame at"
 msgstr "Quadro em"
 
-#: templates/composer/compose.html:2412
+#: templates/composer/compose.html:2447
 msgid "Post saved"
 msgstr "Publicação salva"
 
-#: templates/composer/compose.html:2520
+#: templates/composer/compose.html:2555
 msgid "Saved at"
 msgstr "Salvo às"
 
-#: templates/composer/compose.html:2521
+#: templates/composer/compose.html:2556
 msgid "Not saved yet"
 msgstr "Ainda não salvo"
 
-#: templates/composer/compose.html:2523
+#: templates/composer/compose.html:2558
 msgid "Caption / Description"
 msgstr "Legenda / Descrição"
 
-#: templates/composer/compose.html:2527
+#: templates/composer/compose.html:2562
 msgid "override"
 msgstr "personalizado"
 
-#: templates/composer/compose.html:2528
+#: templates/composer/compose.html:2563
 msgid "Own title for this channel…"
 msgstr "Título próprio para este canal…"
 
-#: templates/composer/compose.html:2529
+#: templates/composer/compose.html:2564
 msgid "Own caption for this channel…"
 msgstr "Legenda própria para este canal…"
 
-#: templates/composer/compose.html:2530
+#: templates/composer/compose.html:2565
 msgid "Reply to comments and send a DM automatically"
 msgstr "Responder aos comentários e enviar um direct automaticamente"
 
-#: templates/composer/compose.html:2531
+#: templates/composer/compose.html:2566
 msgid "Save this draft to set up an automation"
 msgstr "Salve este rascunho para configurar uma automação"
 
-#: templates/composer/compose.html:2532
+#: templates/composer/compose.html:2567
 msgid "Edit flow"
 msgstr "Editar fluxo"
 
-#: templates/composer/compose.html:2534
+#: templates/composer/compose.html:2569
 msgid "Enter a title…"
 msgstr "Digite um título…"
 
-#: templates/composer/compose.html:2536
+#: templates/composer/compose.html:2571
 msgid "Pick from Library"
 msgstr "Escolher da biblioteca"
 
-#: templates/composer/compose.html:2539
+#: templates/composer/compose.html:2574
 msgid "Drag & drop a thumbnail"
 msgstr "Arraste e solte uma miniatura"
 
-#: templates/composer/compose.html:2540
+#: templates/composer/compose.html:2575
 #, python-brace-format
 msgid "Posting to @{name}"
 msgstr "Publicando em @{name}"
 
-#: templates/composer/compose.html:2542
+#: templates/composer/compose.html:2577
 msgid "Friends"
 msgstr "Amigos"
 
-#: templates/composer/compose.html:2544
+#: templates/composer/compose.html:2579
 msgid "Only you"
 msgstr "Somente você"
 
-#: templates/composer/compose.html:2545
+#: templates/composer/compose.html:2580
 msgid "Your photo/video will be labeled as 'Paid partnership'"
 msgstr "Sua foto/vídeo receberá o rótulo “Parceria paga”"
 
-#: templates/composer/compose.html:2546
+#: templates/composer/compose.html:2581
 msgid "Your photo/video will be labeled as 'Promotional content'"
 msgstr "Sua foto/vídeo receberá o rótulo “Conteúdo promocional”"
 
-#: templates/composer/compose.html:2547
+#: templates/composer/compose.html:2582
 msgid "Select who can view this post"
 msgstr "Selecione quem pode ver esta publicação"
 
-#: templates/composer/compose.html:2548
+#: templates/composer/compose.html:2583
 #, python-brace-format
 msgid "Cover at {time}"
 msgstr "Capa em {time}"
 
-#: templates/composer/compose.html:2549
+#: templates/composer/compose.html:2584
 msgid "1 photo selected"
 msgstr "1 foto selecionada"
 
-#: templates/composer/compose.html:2550
+#: templates/composer/compose.html:2585
 #, python-brace-format
 msgid "{n} photos selected"
 msgstr "{n} fotos selecionadas"
 
-#: templates/composer/compose.html:2551
+#: templates/composer/compose.html:2586
 msgid "Select photos to add"
 msgstr "Selecione as fotos para adicionar"
 
-#: templates/composer/compose.html:2552
+#: templates/composer/compose.html:2587
 #: templates/media_library/_stock_photos.html:73
 msgid "Adding…"
 msgstr "Adicionando…"
 
-#: templates/composer/compose.html:2553
+#: templates/composer/compose.html:2588
 #, python-brace-format
 msgid "Add {n} images"
 msgstr "Adicionar {n} imagens"
 
-#: templates/composer/compose.html:2554
+#: templates/composer/compose.html:2589
 msgid "Add images"
 msgstr "Adicionar imagens"
 
-#: templates/composer/compose.html:2556
+#: templates/composer/compose.html:2591
 msgid "Use this frame"
 msgstr "Usar este quadro"
 
-#: templates/composer/compose.html:2557
+#: templates/composer/compose.html:2592
 #: templates/composer/create_landing.html:817
 msgid "Deleting…"
 msgstr "Excluindo…"
 
-#: templates/composer/compose.html:2559
+#: templates/composer/compose.html:2594
 msgid "Thumbnail must be an image (JPG or PNG)."
 msgstr "A miniatura deve ser uma imagem (JPG ou PNG)."
 
-#: templates/composer/compose.html:2560
+#: templates/composer/compose.html:2595
 msgid "Thumbnail upload failed."
 msgstr "Falha ao enviar a miniatura."
 
-#: templates/composer/compose.html:2561
+#: templates/composer/compose.html:2596
 msgid "Unsplash search failed."
 msgstr "Falha na busca do Unsplash."
 
-#: templates/composer/compose.html:2563
+#: templates/composer/compose.html:2598
 msgid "You cannot mix images and video in one post."
 msgstr "Não é possível misturar imagens e vídeo em uma publicação."
 
-#: templates/composer/compose.html:2564
+#: templates/composer/compose.html:2599
 msgid "Import failed. Try again."
 msgstr "Falha na importação. Tente novamente."
 
-#: templates/composer/compose.html:2565
+#: templates/composer/compose.html:2600
 msgid "Frame previews unavailable for this video — use the scrubber instead."
 msgstr ""
 "Prévias de quadros indisponíveis para este vídeo — use o controle deslizante."
 
-#: templates/composer/compose.html:2566
+#: templates/composer/compose.html:2601
 msgid "Could not load video frames."
 msgstr "Não foi possível carregar os quadros do vídeo."
 
-#: templates/composer/compose.html:2567
+#: templates/composer/compose.html:2602
 msgid "Video is still loading — try again in a moment."
 msgstr "O vídeo ainda está carregando — tente novamente em instantes."
 
-#: templates/composer/compose.html:2568
+#: templates/composer/compose.html:2603
 msgid "Could not capture this frame."
 msgstr "Não foi possível capturar este quadro."
 
-#: templates/composer/compose.html:2569
+#: templates/composer/compose.html:2604
 msgid ""
 "Cannot capture frames from this video (cross-origin storage). Upload a "
 "thumbnail instead."
@@ -27682,11 +28093,11 @@ msgstr ""
 "Não é possível capturar quadros deste vídeo (armazenamento de outra origem). "
 "Envie uma miniatura."
 
-#: templates/composer/compose.html:2571
+#: templates/composer/compose.html:2606
 msgid "Only one video file can be uploaded at a time."
 msgstr "Só é possível enviar um arquivo de vídeo por vez."
 
-#: templates/composer/compose.html:2572
+#: templates/composer/compose.html:2607
 msgid ""
 "You cannot mix images and video. Please upload either images or a single "
 "video."
@@ -27694,11 +28105,11 @@ msgstr ""
 "Não é possível misturar imagens e vídeo. Envie apenas imagens ou um único "
 "vídeo."
 
-#: templates/composer/compose.html:2573
+#: templates/composer/compose.html:2608
 msgid "Please select both a date and time."
 msgstr "Selecione a data e o horário."
 
-#: templates/composer/compose.html:2575
+#: templates/composer/compose.html:2610
 msgid ""
 "Could not reach the server, so nothing was saved. Check your connection and "
 "try again."
@@ -27706,33 +28117,33 @@ msgstr ""
 "Não foi possível falar com o servidor, então nada foi salvo. Verifique sua "
 "conexão e tente novamente."
 
-#: templates/composer/compose.html:2576
+#: templates/composer/compose.html:2611
 msgid "Stories (9:16)"
 msgstr "Stories (9:16)"
 
-#: templates/composer/compose.html:2577
+#: templates/composer/compose.html:2612
 msgid "Reels (9:16)"
 msgstr "Reels (9:16)"
 
-#: templates/composer/compose.html:2578
+#: templates/composer/compose.html:2613
 msgid "Instagram feed (4:5 to 1.91:1)"
 msgstr "feed do Instagram (4:5 a 1.91:1)"
 
-#: templates/composer/compose.html:2579
+#: templates/composer/compose.html:2614
 #, python-brace-format
 msgid "1 media outside the {format} ratio"
 msgstr "1 mídia fora da proporção de {format}"
 
-#: templates/composer/compose.html:2580
+#: templates/composer/compose.html:2615
 #, python-brace-format
 msgid "{count} media outside the {format} ratio"
 msgstr "{count} mídias fora da proporção de {format}"
 
-#: templates/composer/compose.html:2581
+#: templates/composer/compose.html:2616
 msgid "outside the ratio"
 msgstr "fora da proporção"
 
-#: templates/composer/compose.html:2582
+#: templates/composer/compose.html:2617
 #, python-brace-format
 msgid ""
 "This crop applies to {format} only; the other formats keep the original "
@@ -27741,7 +28152,7 @@ msgstr ""
 "Este corte vale só para {format}; os outros formatos continuam com a imagem "
 "original."
 
-#: templates/composer/compose.html:2586
+#: templates/composer/compose.html:2621
 #, python-brace-format
 msgid ""
 "{platform} takes Story videos of up to {limit} seconds and this one has "
@@ -27750,7 +28161,7 @@ msgstr ""
 "O {platform} aceita vídeos de até {limit} segundos no Story e este tem "
 "{duration}. Corte o vídeo ou publique-o como Reels."
 
-#: templates/composer/compose.html:2587
+#: templates/composer/compose.html:2622
 #, python-brace-format
 msgid ""
 "{platform} takes Story videos of up to {limit} MB and this one has {size} "
@@ -27759,7 +28170,7 @@ msgstr ""
 "O {platform} aceita vídeos de até {limit} MB no Story e este tem {size} MB. "
 "Comprima o vídeo ou publique-o como Reels."
 
-#: templates/composer/compose.html:2589
+#: templates/composer/compose.html:2624
 #, python-brace-format
 msgid ""
 "YouTube makes Shorts of videos up to {limit} minutes and this one has "
@@ -27768,41 +28179,41 @@ msgstr ""
 "O YouTube faz Shorts de vídeos de até {limit} minutos e este tem {duration} "
 "segundos. Corte o vídeo ou publique-o como vídeo comum."
 
-#: templates/composer/compose.html:2590
+#: templates/composer/compose.html:2625
 msgid "Post settings"
 msgstr "Configurações da publicação"
 
-#: templates/composer/compose.html:2591
+#: templates/composer/compose.html:2626
 msgid "Choose a board for the pin."
 msgstr "Escolha uma pasta para o pin."
 
-#: templates/composer/compose.html:2592
+#: templates/composer/compose.html:2627
 msgid "Add an image or a video, or deselect this channel."
 msgstr "Adicione uma imagem ou um vídeo, ou desmarque este canal."
 
-#: templates/composer/compose.html:2593
+#: templates/composer/compose.html:2628
 msgid "Add a video, or deselect this channel."
 msgstr "Adicione um vídeo, ou desmarque este canal."
 
-#: templates/composer/compose.html:2594
+#: templates/composer/compose.html:2629
 msgid "Could not save the hashtag."
 msgstr "Não foi possível salvar a hashtag."
 
-#: templates/composer/compose.html:2596
+#: templates/composer/compose.html:2631
 msgid "Write the text or add an image or a video."
 msgstr "Escreva o texto ou adicione uma imagem ou um vídeo."
 
-#: templates/composer/compose.html:2597
+#: templates/composer/compose.html:2632
 #, python-brace-format
 msgid "The text has {count} characters, over the {limit} this channel takes."
 msgstr ""
 "O texto tem {count} caracteres, acima dos {limit} que este canal aceita."
 
-#: templates/composer/compose.html:2598
+#: templates/composer/compose.html:2633
 msgid "Write a title for the article."
 msgstr "Escreva um título para o artigo."
 
-#: templates/composer/compose.html:2601
+#: templates/composer/compose.html:2636
 #, python-brace-format
 msgid ""
 "{platform} takes one photo per post and this one has {count}. Keep only one, "
@@ -27811,7 +28222,7 @@ msgstr ""
 "O {platform} aceita uma foto por publicação e esta tem {count}. Deixe apenas "
 "uma ou desmarque este canal."
 
-#: templates/composer/compose.html:2602
+#: templates/composer/compose.html:2637
 #, python-brace-format
 msgid ""
 "{platform} takes up to {limit} photos in one post and this one has {count}. "
@@ -27820,38 +28231,38 @@ msgstr ""
 "O {platform} aceita até {limit} fotos em uma publicação e esta tem {count}. "
 "Remova algumas ou desmarque este canal."
 
-#: templates/composer/compose.html:2603
+#: templates/composer/compose.html:2638
 #, python-brace-format
 msgid "Trim the video for {format}"
 msgstr "Cortar o vídeo para {format}"
 
-#: templates/composer/compose.html:2604
+#: templates/composer/compose.html:2639
 #, python-brace-format
 msgid "Compress the video for {format}"
 msgstr "Comprimir o vídeo para {format}"
 
-#: templates/composer/compose.html:2605
+#: templates/composer/compose.html:2640
 msgid "Adjust length"
 msgstr "Ajustar duração"
 
-#: templates/composer/compose.html:2606
+#: templates/composer/compose.html:2641
 #: templates/media_library/_video_trimmer.html:160
 msgid "Compress video"
 msgstr "Comprimir vídeo"
 
-#: templates/composer/compose.html:2607
+#: templates/composer/compose.html:2642
 msgid ""
 "Preparing the video for this format. It can be published once it is ready."
 msgstr ""
 "Preparando o vídeo para este formato. Dá para publicar assim que ele ficar "
 "pronto."
 
-#: templates/composer/compose.html:2608
+#: templates/composer/compose.html:2643
 #, python-brace-format
 msgid "The video for {format} is ready."
 msgstr "O vídeo para {format} está pronto."
 
-#: templates/composer/compose.html:2609
+#: templates/composer/compose.html:2644
 #, python-brace-format
 msgid "The video for {format} could not be adjusted: {reason}"
 msgstr "Não foi possível ajustar o vídeo para {format}: {reason}"
@@ -32302,10 +32713,6 @@ msgstr ""
 msgid "Submit a URL to score the first 6 seconds."
 msgstr "Envie uma URL para avaliar os primeiros 6 segundos."
 
-#: templates/intelligence/_preview_badge.html:12
-msgid "Example"
-msgstr "Exemplo"
-
 #: templates/intelligence/_preview_badge.html:14
 msgid "Sample output. Activate to run with your own inputs."
 msgstr "Resultado de exemplo. Ative para rodar com seus próprios dados."
@@ -32497,6 +32904,10 @@ msgstr "Subpontuações"
 #: templates/intelligence/_score_video_hook_result.html:83
 msgid "Transcript"
 msgstr "Transcrição"
+
+#: templates/intelligence/_score_video_hook_result.html:92
+msgid "Visual"
+msgstr "Visual"
 
 #: templates/intelligence/_score_video_hook_result.html:105
 msgid "Strengths"
@@ -38307,8 +38718,35 @@ msgstr "A pessoa entra na organização como membro, com acesso só a esta marca
 msgid "Send invitation"
 msgstr "Enviar convite"
 
-#~ msgid "What was sent"
-#~ msgstr "O que foi enviado"
+#~ msgid "Mascot's name"
+#~ msgstr "Nome do mascote"
+
+#~ msgid "Personality"
+#~ msgstr "Personalidade"
+
+#~ msgid ""
+#~ "How it behaves and talks: what it is like, what it likes, how it reacts."
+#~ msgstr "Como ele age e fala: como ele é, do que gosta, como reage."
+
+#~ msgid ""
+#~ "Poses, expressions, when it shows up and what it never does, for whoever "
+#~ "creates the arts."
+#~ msgstr ""
+#~ "Poses, expressões, quando aparece e o que nunca faz, para quem cria as "
+#~ "artes."
+
+#~ msgid ""
+#~ "e.g. Curious and cheerful, always ready to help; talks like a friend, "
+#~ "never sarcastic."
+#~ msgstr ""
+#~ "ex.: Curioso e alegre, sempre pronto para ajudar; fala como um amigo, "
+#~ "nunca com ironia."
+
+#~ msgid "Offer and audience"
+#~ msgstr "Oferta e público"
+
+#~ msgid "Content"
+#~ msgstr "Conteúdo"
 
 #, python-format
 #~ msgid "Public reply sent %(time)s"
@@ -38452,9 +38890,6 @@ msgstr "Enviar convite"
 #, python-format
 #~ msgid "Duplicate %(name)s"
 #~ msgstr "Duplicar %(name)s"
-
-#~ msgid "One per line, up to 6."
-#~ msgstr "Uma por linha, até 6."
 
 #~ msgid "One per line, up to 5."
 #~ msgstr "Uma por linha, até 5."
@@ -39464,9 +39899,6 @@ msgstr "Enviar convite"
 #~ msgid "Open YouTube"
 #~ msgstr "Abrir o YouTube"
 
-#~ msgid "Ad sets"
-#~ msgstr "Conjuntos de anúncios"
-
 #~ msgid "Pays back"
 #~ msgstr "Paga o investimento"
 
@@ -39618,9 +40050,6 @@ msgstr "Enviar convite"
 
 #~ msgid "Add the details of the task…"
 #~ msgstr "Adicione os detalhes da tarefa…"
-
-#~ msgid "Kind of item"
-#~ msgstr "Tipo de item"
 
 #~ msgid "What needs to be done?"
 #~ msgstr "O que precisa ser feito?"

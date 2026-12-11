@@ -20,7 +20,7 @@ from apps.bio.themes import FONTS as BIO_FONTS
 from apps.media_library.models import MediaAsset
 from apps.media_library.services import open_image, system_folder
 
-from .models import FORMATS, BrandOffer, BrandPersona, BrandProfile, BrandProfileAsset
+from .models import FORMATS, BrandMascot, BrandOffer, BrandPersona, BrandProfile, BrandProfileAsset
 
 #: A profile is due for another look this long after it was last reviewed.
 REVIEW_INTERVAL = timedelta(days=90)
@@ -79,6 +79,13 @@ CARD_TITLES = {
     "palette": _("Brand colours"),
     "typography": _("Typography"),
     "image_style": _("Image style"),
+    "mascot": _("Mascot"),
+    "mascot_traits": _("Personality traits"),
+    "mascot_flaws": _("Flaws"),
+    "mascot_humor": _("Humour"),
+    "mascot_voice": _("How it talks"),
+    "mascot_looks": _("Expressions and poses"),
+    "mascot_series": _("Content series"),
     "guidelines": _("Usage guidelines"),
 }
 
@@ -101,10 +108,10 @@ ESSENTIAL_TABS = {"offer": "offer", "audience": "offer", "differentiator": "offe
 
 #: The page's tabs, in order.
 TABS = {
-    "essentials": _("Essentials"),
-    "offer": _("Offer and audience"),
-    "content": _("Content"),
-    "visual": _("Visual"),
+    "essentials": _("Brand and voice"),
+    "offer": _("Products and customers"),
+    "content": _("Content strategy"),
+    "visual": _("Visual identity"),
 }
 
 #: The named versions of the logo and of the icon. Each holds one image: picking another replaces it.
@@ -136,6 +143,29 @@ def profile_for(workspace) -> BrandProfile:
     except IntegrityError:
         # Two first visits at once: the other one created it.
         return BrandProfile.objects.select_related("workspace").get(workspace=workspace)
+
+
+def mascot_for(profile: BrandProfile) -> BrandMascot:
+    """The brand's mascot, created empty the first time one of its parts is edited."""
+    mascot = BrandMascot.objects.filter(profile=profile).select_related("profile__workspace").first()
+    if mascot is not None:
+        return mascot
+    try:
+        with transaction.atomic():
+            return BrandMascot.objects.create(profile=profile)
+    except IntegrityError:
+        # Two first edits at once: the other one created it.
+        return BrandMascot.objects.select_related("profile__workspace").get(profile=profile)
+
+
+def mascot_or_blank(profile: BrandProfile) -> BrandMascot:
+    """The brand's mascot to read, or an empty one that is not saved: reading never creates it."""
+    return BrandMascot.objects.filter(profile=profile).first() or BrandMascot(profile=profile)
+
+
+def card_instance(profile: BrandProfile, form_class):
+    """What a card's form edits: the mascot for its sections (``forms.MascotForm`` and the lists), the profile otherwise."""
+    return mascot_for(profile) if form_class._meta.model is BrandMascot else profile
 
 
 def current_focus(profile: BrandProfile, today=None) -> str:
@@ -456,8 +486,8 @@ def add_assets(profile: BrandProfile, role: str, asset_ids) -> int:
 
 
 def profile_images(profile: BrandProfile) -> dict[str, list[dict]]:
-    """The profile's gallery images by role, each with the address it is seen at
-    and the gallery id it is downloaded by.
+    """The profile's gallery images by role, each with the address it is seen at,
+    the gallery id it is downloaded by and the gallery's ``asset`` itself.
 
     One the gallery no longer shows to the brand is left out.
     """
@@ -468,7 +498,7 @@ def profile_images(profile: BrandProfile) -> dict[str, list[dict]]:
         image = images.get(str(link.asset_id))
         if image is not None and link.role in shown:
             shown[link.role].append(
-                {"id": link.id, "asset_id": image.id, "url": image.file.url, "name": image.filename}
+                {"id": link.id, "asset_id": image.id, "url": image.file.url, "name": image.filename, "asset": image}
             )
     return shown
 
@@ -499,16 +529,90 @@ def persona_photos(profile: BrandProfile, personas) -> dict:
 # What agents read
 # ---------------------------------------------------------------------------
 
+#: How an agent uses the profile's images, sent with them.
+IMAGES_NOTE = (
+    "Every image has a media_id from the brand's gallery and a url to download it. The url may expire: "
+    "call get_media with the media_id for a fresh one, and pass the media_id when a tool asks for media. "
+    "logos holds the named versions (use the one whose 'use' fits the background); logo_variations are other "
+    "accepted versions; reference_images show the look the brand's images follow (with image_style); "
+    "mascot.images show the mascot (mascot.how_to_use says how to draw it)."
+)
+
+
+#: How an agent uses the mascot, sent with it.
+MASCOT_NOTE = (
+    "The brand's character. When it speaks, write as its concept, traits and humor say, use its phrases in their "
+    "situations and its signature_phrase now and then, and never what humor_avoid lists; its flaws are for humour, "
+    "never to make the reader feel bad. When it appears in an art, follow how_to_show and draw the expression that "
+    "fits the moment with its pose, from its image when it has one: keep the official model of images. Its series "
+    "are the recurring formats it leads. Empty fields were not written yet: do not make them up; propose them with "
+    "suggest_brand_profile when the user asks to create or complete the character."
+)
+
+
+def mascot_for_agents(mascot: BrandMascot, images: list[dict]) -> dict:
+    """The mascot as agents read it. ``images`` are the profile's mascot images (``profile_images``)."""
+    by_id = {str(image["asset_id"]): agent_image(image["asset"]) for image in images}
+    return {
+        "how_to_use": MASCOT_NOTE,
+        "name": mascot.name,
+        "tagline": mascot.tagline,
+        "concept": mascot.concept,
+        "origin": mascot.origin,
+        "mania": mascot.mania,
+        "motivation": mascot.motivation,
+        "mission": mascot.mission,
+        "comic_fear": mascot.comic_fear,
+        "traits": mascot.traits,
+        "flaws": mascot.flaws,
+        "humor": mascot.humor,
+        "humor_avoid": mascot.humor_avoid,
+        "signature_phrase": mascot.signature_phrase,
+        "phrases": mascot.phrases,
+        "how_to_show": mascot.usage,
+        "expressions": [
+            {
+                "name": expression.get("name", ""),
+                "pose": expression.get("pose", ""),
+                "image": by_id.get(str(expression.get("asset_id") or "")),
+            }
+            for expression in mascot.expressions
+        ],
+        "series": mascot.series,
+        "images": list(by_id.values()),
+    }
+
+
+def agent_image(asset: MediaAsset) -> dict:
+    """A gallery image as an agent reads it: the id it is referred to by and where to download it."""
+    from apps.blog.services import absolute_url
+
+    return {
+        "media_id": str(asset.id),
+        "filename": asset.filename,
+        **({"title": asset.title} if asset.title else {}),
+        **({"alt_text": asset.alt_text} if asset.alt_text else {}),
+        "mime_type": asset.mime_type,
+        # The size is read after the upload; until then it is left out rather than sent as 0.
+        **({"width": asset.width, "height": asset.height} if asset.width and asset.height else {}),
+        "url": absolute_url(asset.file.url),
+    }
+
 
 def profile_for_agents(profile: BrandProfile) -> dict:
-    """The whole profile as an agent reads it before writing for the brand.
+    """The whole profile as an agent reads it before writing or creating art for the brand.
 
     A focus outside its days is left out, as are proofs that may not be cited.
+    The images (logos, references, mascot, personas' photos) come as
+    ``agent_image``; ``visual.images_note`` tells the agent how to use them.
     ``missing_essentials`` names what the brand has not written yet.
     """
     workspace = profile.workspace
     references = list(profile.reference_texts.all())
+    personas = list(profile.personas.all())
     links = contact_links(profile)
+    images = profile_images(profile)
+    photos = gallery_images(workspace, [persona.photo_id for persona in personas if persona.photo_id])
     return {
         "brand": {
             "name": workspace.name,
@@ -576,8 +680,9 @@ def profile_for_agents(profile: BrandProfile) -> dict:
                 "pains": persona.pains,
                 "desires": persona.desires,
                 "notes": persona.notes,
+                "photo": agent_image(photos[str(persona.photo_id)]) if str(persona.photo_id) in photos else None,
             }
-            for persona in profile.personas.all()
+            for persona in personas
         ],
         "content": {
             "strategy": profile.strategy,
@@ -600,7 +705,21 @@ def profile_for_agents(profile: BrandProfile) -> dict:
             "image_style": profile.image_style,
             "image_style_notes": profile.image_style_notes,
             "guidelines": profile.guidelines,
+            "images_note": IMAGES_NOTE,
+            "logos": [
+                {
+                    "version": role,
+                    "use": str(BrandProfileAsset.Role(role).label),
+                    **agent_image(images[role][0]["asset"]),
+                }
+                for role in LOGO_SLOTS
+                if images[role]
+            ],
+            "missing_logo_versions": [role for role in LOGO_SLOTS if not images[role]],
+            "logo_variations": [agent_image(image["asset"]) for image in images["logo"]],
+            "reference_images": [agent_image(image["asset"]) for image in images["reference"]],
         },
+        "mascot": mascot_for_agents(mascot_or_blank(profile), images["mascot"]),
         "missing_essentials": [card["key"] for card in essentials(profile, len(references)) if not card["done"]],
         "reviewed_at": profile.reviewed_at.isoformat() if profile.reviewed_at else None,
     }

@@ -113,6 +113,7 @@ def _tab_context(request, profile, tab) -> dict:
             "logos": images["logo"],
             "visual_references": images["reference"],
             "mascot_images": images["mascot"],
+            **_mascot_context(profile, images["mascot"]),
             "can_add_image": {role: len(images[role]) < limit for role, limit in services.ASSET_LIMITS.items()},
             "type_specimens": services.type_specimens(profile),
         }
@@ -160,6 +161,20 @@ def index(request, workspace_id):
     return render(request, "brand_profile/index.html", context)
 
 
+def _mascot_context(profile, images) -> dict:
+    """The mascot as the visual tab shows it: each expression with the image it points to, when it still exists."""
+    mascot = services.mascot_or_blank(profile)
+    by_id = {str(image["asset_id"]): image for image in images}
+    return {
+        "mascot": mascot,
+        "mascot_exists": not mascot._state.adding,
+        "mascot_expressions": [
+            {**expression, "image": by_id.get(str(expression.get("asset_id") or ""))}
+            for expression in mascot.expressions
+        ],
+    }
+
+
 @login_required
 @require_workspace_role(EDIT_ROLE)
 @require_http_methods(["GET", "POST"])
@@ -169,7 +184,7 @@ def card_edit(request, workspace_id, card):
     if form_class is None:
         raise Http404
     profile = _profile(request, workspace_id)
-    form = form_class(request.POST or None, instance=profile)
+    form = form_class(request.POST or None, instance=services.card_instance(profile, form_class))
     if request.method == "POST" and form.is_valid():
         form.save()
         return _saved(_("Profile saved."))

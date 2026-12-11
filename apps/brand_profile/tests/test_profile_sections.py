@@ -13,6 +13,7 @@ from PIL import Image
 from apps.brand_profile import services, suggestions
 from apps.brand_profile.forms import ITEM_FORMS
 from apps.brand_profile.models import (
+    BrandMascot,
     BrandOffer,
     BrandPersona,
     BrandProfileAsset,
@@ -362,6 +363,138 @@ class TestImages:
         assert owner.post(url).status_code == 204
         persona.refresh_from_db()
         assert persona.photo is None
+
+
+@pytest.mark.django_db
+class TestMascot:
+    """The mascot as a character: who it is, its lists of traits, phrases, poses and series, for people and agents."""
+
+    def test_reading_the_page_does_not_create_it_and_the_first_save_does(self, owner, workspace, profile):
+        page = owner.get(_url("index", workspace), {"tab": "visual"})
+        assert page.context["mascot_exists"] is False
+        assert not BrandMascot.objects.exists()
+
+        data = {
+            "name": "Moti",
+            "tagline": "O curioso oficial",
+            "concept": "Curioso por natureza.",
+            "mania": "Perguntar",
+        }
+        assert owner.post(_url("card_edit", workspace, card="mascot"), data).status_code == 204
+
+        mascot = BrandMascot.objects.get(profile=profile)
+        assert (mascot.name, mascot.tagline, mascot.mania) == ("Moti", "O curioso oficial", "Perguntar")
+        page = owner.get(_url("index", workspace), {"tab": "visual"}).content.decode()
+        assert "O curioso oficial" in page
+        assert _url("card_edit", workspace, card="mascot_series") in page
+
+    def test_a_list_keeps_its_filled_lines_and_refuses_one_without_a_name(self, owner, workspace, profile):
+        url = _url("card_edit", workspace, card="mascot_traits")
+        data = {
+            "name_1": "Curioso",
+            "description_1": "Quer saber tudo  \r\n\r\nE pergunta de novo ",
+            "example_1": "Mas por quê?",
+            "name_3": "Irônico",
+        }
+        assert owner.post(url, data).status_code == 204
+        assert services.mascot_for(profile).traits == [
+            {"name": "Curioso", "description": "Quer saber tudo\n\nE pergunta de novo", "example": "Mas por quê?"},
+            {"name": "Irônico", "description": "", "example": ""},
+        ]
+
+        response = owner.post(url, {"description_1": "Sem nome"})
+        assert response.status_code == 200
+        assert len(services.mascot_for(profile).traits) == 2
+
+    def test_an_expression_points_only_to_one_of_the_mascots_images(self, owner, workspace, other_workspace, profile):
+        mine = _image(workspace, "curioso.png")
+        BrandProfileAsset.objects.create(profile=profile, asset=mine, role="mascot")
+        url = _url("card_edit", workspace, card="mascot_looks")
+
+        theirs = _image(other_workspace)
+        assert owner.post(url, {"name_1": "Curioso", "asset_id_1": str(theirs.id)}).status_code == 200
+        data = {"usage": "De corpo inteiro", "name_1": "Curioso", "pose_1": "Mão no queixo", "asset_id_1": str(mine.id)}
+        assert owner.post(url, data).status_code == 204
+
+        mascot = services.mascot_for(profile)
+        assert mascot.expressions == [{"name": "Curioso", "pose": "Mão no queixo", "asset_id": str(mine.id)}]
+        agents = services.profile_for_agents(profile)["mascot"]
+        assert agents["expressions"][0]["image"]["media_id"] == str(mine.id)
+        assert agents["how_to_show"] == "De corpo inteiro"
+
+    def test_an_agent_proposes_a_whole_list_which_replaces_the_current_one(self, workspace, profile, user):
+        mascot = services.mascot_for(profile)
+        mascot.phrases = [{"situation": "Antiga", "phrase": "Sai"}]
+        mascot.save()
+        phrases = [
+            {"situation": "Descobriu algo", "phrase": "Interessante... muito interessante!"},
+            {"situation": "Quer ajudar", "phrase": "Vamos resolver isso juntos?"},
+        ]
+
+        suggestion = suggestions.propose(
+            profile, "mascot_voice", {"signature_phrase": "Só estou perguntando...", "phrases": phrases}
+        )
+        assert suggestions.accept(suggestion, user).is_valid()
+
+        mascot.refresh_from_db()
+        assert mascot.phrases == phrases
+        assert mascot.signature_phrase == "Só estou perguntando..."
+
+    def test_an_agents_list_past_its_limits_is_refused(self, workspace, profile):
+        with pytest.raises(services.ProfileError, match="4"):
+            suggestions.propose(profile, "mascot_flaws", {"flaws": [{"name": f"Defeito {n}"} for n in range(5)]})
+        series = [{"name": "Só estou perguntando", "examples": ["Um", "Dois", "Três", "Quatro"]}]
+        with pytest.raises(services.ProfileError, match="examples_1"):
+            suggestions.propose(profile, "mascot_series", {"series": series})
+
+    def test_agents_read_the_whole_character(self, workspace, profile):
+        mascot = services.mascot_for(profile)
+        mascot.name, mascot.signature_phrase = "Moti", "Só estou perguntando..."
+        mascot.traits = [{"name": "Curioso", "description": "Quer saber tudo", "example": "Mas por quê?"}]
+        mascot.humor_avoid = ["Humor agressivo"]
+        mascot.series = [
+            {"name": "Moti investiga", "description": "", "examples": ["Investigação iniciada"], "objective": ""}
+        ]
+        mascot.save()
+
+        agents = services.profile_for_agents(profile)["mascot"]
+
+        assert (agents["name"], agents["signature_phrase"]) == ("Moti", "Só estou perguntando...")
+        assert agents["traits"][0]["example"] == "Mas por quê?"
+        assert agents["humor_avoid"] == ["Humor agressivo"]
+        assert agents["series"][0]["examples"] == ["Investigação iniciada"]
+        assert agents["how_to_use"]
+        reference = suggestions.sections_reference()
+        assert "mascot_traits" in reference and "phrases [list: up to 15 objects" in reference
+
+
+@pytest.mark.django_db
+def test_agents_read_every_image_of_the_profile_and_the_mascot(workspace, other_workspace, profile, settings):
+    """Logos, variations, references, the mascot and the personas' photos reach agents with a downloadable address."""
+    settings.APP_URL = "https://app.example.com"
+    light, variation, reference, mascot, face = (
+        _image(workspace, name) for name in ("claro.png", "variacao.png", "ref.png", "pipo.png", "marina.png")
+    )
+    for asset, role in ((light, "logo_light"), (variation, "logo"), (reference, "reference"), (mascot, "mascot")):
+        BrandProfileAsset.objects.create(profile=profile, asset=asset, role=role)
+    # A link to another brand's image never reaches this brand's agents.
+    BrandProfileAsset.objects.create(profile=profile, asset=_image(other_workspace, "deles.png"), role="mascot")
+    BrandPersona.objects.create(profile=profile, name="Marina", photo=face)
+    BrandMascot.objects.create(profile=profile, name="Pipo", usage="Sempre sorrindo")
+
+    agents = services.profile_for_agents(services.profile_for(workspace))
+
+    visual, pipo = agents["visual"], agents["mascot"]
+    assert [(logo["version"], logo["media_id"]) for logo in visual["logos"]] == [("logo_light", str(light.id))]
+    assert visual["logos"][0]["use"]
+    assert visual["missing_logo_versions"] == ["logo_dark", "icon", "icon_dark"]
+    assert [image["media_id"] for image in visual["logo_variations"]] == [str(variation.id)]
+    assert [image["media_id"] for image in visual["reference_images"]] == [str(reference.id)]
+    assert (pipo["name"], pipo["how_to_show"]) == ("Pipo", "Sempre sorrindo")
+    assert [image["filename"] for image in pipo["images"]] == ["pipo.png"]
+    assert pipo["images"][0]["url"].startswith("https://app.example.com/")
+    assert agents["personas"][0]["photo"]["media_id"] == str(face.id)
+    assert visual["images_note"]
 
 
 @pytest.mark.django_db

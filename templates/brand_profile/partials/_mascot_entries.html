@@ -1,0 +1,15 @@
+{% comment %}
+The entries of a mascot's list that have a name, a description and an example
+(its traits, flaws and kinds of humour; models.BrandMascot), one under the other.
+
+Expects entries.
+{% endcomment %}
+<ul class="mt-4 space-y-3">
+    {% for entry in entries %}
+    <li>
+        <p class="text-sm font-semibold text-neutral-950">{{ entry.name }}</p>
+        {% if entry.description %}<p class="text-sm text-neutral-700 whitespace-pre-line">{{ entry.description }}</p>{% endif %}
+        {% if entry.example %}<p class="mt-0.5 text-sm italic text-neutral-600 whitespace-pre-line">“{{ entry.example }}”</p>{% endif %}
+    </li>
+    {% endfor %}
+</ul>

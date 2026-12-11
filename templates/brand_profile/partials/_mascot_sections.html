@@ -1,0 +1,123 @@
+{% load i18n %}
+{% comment %}
+The mascot's sections under its card on the visual tab, once it exists: its
+traits, flaws, humour, how it talks, its expressions and poses and the content
+series it leads, each a card with its own form (forms.MascotTraitsForm and the
+other MascotListForm). An empty one says so, with the button that opens its form.
+
+Expects workspace, mascot (models.BrandMascot), mascot_expressions (each with the
+image it points to or None) and can_edit.
+{% endcomment %}
+<div class="grid gap-4 lg:grid-cols-2">
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_traits' as edit_url %}
+        {% translate "Personality traits" as title %}{% translate "What it is like, how each trait shows and a line that shows it." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.traits %}
+        {% include "brand_profile/partials/_mascot_entries.html" with entries=mascot.traits %}
+        {% else %}
+        {% translate "No trait yet." as text %}{% translate "Add traits" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_flaws' as edit_url %}
+        {% translate "Flaws" as title %}{% translate "What makes it imperfect, and funny: they feed its humour, never frustration." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.flaws %}
+        {% include "brand_profile/partials/_mascot_entries.html" with entries=mascot.flaws %}
+        {% else %}
+        {% translate "No flaw yet." as text %}{% translate "Add flaws" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_humor' as edit_url %}
+        {% translate "Humour" as title %}{% translate "The kinds of humour that are its signature, and what does not suit it." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.humor or mascot.humor_avoid %}
+        {% if mascot.humor %}{% include "brand_profile/partials/_mascot_entries.html" with entries=mascot.humor %}{% endif %}
+        {% if mascot.humor_avoid %}
+        <p class="mt-4 text-xs font-medium text-neutral-600">{% translate "What does not suit it" %}</p>
+        <ul class="mt-1 space-y-1 text-sm text-neutral-800 list-disc pl-5">{% for item in mascot.humor_avoid %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% else %}
+        {% translate "Its humour is not written yet." as text %}{% translate "Describe its humour" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_voice' as edit_url %}
+        {% translate "How it talks" as title %}{% translate "Its signature phrase and what it says in each situation." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.signature_phrase or mascot.phrases %}
+        {% if mascot.signature_phrase %}<p class="mt-4 text-base font-semibold text-brand-700 whitespace-pre-line">{{ mascot.signature_phrase }}</p>{% endif %}
+        {% if mascot.phrases %}
+        <dl class="mt-3 divide-y divide-neutral-200">
+            {% for item in mascot.phrases %}
+            <div class="py-2 grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-3">
+                <dt class="text-xs font-medium text-neutral-600 sm:pt-0.5">{{ item.situation }}</dt>
+                <dd class="text-sm text-neutral-800 whitespace-pre-line">{{ item.phrase }}</dd>
+            </div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+        {% else %}
+        {% translate "How it talks is not written yet." as text %}{% translate "Add its phrases" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_looks' as edit_url %}
+        {% translate "Expressions and poses" as title %}{% translate "How it appears in the arts, and the official pose of each expression with its image." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.usage or mascot_expressions %}
+        {% if mascot.usage %}<p class="mt-4 text-sm text-neutral-800 whitespace-pre-line">{{ mascot.usage }}</p>{% endif %}
+        {% if mascot_expressions %}
+        <ul class="mt-4 space-y-3">
+            {% for item in mascot_expressions %}
+            <li class="flex items-start gap-3">
+                {% if item.image %}
+                <img src="{{ item.image.url }}" alt="{{ item.name }}" class="w-14 h-14 rounded-lg border border-neutral-300 object-contain bg-white flex-shrink-0" loading="lazy">
+                {% else %}
+                <span class="w-14 h-14 rounded-lg border border-dashed border-neutral-300 flex-shrink-0" aria-hidden="true"></span>
+                {% endif %}
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-neutral-950">{{ item.name }}</span>
+                    {% if item.pose %}<span class="block text-sm text-neutral-700 whitespace-pre-line">{{ item.pose }}</span>{% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% else %}
+        {% translate "Its expressions and poses are not written yet." as text %}{% translate "Add expressions" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+
+    <section class="a-card p-5">
+        {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot_series' as edit_url %}
+        {% translate "Content series" as title %}{% translate "The recurring formats it leads, with examples and what each is for." as hint %}
+        {% include "brand_profile/partials/_card_header.html" with plain=True %}
+        {% if mascot.series %}
+        <ul class="mt-4 space-y-4">
+            {% for item in mascot.series %}
+            <li>
+                <p class="text-sm font-semibold text-neutral-950">{{ item.name }}</p>
+                {% if item.description %}<p class="text-sm text-neutral-700 whitespace-pre-line">{{ item.description }}</p>{% endif %}
+                {% if item.examples %}<ul class="mt-1 space-y-0.5 text-sm text-neutral-800 list-disc pl-5">{% for example in item.examples %}<li>{{ example }}</li>{% endfor %}</ul>{% endif %}
+                {% if item.objective %}<p class="mt-1 text-xs text-neutral-600 whitespace-pre-line">{% translate "Objective:" %} {{ item.objective }}</p>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        {% translate "No series yet." as text %}{% translate "Add series" as label %}
+        {% if can_edit %}{% include "brand_profile/partials/_empty.html" with add_url=edit_url %}{% else %}{% include "brand_profile/partials/_empty.html" with add_url="" %}{% endif %}
+        {% endif %}
+    </section>
+</div>

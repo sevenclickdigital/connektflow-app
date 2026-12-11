@@ -1,0 +1,43 @@
+{% load i18n %}
+{% comment %}
+The fields of a section of the mascot kept as a list (forms.MascotListForm):
+the form's own fields first, then one block per line with its columns, the
+first one across the block and the others under it. The lines work like the
+colours' (_palette_fields.html): those in use are shown, "Add" uncovers the next
+and the cross empties one and hides it.
+
+Expects form (main_fields, lines: each with cells and open, list_label, add_label).
+{% endcomment %}
+{% for field in form.main_fields %}
+<div class="mb-4">
+    {% if field.field.widget.tag_mode %}
+    {% include "brand_profile/partials/_tags_field.html" %}
+    {% else %}
+    {% include "components/_form_field.html" with field=field hide_optional=True %}
+    {% endif %}
+</div>
+{% endfor %}
+
+<fieldset x-data="{ full: false }" x-init="full = !$el.querySelector('[data-row][hidden]')" @row-closed="full = false">
+    <legend class="block text-sm font-semibold text-neutral-950">{{ form.list_label }}</legend>
+    <div class="mt-2 space-y-3">
+        {% for line in form.lines %}
+        <div x-data data-row{% if not line.open %} hidden{% endif %} class="rounded-xl border border-neutral-300 p-3">
+            <div class="flex items-start gap-2">
+                <div class="flex-1 min-w-0 grid gap-2 sm:grid-cols-2">
+                    {% for cell in line.cells %}
+                    <div class="min-w-0 {% if forloop.first or cell.field.widget.attrs.rows %}sm:col-span-2{% endif %}">
+                        <label for="{{ cell.id_for_label }}" class="block text-xs font-medium text-neutral-600 mb-1">{{ cell.label }}</label>
+                        {{ cell }}
+                        {% for error in cell.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% include "brand_profile/partials/_row_remove_button.html" %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% with label=form.add_label %}{% include "brand_profile/partials/_row_add_button.html" %}{% endwith %}
+    <p class="text-xs text-neutral-600 mt-2">{% blocktranslate with max=form.limit %}Up to {{ max }} lines. A line left empty is not kept.{% endblocktranslate %}</p>
+</fieldset>

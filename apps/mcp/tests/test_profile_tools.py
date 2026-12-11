@@ -159,3 +159,30 @@ def test_a_client_of_the_brand_neither_reads_nor_suggests():
         _status, body = _call(client, tool, _in(brand, **arguments))
         assert "error" in body, tool
     assert not BrandProfileSuggestion.objects.exists()
+
+
+@pytest.mark.django_db
+def test_an_agent_creates_the_mascot_section_by_section_and_reads_it_back(two_brands):
+    from apps.accounts.models import User
+    from apps.brand_profile import suggestions
+
+    client, first, _second = two_brands
+    proposals = {
+        "mascot": {"name": "Moti", "tagline": "O curioso oficial", "concept": "Curioso por natureza."},
+        "mascot_traits": {
+            "traits": [
+                {"name": "Curioso", "description": "Quer saber tudo", "example": "Mas por quê?"},
+                {"name": "Irônico", "description": "Percebe contradições", "example": "Interessante conceito."},
+            ]
+        },
+    }
+    user = User.objects.get(email="profile@example.com")
+    for section, values in proposals.items():
+        answer = _text(_call(client, "suggest_brand_profile", _in(first, section=section, values=values))[1])
+        assert suggestions.accept(BrandProfileSuggestion.objects.get(pk=answer["suggestion_id"]), user).is_valid()
+
+    mascot = _text(_call(client, "get_brand_profile", _in(first))[1])["mascot"]
+
+    assert (mascot["name"], mascot["tagline"]) == ("Moti", "O curioso oficial")
+    assert [trait["name"] for trait in mascot["traits"]] == ["Curioso", "Irônico"]
+    assert mascot["how_to_use"]

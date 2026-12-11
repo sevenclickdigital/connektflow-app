@@ -2,7 +2,7 @@
 {% comment %}
 The visual tab: the named versions of the logo and of the icon (each for light
 and for dark backgrounds; one image each) and the logo's other variations, the
-mascot's reference images, colours, typefaces, how the brand's images look and
+mascot (who it is and its images; its other sections come from _mascot_sections.html once it exists), colours, typefaces, how the brand's images look and
 how the identity may be used. A typeface the app
 serves itself is written in it (type_specimens); any other shows its name. The
 images are the gallery's, only shown here: a button asks the page for the
@@ -10,7 +10,7 @@ gallery window (pickFor names the address that takes what is picked).
 
 Expects: workspace, profile, logo_slots (each role, label, image or None, dark:
 whether it is shown on a dark tile), logos, visual_references and mascot_images
-(each id, asset_id, url, name),
+(each id, asset_id, url, name), mascot (services.mascot_or_blank), mascot_exists and mascot_expressions (views._mascot_context),
 type_specimens (services.type_specimens), can_add_image (role -> whether its
 list still has room), can_edit.
 {% endcomment %}
@@ -66,16 +66,45 @@ list still has room), can_edit.
 </section>
 
 <section class="a-card p-5">
-    {% translate "Mascot" as title %}{% translate "If the brand has a mascot, or wants one: images that show how it looks, in different poses and expressions, for whoever creates it or uses it in the arts." as hint %}
-    {% include "brand_profile/partials/_card_header.html" with plain=True can_edit=False %}
+    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot' as edit_url %}
+    {% translate "Mascot" as title %}{% translate "If the brand has a mascot, or wants one: who it is, how it behaves, talks and appears, for whoever creates it or uses it in the content and the arts." as hint %}
+    {% include "brand_profile/partials/_card_header.html" with plain=True %}
+    {% if mascot.name or mascot.tagline or mascot.concept %}
+    <div class="mt-4 max-w-3xl">
+        {% if mascot.name %}<p class="text-lg font-semibold text-neutral-950">{{ mascot.name }}</p>{% endif %}
+        {% if mascot.tagline %}<p class="text-sm font-medium text-brand-700 whitespace-pre-line">{{ mascot.tagline }}</p>{% endif %}
+        {% if mascot.concept %}<p class="mt-3 text-sm text-neutral-800 whitespace-pre-line">{{ mascot.concept }}</p>{% endif %}
+    </div>
+    {% endif %}
+    {% if mascot.mania or mascot.motivation or mascot.mission or mascot.comic_fear %}
+    <dl class="mt-4 grid gap-3 sm:grid-cols-2 max-w-3xl">
+        {% if mascot.mania %}<div><dt class="text-xs font-medium text-neutral-600">{% translate "Mania" %}</dt><dd class="text-sm text-neutral-800 whitespace-pre-line">{{ mascot.mania }}</dd></div>{% endif %}
+        {% if mascot.motivation %}<div><dt class="text-xs font-medium text-neutral-600">{% translate "Motivation" %}</dt><dd class="text-sm text-neutral-800 whitespace-pre-line">{{ mascot.motivation }}</dd></div>{% endif %}
+        {% if mascot.mission %}<div><dt class="text-xs font-medium text-neutral-600">{% translate "Mission" %}</dt><dd class="text-sm text-neutral-800 whitespace-pre-line">{{ mascot.mission }}</dd></div>{% endif %}
+        {% if mascot.comic_fear %}<div><dt class="text-xs font-medium text-neutral-600">{% translate "Comic fear" %}</dt><dd class="text-sm text-neutral-800 whitespace-pre-line">{{ mascot.comic_fear }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    {% if mascot.origin %}
+    <div class="mt-4 max-w-3xl"><p class="text-xs font-medium text-neutral-600">{% translate "Origin story" %}</p><p class="text-sm text-neutral-800 whitespace-pre-line">{{ mascot.origin }}</p></div>
+    {% endif %}
+    {% if not mascot.name and not mascot.tagline and not mascot.concept %}
+    {% translate "Who the mascot is, its concept and its story are not written yet." as text %}
+    {% translate "Describe the mascot" as label %}
+    {% if can_edit %}
+    {% include "brand_profile/partials/_empty.html" with add_url=edit_url %}
+    {% else %}
+    {% include "brand_profile/partials/_empty.html" with add_url="" %}
+    {% endif %}
+    {% endif %}
+    <p class="mt-5 text-xs font-medium text-neutral-600">{% translate "Images" %}</p>
     {% if mascot_images %}
-    <div class="mt-4 flex flex-wrap gap-3">
+    <div class="mt-2 flex flex-wrap gap-3">
         {% for image in mascot_images %}
         {% include "brand_profile/partials/_profile_image.html" with fit="object-contain" %}
         {% endfor %}
     </div>
     {% else %}
-    <p class="mt-4 text-sm text-neutral-500">{% translate "No mascot image yet." %}</p>
+    <p class="mt-1 text-sm text-neutral-500">{% translate "No mascot image yet." %}</p>
     {% endif %}
     {% if can_edit and can_add_image.mascot %}
     <button type="button" class="btn-soft text-sm mt-4"
@@ -86,6 +115,10 @@ list still has room), can_edit.
     </button>
     {% endif %}
 </section>
+
+{% if mascot_exists %}
+{% include "brand_profile/partials/_mascot_sections.html" %}
+{% endif %}
 
 <div class="grid gap-4 lg:grid-cols-2">
     <section class="a-card p-5">

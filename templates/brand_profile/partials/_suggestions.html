@@ -24,7 +24,7 @@ change before accepting. Expects workspace and pending_suggestions
                 </p>
                 <dl class="mt-1 text-sm space-y-1">
                     {% for field in row.fields %}
-                    <div><dt class="inline font-medium text-neutral-800">{{ field.label }}:</dt> <dd class="inline text-neutral-800 break-words">{{ field.value|default:"—"|truncatechars:400 }}</dd></div>
+                    <div><dt class="inline font-medium text-neutral-800">{{ field.label }}:</dt> <dd class="inline text-neutral-800 break-words whitespace-pre-line">{{ field.value|default:"—"|truncatechars:400 }}</dd></div>
                     {% endfor %}
                 </dl>
                 {% if row.suggestion.reason %}<p class="mt-1.5 text-xs text-neutral-600">{% translate "Why" %}: {{ row.suggestion.reason }}</p>{% endif %}

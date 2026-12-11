@@ -13,9 +13,9 @@ from django import forms as django_forms
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .forms import CARD_FORMS, ITEM_FORMS, PaletteForm, TypographyForm
+from .forms import CARD_FORMS, ITEM_FORMS, Column, MascotListForm, PaletteForm, TagsInput, TypographyForm
 from .models import MAX_OBJECTIONS, BrandProfile, BrandProfileSuggestion
-from .services import CARD_TITLES, CONTACT_KINDS, ITEM_TITLES, MAX_OTHER_LINKS, ProfileError
+from .services import CARD_TITLES, CONTACT_KINDS, ITEM_TITLES, MAX_OTHER_LINKS, ProfileError, card_instance
 
 #: A brand holds at most this many suggestions waiting for an answer.
 MAX_PENDING = 20
@@ -30,6 +30,9 @@ def section_title(section: str) -> str:
 
 def _as_typed(field: django_forms.Field, value):
     """A proposed value as the form's widget would post it: lists joined for the fields typed as text."""
+    if isinstance(field.widget, django_forms.HiddenInput):
+        # A whole list sent at once (``forms.MascotListForm``): the form reads it as it came.
+        return value if value is not None else ""
     if isinstance(value, (list, tuple)) and not isinstance(field, django_forms.MultipleChoiceField):
         separator = "\n" if isinstance(field.widget, django_forms.Textarea) else ", "
         return separator.join(str(item) for item in value)
@@ -44,7 +47,8 @@ def section_form(profile: BrandProfile, section: str, data=None):
     Without ``data`` it is the form as the page opens it; with it, bound to what was typed.
     """
     if section in CARD_FORMS:
-        return CARD_FORMS[section](data, instance=profile)
+        form_class = CARD_FORMS[section]
+        return form_class(data, instance=card_instance(profile, form_class))
     if section in ITEM_FORMS:
         return ITEM_FORMS[section](data, profile=profile)
     raise ProfileError(_("Unknown section: %(section)s.") % {"section": section})
@@ -119,6 +123,15 @@ def _shown(field: django_forms.Field, value) -> str:
     """A proposed value in words: a choice by its name, a list with commas."""
     choices = {str(key): str(label) for key, label in getattr(field, "choices", [])}
     items = value if isinstance(value, (list, tuple)) else [value]
+    if any(isinstance(item, dict) for item in items):
+        # A whole list of a mascot's section: one line per item, its columns joined.
+        return "\n".join(
+            " — ".join(
+                ", ".join(map(str, part)) if isinstance(part, list) else str(part) for part in item.values() if part
+            )
+            for item in items
+            if isinstance(item, dict)
+        )
     return ", ".join(choices.get(str(item), str(item)) for item in items if item not in ("", None))
 
 
@@ -145,6 +158,29 @@ def pending(profile: BrandProfile) -> list[dict]:
     return rows
 
 
+def _limits(field: django_forms.Field) -> str:
+    """A field's limits as agents read them in the sections' reference: what goes past them is refused."""
+    widget = field.widget
+    if isinstance(widget, TagsInput):
+        count = f"up to {widget.tag_limit} items" if widget.tag_limit else "items"
+        return f" [list: {count} of up to {widget.tag_length} characters]"
+    lines = getattr(widget, "max_lines", 0)
+    length = getattr(field, "max_length", None)
+    if lines and length:
+        return f" [up to {lines} lines, {length} characters]"
+    return f" [up to {length} characters]" if length else ""
+
+
+def _column_reference(column: Column) -> str:
+    if column.image:
+        return f"{column.key}: media_id of one of the mascot's images, or empty"
+    if column.lines:
+        return f"{column.key}: list of up to {column.lines} sentences, {column.max_length} characters in all"
+    if column.rows:
+        return f"{column.key}: text, line breaks kept, up to {column.max_length} characters"
+    return f"{column.key}: up to {column.max_length} characters"
+
+
 def sections_reference() -> str:
     """Every section an agent may propose to, with its fields and the values a choice accepts.
 
@@ -158,7 +194,7 @@ def sections_reference() -> str:
             if name == "post":
                 continue
             keys = [str(key) for key, _label in getattr(field, "choices", []) if key not in ("", None)]
-            fields.append(f"{name} ({'|'.join(keys)})" if keys else name)
+            fields.append(f"{name} ({'|'.join(keys)})" if keys else f"{name}{_limits(field)}")
         if section == "palette":
             last = PaletteForm.EXTRA
             fields += [f"name_1..name_{last}", f"color_1..color_{last} (#RRGGBB)"]
@@ -171,6 +207,12 @@ def sections_reference() -> str:
             fields.append(
                 f"<address>_use (e.g. whatsapp_use) and other_use_1..other_use_{last} "
                 "(optional: when content should send people to that link)"
+            )
+        if issubclass(form_class, MascotListForm):
+            columns = ", ".join(_column_reference(column) for column in form_class.columns)
+            fields.append(
+                f"{form_class.list_field} [list: up to {form_class.limit} objects of {{{columns}}}; "
+                "send the whole list, it replaces the current one]"
             )
         if section == "typography":
             last = TypographyForm.EXTRA

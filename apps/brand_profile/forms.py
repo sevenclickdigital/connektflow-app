@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 from zoneinfo import available_timezones
 
 from django import forms
@@ -16,21 +18,22 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dates import WEEKDAYS
 from django.utils.functional import cached_property
+from django.utils.translation import gettext, pgettext_lazy
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import pgettext_lazy
 
 from apps.bio.blocks import NETWORKS, normalize_url
 from apps.calendar.holidays import special_dates_between
 from apps.calendar.services import date_segments_for, set_date_segments
 from apps.common.validators import is_valid_hex_color
 from apps.composer.models import Post
-from apps.contacts.services import clean_tags
+from apps.contacts.services import MAX_TAG_LENGTH, clean_tags
 from apps.workspaces.views import BRAZIL_TIMEZONES
 
 from . import services
 from .models import (
     FORMATS,
     MAX_OBJECTIONS,
+    BrandMascot,
     BrandOffer,
     BrandPersona,
     BrandProfile,
@@ -44,6 +47,8 @@ INPUT = {"class": "form-input-styled"}
 CHIP_INPUT = {"class": "sr-only"}
 
 MAX_TONE_TRAITS = 5
+#: How many words each of the tone's lists (to use, to avoid) takes.
+MAX_WORDS = 20
 #: The longest "when to use" of a link: one sentence.
 USE_LENGTH = 160
 
@@ -73,15 +78,37 @@ def _terms(raw) -> list[str]:
     return clean_tags(raw.replace("\n", ",").replace(";", ",") if isinstance(raw, str) else raw)
 
 
-def _lines(raw, limit: int, length: int) -> list[str]:
-    """Sentences typed one per line (or handed over as a list): trimmed, without repeats, at most ``limit``."""
-    pieces = raw if isinstance(raw, (list, tuple)) else str(raw or "").splitlines()
+def _items(raw, widget: TagsInput) -> list[str]:
+    """A list field's items, trimmed and without repeats, refused past the widget's limits.
+
+    Words are split at commas, semicolons and line breaks, sentences at line
+    breaks only; a list handed over by an agent is taken as it is. Too many
+    items, or one too long, is an error naming the limit: nothing is cut away
+    without the person or the agent knowing.
+    """
+    if isinstance(raw, (list, tuple)):
+        pieces = list(raw)
+    elif widget.tag_mode == "terms":
+        pieces = str(raw or "").replace("\n", ",").replace(";", ",").split(",")
+    else:
+        pieces = str(raw or "").splitlines()
     kept: list[str] = []
     for piece in pieces:
-        line = " ".join(str(piece).split())[:length]
-        if line and line.casefold() not in {other.casefold() for other in kept}:
-            kept.append(line)
-    return kept[:limit]
+        item = " ".join(str(piece).split())
+        if item and item.casefold() not in {other.casefold() for other in kept}:
+            kept.append(item)
+    too_long = next((item for item in kept if len(item) > widget.tag_length), None)
+    if too_long:
+        raise forms.ValidationError(
+            _("Each item takes up to %(max)d characters. Shorten: %(item)s")
+            % {"max": widget.tag_length, "item": too_long[:60]}
+        )
+    if widget.tag_limit and len(kept) > widget.tag_limit:
+        raise forms.ValidationError(
+            _("This list takes up to %(max)d items; %(count)d were given.")
+            % {"max": widget.tag_limit, "count": len(kept)}
+        )
+    return kept
 
 
 class TagsInput(forms.Textarea):
@@ -89,18 +116,20 @@ class TagsInput(forms.Textarea):
 
     ``tag_mode`` is ``"terms"`` for short words, which a comma also ends, or
     ``"lines"`` for sentences, which may hold commas. ``tag_limit`` (0 for
-    none) is how many items the list takes. The field still posts plain text,
-    one item per line, read by ``_terms`` and ``_lines``.
+    none) is how many items the list takes and ``tag_length`` how many
+    characters each one. The field still posts plain text, one item per line,
+    read by ``_items`` (``ProfileForm.clean``).
     """
 
-    def __init__(self, mode: str, limit: int = 0, placeholder=""):
+    def __init__(self, mode: str, limit: int = 0, placeholder="", length: int = MAX_TAG_LENGTH):
         super().__init__(attrs={"placeholder": placeholder})
         self.tag_mode = mode
         self.tag_limit = limit
+        self.tag_length = length
 
 
-def _tags(mode: str, limit: int = 0, placeholder="") -> TagsInput:
-    return TagsInput(mode, limit, placeholder)
+def _tags(mode: str, limit: int = 0, placeholder="", length: int = MAX_TAG_LENGTH) -> TagsInput:
+    return TagsInput(mode, limit, placeholder, length)
 
 
 def _name_blank_choice(form, *names, label=None) -> None:
@@ -121,8 +150,68 @@ def field_rows(form) -> list[list[forms.BoundField]]:
     return rows + [[field] for field in form if field.name not in placed]
 
 
-def _textarea(rows: int, placeholder="") -> forms.Textarea:
-    return forms.Textarea(attrs={**INPUT, "rows": rows, "placeholder": placeholder})
+class TextBox(forms.Textarea):
+    """A box for free text. ``max_lines`` (0 for none) is how many lines with text it takes (``ProfileForm``)."""
+
+    def __init__(self, attrs=None, max_lines: int = 0):
+        super().__init__(attrs)
+        self.max_lines = max_lines
+
+
+def _textarea(rows: int, placeholder="", lines: int = 0) -> TextBox:
+    return TextBox({**INPUT, "rows": rows, "placeholder": placeholder}, max_lines=lines)
+
+
+def text_lines(value: str) -> int:
+    """How many lines of ``value`` hold text: blank lines between paragraphs are not counted."""
+    return sum(1 for line in str(value or "").splitlines() if line.strip())
+
+
+def limits_hint(field: forms.Field) -> str:
+    """The limits of a free-text field in words, for its help text and for agents. "" for a field without them."""
+    lines = getattr(field.widget, "max_lines", 0)
+    length = getattr(field, "max_length", None)
+    if lines and length:
+        return gettext("Up to %(lines)d lines and %(chars)d characters.") % {"lines": lines, "chars": length}
+    return ""
+
+
+class ProfileForm(forms.ModelForm):
+    """Base of every form of the profile: it holds what is typed to the field's limits.
+
+    A list (``TagsInput``) is read by ``_items``, which refuses too many items or
+    one too long. A free text is held to its lines (``_textarea(lines=…)``) on top
+    of its characters, both shown in its help text. Only a field that changed is
+    held to its lines, so a text kept from before a limit never blocks a save
+    (or an agent's suggestion) about another field.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            hint = limits_hint(field)
+            if hint:
+                field.help_text = f"{field.help_text} {hint}" if field.help_text else hint
+
+    def clean(self):
+        cleaned = super().clean()
+        for name, field in self.fields.items():
+            if name not in cleaned:
+                continue
+            if isinstance(field.widget, TagsInput):
+                try:
+                    cleaned[name] = _items(cleaned[name], field.widget)
+                except forms.ValidationError as error:
+                    self.add_error(name, error)
+                continue
+            lines = getattr(field.widget, "max_lines", 0)
+            if lines and name in self.changed_data and text_lines(cleaned[name]) > lines:
+                self.add_error(
+                    name,
+                    gettext("Keep it to %(max)d lines; it has %(count)d. What does not fit here has its own field.")
+                    % {"max": lines, "count": text_lines(cleaned[name])},
+                )
+        return cleaned
 
 
 #: Shows, in every field of the form that carries examples, the one of the kind just picked.
@@ -150,7 +239,7 @@ def kind_examples(form, examples: dict) -> None:
         )
 
 
-class BrandForm(forms.ModelForm):
+class BrandForm(ProfileForm):
     """The brand's own card.
 
     The name, the short description and the time zone are the workspace's, shown
@@ -163,7 +252,7 @@ class BrandForm(forms.ModelForm):
         label=_("Short description"),
         max_length=500,
         required=False,
-        widget=_textarea(3, _("What the brand does, in one or two sentences.")),
+        widget=_textarea(3, _("What the brand does, in one or two sentences."), lines=3),
     )
     timezone = forms.ChoiceField(
         label=_("Time zone"),
@@ -194,7 +283,9 @@ class BrandForm(forms.ModelForm):
             "team_size": forms.TextInput(attrs={**INPUT, "placeholder": _("e.g. 5 to 10 people")}),
             "service_area": forms.TextInput(attrs={**INPUT, "placeholder": _("e.g. All of Brazil, mainly the South")}),
             "about": _textarea(
-                4, _("e.g. We started in 2019 to help small shops sell online without depending on marketplaces.")
+                4,
+                _("e.g. We started in 2019 to help small shops sell online without depending on marketplaces."),
+                lines=8,
             ),
         }
 
@@ -238,7 +329,7 @@ class BrandForm(forms.ModelForm):
         return profile
 
 
-class OfferForm(forms.ModelForm):
+class OfferForm(ProfileForm):
     class Meta:
         model = BrandProfile
         fields = ["offer_summary"]
@@ -246,12 +337,14 @@ class OfferForm(forms.ModelForm):
         help_texts = {"offer_summary": _("Products, services or solutions, the way you would tell a customer.")}
         widgets = {
             "offer_summary": _textarea(
-                4, _("e.g. Websites and online shops, paid traffic and social media management for small companies.")
+                4,
+                _("e.g. Websites and online shops, paid traffic and social media management for small companies."),
+                lines=4,
             )
         }
 
 
-class AudienceForm(forms.ModelForm):
+class AudienceForm(ProfileForm):
     class Meta:
         model = BrandProfile
         fields = ["audience_summary"]
@@ -259,12 +352,12 @@ class AudienceForm(forms.ModelForm):
         help_texts = {"audience_summary": _("Who buys the most and is the best fit. The personas go into detail.")}
         widgets = {
             "audience_summary": _textarea(
-                3, _("e.g. Small and medium companies that want more visibility, leads and sales online.")
+                3, _("e.g. Small and medium companies that want more visibility, leads and sales online."), lines=3
             )
         }
 
 
-class DifferentiatorForm(forms.ModelForm):
+class DifferentiatorForm(ProfileForm):
     class Meta:
         model = BrandProfile
         fields = ["differentiator"]
@@ -272,12 +365,12 @@ class DifferentiatorForm(forms.ModelForm):
         help_texts = {"differentiator": _("What the brand does that others do not, in terms a customer would use.")}
         widgets = {
             "differentiator": _textarea(
-                3, _("e.g. One team for the site, the ads and the support, with a fixed monthly price.")
+                3, _("e.g. One team for the site, the ads and the support, with a fixed monthly price."), lines=3
             )
         }
 
 
-class ObjectiveForm(forms.ModelForm):
+class ObjectiveForm(ProfileForm):
     #: How many of the brand's coming special dates the form offers as a focus, and how far ahead it looks.
     UPCOMING_DATES = 8
     UPCOMING_DAYS = 120
@@ -333,7 +426,7 @@ class ObjectiveForm(forms.ModelForm):
         return profile
 
 
-class ToneForm(forms.ModelForm):
+class ToneForm(ProfileForm):
     tone_traits = forms.MultipleChoiceField(
         label=_("How the brand sounds"),
         required=False,
@@ -343,7 +436,7 @@ class ToneForm(forms.ModelForm):
         label=_("Other traits"),
         required=False,
         help_text=_("Type a word and press Enter or a comma."),
-        widget=_tags("terms", 0, _("e.g. Welcoming, straightforward")),
+        widget=_tags("terms", MAX_TONE_TRAITS, _("e.g. Welcoming, straightforward")),
     )
     formality = forms.TypedChoiceField(
         label=_("Formality"),
@@ -364,13 +457,13 @@ class ToneForm(forms.ModelForm):
         label=_("Words to use"),
         required=False,
         help_text=_("Type a word and press Enter or a comma."),
-        widget=_tags("terms", 0, _("e.g. partnership, result")),
+        widget=_tags("terms", MAX_WORDS, _("e.g. partnership, result")),
     )
     words_avoid = forms.CharField(
         label=_("Words to avoid"),
         required=False,
         help_text=_("Type a word and press Enter or a comma."),
-        widget=_tags("terms", 0, _("e.g. cheap, miracle")),
+        widget=_tags("terms", MAX_WORDS, _("e.g. cheap, miracle")),
     )
 
     class Meta:
@@ -402,18 +495,16 @@ class ToneForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        traits = _terms([*cleaned.get("tone_traits", []), *_terms(cleaned.get("other_traits"))])
+        traits = _terms([*cleaned.get("tone_traits", []), *cleaned.get("other_traits", [])])
         if len(traits) > MAX_TONE_TRAITS:
             self.add_error(
                 "tone_traits", _("Choose up to %(max)d traits, so the voice stays clear.") % {"max": MAX_TONE_TRAITS}
             )
         cleaned["tone_traits"] = traits
-        for name in ("words_use", "words_avoid"):
-            cleaned[name] = _terms(cleaned.get(name))
         return cleaned
 
 
-class LinkForm(forms.ModelForm):
+class LinkForm(ProfileForm):
     """Where a call to action leads, and the brand's addresses: one per kind it has, and links it names itself.
 
     A named link may say which group it belongs to (e.g. "Landing pages"), a
@@ -593,7 +684,7 @@ class LinkForm(forms.ModelForm):
         return super().save(commit)
 
 
-class ItemForm(forms.ModelForm):
+class ItemForm(ProfileForm):
     """One item of a list the profile keeps (``limit`` at most). Takes the profile it belongs to."""
 
     limit = 0
@@ -766,10 +857,10 @@ class OfferingForm(ItemForm):
         widgets = {
             "kind": forms.RadioSelect(attrs=CHIP_INPUT),
             "name": forms.TextInput(attrs=INPUT),
-            "description": _textarea(2),
-            "audience": _textarea(2),
-            "problem": _textarea(2),
-            "differentiator": _textarea(2),
+            "description": _textarea(2, lines=3),
+            "audience": _textarea(2, lines=3),
+            "problem": _textarea(2, lines=3),
+            "differentiator": _textarea(2, lines=3),
             "price_policy": forms.RadioSelect(attrs=CHIP_INPUT),
             "price_text": forms.TextInput(attrs=INPUT),
         }
@@ -895,7 +986,7 @@ class ProofForm(ItemForm):
         }
         widgets = {
             "kind": forms.RadioSelect(attrs=CHIP_INPUT),
-            "text": _textarea(4),
+            "text": _textarea(4, lines=6),
             "author": forms.TextInput(attrs=INPUT),
             "can_cite": forms.CheckboxInput(attrs={"class": "w-4 h-4 accent-brand-700 cursor-pointer"}),
         }
@@ -921,19 +1012,19 @@ class PersonaForm(ItemForm):
         label=_("Where they consume content"),
         required=False,
         help_text=_("Type a word and press Enter or a comma."),
-        widget=_tags("terms", 0, _("e.g. Instagram, YouTube, business blogs")),
+        widget=_tags("terms", 10, _("e.g. Instagram, YouTube, business blogs")),
     )
     pains = forms.CharField(
         label=_("Pains"),
         required=False,
         help_text=_("What bothers them today. Type one and press Enter."),
-        widget=_tags("lines", 5, _("e.g. Has no time to post")),
+        widget=_tags("lines", 5, _("e.g. Has no time to post"), 160),
     )
     desires = forms.CharField(
         label=_("Desires"),
         required=False,
         help_text=_("What they want to reach. Type one and press Enter."),
-        widget=_tags("lines", 5, _("e.g. Sell more without depending on ads")),
+        widget=_tags("lines", 5, _("e.g. Sell more without depending on ads"), 160),
     )
 
     class Meta:
@@ -953,10 +1044,10 @@ class PersonaForm(ItemForm):
         }
         widgets = {
             "name": forms.TextInput(attrs={**INPUT, "placeholder": _("e.g. Mariana, entrepreneur")}),
-            "summary": _textarea(2, _("e.g. Owns a small shop, does everything herself and has little time.")),
+            "summary": _textarea(2, _("e.g. Owns a small shop, does everything herself and has little time."), lines=3),
             "segment": forms.TextInput(attrs={**INPUT, "placeholder": _("e.g. Local shops with up to 10 employees")}),
             "knowledge": forms.RadioSelect(attrs=CHIP_INPUT),
-            "notes": _textarea(3),
+            "notes": _textarea(3, lines=10),
         }
 
     def __init__(self, *args, **kwargs):
@@ -966,17 +1057,8 @@ class PersonaForm(ItemForm):
         for name in ("pains", "desires"):
             self.initial[name] = "\n".join(getattr(self.instance, name))
 
-    def clean_channels(self):
-        return _terms(self.cleaned_data["channels"])
 
-    def clean_pains(self):
-        return _lines(self.cleaned_data["pains"], 5, 160)
-
-    def clean_desires(self):
-        return _lines(self.cleaned_data["desires"], 5, 160)
-
-
-class StrategyForm(forms.ModelForm):
+class StrategyForm(ProfileForm):
     class Meta:
         model = BrandProfile
         fields = ["strategy"]
@@ -984,12 +1066,12 @@ class StrategyForm(forms.ModelForm):
         help_texts = {"strategy": _("The general direction: what the content should achieve and how.")}
         widgets = {
             "strategy": _textarea(
-                4, _("e.g. Teach before selling: three posts that help for each one that offers something.")
+                4, _("e.g. Teach before selling: three posts that help for each one that offers something."), lines=6
             )
         }
 
 
-class FormatsForm(forms.ModelForm):
+class FormatsForm(ProfileForm):
     formats = forms.MultipleChoiceField(
         label=_("Formats the brand publishes"),
         required=False,
@@ -1003,7 +1085,7 @@ class FormatsForm(forms.ModelForm):
         fields = ["formats"]
 
 
-class RhythmForm(forms.ModelForm):
+class RhythmForm(ProfileForm):
     """The days the brand publishes on, with the monthly goal the dashboard already follows."""
 
     MONTHLY_GOAL_MAX = 999
@@ -1044,12 +1126,12 @@ class RhythmForm(forms.ModelForm):
         return profile
 
 
-class ThemesForm(forms.ModelForm):
+class ThemesForm(ProfileForm):
     themes = forms.CharField(
         label=_("Recurring themes"),
         required=False,
         help_text=_("Type one and press Enter, in the order they matter."),
-        widget=_tags("lines", 15, _("e.g. Mistakes that hurt results")),
+        widget=_tags("lines", 15, _("e.g. Mistakes that hurt results"), 120),
     )
 
     class Meta:
@@ -1060,32 +1142,27 @@ class ThemesForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.initial["themes"] = "\n".join(self.instance.themes)
 
-    def clean_themes(self):
-        return _lines(self.cleaned_data["themes"], 15, 120)
 
-
-class RulesForm(forms.ModelForm):
+class RulesForm(ProfileForm):
     """Writing rules: the other calls to action the brand uses and what to say or never say."""
-
-    LISTS = {"extra_ctas": (8, 60), "dos": (8, 160), "donts": (8, 160)}
 
     extra_ctas = forms.CharField(
         label=_("Other calls to action"),
         required=False,
         help_text=_("Type one and press Enter."),
-        widget=_tags("lines", 8, _("e.g. Ask for a quote on WhatsApp")),
+        widget=_tags("lines", 8, _("e.g. Ask for a quote on WhatsApp"), 60),
     )
     dos = forms.CharField(
         label=_("Do (say it like this)"),
         required=False,
         help_text=_("Type one and press Enter."),
-        widget=_tags("lines", 8, _("e.g. Grow your results with strategy.")),
+        widget=_tags("lines", 8, _("e.g. Grow your results with strategy."), 160),
     )
     donts = forms.CharField(
         label=_("Don't (avoid this)"),
         required=False,
         help_text=_("Type one and press Enter."),
-        widget=_tags("lines", 8, _("e.g. Guaranteed results overnight.")),
+        widget=_tags("lines", 8, _("e.g. Guaranteed results overnight."), 160),
     )
 
     class Meta:
@@ -1096,17 +1173,11 @@ class RulesForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in self.LISTS:
+        for name in ("extra_ctas", "dos", "donts"):
             self.initial[name] = "\n".join(getattr(self.instance, name))
 
-    def clean(self):
-        cleaned = super().clean()
-        for name, (limit, length) in self.LISTS.items():
-            cleaned[name] = _lines(cleaned.get(name), limit, length)
-        return cleaned
 
-
-class PaletteForm(forms.ModelForm):
+class PaletteForm(ProfileForm):
     """The brand's colours: its two main ones, kept on the workspace, and up to ``EXTRA`` more with a name each.
 
     The edit window draws it with ``fields_template``: each code beside a colour
@@ -1213,7 +1284,7 @@ class PaletteForm(forms.ModelForm):
         return profile
 
 
-class TypographyForm(forms.ModelForm):
+class TypographyForm(ProfileForm):
     """The brand's typefaces: the one for titles, the one for texts and up to ``EXTRA`` more with their use.
 
     Drawn like the colours (``fields_template``): the extra lines in use show
@@ -1289,7 +1360,7 @@ class TypographyForm(forms.ModelForm):
         return super().save(commit)
 
 
-class ImageStyleForm(forms.ModelForm):
+class ImageStyleForm(ProfileForm):
     image_style = forms.CharField(
         label=_("How the images look"),
         required=False,
@@ -1303,7 +1374,7 @@ class ImageStyleForm(forms.ModelForm):
         labels = {"image_style_notes": _("How the images should be produced")}
         widgets = {
             "image_style_notes": _textarea(
-                3, _("e.g. Real photos of the team and the customers, natural light, no stock-photo look.")
+                3, _("e.g. Real photos of the team and the customers, natural light, no stock-photo look."), lines=4
             )
         }
 
@@ -1311,8 +1382,324 @@ class ImageStyleForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.initial["image_style"] = ", ".join(self.instance.image_style)
 
-    def clean_image_style(self):
-        return _terms(self.cleaned_data["image_style"])[:8]
+
+class MascotForm(ProfileForm):
+    """Who the mascot is: its name and title, the idea behind it, its story and what drives it."""
+
+    class Meta:
+        model = BrandMascot
+        fields = ["name", "tagline", "concept", "mania", "motivation", "mission", "comic_fear", "origin"]
+        labels = {
+            "name": _("Name"),
+            "tagline": _("Title"),
+            "concept": _("Central concept"),
+            "mania": _("Mania"),
+            "motivation": _("Motivation"),
+            "mission": _("Mission"),
+            "comic_fear": _("Comic fear"),
+            "origin": _("Origin story"),
+        }
+        help_texts = {
+            "tagline": _("Who it is, in a few words."),
+            "concept": _("Who it is, how it thinks and what sets it apart from other mascots."),
+            "origin": _("Where it came from, why it was created and how it became who it is."),
+        }
+        widgets = {
+            "name": forms.TextInput(attrs={**INPUT, "placeholder": _("e.g. Pipo")}),
+            "tagline": _textarea(2, _("e.g. The official curious one of the brand"), lines=4),
+            "concept": _textarea(
+                6,
+                _(
+                    "e.g. Curious by nature, ironic by vocation and helpful because it can't help it. "
+                    "It loves to understand how things work and always ends up suggesting a solution."
+                ),
+                lines=30,
+            ),
+            "mania": _textarea(4, _("e.g. Asking questions until it understands"), lines=10),
+            "motivation": _textarea(4, _("e.g. Making the routine simpler"), lines=10),
+            "mission": _textarea(4, _("e.g. Helping businesses get organised"), lines=10),
+            "comic_fear": _textarea(4, _('e.g. A file called "final final v2"'), lines=10),
+            "origin": _textarea(6, lines=30),
+        }
+
+    rows = (("name", "tagline"), ("concept",), ("mania", "motivation"), ("mission", "comic_fear"), ("origin",))
+
+
+@dataclass(frozen=True)
+class Column:
+    """One column of a line of a mascot's list (``MascotListForm``).
+
+    ``lines`` above 0 makes it a few sentences, one per line, kept as a list of
+    up to that many; ``rows`` above 0 makes it a free text box that tall, its
+    line breaks kept; ``image`` makes it a pick among the mascot's images, kept
+    as the gallery id. Otherwise it is a one-line text.
+    """
+
+    key: str
+    label: Any
+    max_length: int = 0
+    placeholder: Any = ""
+    lines: int = 0
+    rows: int = 0
+    image: bool = False
+
+
+class MascotListForm(ProfileForm):
+    """A section of the mascot kept as a list of lines, each line holding a few columns.
+
+    ``list_field`` names the ``BrandMascot`` list it keeps, ``limit`` how many
+    lines it takes and ``columns`` what each line holds. The first column names
+    the line: a line without it is refused unless it is empty, and an empty one
+    is not kept. Each column of line N is the field ``<column>_<N>``; the form's
+    own model fields (``Meta.fields``) are drawn above the lines
+    (``partials/_mascot_list_fields.html``). An agent may instead send the whole
+    list under ``list_field``, as dicts by column, which replaces the lines.
+    """
+
+    fields_template = "brand_profile/partials/_mascot_list_fields.html"
+    list_field = ""
+    limit = 0
+    columns: tuple[Column, ...] = ()
+    list_label: Any = ""
+    add_label: Any = ""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[self.list_field] = forms.Field(label=self.list_label, required=False, widget=forms.HiddenInput)
+        self.sent_too_many = 0
+        raw = self.data.get(self.list_field) if self.is_bound else None
+        if isinstance(raw, (list, tuple)):
+            self._spread(raw)
+        self.mascot_images = {}
+        if any(column.image for column in self.columns):
+            images = services.profile_images(self.instance.profile)["mascot"]
+            self.mascot_images = {str(image["asset_id"]): image for image in images}
+        kept = list(getattr(self.instance, self.list_field) or [])
+        for number in range(1, self.limit + 1):
+            item = kept[number - 1] if number <= len(kept) and isinstance(kept[number - 1], dict) else {}
+            for column in self.columns:
+                self.fields[self.field_name(column, number)] = self._field(column, number, item.get(column.key))
+
+    @staticmethod
+    def field_name(column: Column, number: int) -> str:
+        return f"{column.key}_{number}"
+
+    def _spread(self, items) -> None:
+        """Put a list an agent sent over the lines, in place of what they hold."""
+        if len(items) > self.limit:
+            self.sent_too_many = len(items)
+        data = dict(self.data.items())
+        for number in range(1, self.limit + 1):
+            for column in self.columns:
+                data[self.field_name(column, number)] = ""
+        first = self.columns[0].key
+        for number, item in enumerate(items[: self.limit], start=1):
+            values = item if isinstance(item, dict) else {first: item}
+            for column in self.columns:
+                value = values.get(column.key) or ""
+                if isinstance(value, (list, tuple)):
+                    value = "\n".join(str(piece) for piece in value)
+                data[self.field_name(column, number)] = str(value)
+        self.data = data
+
+    def _field(self, column: Column, number: int, value) -> forms.Field:
+        label = f"{column.label} {number}"
+        if column.image:
+            initial = str(value or "")
+            return forms.ChoiceField(
+                label=label,
+                required=False,
+                choices=[("", _("No image")), *((key, image["name"]) for key, image in self.mascot_images.items())],
+                initial=initial if initial in self.mascot_images else "",
+                widget=forms.Select(attrs={**INPUT, "aria-label": label}),
+            )
+        if column.lines:
+            pieces = value if isinstance(value, (list, tuple)) else []
+            return forms.CharField(
+                label=label,
+                required=False,
+                max_length=column.max_length,
+                initial="\n".join(str(piece) for piece in pieces),
+                widget=TextBox(
+                    {**INPUT, "rows": column.lines, "placeholder": column.placeholder, "aria-label": label},
+                    max_lines=column.lines,
+                ),
+            )
+        if column.rows:
+            return forms.CharField(
+                label=label,
+                required=False,
+                max_length=column.max_length,
+                initial=str(value or ""),
+                widget=TextBox({**INPUT, "rows": column.rows, "placeholder": column.placeholder, "aria-label": label}),
+            )
+        return forms.CharField(
+            label=label,
+            required=False,
+            max_length=column.max_length,
+            initial=str(value or ""),
+            widget=forms.TextInput(attrs={**INPUT, "placeholder": column.placeholder, "aria-label": label}),
+        )
+
+    def main_fields(self) -> list[forms.BoundField]:
+        return [self[name] for name in self._meta.fields or ()]
+
+    def lines(self) -> list[dict]:
+        """Each line's fields, in column order.
+
+        A line starts uncovered when it holds something or has an error; an
+        empty list starts with its first line uncovered, ready to be typed in.
+        """
+        rows = []
+        for number in range(1, self.limit + 1):
+            cells = [self[self.field_name(column, number)] for column in self.columns]
+            rows.append({"cells": cells, "open": any(cell.value() or cell.errors for cell in cells)})
+        if not any(row["open"] for row in rows):
+            rows[0]["open"] = True
+        return rows
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.sent_too_many:
+            self.add_error(
+                None,
+                gettext("This list takes up to %(max)d items; %(count)d were given.")
+                % {"max": self.limit, "count": self.sent_too_many},
+            )
+        first = self.columns[0]
+        items = []
+        for number in range(1, self.limit + 1):
+            item: dict[str, Any] = {}
+            for column in self.columns:
+                value = str(cleaned.get(self.field_name(column, number)) or "").strip()
+                if column.lines:
+                    item[column.key] = [line.strip() for line in value.splitlines() if line.strip()]
+                elif column.rows:
+                    item[column.key] = "\n".join(line.strip() for line in value.splitlines()).strip()
+                else:
+                    item[column.key] = " ".join(value.split()) if not column.image else value
+            if not any(item.values()):
+                continue
+            if not item[first.key]:
+                self.add_error(
+                    self.field_name(first, number),
+                    gettext("Fill in %(column)s, or clear the line.") % {"column": str(first.label).lower()},
+                )
+                continue
+            items.append(item)
+        cleaned[self.list_field] = items
+        return cleaned
+
+    def save(self, commit=True):
+        setattr(self.instance, self.list_field, self.cleaned_data[self.list_field])
+        return super().save(commit)
+
+
+#: The columns of a trait, a flaw and a kind of humour: what it is called, how it shows and a line that shows it.
+_TRAIT_COLUMNS = (
+    Column("name", _("Name"), 80, _("e.g. Curious")),
+    Column("description", _("How it shows"), 1000, _("What it does, how it reacts"), rows=4),
+    Column("example", _("Example"), 500, _("A line it would say"), rows=2),
+)
+
+
+class MascotTraitsForm(MascotListForm):
+    list_field, limit, list_label, add_label = "traits", 6, _("Traits"), _("Add trait")
+    columns = _TRAIT_COLUMNS
+
+    class Meta:
+        model = BrandMascot
+        fields: list[str] = []
+
+
+class MascotFlawsForm(MascotListForm):
+    list_field, limit, list_label, add_label = "flaws", 4, _("Flaws"), _("Add flaw")
+    columns = (
+        Column("name", _("Name"), 80, _("e.g. Asks too many questions")),
+        Column("description", _("How it shows"), 1000, _("When it happens and how it ends"), rows=4),
+        Column("example", _("Example"), 500, _("A line or a short scene"), rows=2),
+    )
+
+    class Meta:
+        model = BrandMascot
+        fields: list[str] = []
+
+
+class MascotHumorForm(MascotListForm):
+    list_field, limit, list_label, add_label = "humor", 6, _("Kinds of humour"), _("Add kind of humour")
+    columns = (
+        Column("name", _("Kind of humour"), 80, _("e.g. Smart irony")),
+        Column("description", _("How it works"), 1000, _("e.g. Unexpected remarks"), rows=4),
+        Column("example", _("Example"), 500, _("A line in this humour"), rows=2),
+    )
+    humor_avoid = forms.CharField(
+        label=_("What does not suit it"),
+        required=False,
+        help_text=_("Type one and press Enter."),
+        widget=_tags("lines", 8, _("e.g. Aggressive humour"), 300),
+    )
+
+    class Meta:
+        model = BrandMascot
+        fields = ["humor_avoid"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial["humor_avoid"] = "\n".join(self.instance.humor_avoid)
+
+
+class MascotVoiceForm(MascotListForm):
+    list_field, limit, list_label, add_label = "phrases", 15, _("Phrases by situation"), _("Add phrase")
+    columns = (
+        Column("situation", _("Situation"), 120, _("e.g. Discovered something")),
+        Column("phrase", _("What it says"), 500, _('e.g. "Interesting... very interesting!"'), rows=2),
+    )
+
+    class Meta:
+        model = BrandMascot
+        fields = ["signature_phrase"]
+        labels = {"signature_phrase": _("Signature phrase")}
+        help_texts = {"signature_phrase": _("The line people recognise it by.")}
+        widgets = {"signature_phrase": _textarea(2, _('e.g. "Just asking..."'), lines=4)}
+
+
+class MascotLooksForm(MascotListForm):
+    list_field, limit, list_label, add_label = "expressions", 8, _("Expressions and poses"), _("Add pose")
+    columns = (
+        Column("name", _("Expression"), 80, _("e.g. Curious")),
+        Column("pose", _("Pose"), 500, _("e.g. Head slightly tilted, hand on chin"), rows=3),
+        Column("asset_id", _("Image"), image=True),
+    )
+
+    class Meta:
+        model = BrandMascot
+        fields = ["usage"]
+        labels = {"usage": _("How it appears in the arts")}
+        help_texts = {"usage": _("When it shows up, where it stands in the art and what it never does.")}
+        widgets = {
+            "usage": _textarea(
+                5,
+                _(
+                    "e.g. Always in full body, beside the product and never covering it. "
+                    "Keeps the official model in every pose."
+                ),
+                lines=30,
+            )
+        }
+
+
+class MascotSeriesForm(MascotListForm):
+    list_field, limit, list_label, add_label = "series", 6, _("Series"), _("Add series")
+    columns = (
+        Column("name", _("Series"), 80, _('e.g. "Just asking"')),
+        Column("description", _("What happens in it"), 1000, _("e.g. Questions that make people relate"), rows=4),
+        Column("examples", _("Examples"), 1500, _("One per line, up to 3"), lines=3),
+        Column("objective", _("Objective"), 500, _("e.g. Comments and shares"), rows=2),
+    )
+
+    class Meta:
+        model = BrandMascot
+        fields: list[str] = []
 
 
 #: A starting point for the usage guidelines, general enough for any brand. It has to
@@ -1337,7 +1724,7 @@ GUIDELINES_STARTER = _(
 )
 
 
-class GuidelinesForm(forms.ModelForm):
+class GuidelinesForm(ProfileForm):
     """The usage guidelines. The edit window draws the field with ``fields_template``,
     which adds the button that writes ``starter`` into it."""
 
@@ -1351,7 +1738,9 @@ class GuidelinesForm(forms.ModelForm):
         help_texts = {"guidelines": _("Rules for the logo, colours, typography and images.")}
         widgets = {
             "guidelines": _textarea(
-                6, _("e.g. Never stretch the logo or place it over busy photos. Titles always in the main colour.")
+                6,
+                _("e.g. Never stretch the logo or place it over busy photos. Titles always in the main colour."),
+                lines=25,
             )
         }
 
@@ -1373,6 +1762,13 @@ CARD_FORMS: dict[str, type[forms.ModelForm]] = {
     "palette": PaletteForm,
     "typography": TypographyForm,
     "image_style": ImageStyleForm,
+    "mascot": MascotForm,
+    "mascot_traits": MascotTraitsForm,
+    "mascot_flaws": MascotFlawsForm,
+    "mascot_humor": MascotHumorForm,
+    "mascot_voice": MascotVoiceForm,
+    "mascot_looks": MascotLooksForm,
+    "mascot_series": MascotSeriesForm,
     "guidelines": GuidelinesForm,
 }
 

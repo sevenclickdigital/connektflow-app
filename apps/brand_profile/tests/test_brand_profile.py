@@ -8,8 +8,8 @@ from django.urls import reverse
 from django.utils import timezone, translation
 
 from apps.accounts.models import User
-from apps.brand_profile import services
-from apps.brand_profile.forms import GUIDELINES_STARTER
+from apps.brand_profile import services, suggestions
+from apps.brand_profile.forms import GUIDELINES_STARTER, GuidelinesForm, text_lines
 from apps.brand_profile.models import BrandProfile, BrandReferenceText
 from apps.calendar.models import CustomCalendarEvent
 from apps.composer.models import Post
@@ -429,3 +429,56 @@ def test_the_standard_guidelines_text_fits_its_field_with_room_to_adjust(languag
         text = str(GUIDELINES_STARTER)
 
     assert len(text) <= BrandProfile._meta.get_field("guidelines").max_length - 100
+    assert text_lines(text) <= GuidelinesForm.base_fields["guidelines"].widget.max_lines - 5
+
+
+@pytest.mark.django_db
+class TestLimits:
+    """What goes past a field's limits is refused with the limit named, never cut away in silence."""
+
+    def test_a_list_past_its_items_is_refused_and_nothing_is_kept(self, owner, workspace):
+        themes = "\n".join(f"Tema {number}" for number in range(16))
+        response = _save(owner, workspace, "themes", {"themes": themes})
+
+        assert response.status_code == 200
+        assert "15" in response.content.decode()
+        assert services.profile_for(workspace).themes == []
+
+    def test_an_item_past_its_characters_is_refused_not_cut(self, owner, workspace):
+        response = _save(owner, workspace, "rules", {"extra_ctas": "Chame no WhatsApp " + "agora " * 10})
+
+        assert response.status_code == 200
+        assert services.profile_for(workspace).extra_ctas == []
+
+    def test_a_list_within_its_limits_is_kept_trimmed_and_without_repeats(self, owner, workspace):
+        assert _save(owner, workspace, "tone", {"words_use": "parceria,  resultado ; Parceria"}).status_code == 204
+        assert services.profile_for(workspace).words_use == ["parceria", "resultado"]
+
+    def test_a_text_past_its_lines_is_refused(self, owner, workspace):
+        offer = "\n".join(f"- Produto {number}" for number in range(5))
+        response = _save(owner, workspace, "offer", {"offer_summary": offer})
+
+        assert response.status_code == 200
+        assert services.profile_for(workspace).offer_summary == ""
+        blank_lines_between = "Primeiro parágrafo.\n\nSegundo.\n\nTerceiro.\n\nQuarto."
+        assert _save(owner, workspace, "offer", {"offer_summary": blank_lines_between}).status_code == 204
+
+    def test_a_text_kept_from_before_a_limit_does_not_block_another_field(self, workspace):
+        profile = services.profile_for(workspace)
+        profile.image_style_notes = "\n".join(f"Linha {number}" for number in range(10))
+        profile.save()
+
+        suggestion = suggestions.propose(profile, "image_style", {"image_style": ["Moderno"]})
+        assert suggestion.values == {"image_style": ["Moderno"]}
+
+    def test_an_agents_suggestion_past_a_limit_is_refused_with_the_limit(self, workspace):
+        profile = services.profile_for(workspace)
+        with pytest.raises(services.ProfileError, match="8"):
+            suggestions.propose(profile, "image_style", {"image_style": [f"Estilo {n}" for n in range(9)]})
+        with pytest.raises(services.ProfileError, match="concept"):
+            suggestions.propose(profile, "mascot", {"concept": "\n".join(["Linha"] * 31)})
+
+    def test_agents_read_each_fields_limits(self):
+        reference = suggestions.sections_reference()
+        assert "offer_summary [up to 4 lines, 500 characters]" in reference
+        assert "themes [list: up to 15 items of up to 120 characters]" in reference

@@ -305,6 +305,60 @@ class BrandProfileAsset(models.Model):
         ]
 
 
+class BrandMascot(models.Model):
+    """The brand's mascot as a character: who it is, how it talks and jokes, how it looks and the series it leads.
+
+    Created the first time a part of it is saved (``services.mascot_for``). Its
+    images are the profile's gallery images with the role "mascot"
+    (``BrandProfileAsset``); an expression may point to one of them by its
+    gallery id. The lists hold dicts, each kept by its section's form
+    (``forms.MascotListForm``):
+
+    - ``traits``, ``flaws`` and ``humor``: ``{"name", "description", "example"}``;
+    - ``phrases``: ``{"situation", "phrase"}``;
+    - ``expressions``: ``{"name", "pose", "asset_id"}`` (``asset_id`` may be "");
+    - ``series``: ``{"name", "description", "examples", "objective"}``, ``examples`` a list of sentences.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    profile = models.OneToOneField(BrandProfile, on_delete=models.CASCADE, related_name="mascot")
+
+    # Who it is
+    name = models.CharField(max_length=80, blank=True, default="")
+    tagline = models.TextField(max_length=500, blank=True, default="")
+    concept = models.TextField(max_length=3000, blank=True, default="")
+    origin = models.TextField(max_length=3000, blank=True, default="")
+    mania = models.TextField(max_length=1000, blank=True, default="")
+    motivation = models.TextField(max_length=1000, blank=True, default="")
+    mission = models.TextField(max_length=1000, blank=True, default="")
+    comic_fear = models.TextField(max_length=1000, blank=True, default="")
+
+    # How it behaves and talks
+    traits = models.JSONField(default=list, blank=True)
+    flaws = models.JSONField(default=list, blank=True)
+    humor = models.JSONField(default=list, blank=True)
+    # Sentences: kinds of humour and jokes that do not suit it.
+    humor_avoid = models.JSONField(default=list, blank=True)
+    signature_phrase = models.TextField(max_length=500, blank=True, default="")
+    phrases = models.JSONField(default=list, blank=True)
+
+    # How it looks
+    usage = models.TextField(max_length=3000, blank=True, default="")
+    expressions = models.JSONField(default=list, blank=True)
+
+    # The content series it leads
+    series = models.JSONField(default=list, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "brand_profile_mascot"
+
+    def __str__(self):
+        return self.name or f"Mascot of {self.profile_id}"
+
+
 class BrandProfileSuggestion(models.Model):
     """A change an AI agent proposed. Nothing reaches the profile until someone of the brand accepts it.
 
