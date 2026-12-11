@@ -64,3 +64,7 @@ DATABASES = {
         "PORT": env.int("DB_PORT", default=5432),  # noqa: F405
     },
 }
+
+# Each tool's tests call it once; apps/mcp/tests/test_confirmation.py turns the
+# two-call confirmation back on to cover it.
+MCP_CONFIRM_WRITES = False

@@ -550,11 +550,35 @@ MASCOT_NOTE = (
 )
 
 
+MASCOT_FILL_NOTE = (
+    "To create or change the mascot, for instance from a personality manual, split it across these sections and "
+    "propose each with suggest_brand_profile (section and the fields listed); a list is sent whole and replaces "
+    "the current one. Never put the mascot in guidelines or reference."
+)
+
+
+def mascot_sections() -> dict[str, str]:
+    """Each section of the mascot an agent proposes to, with its fields (a list as its item's keys)."""
+    from .forms import CARD_FORMS, MascotListForm
+
+    sections = {}
+    for section, form_class in CARD_FORMS.items():
+        if section != "mascot" and not section.startswith("mascot_"):
+            continue
+        fields = [str(name) for name in form_class._meta.fields or ()]
+        if issubclass(form_class, MascotListForm):
+            keys = ", ".join(column.key for column in form_class.columns)
+            fields.append(f"{form_class.list_field} (list of {{{keys}}})")
+        sections[section] = ", ".join(fields)
+    return sections
+
+
 def mascot_for_agents(mascot: BrandMascot, images: list[dict]) -> dict:
     """The mascot as agents read it. ``images`` are the profile's mascot images (``profile_images``)."""
     by_id = {str(image["asset_id"]): agent_image(image["asset"]) for image in images}
     return {
         "how_to_use": MASCOT_NOTE,
+        "how_to_fill": {"note": MASCOT_FILL_NOTE, "sections": mascot_sections()},
         "name": mascot.name,
         "tagline": mascot.tagline,
         "concept": mascot.concept,

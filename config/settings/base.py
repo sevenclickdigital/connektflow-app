@@ -1042,6 +1042,9 @@ RATELIMIT_USE_CACHE = "default"
 #     /oauth/authorize/ sends unauthenticated users to log in via allauth).
 MCP_PUBLIC_BASE_URL = env("MCP_PUBLIC_BASE_URL", default=APP_URL).rstrip("/")
 MCP_OAUTH_ISSUER_URL = env("MCP_OAUTH_ISSUER_URL", default=APP_URL).rstrip("/")
+# A writing MCP tool saves only on its second call, after the user approved the
+# preview the first one returned (apps/mcp/confirmation.py).
+MCP_CONFIRM_WRITES = True
 
 OAUTH2_PROVIDER = {
     "SCOPES": {"mcp": "Call Connekt Flow MCP tools on your behalf"},

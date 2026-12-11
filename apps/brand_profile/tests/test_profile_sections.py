@@ -11,7 +11,7 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.brand_profile import services, suggestions
-from apps.brand_profile.forms import ITEM_FORMS
+from apps.brand_profile.forms import CARD_FORMS, ITEM_FORMS
 from apps.brand_profile.models import (
     BrandMascot,
     BrandOffer,
@@ -491,6 +491,8 @@ def test_agents_read_every_image_of_the_profile_and_the_mascot(workspace, other_
     assert [image["media_id"] for image in visual["logo_variations"]] == [str(variation.id)]
     assert [image["media_id"] for image in visual["reference_images"]] == [str(reference.id)]
     assert (pipo["name"], pipo["how_to_show"]) == ("Pipo", "Sempre sorrindo")
+    assert pipo["how_to_fill"]["sections"]["mascot_traits"] == "traits (list of {name, description, example})"
+    assert set(pipo["how_to_fill"]["sections"]) == {section for section in CARD_FORMS if section.startswith("mascot")}
     assert [image["filename"] for image in pipo["images"]] == ["pipo.png"]
     assert pipo["images"][0]["url"].startswith("https://app.example.com/")
     assert agents["personas"][0]["photo"]["media_id"] == str(face.id)

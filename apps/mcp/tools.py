@@ -18,6 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from apps.mcp.confirmation import CONFIRMATION_ARGUMENT
+
 #: The argument every tool that works inside a brand takes besides its own.
 #: The transport reads it, picks the brand and hands the handler a context
 #: already narrowed to it (``apps.mcp.transport._brand_context``), so no
@@ -35,22 +37,33 @@ _BRAND_ARGUMENT_SCHEMA = {
 
 
 #: How an agent treats every tool that writes: the user sees what will be sent
-#: and says yes before the call. Sent in the handshake (``transport.INSTRUCTIONS``)
-#: and at the end of each writing tool's description, where a client that drops
-#: the instructions still shows it.
+#: and says yes before it is saved. Sent in the handshake (``transport.INSTRUCTIONS``);
+#: the server holds it too (``apps.mcp.confirmation``): a writing call without
+#: the user's confirmation saves nothing and returns the table to show.
 APPROVAL_RULE = (
-    "Never write anything to Connekt Flow without the user's approval. Before calling a tool that "
-    "creates, changes, schedules, sends or deletes something, show the user exactly what will be sent "
-    "as a table (one row per item, with every field that will be saved), ask whether to send it, and "
-    'call the tool only after the user explicitly confirms (e.g. "yes, send it to the server"). '
-    "If the user asks for changes, show the new table and ask again."
+    "Never write anything to Connekt Flow without the user's approval. Every tool that creates, changes, "
+    "schedules, sends or deletes something runs in two calls: the first, without confirmation_token, "
+    "saves nothing and returns a table of exactly what would be saved and a confirmation_token. Show "
+    "that table to the user, ask whether to send it, and call the tool again with the same arguments "
+    'plus confirmation_token only after the user explicitly confirms (e.g. "yes, send it to the server"). '
+    "If the user asks for changes, call it again without the token to get a new table. Never confirm on "
+    "the user's behalf."
 )
 
 #: Appended to the description of every tool that writes.
 _WRITE_NOTE = (
-    "Writes to the brand's account: call it only after showing the user, as a table, exactly what "
-    "will be sent and getting their explicit approval."
+    "Writes to the brand's account, in two calls: without confirmation_token it saves nothing and "
+    "returns the table to show the user and the token; call again with the same arguments and the token "
+    "only after the user's explicit yes."
 )
+
+_CONFIRMATION_SCHEMA = {
+    "type": "string",
+    "description": (
+        "Leave it out on the first call, which returns the preview and this token. Send it back, with "
+        "exactly the same arguments, only after the user approved the preview."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -70,11 +83,11 @@ class Tool:
     def to_mcp_dict(self) -> dict:
         """Wire shape returned by ``tools/list`` per the MCP spec."""
         schema = self.input_schema
-        if not self.brandless:
-            schema = {
-                **schema,
-                "properties": {**schema.get("properties", {}), BRAND_ARGUMENT: _BRAND_ARGUMENT_SCHEMA},
-            }
+        extra = {} if self.brandless else {BRAND_ARGUMENT: _BRAND_ARGUMENT_SCHEMA}
+        if not self.read_only:
+            extra[CONFIRMATION_ARGUMENT] = _CONFIRMATION_SCHEMA
+        if extra:
+            schema = {**schema, "properties": {**schema.get("properties", {}), **extra}}
         return {
             "name": self.name,
             "description": self.description if self.read_only else f"{self.description}\n\n{_WRITE_NOTE}",

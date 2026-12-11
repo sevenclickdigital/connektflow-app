@@ -249,6 +249,51 @@ class TestProtocolMechanics:
 # ---------------------------------------------------------------------------
 
 
+def _draft_call(social_account, caption, **extra):
+    arguments = {"social_account_id": str(social_account.id), "caption": caption, **extra}
+    return _rpc("tools/call", {"name": "create_draft", "arguments": arguments})
+
+
+@pytest.mark.django_db
+class TestConfirmation:
+    """A writing tool saves only on a second call carrying the token its preview gave."""
+
+    @pytest.fixture(autouse=True)
+    def _confirm_writes(self, settings):
+        settings.MCP_CONFIRM_WRITES = True
+
+    def test_the_first_call_saves_nothing_and_returns_the_table_and_the_token(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _draft_call(social_account, "Olá | mundo\nlinha dois"))
+
+        preview = json.loads(body["result"]["content"][0]["text"])
+        assert (preview["status"], preview["saved"]) == ("awaiting_confirmation", False)
+        assert "| brand | MCP Workspace |" in preview["preview_table"]
+        assert "| caption | Olá \\| mundo<br>linha dois |" in preview["preview_table"]
+        assert Post.objects.count() == 0
+
+        _status, body = _post(
+            client_with_token,
+            _draft_call(social_account, "Olá | mundo\nlinha dois", confirmation_token=preview["confirmation_token"]),
+        )
+        assert json.loads(body["result"]["content"][0]["text"])["caption"] == "Olá | mundo\nlinha dois"
+        assert Post.objects.count() == 1
+
+    def test_a_token_does_not_confirm_other_arguments(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _draft_call(social_account, "aprovado"))
+        token = json.loads(body["result"]["content"][0]["text"])["confirmation_token"]
+
+        _status, body = _post(client_with_token, _draft_call(social_account, "trocado", confirmation_token=token))
+
+        again = json.loads(body["result"]["content"][0]["text"])
+        assert again["saved"] is False
+        assert "does not match" in again["message"]
+        assert Post.objects.count() == 0
+
+    def test_a_reading_tool_answers_on_the_first_call(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _rpc("tools/call", {"name": "list_accounts", "arguments": {}}))
+        assert "awaiting_confirmation" not in body["result"]["content"][0]["text"]
+
+
 @pytest.mark.django_db
 class TestToolsList:
     def test_tools_list_returns_registered_tools(self, client_with_token):
@@ -267,15 +312,17 @@ class TestToolsList:
         tools = {t["name"]: t for t in body["result"]["tools"]}
         for name in ("create_idea", "create_draft", "schedule_post", "send_reply", "suggest_brand_profile"):
             assert tools[name]["annotations"] == {"readOnlyHint": False}, name
-            assert "explicit approval" in tools[name]["description"], name
+            assert "explicit yes" in tools[name]["description"], name
+            assert "confirmation_token" in tools[name]["inputSchema"]["properties"], name
         for name in ("list_posts", "get_brand_profile"):
             assert tools[name]["annotations"] == {"readOnlyHint": True}, name
-            assert "explicit approval" not in tools[name]["description"], name
+            assert "explicit yes" not in tools[name]["description"], name
+            assert "confirmation_token" not in tools[name]["inputSchema"]["properties"], name
 
         _status, body = _post(client_with_token, _rpc("initialize", {"protocolVersion": "2025-03-26"}))
         instructions = body["result"]["instructions"]
         assert "Never write anything to Connekt Flow without the user's approval" in instructions
-        assert "as a table" in instructions
+        assert "confirmation_token" in instructions
 
     def test_unknown_tool_call_returns_invalid_params(self, client_with_token):
         status, body = _post(

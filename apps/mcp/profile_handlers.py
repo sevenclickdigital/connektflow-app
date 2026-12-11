@@ -85,10 +85,13 @@ register_tool(
             "each case, testimonial, client or certification an item of proof, every one with its own fields: "
             "never write them into the offer, audience or differentiator cards, which hold one short paragraph "
             "each. An item can only be added: do not propose one get_brand_profile already lists. "
-            "To create or complete the brand's mascot or character, propose its sections one by one: mascot (who it "
+            "To create or complete the brand's mascot or character, or to load a personality manual, propose its "
+            "sections one by one (get_brand_profile lists them under mascot.how_to_fill): mascot (who it "
             "is), mascot_traits, mascot_flaws, mascot_humor, mascot_voice (signature phrase and phrases by situation), "
             "mascot_looks (how it appears and the pose of each expression) and mascot_series; each list is sent whole "
             "and replaces the current one, so include the items get_brand_profile already lists that should stay. "
+            "Never write the mascot into guidelines or reference: those are for the brand's own usage rules and "
+            "texts. "
             "Each field's limit is in brackets: a value past it is refused, never cut, so write within it and "
             "keep to what the field is for. Sections and their fields:\n" + suggestions.sections_reference()
         ),

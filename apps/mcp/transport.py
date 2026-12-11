@@ -17,6 +17,7 @@ import json
 from typing import Any
 from uuid import UUID
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from ninja import Router
 
@@ -30,6 +31,7 @@ from apps.api.auth import (
 )
 from apps.api.limits import enforce_http_rate_limits
 from apps.api.middleware import log_audit_entry
+from apps.mcp import confirmation
 from apps.mcp.protocol import (
     INVALID_PARAMS,
     INVALID_REQUEST,
@@ -101,17 +103,24 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     # required) and reach the handler with a type mismatch. ``jsonschema``
     # is already a transitive dependency, so no new package is needed.
     brand_id = None
+    token = None
+    # Taken out before validation: the schemas close their own properties, and
+    # the brand and the confirmation are this layer's arguments, not the handler's.
+    arguments = dict(arguments)
     if not tool.brandless:
-        # Taken out before validation: the schemas close their own properties,
-        # and the brand is this layer's argument, not the handler's.
-        arguments = dict(arguments)
         brand_id = arguments.pop(BRAND_ARGUMENT, None)
+    if not tool.read_only:
+        token = arguments.pop(confirmation.CONFIRMATION_ARGUMENT, None)
     try:
         _validate_tool_arguments(tool.input_schema, arguments)
     except _ToolValidationError as exc:
         raise JsonRpcError(INVALID_PARAMS, f"tools/call '{name}': {exc}") from exc
+    caller = context["api_key"]
     if not tool.brandless:
         context = _brand_context(context, brand_id)
+    unconfirmed = not tool.read_only and settings.MCP_CONFIRM_WRITES
+    if unconfirmed and not confirmation.is_confirmed(token, name, caller, context, arguments):
+        return confirmation.preview(name, caller, context, arguments, expired=token is not None)
     return tool.handler(arguments, context)
 
 
@@ -121,8 +130,8 @@ INSTRUCTIONS = (
     "inside one brand. Call list_brands first; when it returns more than one brand, ask the user which "
     "brand the work is for before reading or changing anything, and pass that brand's id as brand_id "
     "on every call. Never carry an id (account, post, media, task, idea) from one brand to another.\n\n"
-    f"{APPROVAL_RULE} This holds even when the request says to save or schedule right away: "
-    "the user reviews first. Reading tools need no approval."
+    f"{APPROVAL_RULE} This holds even when the request says to save or schedule right away. "
+    "Reading tools need no approval."
 )
 
 
