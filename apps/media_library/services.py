@@ -160,7 +160,7 @@ def create_asset(
 
     enforce_upload_quotas(organization, workspace, getattr(uploaded_file, "size", 0) or 0)
 
-    sniffed_mime = sniff_mime(uploaded_file) or ""
+    sniffed_mime = sniff_mime(uploaded_file, uploaded_file.name) or ""
 
     display_name = uploaded_file.name
     uploaded_file.name = storage_filename(display_name, sniffed_mime)
@@ -392,7 +392,7 @@ def inspect_uploaded_object(pending) -> dict:
 
     from .quotas import StorageQuotaExceededError, enforce_upload_quotas
     from .storage import delete_object, head_object_size, read_object_head_bytes
-    from .validators import sniff_mime
+    from .validators import TEXT_SNIFF_BYTES, sniff_mime
 
     key = pending.storage_key
     size = head_object_size(key)
@@ -402,14 +402,14 @@ def inspect_uploaded_object(pending) -> dict:
         raise FileNotFoundError("Uploaded object not found or empty; the upload may not have completed.")
 
     try:
-        head = read_object_head_bytes(key, 32)
+        head = read_object_head_bytes(key, TEXT_SNIFF_BYTES)
         # Reuse the shared validate_file chokepoint (allowlist + per-type cap) so
         # the presigned path can't drift from REST/base64 uploads. ``.size`` is the
         # real HEAD-derived size, so the cap is enforced on the actual object.
-        file_type, errors = validate_file(_HeadProbe(head, size))
+        file_type, errors = validate_file(_HeadProbe(head, size), pending.declared_filename)
         if errors:
             raise ValidationError(errors)
-        mime = sniff_mime(io.BytesIO(head)) or ""
+        mime = sniff_mime(io.BytesIO(head), pending.declared_filename) or ""
         enforce_upload_quotas(pending.organization, pending.workspace, size)
     except (ValidationError, StorageQuotaExceededError, WorkspaceStorageExceededError):
         with contextlib.suppress(Exception):

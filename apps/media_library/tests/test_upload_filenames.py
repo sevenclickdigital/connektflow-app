@@ -8,6 +8,7 @@ PNG/HTML polyglot — real PNG header, ``<script>`` further in — uploaded as
 app's own origin, which on the Caddy path carries no CSP header either.
 """
 
+import io
 import shutil
 import tempfile
 from pathlib import Path
@@ -22,6 +23,8 @@ from apps.media_library.services import create_asset
 from apps.media_library.validators import (
     ALL_ALLOWED_MIMES,
     CANONICAL_EXTENSION,
+    TEXT_SNIFF_BYTES,
+    sniff_mime,
     storage_filename,
 )
 from apps.organizations.models import Organization
@@ -93,3 +96,47 @@ def test_polyglot_upload_is_stored_under_a_png_suffix():
     # The uploader's own name survives for display; only the key changed.
     assert asset.filename == "poc.html"
     assert asset.mime_type == "image/png"
+
+
+MARKDOWN = "# Roteiro\n\nTexto com acentuação e <b>HTML</b> no meio.\n".encode()
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "expected"),
+    [
+        ("notes.md", MARKDOWN, "text/markdown"),
+        ("NOTES.Markdown", MARKDOWN, "text/markdown"),
+        # Text alone is never enough: only a Markdown name lets it through.
+        ("page.html", MARKDOWN, None),
+        ("notes.txt", MARKDOWN, None),
+        ("notes", MARKDOWN, None),
+        # A Markdown name over bytes that are not text.
+        ("notes.md", b"\x00\x01\x02binary", None),
+        ("notes.md", b"\xff\xfe\xfa not utf-8", None),
+        ("notes.md", b"   \n", None),
+        # A cut multi-byte character at the sniff limit is still text.
+        ("long.md", b"a" * (TEXT_SNIFF_BYTES - 1) + "ç".encode(), "text/markdown"),
+    ],
+)
+def test_markdown_is_recognised_by_its_name_and_text_content(name, content, expected):
+    assert sniff_mime(io.BytesIO(content), name) == expected
+
+
+def test_text_is_not_recognised_without_a_filename():
+    """The image-only fields call sniff_mime without a name; text stays out there."""
+    assert sniff_mime(io.BytesIO(MARKDOWN)) is None
+
+
+@pytest.mark.django_db
+@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
+def test_markdown_upload_is_stored_as_a_document_under_an_md_suffix():
+    user = User.objects.create_user(email="md@example.com", password="testpass123", tos_accepted_at=timezone.now())
+    org = Organization.objects.create(name="Test Org")
+    workspace = Workspace.objects.create(organization=org, name="Test Workspace")
+
+    asset = create_asset(org, workspace, SimpleUploadedFile("Roteiro.markdown", MARKDOWN, content_type=""), user)
+
+    assert asset.media_type == "document"
+    assert asset.mime_type == "text/markdown"
+    assert Path(asset.file.name).suffix == ".md"
+    assert asset.filename == "Roteiro.markdown"

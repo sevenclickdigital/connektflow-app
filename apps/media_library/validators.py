@@ -1,5 +1,6 @@
 """File validation for media library uploads."""
 
+import codecs
 import contextlib
 import secrets
 from pathlib import Path
@@ -23,6 +24,7 @@ ALLOWED_MIME_TYPES = {
     ],
     "document": [
         "application/pdf",
+        "text/markdown",
     ],
 }
 
@@ -38,8 +40,13 @@ for mimes in ALLOWED_MIME_TYPES.values():
 ALLOWED_EXTENSIONS = {
     "image": ["jpg", "jpeg", "png", "webp", "gif"],
     "video": ["mp4", "mov", "avi", "webm"],
-    "document": ["pdf"],
+    "document": ["pdf", "md", "markdown"],
 }
+
+# Markdown has no signature to sniff: a file is taken as Markdown when its name
+# says so and its first bytes are UTF-8 text (see _looks_like_text).
+MARKDOWN_EXTENSIONS = {"md", "markdown"}
+TEXT_SNIFF_BYTES = 8192
 
 ALL_ALLOWED_EXTENSIONS = set()
 for exts in ALLOWED_EXTENSIONS.values():
@@ -63,6 +70,7 @@ CANONICAL_EXTENSION = {
     "video/x-msvideo": "avi",
     "video/webm": "webm",
     "application/pdf": "pdf",
+    "text/markdown": "md",
 }
 
 MAX_FILE_SIZES = {
@@ -132,13 +140,17 @@ def image_storage_filename(uploaded_file, allowed_mimes=ALLOWED_MIME_TYPES["imag
 # the client. Sniffing the first bytes prevents masquerade attacks (e.g. an
 # HTML payload labelled as image/jpeg that, when served from same-origin
 # storage, executes script in the user's browser).
-def sniff_mime(file_obj):
+def sniff_mime(file_obj, filename=None):
     """Return the sniffed MIME type for an uploaded-file-like object, or None.
 
     Reads the first 32 bytes and matches them against a small allowlist of
     well-known signatures. Always restores the read position. Returns None for
     any unknown / mismatched signature — callers should treat that as a hard
     reject rather than a soft "unknown".
+
+    ``filename`` is only for the media library, the one place Markdown is
+    accepted: with a .md/.markdown name and text content the file sniffs as
+    ``text/markdown``. Without it, text is never recognised.
     """
     if not hasattr(file_obj, "read") or not hasattr(file_obj, "seek"):
         return None
@@ -176,7 +188,32 @@ def sniff_mime(file_obj):
         return "video/x-msvideo"
     if head.startswith(b"%PDF-"):
         return "application/pdf"
+    if filename and Path(filename).suffix.lower().lstrip(".") in MARKDOWN_EXTENSIONS and _looks_like_text(file_obj):
+        return "text/markdown"
     return None
+
+
+def _looks_like_text(file_obj) -> bool:
+    """Whether the first bytes are non-empty UTF-8 text without NUL bytes.
+
+    Reads ``TEXT_SNIFF_BYTES`` and restores the read position. A multi-byte
+    character cut by that limit is not held against the file.
+    """
+    try:
+        file_obj.seek(0)
+        head = file_obj.read(TEXT_SNIFF_BYTES)
+    except (OSError, ValueError):
+        return False
+    finally:
+        with contextlib.suppress(OSError, ValueError):
+            file_obj.seek(0)
+    if not isinstance(head, (bytes, bytearray)) or not head.strip() or b"\x00" in head:
+        return False
+    try:
+        codecs.getincrementaldecoder("utf-8")().decode(bytes(head), final=False)
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 #: The stored form of every audio: AAC in an MP4 container, which the
@@ -216,16 +253,18 @@ def sniff_audio_container(file_obj):
     )
 
 
-def validate_file(uploaded_file):
+def validate_file(uploaded_file, filename=None):
     """Validate an uploaded file. Returns (file_type, errors).
 
     Trusts the sniffed magic bytes, not the client-supplied Content-Type. The
     client header is only used to size-check before we read the body; the
     file's declared media_type is set from the sniffed value by the caller.
+    ``filename`` (default: the file's own name) is what lets a Markdown file
+    through — see ``sniff_mime``.
     """
     errors = []
 
-    sniffed = sniff_mime(uploaded_file)
+    sniffed = sniff_mime(uploaded_file, filename or getattr(uploaded_file, "name", None))
     if not sniffed or sniffed not in ALL_ALLOWED_MIMES:
         # Reject. We do not echo back the client-supplied content_type because
         # that's misleading when the magic doesn't match.
@@ -296,5 +335,9 @@ AUDIO_UPLOAD_ACCEPT = "audio/*,.mp3,.m4a,.aac,.wav,.ogg,.webm,.mp4"
 
 
 def get_accepted_file_types():
-    """Return a comma-separated string of accepted MIME types for HTML file input."""
-    return ",".join(sorted(ALL_ALLOWED_MIMES))
+    """Return a comma-separated string of accepted MIME types for HTML file input.
+
+    The Markdown extensions go too: browsers rarely give a .md file a MIME type,
+    so ``text/markdown`` alone would grey those files out in the file picker.
+    """
+    return ",".join([*sorted(ALL_ALLOWED_MIMES), *(f".{ext}" for ext in sorted(MARKDOWN_EXTENSIONS))])

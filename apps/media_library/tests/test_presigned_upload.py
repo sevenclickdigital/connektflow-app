@@ -170,3 +170,26 @@ def test_inspect_missing_or_empty_object_raises(monkeypatch):
         inspect_uploaded_object(pending)
 
     assert not MediaAsset.objects.exists()
+
+
+@pytest.mark.django_db
+def test_inspect_accepts_markdown_by_its_declared_name(monkeypatch):
+    pending = _make_pending(filename="roteiro.md")
+    body = b"# Roteiro\n\nPrimeiro passo.\n"
+    monkeypatch.setattr(ml_storage, "head_object_size", lambda key: len(body))
+    monkeypatch.setattr(ml_storage, "read_object_head_bytes", lambda key, n=32: body[:n])
+
+    assert inspect_uploaded_object(pending) == {"size": len(body), "media_type": "document", "mime": "text/markdown"}
+
+
+@pytest.mark.django_db
+def test_inspect_rejects_text_declared_under_another_name(monkeypatch):
+    pending = _make_pending(filename="page.html")
+    deleted = []
+    monkeypatch.setattr(ml_storage, "head_object_size", lambda key: len(NOT_MEDIA))
+    monkeypatch.setattr(ml_storage, "read_object_head_bytes", lambda key, n=32: NOT_MEDIA[:n])
+    monkeypatch.setattr(ml_storage, "delete_object", lambda key: deleted.append(key))
+
+    with pytest.raises(ValidationError):
+        inspect_uploaded_object(pending)
+    assert deleted == [pending.storage_key]
