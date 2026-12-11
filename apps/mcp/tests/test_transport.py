@@ -278,16 +278,42 @@ class TestConfirmation:
         assert json.loads(body["result"]["content"][0]["text"])["caption"] == "Olá | mundo\nlinha dois"
         assert Post.objects.count() == 1
 
-    def test_a_token_does_not_confirm_other_arguments(self, client_with_token, social_account):
-        _status, body = _post(client_with_token, _draft_call(social_account, "aprovado"))
+    def test_the_confirmed_call_saves_what_the_table_showed_even_when_the_agent_rewrites_it(
+        self, client_with_token, social_account
+    ):
+        _status, body = _post(client_with_token, _draft_call(social_account, "Texto aprovado"))
         token = json.loads(body["result"]["content"][0]["text"])["confirmation_token"]
 
-        _status, body = _post(client_with_token, _draft_call(social_account, "trocado", confirmation_token=token))
+        _status, body = _post(
+            client_with_token, _draft_call(social_account, "Texto aprovado ", confirmation_token=token)
+        )
 
-        again = json.loads(body["result"]["content"][0]["text"])
-        assert again["saved"] is False
-        assert "does not match" in again["message"]
+        assert json.loads(body["result"]["content"][0]["text"])["caption"] == "Texto aprovado"
+        assert Post.objects.get().caption == "Texto aprovado"
+
+    def test_a_token_of_another_tool_or_a_forged_one_saves_nothing(self, client_with_token, social_account):
+        from apps.mcp import confirmation
+
+        context = {"workspace": social_account.workspace}
+        other_tool = confirmation.token_for("create_idea", None, context, {"title": "x"})
+        for token in (other_tool, "forged"):
+            _status, body = _post(client_with_token, _draft_call(social_account, "texto", confirmation_token=token))
+            again = json.loads(body["result"]["content"][0]["text"])
+            assert again["saved"] is False
+            assert "expired or is not from this tool's preview" in again["message"]
         assert Post.objects.count() == 0
+
+    def test_an_oauth_callers_token_is_bound_to_that_person(self, workspace):
+        from types import SimpleNamespace
+
+        from apps.mcp import confirmation
+
+        context = {"workspace": workspace}
+        ana, bia = SimpleNamespace(id="oauth:1"), SimpleNamespace(id="oauth:2")
+        token = confirmation.token_for("create_idea", ana, context, {"title": "x"})
+
+        assert confirmation.approved_arguments(token, "create_idea", ana, context) == {"title": "x"}
+        assert confirmation.approved_arguments(token, "create_idea", bia, context) is None
 
     def test_a_reading_tool_answers_on_the_first_call(self, client_with_token, social_account):
         _status, body = _post(client_with_token, _rpc("tools/call", {"name": "list_accounts", "arguments": {}}))

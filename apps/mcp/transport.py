@@ -111,15 +111,19 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
         brand_id = arguments.pop(BRAND_ARGUMENT, None)
     if not tool.read_only:
         token = arguments.pop(confirmation.CONFIRMATION_ARGUMENT, None)
+    caller = context["api_key"]
+    if not tool.brandless:
+        context = _brand_context(context, brand_id)
+    confirming = not tool.read_only and settings.MCP_CONFIRM_WRITES
+    approved = confirmation.approved_arguments(token, name, caller, context) if confirming else None
+    if approved is not None:
+        # The confirmed call saves what the user saw, whatever the agent sent beside the token.
+        arguments = approved
     try:
         _validate_tool_arguments(tool.input_schema, arguments)
     except _ToolValidationError as exc:
         raise JsonRpcError(INVALID_PARAMS, f"tools/call '{name}': {exc}") from exc
-    caller = context["api_key"]
-    if not tool.brandless:
-        context = _brand_context(context, brand_id)
-    unconfirmed = not tool.read_only and settings.MCP_CONFIRM_WRITES
-    if unconfirmed and not confirmation.is_confirmed(token, name, caller, context, arguments):
+    if confirming and approved is None:
         return confirmation.preview(name, caller, context, arguments, expired=token is not None)
     return tool.handler(arguments, context)
 

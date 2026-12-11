@@ -45,8 +45,8 @@ APPROVAL_RULE = (
     "schedules, sends or deletes something runs in two calls: the first, without confirmation_token, "
     "saves nothing and returns a table of exactly what would be saved and a confirmation_token. Show "
     "that table to the user, ask whether to send it, and call the tool again with the same arguments "
-    'plus confirmation_token only after the user explicitly confirms (e.g. "yes, send it to the server"). '
-    "If the user asks for changes, call it again without the token to get a new table. Never confirm on "
+    'plus confirmation_token only after the user explicitly confirms (e.g. "yes, send it to the server"); '
+    "what the table showed is what gets saved. If the user asks for changes, call it again without the token to get a new table. Never confirm on "
     "the user's behalf."
 )
 
