@@ -39,6 +39,11 @@ class SocialAccountQuerySet(models.QuerySet):
         """Accounts that posts can be published to."""
         return self.exclude(platform__in=MESSAGING_ONLY_PLATFORMS)
 
+    def live(self):
+        """Accounts that background jobs may call their platform for: all but
+        those of a demo brand (``Workspace.is_demo``), which have no tokens."""
+        return self.exclude(workspace__is_demo=True)
+
     def in_display_order(self):
         """The order the brand set on the Social Accounts page; accounts it
         never placed (all of them until it reorders, and any connected

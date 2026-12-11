@@ -199,6 +199,8 @@ One-off `@background` jobs include media processing (`apps/media_library/tasks.p
 
 `apps/calendar/tasks.generate_recurring_posts` exists and is tested, but no recurring task registers it.
 
+A job that calls a platform for accounts it selects itself starts from `SocialAccount.objects.live()`, which leaves out the accounts of a demo brand (`Workspace.is_demo`: invented data, no tokens). A new job of that kind must do the same, or the demo's accounts turn to "reconnect" in production.
+
 ---
 
 ## 8. Inbox and Inbound Webhooks

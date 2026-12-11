@@ -122,10 +122,12 @@ def enqueue_backfill_on_platform_enable(sender, instance: AnalyticsPlatformConfi
 
     account_ids = [
         str(pk)
-        for pk in SocialAccount.objects.filter(
+        for pk in SocialAccount.objects.live()
+        .filter(
             platform=instance.platform,
             connection_status=SocialAccount.ConnectionStatus.CONNECTED,
-        ).values_list("id", flat=True)
+        )
+        .values_list("id", flat=True)
     ]
     setattr(instance, BACKFILL_QUEUED_ATTR, len(account_ids))
     if not account_ids:

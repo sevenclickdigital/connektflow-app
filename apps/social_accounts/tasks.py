@@ -41,7 +41,7 @@ def _check_social_account_health(account_id: str):
     from .models import SocialAccount
 
     try:
-        account = SocialAccount.objects.get(id=account_id)
+        account = SocialAccount.objects.live().get(id=account_id)
     except SocialAccount.DoesNotExist:
         logger.warning("Health check: account %s not found, skipping", account_id)
         return
@@ -191,12 +191,16 @@ def schedule_all_health_checks():
     """Enqueue individual health checks for all active accounts."""
     from .models import SocialAccount
 
-    accounts = SocialAccount.objects.filter(
-        connection_status__in=[
-            SocialAccount.ConnectionStatus.CONNECTED,
-            SocialAccount.ConnectionStatus.TOKEN_EXPIRING,
-        ]
-    ).values_list("id", flat=True)
+    accounts = (
+        SocialAccount.objects.live()
+        .filter(
+            connection_status__in=[
+                SocialAccount.ConnectionStatus.CONNECTED,
+                SocialAccount.ConnectionStatus.TOKEN_EXPIRING,
+            ]
+        )
+        .values_list("id", flat=True)
+    )
 
     count = 0
     for account_id in accounts:

@@ -86,6 +86,9 @@ PUBLISH_WORKSPACE_LOCKED_MESSAGE = _(
     "This brand's subscription wasn't active when the post was due, so it wasn't published. "
     "Activate the subscription, then publish the post again."
 )
+# Ours, not a platform's: a demo brand's accounts have no tokens, so the
+# publisher stops there instead of sending an empty token to the platform.
+PUBLISH_WORKSPACE_DEMO_MESSAGE = _("This is a demo brand, so its posts are never published to the social networks.")
 # The platform took the upload and then never finished processing it. Distinct
 # from a rejection: there is nothing to fix and nothing to see on the account.
 PUBLISH_CONFIRM_TIMEOUT_MESSAGE = (

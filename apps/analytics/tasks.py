@@ -1626,7 +1626,7 @@ def backfill_account_analytics(account_id: str, days: int | None = None) -> None
     from . import services
 
     try:
-        account = SocialAccount.objects.get(id=account_id)
+        account = SocialAccount.objects.live().get(id=account_id)
     except SocialAccount.DoesNotExist:
         return
     if services.analytics_availability(account.platform) is not None:
@@ -1748,7 +1748,8 @@ def sync_all_account_analytics() -> None:
     cache: dict = {}
 
     accounts = (
-        SocialAccount.objects.publishable()
+        SocialAccount.objects.live()
+        .publishable()
         .filter(
             connection_status=SocialAccount.ConnectionStatus.CONNECTED,
             platform__in=syncable,

@@ -33,6 +33,11 @@ class Workspace(models.Model):
         default=ApprovalWorkflowMode.NONE,
     )
     is_archived = models.BooleanField(default=False)
+    # A showcase brand filled with invented data, whose social accounts exist
+    # only in our database (no tokens). Background jobs and the publisher leave
+    # it alone, so its accounts keep looking connected and nothing reaches a
+    # platform. Set by staff from the Django admin, never by the brand.
+    is_demo = models.BooleanField(default=False, db_default=False)
     # How many posts the brand aims to publish per calendar month, set from the
     # dashboard's goal card. Empty means no goal: the card then only counts.
     monthly_post_goal = models.PositiveSmallIntegerField(null=True, blank=True)

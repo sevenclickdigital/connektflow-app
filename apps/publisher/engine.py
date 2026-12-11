@@ -47,6 +47,7 @@ from apps.social_accounts.error_messages import (
     PUBLISH_RATE_LIMIT_MESSAGE,
     PUBLISH_UNCONFIRMED_MESSAGE,
     PUBLISH_WORKSPACE_ARCHIVED_MESSAGE,
+    PUBLISH_WORKSPACE_DEMO_MESSAGE,
     PUBLISH_WORKSPACE_LOCKED_MESSAGE,
     STORY_PROGRESS_MESSAGE,
     exhausted_publish_message,
@@ -676,6 +677,12 @@ class PublishEngine:
             if Workspace.objects.filter(pk=platform_post.post.workspace_id, is_archived=True).exists():
                 raise PublishError(
                     PUBLISH_WORKSPACE_ARCHIVED_MESSAGE,
+                    platform=platform_post.social_account.get_platform_display(),
+                    retryable=False,
+                )
+            if Workspace.objects.filter(pk=platform_post.post.workspace_id, is_demo=True).exists():
+                raise PublishError(
+                    PUBLISH_WORKSPACE_DEMO_MESSAGE,
                     platform=platform_post.social_account.get_platform_display(),
                     retryable=False,
                 )

@@ -230,7 +230,8 @@ class InboxSyncEngine:
         # WhatsApp has no endpoint listing past messages: its webhook is the
         # only source, so there is nothing to poll.
         accounts = (
-            SocialAccount.objects.filter(connection_status=SocialAccount.ConnectionStatus.CONNECTED)
+            SocialAccount.objects.live()
+            .filter(connection_status=SocialAccount.ConnectionStatus.CONNECTED)
             .exclude(platform="whatsapp")
             .select_related("workspace")
         )

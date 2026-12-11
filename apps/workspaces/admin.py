@@ -5,6 +5,6 @@ from .models import Workspace
 
 @admin.register(Workspace)
 class WorkspaceAdmin(admin.ModelAdmin):
-    list_display = ("name", "organization", "is_archived", "created_at")
-    list_filter = ("is_archived", "approval_workflow_mode")
+    list_display = ("name", "organization", "is_archived", "is_demo", "created_at")
+    list_filter = ("is_archived", "is_demo", "approval_workflow_mode")
     search_fields = ("name",)

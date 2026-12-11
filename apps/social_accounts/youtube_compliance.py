@@ -432,5 +432,5 @@ def enforce_youtube_retention():
     if not settings.YOUTUBE_COMPLIANCE_ENFORCEMENT:
         logger.info("YouTube enforcement awaiting staging dry-run review")
         return
-    for account in SocialAccount.objects.filter(platform="youtube").iterator():
+    for account in SocialAccount.objects.live().filter(platform="youtube").iterator():
         check_connection(account)
