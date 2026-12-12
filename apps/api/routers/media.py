@@ -19,7 +19,7 @@ from __future__ import annotations
 import uuid
 
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest
+from django.http import HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 from ninja import File, Form, Query, Router
 from ninja.errors import HttpError
@@ -36,7 +36,8 @@ from apps.api.middleware import (
 from apps.api.pagination import decode_offset_cursor, encode_offset_cursor
 from apps.api.schemas import MediaAssetListResponse, MediaAssetResponse
 from apps.media_library.models import MediaAsset
-from apps.media_library.services import create_asset
+from apps.media_library.services import create_asset, pending_upload_for_ticket
+from apps.media_library.storage import store_upload
 
 router = Router(tags=["media"])
 
@@ -90,7 +91,8 @@ def upload(
 
     Body is ``multipart/form-data`` because agents posting videos can't
     cleanly base64-encode 100 MB into JSON. MCP gets a separate
-    ``upload_media`` tool that accepts base64 for small files (≤5 MB).
+    ``upload_media`` tool that accepts base64 for small files (≤1 MB), and
+    ``request_media_upload`` for the others (``receive_upload`` below).
 
     ``alt_text`` / ``title`` / ``folder_id`` / ``tags`` are optional and
     persisted alongside the asset, saving the agent a follow-up PATCH.
@@ -192,6 +194,59 @@ def _flatten_validation_error(exc: ValidationError) -> str:
     if hasattr(exc, "messages"):
         return "; ".join(exc.messages)
     return str(exc)
+
+
+# ---------------------------------------------------------------------------
+# POST /api/v1/media/uploads/{ticket}/
+# ---------------------------------------------------------------------------
+
+# What a multipart body weighs besides its file: boundaries and part headers.
+_MULTIPART_OVERHEAD_BYTES = 64 * 1024
+
+
+# No bearer: the caller is an agent that asked for the upload through an OAuth
+# MCP connection, whose token the agent itself never sees. The ticket in the
+# address is the credential. The no-slash alias keeps a POST off
+# CommonMiddleware's APPEND_SLASH redirect, which clients follow as a GET.
+@router.post("/uploads/{ticket}", auth=None, include_in_schema=False)
+@router.post("/uploads/{ticket}/", auth=None, include_in_schema=False, url_name="media_receive_upload")
+def receive_upload(request, ticket: str):
+    """Take the bytes of an upload asked for with the MCP's ``request_media_upload``.
+
+    Where the file goes when the storage has no presigned POST. The address
+    stores one file, at the key the pending upload was given, and nothing
+    else: the file is validated and reaches the library in
+    ``finalize_media_upload``, on the connection that asked for the upload.
+    An upload that is never finalized is swept with its file
+    (``media_library.tasks.sweep_pending_uploads``).
+    """
+    pending = pending_upload_for_ticket(ticket)
+    if pending is None:
+        raise HttpError(
+            404, "This upload address is not valid or has expired. Ask for a new one with request_media_upload."
+        )
+    too_large = f"The file is larger than this upload takes ({pending.max_bytes} bytes)."
+    # Refused on the declared length, before the body is read into a temporary file.
+    declared = request.headers.get("Content-Length") or ""
+    if declared.isdigit() and int(declared) > pending.max_bytes + _MULTIPART_OVERHEAD_BYTES:
+        raise HttpError(413, too_large)
+    file = request.FILES.get("file")
+    if file is None:
+        raise HttpError(422, "Send the file as multipart/form-data, in a field named 'file'.")
+    if not file.size:
+        raise HttpError(422, "The file is empty.")
+    if file.size > pending.max_bytes:
+        raise HttpError(413, too_large)
+    if not store_upload(pending.storage_key, file):
+        raise HttpError(409, "This upload already has its file. Call finalize_media_upload with its upload_id.")
+    return JsonResponse(
+        {
+            "upload_id": str(pending.id),
+            "received_bytes": file.size,
+            "next": "Call finalize_media_upload with this upload_id.",
+        },
+        status=201,
+    )
 
 
 # ---------------------------------------------------------------------------

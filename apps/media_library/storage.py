@@ -1,4 +1,6 @@
-"""S3/R2 helpers for presigned direct-to-storage uploads.
+"""Storage helpers for uploads that arrive outside a form: presigned
+direct-to-storage ones, and the ones the app receives itself at an address it
+handed out (``store_upload``) when the storage has no presigned POST.
 
 Isolates the boto3 / django-storages specifics (presigning, HEAD, range-GET,
 delete, download) behind a small seam so the rest of the media-library code —
@@ -6,6 +8,8 @@ and the tests — never import boto3 directly. The object-level functions
 (:func:`presign_upload`, :func:`head_object_size`, :func:`read_object_head_bytes`,
 :func:`download_to_path`, :func:`open_object_range`, :func:`delete_object`) are
 the monkeypatch points the test suite swaps in for a live bucket.
+:func:`head_object_size` and :func:`read_object_head_bytes` answer on any
+storage, so an upload is checked the same way wherever its bytes landed.
 """
 
 from __future__ import annotations
@@ -189,6 +193,9 @@ def head_object_size(storage_key: str) -> int | None:
     ``None`` means the agent never completed the upload — the caller turns that
     into a clear "upload not found" error.
     """
+    if not is_s3_backend():
+        return default_storage.size(storage_key) if default_storage.exists(storage_key) else None
+
     from botocore.exceptions import ClientError
 
     client, bucket = _client_and_bucket()
@@ -252,10 +259,29 @@ def open_object_range(storage_key: str, start: int | None = None, end: int | Non
 
 
 def read_object_head_bytes(storage_key: str, n: int = 32) -> bytes:
-    """Range-GET the first ``n`` bytes for server-side magic-byte sniffing."""
+    """The first ``n`` bytes of a stored object, for server-side magic-byte sniffing."""
+    if not is_s3_backend():
+        with default_storage.open(storage_key, "rb") as stored:
+            return stored.read(n)
     client, bucket = _client_and_bucket()
     resp = client.get_object(Bucket=bucket, Key=_normalize(storage_key), Range=f"bytes=0-{n - 1}")
     return resp["Body"].read()
+
+
+def store_upload(storage_key: str, content) -> bool:
+    """Store the bytes of an upload the app received itself, at the key it was promised.
+
+    False when the key already holds an object: an upload takes its file once.
+    """
+    if default_storage.exists(storage_key):
+        return False
+    stored = default_storage.save(storage_key, content)
+    if stored != storage_key:
+        # Another request took the key between the check and the save, and the
+        # storage filed this one under a name of its own.
+        default_storage.delete(stored)
+        return False
+    return True
 
 
 def delete_object(storage_key: str) -> None:

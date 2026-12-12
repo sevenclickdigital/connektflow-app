@@ -1,9 +1,11 @@
 """The ready-made requests for the customers' AI agent: reading a request's
 blanks, who writes them, and where each one is offered."""
 
+import importlib
 import json
 
 import pytest
+from django.apps import apps as global_apps
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
 from django.test import RequestFactory
@@ -81,6 +83,33 @@ def test_the_first_requests_name_only_tools_the_agent_has():
         ):
             if "_" in word and word.islower() and not word.startswith(("[", "{")):
                 assert word in names or word in {"brand_id", "social_account_id", "target_date", "due_date"}, word
+
+
+@pytest.mark.django_db
+def test_the_checklist_request_is_reworded_only_where_it_is_as_seeded():
+    """Over rows that exist when the migration runs: the seeded sentence comes to name
+    create_task's own checklists; a request the operator reworded stays theirs."""
+    reword = importlib.import_module("apps.onboarding.migrations.0010_checklist_request_in_one_call")
+    seeded = AgentPrompt.objects.create(
+        category="Tarefas", title="Seeded", body=f"Crie com create_task. Coloque o prazo, {reword.SEEDED} roteiro."
+    )
+    reworded = AgentPrompt.objects.create(
+        category="Tarefas", title="Reworded", body="Depois use add_task_checklist para os passos."
+    )
+    other = AgentPrompt.objects.create(category="Tarefas", title="Other", body="Veja com list_tasks.")
+
+    reword.forwards(global_apps, None)
+
+    for prompt in (seeded, reworded, other):
+        prompt.refresh_from_db()
+    assert seeded.body == f"Crie com create_task. Coloque o prazo, {reword.IN_ONE_CALL} roteiro."
+    assert reworded.body == "Depois use add_task_checklist para os passos."
+    assert other.body == "Veja com list_tasks."
+
+    reword.backwards(global_apps, None)
+
+    seeded.refresh_from_db()
+    assert seeded.body == f"Crie com create_task. Coloque o prazo, {reword.SEEDED} roteiro."
 
 
 @pytest.mark.django_db

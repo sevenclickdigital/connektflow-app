@@ -862,7 +862,7 @@ Permission keys: `create_posts`, `publish_directly`, `upload_media`, `view_analy
 | Per-key calls, all kinds | 1,000 / hour |
 | Per-key calls, all kinds | 20,000 / day |
 
-The hourly and daily caps count REST and MCP calls together (every JSON-RPC message, including `ping` and `tools/list`), over fixed UTC hours and UTC days. Calls refused with `429` don't count against them. Rate-limit responses (`429`) include a `tier` (`per_key_hourly`, `per_key_daily`, …) and `Retry-After`, `X-RateLimit-Limit`, and `X-RateLimit-Remaining` headers; for the hourly and daily caps `Retry-After` is the time until the window resets.
+The hourly and daily caps count REST and MCP calls together (every JSON-RPC message, including `ping` and `tools/list`), over fixed UTC hours and UTC days. Calls refused with `429` don't count against them. An MCP batch counts each of its entries against the per-minute write limits, and as one call in the hourly and daily caps. Rate-limit responses (`429`) include a `tier` (`per_key_hourly`, `per_key_daily`, …) and `Retry-After`, `X-RateLimit-Limit`, and `X-RateLimit-Remaining` headers; for the hourly and daily caps `Retry-After` is the time until the window resets.
 
 Don't poll faster than the data changes. The app syncs the inbox every 5 minutes and analytics every hour, so `GET /inbox/` more often than every 5 minutes, or analytics more often than hourly, returns the same data and spends your budget.
 
@@ -880,7 +880,7 @@ Don't poll faster than the data changes. The app syncs the inbox every 5 minutes
 | `GET` | `/analytics/accounts/{account_id}` | Channel analytics summary (7/30/90-day window) | `view_analytics` |
 | `GET` | `/analytics/posts/{post_id}` | Post analytics with per-platform metrics | `view_analytics` |
 | `POST` | `/media` | Upload a media file (multipart) | `upload_media` |
-| `GET` | `/media/{media_id}` | Retrieve a media asset | — |
+| `GET` | `/media/{media_asset_id}` | Retrieve a media asset | — |
 | `GET` | `/media` | List media assets (filter, paginate) | — |
 | `GET` | `/inbox` | List inbox messages (filter by status/type/account, paginate) | `use_inbox` |
 | `GET` | `/inbox/{message_id}` | Read one inbox message with its reply thread | `use_inbox` |
@@ -896,9 +896,11 @@ For inbox reply creation, reuse the same key and request to replay the original 
 
 ### MCP Tools
 
-The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at `/api/v1/mcp`, among the API routes) and speaks JSON-RPC 2.0 over Streamable HTTP. It implements the standard `initialize`, `tools/list`, `tools/call`, and `ping` methods. Tools:
+The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at `/api/v1/mcp`, among the API routes) and speaks JSON-RPC 2.0 over Streamable HTTP. It implements the standard `initialize`, `tools/list`, `tools/call`, and `ping` methods.
 
-| Tool | Purpose | Permission |
+**Tools by area.** `tools/list` publishes `list_brands` and two tools per area of the app, one that reads and one that writes: `posts_read` / `posts_write`, `media_read` / `media_write`, `inbox_read` / `inbox_write`, `analytics_read`, `tasks_read` / `tasks_write`, `ideas_read` / `ideas_write`, `brand_profile_read` / `brand_profile_write`. Each runs the actions of its area, called as `{"action": "list_tasks", "arguments": {…}, "brand_id": "…"}`. The tool that reads is the way into an area: called with no action it answers with what the brand has there now (the task board, the newest posts, the channels…), every action of the area with its fields, the writing ones included, and the steps of the area's usual requests, so one call tells an agent what there is and what it can do next. Action `help` answers with the actions and the steps alone. An action also stays callable by its own name. Actions:
+
+| Action | Purpose | Permission |
 |---|---|---|
 | `list_brands` | List the brands the connection can work on, with the permissions held in each. Takes no `brand_id` | — |
 | `list_accounts` | List the channels (connected social accounts) of the brand that the connection can act on | — |
@@ -910,7 +912,9 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `cancel_post` | Revert a scheduled post back to draft | `create_posts` |
 | `search_media` | Find media assets by query, type, tags, or folder | — |
 | `get_media` | Retrieve a single media asset by ID | — |
-| `upload_media` | Upload a small base64-encoded file (≤ 1 MB raw). For larger files, use REST `POST /media`. | `upload_media` |
+| `upload_media` | Upload a file written inside the call as base64 (≤ 1 MB raw; in practice a file of a few kilobytes). Any other file takes `request_media_upload` | `upload_media` |
+| `request_media_upload` | First step of an upload from disk: takes the file's name and what is saved with it (title, alt text, tags, folder), which is the one table the user approves, and returns a short-lived address to send the bytes to (the bucket's presigned POST, or the app's `POST /api/v1/media/uploads/{ticket}/` on a storage without one, the local disk included) | `upload_media` |
+| `finalize_media_upload` | Second step: validates the file that was sent and registers it as approved in the request. Asks for no confirmation of its own | `upload_media` |
 | `get_account_analytics` | Channel analytics over a rolling 7–90 day window | `view_analytics` |
 | `get_post_analytics` | Per-platform metrics for a single post (safe for polling drafts) | `view_analytics` |
 | `list_inbox_messages` | List inbox items (comments, mentions, DMs, reviews) with their reply threads | `use_inbox` |
@@ -919,20 +923,12 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `update_reply_draft` | Replace the body of a draft (or failed) reply | `use_inbox` |
 | `discard_reply_draft` | Delete a draft (or failed) reply | `use_inbox` |
 | `send_reply` | Deliver a reply (`reply_id`, or `message_id` + `body` to draft-and-send) | `reply_from_inbox` |
-| `list_tasks` | The task board: columns with their tasks, and the members a task can be assigned to | `create_posts` |
-| `get_task` | One task with its checklists and the moves the board offers from its column | `create_posts` |
+| `list_tasks` | The task board: columns with their tasks, the members a task can be assigned to and the brand's tags; `tag` lists only the tasks filed under one | `create_posts` |
+| `get_task` | One task with its reference images, its checklists (each item with the file delivered on it) and the moves the board offers from its column | `create_posts` |
 | `list_art_formats` | The art formats a task can ask for, by network, with their sizes | `create_posts` |
-| `create_task` | Create a task (column, priority, start and due date, assignees, tags, checklists), asking for arts by format as the task board does (`arts`, `briefing`) | `create_posts` |
-| `update_task` | Change a task's title, description, arts' briefing, priority, start and due date, assignees or tags | `create_posts` |
+| `create_task` | Create a task (column, priority, start and due date, assignees, tags, checklists), asking for arts by format as the task board does (`arts`, `briefing`). A tag name the brand does not have yet is created in its tag list, as an internal tag. Files the brand's media library already has are attached by id: arts already made in `arts[].media_asset_ids` (delivered and ticked, one per piece), reference images in `reference_ids` | `create_posts` |
+| `update_task` | Change a task in one call and one confirmation: its fields (title, description, arts' briefing, priority, start and due date, assignees, tags), new arts (`add_arts`) and checklists (`add_checklists`), and the checklists and items it has, by id (`checklists`: rename, add items, delete; `items`: text, note, file settings, quantity, tick, delete, and `media_asset_id` to deliver a file of the media library on an item that asks for one, or `null` to take it off), and its reference images (`reference_ids`). A part refused leaves the task as it was | `create_posts` |
 | `move_task` | Move a task to a column, or to another place in its own | `create_posts` |
-| `set_task_item_done` | Tick or untick one checklist item | `create_posts` |
-| `add_task_checklist` | Add a named checklist to a task, with its items | `create_posts` |
-| `update_task_checklist` | Rename a checklist | `create_posts` |
-| `delete_task_checklist` | Delete a checklist with its items | `create_posts` |
-| `add_task_items` | Add items to a checklist | `create_posts` |
-| `update_task_item` | Change an item's text, note, file settings or quantity | `create_posts` |
-| `delete_task_item` | Delete one checklist item | `create_posts` |
-| `add_task_arts` | Ask for more arts on a task, by format | `create_posts` |
 | `list_ideas` | The idea board: columns with their ideas, and the brand's tags | `create_posts` |
 | `get_idea` | One idea | `create_posts` |
 | `create_idea` | Save an idea (column, tags, target date) | `create_posts` |
@@ -940,6 +936,9 @@ The MCP server lives at `POST {APP_URL}/mcp` (the same endpoint also answers at 
 | `move_idea` | Move an idea to a column, or to another place in its own | `create_posts` |
 | `get_brand_profile` | What the brand is, sells and sounds like: essentials, tone, offers, proofs, personas, content and visual identity | `create_posts` |
 | `suggest_brand_profile` | Propose a change to the brand profile; it waits for an owner or manager to accept it on the profile page | `create_posts` |
+| `suggest_mascot` | Propose the brand's whole mascot at once, one suggestion per part of it | `create_posts` |
+
+**Several at once.** A tool that writes also takes `batch`: `{"action": "create_task", "arguments": {…fields for all…}, "batch": [{…}, {…}], "brand_id": "…"}` runs the action once per entry (at most 100) under one approval, so twenty tasks are two calls. The first returns one table for the user (what is the same in every entry once, then a row per entry) and one `confirmation_token`; the second sends the action and that token alone and answers with each entry's id, or its error. An entry that cannot be saved refuses the whole batch before the table.
 
 **Brands.** Every tool except `list_brands` works inside one brand and takes its id as `brand_id`. A connection that reaches a single brand (an API key, or a person who ticked one brand) may leave it out; one that reaches several must name it on every call, and a call that names none is refused rather than sent to a default. A brand outside the connection's reach is refused the same way, and so is one whose subscription is not active, without closing the others. The handshake's `instructions` tell the agent to call `list_brands` first and to ask the user which brand the work is for.
 

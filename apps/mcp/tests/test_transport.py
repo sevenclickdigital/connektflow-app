@@ -17,11 +17,14 @@ from django.utils import timezone
 
 from apps.api_keys import services
 from apps.composer.models import PlatformPost, Post
+from apps.mcp import areas
 from apps.mcp.protocol import (
     INVALID_PARAMS,
     METHOD_NOT_FOUND,
     PARSE_ERROR,
 )
+from apps.mcp.tools import get_tool
+from apps.mcp.transport import _validate_tool_arguments
 from apps.members.models import (
     PERMISSION_KEYS,
     OrgMembership,
@@ -315,6 +318,32 @@ class TestConfirmation:
         assert confirmation.approved_arguments(token, "create_idea", ana, context) == {"title": "x"}
         assert confirmation.approved_arguments(token, "create_idea", bia, context) is None
 
+    def test_the_table_names_the_channel_beside_its_id(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _draft_call(social_account, "Olá"))
+
+        table = json.loads(body["result"]["content"][0]["text"])["preview_table"]
+        assert f"| social_account_id | {social_account} ({social_account.id}) |" in table
+
+    def test_several_drafts_go_as_one_batch_under_one_token(self, client_with_token, social_account):
+        call = {
+            "action": "create_draft",
+            "arguments": {"social_account_id": str(social_account.id)},
+            "batch": [{"caption": "Primeiro"}, {"caption": "Segundo"}],
+        }
+
+        _status, body = _post(client_with_token, _rpc("tools/call", {"name": "posts_write", "arguments": call}))
+
+        preview = json.loads(body["result"]["content"][0]["text"])
+        assert preview["saved"] is False and Post.objects.count() == 0
+        assert f"| social_account_id | {social_account} ({social_account.id}) |" in preview["preview_table"]
+        assert "| 2 | Segundo |" in preview["preview_table"]
+
+        confirmed = {"action": "create_draft", "confirmation_token": preview["confirmation_token"]}
+        _status, body = _post(client_with_token, _rpc("tools/call", {"name": "posts_write", "arguments": confirmed}))
+
+        assert json.loads(body["result"]["content"][0]["text"])["saved"] == 2
+        assert sorted(Post.objects.values_list("caption", flat=True)) == ["Primeiro", "Segundo"]
+
     def test_a_reading_tool_answers_on_the_first_call(self, client_with_token, social_account):
         _status, body = _post(client_with_token, _rpc("tools/call", {"name": "list_accounts", "arguments": {}}))
         assert "awaiting_confirmation" not in body["result"]["content"][0]["text"]
@@ -325,8 +354,39 @@ class TestToolsList:
     def test_tools_list_returns_registered_tools(self, client_with_token):
         status, body = _post(client_with_token, _rpc("tools/list"))
         assert status == 200
-        names = {t["name"] for t in body["result"]["tools"]}
-        assert {"list_accounts", "create_draft", "schedule_post", "get_post", "list_posts", "cancel_post"} <= names
+        tools = {t["name"]: t for t in body["result"]["tools"]}
+        assert set(tools) == {
+            "list_brands",
+            "posts_read",
+            "posts_write",
+            "media_read",
+            "media_write",
+            "inbox_read",
+            "inbox_write",
+            "analytics_read",
+            "tasks_read",
+            "tasks_write",
+            "ideas_read",
+            "ideas_write",
+            "brand_profile_read",
+            "brand_profile_write",
+        }
+        reading = tools["posts_read"]["inputSchema"]
+        assert reading["properties"]["action"]["enum"] == [
+            "overview",
+            "help",
+            "list_accounts",
+            "list_posts",
+            "get_post",
+        ]
+        assert "required" not in reading
+        assert "with no action first" in tools["posts_read"]["description"]
+        writing = tools["posts_write"]["inputSchema"]
+        assert writing["properties"]["action"]["enum"][0] == "help"
+        assert writing["required"] == ["action"]
+        assert writing["properties"]["batch"]["maxItems"] == 100
+        assert "batch" not in reading["properties"]
+        assert "- create_draft:" in tools["posts_write"]["description"]
 
     def test_each_tool_has_an_input_schema(self, client_with_token):
         status, body = _post(client_with_token, _rpc("tools/list"))
@@ -336,11 +396,11 @@ class TestToolsList:
     def test_every_writing_tool_asks_for_the_users_approval_first(self, client_with_token):
         _status, body = _post(client_with_token, _rpc("tools/list"))
         tools = {t["name"]: t for t in body["result"]["tools"]}
-        for name in ("create_idea", "create_draft", "schedule_post", "send_reply", "suggest_brand_profile"):
+        for name in ("ideas_write", "posts_write", "inbox_write", "brand_profile_write", "tasks_write"):
             assert tools[name]["annotations"] == {"readOnlyHint": False}, name
             assert "explicit yes" in tools[name]["description"], name
             assert "confirmation_token" in tools[name]["inputSchema"]["properties"], name
-        for name in ("list_posts", "get_brand_profile"):
+        for name in ("posts_read", "brand_profile_read", "tasks_read"):
             assert tools[name]["annotations"] == {"readOnlyHint": True}, name
             assert "explicit yes" not in tools[name]["description"], name
             assert "confirmation_token" not in tools[name]["inputSchema"]["properties"], name
@@ -356,6 +416,184 @@ class TestToolsList:
             _rpc("tools/call", {"name": "no_such_tool", "arguments": {}}),
         )
         assert body["error"]["code"] == INVALID_PARAMS
+
+
+@pytest.mark.django_db
+class TestAreas:
+    """Tools are published per area; a call names the action and its fields."""
+
+    def test_every_registered_action_belongs_to_an_area_or_is_listed_alone(self):
+        assert areas.unlisted_actions() == []
+
+    def test_a_tool_that_reads_holds_only_reading_actions(self):
+        assert areas.misplaced_actions() == []
+
+    def test_what_an_overview_reads_fits_the_schema_of_its_action(self):
+        for area in areas.AREAS:
+            assert area.overview, area.key
+            for name, arguments in area.overview:
+                _validate_tool_arguments(get_tool(name).input_schema, arguments)
+
+    def test_the_reading_tool_with_no_action_answers_what_the_brand_has_and_what_can_be_done(
+        self, client_with_token, social_account, workspace, user
+    ):
+        post = Post.objects.create(workspace=workspace, author=user, caption="Já existe")
+        PlatformPost.objects.create(post=post, social_account=social_account, status="draft")
+
+        _status, body = _post(client_with_token, _rpc("tools/call", {"name": "posts_read", "arguments": {}}))
+
+        answer = json.loads(body["result"]["content"][0]["text"])
+        assert answer["area"] == "posts"
+        assert answer["brand"] == {"id": str(workspace.id), "name": workspace.name}
+        accounts, posts = answer["overview"]
+        assert (accounts["tool"], accounts["action"]) == ("posts_read", "list_accounts")
+        assert [account["id"] for account in accounts["result"]["accounts"]] == [str(social_account.id)]
+        assert (posts["action"], posts["arguments"]) == ("list_posts", {"limit": 10})
+        assert [item["id"] for item in posts["result"]["posts"]] == [str(post.id)]
+        tools = {action["action"]: action for action in answer["actions"]}
+        assert list(tools) == [
+            "list_accounts",
+            "list_posts",
+            "get_post",
+            "create_draft",
+            "schedule_post",
+            "schedule_draft",
+            "cancel_post",
+        ]
+        assert tools["get_post"]["tool"] == "posts_read"
+        assert tools["create_draft"]["tool"] == "posts_write"
+        assert "caption" in tools["create_draft"]["arguments"]["properties"]
+        assert "confirmation_token" in answer["how_to_call"]
+        assert any("create_draft" in step for step in answer["steps"])
+
+    def test_asking_about_tasks_brings_the_board_and_the_task_actions(self, client_with_token, workspace, user):
+        from apps.tasks import services as task_services
+
+        task = task_services.create_task(workspace, user, title="Gravar o reel")
+
+        for arguments in ({}, {"action": "overview"}):
+            _status, body = _post(client_with_token, _rpc("tools/call", {"name": "tasks_read", "arguments": arguments}))
+            answer = json.loads(body["result"]["content"][0]["text"])
+            (board,) = answer["overview"]
+            assert board["action"] == "list_tasks"
+            assert [t["id"] for column in board["result"]["columns"] for t in column["tasks"]] == [str(task.id)]
+            tools = {action["action"]: action["tool"] for action in answer["actions"]}
+            assert tools["get_task"] == "tasks_read"
+            assert tools["create_task"] == tools["move_task"] == "tasks_write"
+
+    def test_an_overview_names_what_the_caller_may_not_read_and_still_lists_the_actions(
+        self, user, owner_memberships, workspace, social_account
+    ):
+        key = services.issue_api_key(
+            workspace=workspace, social_accounts=[social_account], issued_by=user, name="no inbox", permissions=[]
+        )
+        client = _SecureClient(HTTP_AUTHORIZATION=f"Bearer {key.plaintext_token}")
+
+        _status, body = _post(client, _rpc("tools/call", {"name": "inbox_read", "arguments": {}}))
+
+        answer = json.loads(body["result"]["content"][0]["text"])
+        (messages,) = answer["overview"]
+        assert messages["error"] == "Permission denied: use_inbox"
+        assert "result" not in messages
+        assert "send_reply" in {action["action"] for action in answer["actions"]}
+
+    def test_an_overview_takes_no_field_of_an_action(self, client_with_token):
+        call = _rpc("tools/call", {"name": "tasks_read", "arguments": {"arguments": {"priority": "high"}}})
+        _status, body = _post(client_with_token, call)
+        assert body["error"]["code"] == INVALID_PARAMS
+        assert "list_tasks" in body["error"]["message"]
+
+    def test_help_returns_the_areas_actions_with_their_fields_and_nothing_of_a_brand(self, client_with_token):
+        answers = []
+        for call in (
+            _area_call("posts_write", "help"),
+            _area_call("posts_read", "help"),
+            _rpc("tools/call", {"name": "posts_write", "arguments": {}}),
+        ):
+            _status, body = _post(client_with_token, call)
+            answers.append(json.loads(body["result"]["content"][0]["text"]))
+
+        help_ = answers[0]
+        assert answers[1] == answers[2] == help_
+        assert help_["area"] == "posts"
+        assert "overview" not in help_ and "brand" not in help_
+        assert [a["action"] for a in help_["actions"] if a["tool"] == "posts_write"] == [
+            "create_draft",
+            "schedule_post",
+            "schedule_draft",
+            "cancel_post",
+        ]
+        assert "confirmation_token" in help_["how_to_call"]
+
+    def test_a_read_action_runs_through_its_area(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _area_call("posts_read", "list_accounts"))
+        assert str(social_account.id) in body["result"]["content"][0]["text"]
+
+    def test_brand_id_is_taken_beside_the_action_or_inside_its_arguments(self, client_with_token, social_account):
+        brand = str(social_account.workspace_id)
+        beside = _post(client_with_token, _area_call("posts_read", "list_accounts", brand_id=brand))[1]
+        inside = _post(client_with_token, _area_call("posts_read", "list_accounts", {"brand_id": brand}))[1]
+        assert beside["result"] == inside["result"]
+        assert str(social_account.id) in beside["result"]["content"][0]["text"]
+
+    def test_an_actions_fields_are_taken_beside_the_action_or_as_json_text(
+        self, client_with_token, social_account, workspace, user
+    ):
+        post = Post.objects.create(workspace=workspace, author=user, caption="Um post")
+        PlatformPost.objects.create(post=post, social_account=social_account, status="draft")
+        fields = {"post_id": str(post.id)}
+
+        answers = [
+            _post(client_with_token, _rpc("tools/call", {"name": "posts_read", "arguments": arguments}))[1]
+            for arguments in (
+                {"action": "get_post", "arguments": fields},
+                {"action": "get_post", **fields},
+                {"action": "get_post", "arguments": json.dumps(fields)},
+            )
+        ]
+
+        assert answers[0]["result"] == answers[1]["result"] == answers[2]["result"]
+        assert json.loads(answers[0]["result"]["content"][0]["text"])["id"] == str(post.id)
+
+    def test_an_action_of_another_area_or_a_bad_arguments_value_is_refused(self, client_with_token):
+        for call in (
+            _area_call("posts_read", "create_draft"),
+            _area_call("posts_read", "nope"),
+            _area_call("posts_write", "overview"),
+            _rpc("tools/call", {"name": "posts_read", "arguments": {"action": "list_posts", "arguments": "x"}}),
+            _rpc("tools/call", {"name": "posts_read", "arguments": {"action": ["list_posts"]}}),
+        ):
+            _status, body = _post(client_with_token, call)
+            assert body["error"]["code"] == INVALID_PARAMS
+
+    def test_an_action_asked_of_the_wrong_tool_is_sent_to_its_own(self, client_with_token):
+        _status, body = _post(client_with_token, _area_call("posts_read", "create_draft"))
+        assert "create_draft is an action of posts_write" in body["error"]["message"]
+        assert Post.objects.count() == 0
+
+    def test_a_write_through_its_area_saves_only_after_the_confirmation(
+        self, client_with_token, social_account, settings
+    ):
+        settings.MCP_CONFIRM_WRITES = True
+        fields = {"social_account_id": str(social_account.id), "caption": "Pela área"}
+
+        _status, body = _post(client_with_token, _area_call("posts_write", "create_draft", fields))
+        preview = json.loads(body["result"]["content"][0]["text"])
+        assert preview["saved"] is False
+        assert 'posts_write with action "create_draft"' in preview["message"]
+        assert Post.objects.count() == 0
+
+        token = preview["confirmation_token"]
+        _post(client_with_token, _area_call("posts_write", "create_draft", fields, confirmation_token=token))
+        assert Post.objects.get().caption == "Pela área"
+
+    def test_an_action_stays_callable_by_its_own_name(self, client_with_token, social_account):
+        _status, body = _post(client_with_token, _rpc("tools/call", {"name": "list_accounts", "arguments": {}}))
+        assert str(social_account.id) in body["result"]["content"][0]["text"]
+
+
+def _area_call(area, action, fields=None, **beside):
+    return _rpc("tools/call", {"name": area, "arguments": {"action": action, "arguments": fields or {}, **beside}})
 
 
 # ---------------------------------------------------------------------------
@@ -984,8 +1222,9 @@ def _seed_published_ig_post(workspace, account):
 class TestAnalyticsTools:
     def test_tools_list_includes_analytics_tools(self, analytics_client):
         status, body = _post(analytics_client, _rpc("tools/list"))
-        names = {t["name"] for t in body["result"]["tools"]}
-        assert {"get_account_analytics", "get_post_analytics"} <= names
+        tools = {t["name"]: t for t in body["result"]["tools"]}
+        actions = tools["analytics_read"]["inputSchema"]["properties"]["action"]["enum"]
+        assert {"get_account_analytics", "get_post_analytics"} <= set(actions)
 
     def test_get_account_analytics_happy_path(self, analytics_client, instagram_account):
         _seed_ig_account_snapshots(instagram_account)

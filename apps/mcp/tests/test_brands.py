@@ -211,3 +211,19 @@ def test_every_tool_but_list_brands_takes_a_brand(person):
 
     for tool in body["result"]["tools"]:
         assert ("brand_id" in tool["inputSchema"]["properties"]) is (tool["name"] != "list_brands"), tool["name"]
+
+
+@pytest.mark.django_db
+def test_an_areas_overview_reads_only_the_brand_named(person):
+    user, first, second, third = person
+    client = _client(user)
+
+    answer = _text(_call(client, "posts_read", {"brand_id": str(second.id)})[1])
+
+    assert answer["brand"] == {"id": str(second.id), "name": "Second"}
+    accounts = answer["overview"][0]["result"]["accounts"]
+    assert [account["account_name"] for account in accounts] == ["Account of Second"]
+    for arguments in ({}, {"brand_id": str(third.id)}):
+        _status, body = _call(client, "posts_read", arguments)
+        assert body["error"]["code"] == INVALID_PARAMS
+        assert "brand" in body["error"]["message"]

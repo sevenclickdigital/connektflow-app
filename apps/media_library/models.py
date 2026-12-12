@@ -352,14 +352,16 @@ class MediaAssetVersion(models.Model):
 
 
 class PendingUpload(models.Model):
-    """A presigned direct-to-storage upload awaiting server-side finalization.
+    """An upload whose bytes travel outside the call that asked for it, awaiting finalization.
 
-    Created by the MCP ``request_media_upload`` tool (which presigns a POST for
-    ``storage_key``) and consumed by ``finalize_media_upload``. The row binds the
-    server-chosen key to one workspace + user so a finalize call can't register
-    an arbitrary or cross-tenant object, and it carries the idempotency state
-    (``finalized_at`` + ``media_asset``) that a rowless OAuth caller can't get
-    from the REST ``IdempotencyRecord`` path.
+    Created by the MCP ``request_media_upload`` tool and consumed by
+    ``finalize_media_upload``. The bytes go to ``storage_key`` straight into the
+    bucket through a presigned POST, or through the app's own upload address
+    (``services.upload_ticket``) when the storage has no presigned POST. The row
+    binds the server-chosen key to one workspace + user so a finalize call can't
+    register an arbitrary or cross-tenant object, and it carries the idempotency
+    state (``finalized_at`` + ``media_asset``) that a rowless OAuth caller can't
+    get from the REST ``IdempotencyRecord`` path.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -387,6 +389,9 @@ class PendingUpload(models.Model):
     # Edge size cap baked into the presigned POST; NOT trusted for the asset —
     # finalize re-derives the real size from the stored object.
     max_bytes = models.PositiveBigIntegerField()
+    # What the user approved for the file besides its bytes, saved with the asset
+    # at finalize: title, alt_text, tags, folder_id. Null on a row that has none.
+    details = models.JSONField(null=True, blank=True)
     expires_at = models.DateTimeField()
     finalized_at = models.DateTimeField(null=True, blank=True)
     media_asset = models.ForeignKey(

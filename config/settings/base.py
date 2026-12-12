@@ -649,7 +649,9 @@ MEDIA_LIBRARY_FFMPEG_TIMEOUT = 300  # 5 minutes
 # cap: more threads than cores only adds memory (each one buffers frames).
 MEDIA_LIBRARY_FFMPEG_THREADS = env.int("MEDIA_LIBRARY_FFMPEG_THREADS", default=2)
 MEDIA_LIBRARY_MAX_CONCURRENT_TRANSCODES = 2
-MEDIA_LIBRARY_PRESIGN_EXPIRE = 900  # seconds a presigned direct-upload URL stays valid
+# Seconds an upload asked for through the MCP has to send its bytes and be
+# finalized; its address, presigned or the app's own, stays valid that long.
+MEDIA_LIBRARY_PRESIGN_EXPIRE = 900
 
 # Storage quota — bounds the total bytes a single Organization can
 # accumulate in the media library. Without this, an Agent API key with

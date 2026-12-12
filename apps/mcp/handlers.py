@@ -740,7 +740,7 @@ _MCP_MEDIA_LIMIT_MAX = 100
 # JSON-RPC payload sanity cap. Kept below Django's DATA_UPLOAD_MAX_MEMORY_SIZE
 # default of 2.5 MB so this check fires with a structured JSON-RPC error
 # before Django's RequestDataTooBig fires with an opaque HTML 500.
-# For anything larger, agents must use POST /api/v1/media/ over REST.
+# Anything larger takes request_media_upload.
 _MCP_UPLOAD_MAX_BYTES = 1024 * 1024  # 1 MB raw
 
 
@@ -875,10 +875,10 @@ register_tool(
 
 
 def _upload_media(args: dict, context: dict[str, Any]) -> dict:
-    """MCP-side upload accepts base64 content (≤5 MB).
+    """MCP-side upload accepts base64 content (≤1 MB).
 
-    For larger files agents must use ``POST /api/v1/media/`` over REST —
-    multipart can't ride a JSON-RPC envelope cleanly.
+    A larger file takes ``request_media_upload``: its bytes can't ride a
+    JSON-RPC envelope.
     """
     import base64
     import binascii
@@ -910,7 +910,7 @@ def _upload_media(args: dict, context: dict[str, Any]) -> dict:
             INVALID_PARAMS,
             (
                 f"MCP upload limit is {_MCP_UPLOAD_MAX_BYTES // 1024 // 1024} MB. "
-                "Use POST /api/v1/media/ (multipart) for larger files."
+                "Use request_media_upload for a larger file."
             ),
         )
 
@@ -958,10 +958,10 @@ register_tool(
     Tool(
         name="upload_media",
         description=(
-            "Upload a small media file (≤1 MB raw / ~1.3 MB base64) via base64. "
-            "For anything larger use POST /api/v1/media/ over REST instead — multipart "
-            "can't ride a JSON-RPC envelope. Returns the same shape as the REST upload "
-            "response; processing_status starts at 'pending' until the background task "
+            "Upload a small file carried inside the call as base64 (at most 1 MB raw). "
+            "The whole content is written in the call, so it only suits a file of a few "
+            "kilobytes; any other file takes request_media_upload. Returns the same shape "
+            "as get_media; processing_status starts at 'pending' until the background task "
             "transitions it to 'completed'."
         ),
         input_schema={
@@ -970,7 +970,7 @@ register_tool(
                 "filename": {"type": "string", "maxLength": 255},
                 "content_base64": {
                     "type": "string",
-                    "description": "Base64-encoded file content. Decoded size must be ≤5 MB.",
+                    "description": "Base64-encoded file content. Decoded size must be ≤1 MB.",
                 },
                 "content_type": {"type": "string"},
                 "alt_text": {"type": "string", "maxLength": 2000},
@@ -987,60 +987,90 @@ register_tool(
 
 
 # ---------------------------------------------------------------------------
-# Tools: request_media_upload / finalize_media_upload (presigned direct-to-R2)
+# Tools: request_media_upload / finalize_media_upload (a file sent outside the call)
 # ---------------------------------------------------------------------------
 #
-# Large media (videos especially) can't ride a base64 JSON-RPC envelope, so the
-# base64 upload_media above caps at 1 MB. These two tools let an OAuth caller
-# upload large files entirely over MCP — no REST API key needed: request a
-# presigned POST, upload the bytes straight to object storage, then finalize so
-# the server validates the stored object and registers the asset. Because upload
-# and the later create_draft both ride the same OAuth connection, they resolve
-# the same workspace — the media is always found.
+# A real file can't ride a base64 JSON-RPC envelope: an agent would have to
+# write its whole content in the call, and upload_media above caps at 1 MB.
+# These two tools let an OAuth caller upload any file entirely over MCP, with
+# no REST API key: request_media_upload opens the way for the bytes, the agent
+# sends them, and finalize_media_upload has the server validate the stored
+# object and register the asset. The bytes go straight into the bucket where
+# the storage has presigned POST, and to the app's own upload address
+# (``apps.api.routers.media.receive_upload``) on any other storage, so the
+# flow is the same everywhere.
+#
+# The user's yes is asked once, in request_media_upload, with everything that
+# is saved with the file; finalize_media_upload saves exactly that and asks
+# for nothing. Because upload and the later create_draft both ride the same
+# OAuth connection, they resolve the same workspace — the media is always found.
 
-_MCP_PRESIGN_LOCAL_MODE_MSG = (
-    "Presigned upload is not available on this deployment's storage. Use "
-    "upload_media (base64, ≤1 MB) or POST /api/v1/media/ (multipart) instead."
+_UPLOAD_INSTRUCTIONS = (
+    "Send the file to 'url' as a multipart/form-data POST: every key/value of 'fields' as a form field, "
+    "then a 'file' field with the file itself (with curl: curl -F 'file=@<path>' '<url>', each of 'fields' "
+    "as its own -F before it). Then call finalize_media_upload with this upload_id; it asks for no confirmation."
 )
 
 
-def _request_media_upload(args: dict, context: dict[str, Any]) -> dict:
-    from apps.media_library.services import create_pending_upload
-    from apps.media_library.storage import supports_presigned_post
+def _upload_request(args: dict, context: dict[str, Any]) -> dict:
+    """What an upload request asks for, checked: its filename, content type and what is saved with the file.
+
+    Runs before the user is shown the request too (``_check_upload_request``, the
+    tool's ``check``), so one that cannot go through is refused instead of approved.
+    """
     from apps.media_library.validators import ALL_ALLOWED_MIMES
 
     _require_perm(context, "upload_media")
-    # Capability, not just "is it S3": R2 answers presigned POST with 501, and
-    # a URL the bucket will reject is worse than a clear refusal here.
-    if not supports_presigned_post():
-        raise JsonRpcError(INVALID_PARAMS, _MCP_PRESIGN_LOCAL_MODE_MSG)
-
     filename = args.get("filename")
     if not isinstance(filename, str) or not filename.strip():
         raise JsonRpcError(INVALID_PARAMS, "filename must be a non-empty string")
-    # media_type is constrained to the enum by the input schema. content_type is
-    # pinned into the presigned POST policy and becomes the stored object's
-    # Content-Type, so constrain it to the upload allowlist (or octet-stream):
-    # gives a clear up-front error instead of an opaque storage rejection, and
-    # stops a caller from pinning a renderable type (e.g. text/html).
-    media_type = args["media_type"]
+    # content_type is pinned into a presigned POST policy and becomes the stored
+    # object's Content-Type, so constrain it to the upload allowlist (or
+    # octet-stream): a clear error here instead of an opaque storage rejection,
+    # and no caller pins a renderable type (e.g. text/html).
     content_type = args.get("content_type") or "application/octet-stream"
     if content_type != "application/octet-stream" and content_type not in ALL_ALLOWED_MIMES:
         raise JsonRpcError(
             INVALID_PARAMS,
             "content_type must be one of " + ", ".join(sorted(ALL_ALLOWED_MIMES)) + " (or omitted).",
         )
+    folder = _resolve_media_folder(context["api_key"].workspace, args)
+    details = {
+        "title": args.get("title") or "",
+        "alt_text": args.get("alt_text") or "",
+        "tags": _parse_media_tags(args),
+        "folder_id": str(folder.id) if folder else None,
+    }
+    return {"filename": filename, "content_type": content_type, "details": details}
 
+
+def _check_upload_request(args: dict, context: dict[str, Any]) -> None:
+    _upload_request(args, context)
+
+
+def _request_media_upload(args: dict, context: dict[str, Any]) -> dict:
+    from django.conf import settings
+    from django.urls import reverse
+
+    from apps.media_library.services import create_pending_upload, upload_ticket
+
+    asked = _upload_request(args, context)
     api_key = context["api_key"]
     workspace = api_key.workspace
+    # media_type is constrained to the enum by the input schema.
     pending, presigned = create_pending_upload(
         organization=workspace.organization,
         workspace=workspace,
         created_by=api_key.issued_by if api_key.issued_by_id else None,
-        declared_filename=filename,
-        content_type=content_type,
-        requested_media_type=media_type,
+        declared_filename=asked["filename"],
+        content_type=asked["content_type"],
+        requested_media_type=args["media_type"],
+        details=asked["details"],
     )
+    if presigned is None:
+        # No presigned POST on this storage: the app takes the bytes itself.
+        path = reverse("agent_api_v1:media_receive_upload", kwargs={"ticket": upload_ticket(pending)})
+        presigned = {"method": "POST", "url": f"{settings.MCP_PUBLIC_BASE_URL}{path}", "fields": {}}
     return _wrap_text(
         {
             "upload_id": str(pending.id),
@@ -1049,11 +1079,7 @@ def _request_media_upload(args: dict, context: dict[str, Any]) -> dict:
             "fields": presigned["fields"],
             "max_bytes": pending.max_bytes,
             "expires_at": pending.expires_at.isoformat(),
-            "instructions": (
-                "Upload the raw bytes to 'url' as a multipart/form-data POST: send every "
-                "key/value in 'fields' as form fields, then a final 'file' field holding the "
-                "binary body. Then call finalize_media_upload with this upload_id."
-            ),
+            "instructions": _UPLOAD_INSTRUCTIONS,
         }
     )
 
@@ -1064,23 +1090,15 @@ def _finalize_media_upload(args: dict, context: dict[str, Any]) -> dict:
     from django.utils import timezone
 
     from apps.billing.storage_usage import WorkspaceStorageExceededError
-    from apps.media_library.models import MediaAsset, PendingUpload
+    from apps.media_library.models import MediaAsset, MediaFolder, PendingUpload
     from apps.media_library.quotas import StorageQuotaExceededError
     from apps.media_library.services import inspect_uploaded_object, register_uploaded_asset
-    from apps.media_library.storage import supports_presigned_post
     from apps.media_library.tasks import process_media_asset
 
     _require_perm(context, "upload_media")
-    if not supports_presigned_post():
-        raise JsonRpcError(INVALID_PARAMS, _MCP_PRESIGN_LOCAL_MODE_MSG)
-
     upload_id = _parse_uuid(args.get("upload_id"), "upload_id")
     api_key = context["api_key"]
     workspace = api_key.workspace
-
-    # Validate caller args up front — no lock, no remote I/O.
-    folder = _resolve_media_folder(workspace, args)
-    tags = _parse_media_tags(args)
 
     # Tenant-scoped fetch (no lock) for the fast replay path and to read the key.
     try:
@@ -1097,12 +1115,15 @@ def _finalize_media_upload(args: dict, context: dict[str, Any]) -> dict:
     else:
         if pending.expires_at < timezone.now():
             raise JsonRpcError(INVALID_PARAMS, "This upload request has expired; request a new one.")
-        # Inspect the stored object (HEAD + range-GET) OUTSIDE the row lock so the
-        # lock never spans remote round-trips.
+        # Inspect the stored object (size + first bytes) OUTSIDE the row lock so
+        # the lock never spans remote round-trips.
         try:
             inspected = inspect_uploaded_object(pending)
         except FileNotFoundError as exc:
-            raise JsonRpcError(INVALID_PARAMS, str(exc)) from exc
+            raise JsonRpcError(
+                INVALID_PARAMS,
+                f"{exc} Send the file to the url request_media_upload returned, then call this again.",
+            ) from exc
         except StorageQuotaExceededError as exc:
             raise JsonRpcError(
                 INVALID_PARAMS,
@@ -1117,6 +1138,12 @@ def _finalize_media_upload(args: dict, context: dict[str, Any]) -> dict:
         except ValidationError as exc:
             raise JsonRpcError(INVALID_PARAMS, "; ".join(getattr(exc, "messages", [str(exc)]))) from exc
 
+        # What the user approved with the upload. A folder deleted since then
+        # leaves the file at the library's root rather than refusing it.
+        details = pending.details or {}
+        folder_id = details.get("folder_id")
+        folder = MediaFolder.objects.filter(id=folder_id, workspace=workspace).first() if folder_id else None
+
         # Create + mark finalized under a short row lock, re-checking idempotency
         # so a finalize that won the race while we inspected still wins.
         with transaction.atomic():
@@ -1129,9 +1156,9 @@ def _finalize_media_upload(args: dict, context: dict[str, Any]) -> dict:
                     inspected=inspected,
                     uploaded_by=api_key.issued_by if api_key.issued_by_id else None,
                     folder=folder,
-                    alt_text=args.get("alt_text", "") or "",
-                    title=args.get("title", "") or "",
-                    tags=tags,
+                    alt_text=details.get("alt_text") or "",
+                    title=details.get("title") or "",
+                    tags=details.get("tags") or [],
                 )
                 locked.finalized_at = timezone.now()
                 locked.media_asset = asset
@@ -1152,12 +1179,13 @@ register_tool(
     Tool(
         name="request_media_upload",
         description=(
-            "Step 1 of uploading large media (video, or any file >1 MB) over MCP — no REST "
-            "API key required. Returns a short-lived presigned POST: 'url' plus 'fields' to "
-            "upload the bytes directly to storage (multipart/form-data: send every 'fields' "
-            "entry, then a 'file' field with the body), and an 'upload_id'. After the upload "
-            "succeeds, call finalize_media_upload with the upload_id. For files ≤1 MB you can "
-            "use upload_media (base64) instead. Requires the upload_media permission."
+            "Upload a file of any size from disk, step 1: ask for the address its bytes go to. "
+            "Takes what is saved with the file (its filename, title, alt_text, tags and folder), "
+            "which is what the user approves. After the user's yes it returns 'url', 'fields' and "
+            "an 'upload_id': send the file to 'url' as a multipart/form-data POST (every 'fields' "
+            "entry as a form field, then a 'file' field with the file itself; with curl: "
+            "curl -F 'file=@<path>' '<url>'), then call finalize_media_upload with the upload_id. "
+            "The address takes one file and expires in minutes. Requires the upload_media permission."
         ),
         input_schema={
             "type": "object",
@@ -1169,11 +1197,16 @@ register_tool(
                     "description": "Used only to size the upload cap; the stored type is re-sniffed at finalize.",
                 },
                 "content_type": {"type": "string", "description": "MIME type the client will send (e.g. video/mp4)."},
+                "alt_text": {"type": "string", "maxLength": 2000},
+                "title": {"type": "string", "maxLength": 255},
+                "folder_id": {"type": "string", "format": "uuid"},
+                "tags": {"type": "array", "items": {"type": "string"}},
             },
             "required": ["filename", "media_type"],
             "additionalProperties": False,
         },
         handler=_request_media_upload,
+        check=_check_upload_request,
     )
 )
 
@@ -1182,25 +1215,22 @@ register_tool(
     Tool(
         name="finalize_media_upload",
         description=(
-            "Step 2 of a presigned upload: call with the 'upload_id' from request_media_upload "
-            "once the bytes are uploaded. The server validates the stored object (size, real "
+            "Step 2 of an upload: register the file sent to the address request_media_upload gave. "
+            "Call it with the 'upload_id' once the bytes are sent. It asks for no confirmation: it "
+            "saves what the user approved in request_media_upload (the file under its name, with its "
+            "title, alt_text, tags and folder). The server validates the stored file (size, real "
             "MIME by magic bytes, storage quota) and registers the media asset. Returns the same "
             "shape as get_media; processing_status starts at 'pending'. Safe to retry — a second "
             "call with the same upload_id returns the same asset. Requires the upload_media permission."
         ),
         input_schema={
             "type": "object",
-            "properties": {
-                "upload_id": {"type": "string", "format": "uuid"},
-                "alt_text": {"type": "string", "maxLength": 2000},
-                "title": {"type": "string", "maxLength": 255},
-                "folder_id": {"type": "string", "format": "uuid"},
-                "tags": {"type": "array", "items": {"type": "string"}},
-            },
+            "properties": {"upload_id": {"type": "string", "format": "uuid"}},
             "required": ["upload_id"],
             "additionalProperties": False,
         },
         handler=_finalize_media_upload,
+        confirms=False,
     )
 )
 

@@ -1772,6 +1772,11 @@ CARD_FORMS: dict[str, type[forms.ModelForm]] = {
     "guidelines": GuidelinesForm,
 }
 
+#: The cards that hold the mascot, in the order they are shown and proposed.
+MASCOT_FORMS = {
+    section: form for section, form in CARD_FORMS.items() if section == "mascot" or section.startswith("mascot_")
+}
+
 #: The form of each kind of item the profile lists.
 ITEM_FORMS: dict[str, type[ItemForm]] = {
     "reference": ReferenceTextForm,

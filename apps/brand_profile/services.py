@@ -551,20 +551,18 @@ MASCOT_NOTE = (
 
 
 MASCOT_FILL_NOTE = (
-    "To create or change the mascot, for instance from a personality manual, split it across these sections and "
-    "propose each with suggest_brand_profile (section and the fields listed); a list is sent whole and replaces "
-    "the current one. Never put the mascot in guidelines or reference."
+    "To create or change the mascot, for instance from a personality manual, use suggest_mascot, which takes "
+    "every field of these sections in one call (or suggest_brand_profile, one section at a time); a list is sent "
+    "whole and replaces the current one. Never put the mascot in guidelines or reference."
 )
 
 
 def mascot_sections() -> dict[str, str]:
     """Each section of the mascot an agent proposes to, with its fields (a list as its item's keys)."""
-    from .forms import CARD_FORMS, MascotListForm
+    from .forms import MASCOT_FORMS, MascotListForm
 
     sections = {}
-    for section, form_class in CARD_FORMS.items():
-        if section != "mascot" and not section.startswith("mascot_"):
-            continue
+    for section, form_class in MASCOT_FORMS.items():
         fields = [str(name) for name in form_class._meta.fields or ()]
         if issubclass(form_class, MascotListForm):
             keys = ", ".join(column.key for column in form_class.columns)

@@ -186,3 +186,50 @@ def test_an_agent_creates_the_mascot_section_by_section_and_reads_it_back(two_br
     assert (mascot["name"], mascot["tagline"]) == ("Moti", "O curioso oficial")
     assert [trait["name"] for trait in mascot["traits"]] == ["Curioso", "Irônico"]
     assert mascot["how_to_use"]
+
+
+@pytest.mark.django_db
+def test_an_agent_loads_a_whole_mascot_in_one_call_one_suggestion_per_part(two_brands):
+    from apps.accounts.models import User
+    from apps.brand_profile import suggestions
+
+    client, first, second = two_brands
+    character = {
+        "name": "Moti",
+        "concept": "Curioso por natureza,\nirônico por vocação.",
+        "traits": [{"name": "Curioso", "description": "Quer saber tudo", "example": "Mas por quê?"}],
+        "humor_avoid": ["Humor agressivo"],
+        "signature_phrase": "Só estou perguntando...",
+        "series": [{"name": "Só perguntando", "examples": ["Por que reunião?", "Por que planilha?"]}],
+        "reason": "Do manual de personalidade.",
+    }
+
+    answer = _text(_call(client, "suggest_mascot", _in(first, **character))[1])
+
+    assert [item["section"] for item in answer["suggestions"]] == [
+        "mascot",
+        "mascot_traits",
+        "mascot_humor",
+        "mascot_voice",
+        "mascot_series",
+    ]
+    assert not BrandProfileSuggestion.objects.filter(profile__workspace=second).exists()
+    user = User.objects.get(email="profile@example.com")
+    for item in answer["suggestions"]:
+        assert suggestions.accept(BrandProfileSuggestion.objects.get(pk=item["suggestion_id"]), user).is_valid()
+    mascot = _text(_call(client, "get_brand_profile", _in(first))[1])["mascot"]
+    assert (mascot["name"], mascot["signature_phrase"]) == ("Moti", "Só estou perguntando...")
+    assert mascot["concept"] == "Curioso por natureza,\nirônico por vocação."
+    assert mascot["series"][0]["examples"] == ["Por que reunião?", "Por que planilha?"]
+
+
+@pytest.mark.django_db
+def test_a_mascot_part_refused_leaves_no_other_part_waiting(two_brands):
+    client, first, _second = two_brands
+    too_long = "\n".join(["Linha"] * 31)
+
+    status, body = _call(client, "suggest_mascot", _in(first, name="Moti", concept=too_long))
+
+    assert body["error"]["code"] == INVALID_PARAMS
+    assert body["error"]["message"].startswith("mascot:")
+    assert not BrandProfileSuggestion.objects.exists()

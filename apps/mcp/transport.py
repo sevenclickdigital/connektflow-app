@@ -14,12 +14,14 @@ or send unsolicited messages.
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from ninja import Router
+from ninja.errors import HttpError
 
 from apps.api.auth import (
     LOCKED_WORKSPACE_DETAIL,
@@ -31,7 +33,7 @@ from apps.api.auth import (
 )
 from apps.api.limits import enforce_http_rate_limits
 from apps.api.middleware import log_audit_entry
-from apps.mcp import confirmation
+from apps.mcp import areas, confirmation, names
 from apps.mcp.protocol import (
     INVALID_PARAMS,
     INVALID_REQUEST,
@@ -42,8 +44,11 @@ from apps.mcp.protocol import (
     JsonRpcError,
     dispatch,
     make_error,
+    text_result,
 )
-from apps.mcp.tools import APPROVAL_RULE, BRAND_ARGUMENT, all_tools, get_tool
+from apps.mcp.tools import APPROVAL_RULE, BRAND_ARGUMENT, Tool, get_tool
+
+logger = logging.getLogger(__name__)
 
 router = Router(tags=["mcp"])
 
@@ -83,19 +88,31 @@ def _ping(params: dict, context: dict[str, Any]) -> dict:
 
 
 def _tools_list(params: dict, context: dict[str, Any]) -> dict:
-    return {"tools": [t.to_mcp_dict() for t in all_tools()]}
+    # Two tools per area, not one per action (apps/mcp/areas.py).
+    return {"tools": [t.to_mcp_dict() for t in areas.listed_tools()]}
 
 
 def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     name = params.get("name")
     if not isinstance(name, str):
         raise JsonRpcError(INVALID_PARAMS, "tools/call: 'name' is required")
-    tool = get_tool(name)
-    if tool is None:
-        raise JsonRpcError(INVALID_PARAMS, f"tools/call: unknown tool '{name}'")
     arguments = params.get("arguments") or {}
     if not isinstance(arguments, dict):
         raise JsonRpcError(INVALID_PARAMS, "tools/call: 'arguments' must be an object")
+    entry = areas.published(name)
+    call = None
+    batch = None
+    if entry is not None:
+        action, arguments, batch = areas.unwrap(entry, arguments)
+        if action == areas.HELP:
+            return areas.help_result(entry.area)
+        if action == areas.OVERVIEW:
+            return areas.overview_result(entry.area, _brand_context(context, arguments.get(BRAND_ARGUMENT)))
+        call = f'{entry.name} with action "{action}"'
+        name = action
+    tool = get_tool(name)
+    if tool is None:
+        raise JsonRpcError(INVALID_PARAMS, f"tools/call: unknown tool '{name}'")
     # Validate against the tool's published ``inputSchema``. The schema
     # we advertise via ``tools/list`` is the contract clients see —
     # without this check it was a polite suggestion only, and clients
@@ -114,7 +131,33 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     caller = context["api_key"]
     if not tool.brandless:
         context = _brand_context(context, brand_id)
-    confirming = not tool.read_only and settings.MCP_CONFIRM_WRITES
+    confirming = tool.asks_first and settings.MCP_CONFIRM_WRITES
+    if confirming and confirmation.is_batch_token(token):
+        stored = confirmation.approved_batch(token, name, caller, context)
+        if stored is not None:
+            return _confirmed_batch(tool, stored, context)
+        if batch is None and not arguments:
+            # The token came alone, as a batch is confirmed: there is nothing to show a new table of.
+            raise JsonRpcError(
+                INVALID_PARAMS,
+                f"tools/call '{name}': this {confirmation.CONFIRMATION_ARGUMENT} is of a batch that has expired, "
+                "or is not from this action, brand and connection. Nothing was saved. Send the batch again with "
+                "no token to get a new table.",
+            )
+    if batch is not None:
+        entries = _batch_entries(tool, arguments, batch, context, fill=confirming)
+        if confirming:
+            return confirmation.preview_batch(
+                name,
+                caller,
+                context,
+                entries,
+                expired=token is not None,
+                call=call,
+                names=names.names_in(entries, context),
+            )
+        _charge_entries(context.get("request"), len(entries))
+        return _batch_result(_run_entries(tool, entries, context))
     approved = confirmation.approved_arguments(token, name, caller, context) if confirming else None
     if approved is not None:
         # The confirmed call saves what the user saw, whatever the agent sent beside the token.
@@ -124,8 +167,135 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     except _ToolValidationError as exc:
         raise JsonRpcError(INVALID_PARAMS, f"tools/call '{name}': {exc}") from exc
     if confirming and approved is None:
-        return confirmation.preview(name, caller, context, arguments, expired=token is not None)
+        if tool.check is not None:
+            # Refused now, not after the user said yes to a table that could not be saved;
+            # and what the server would fill in is approved with the rest.
+            arguments = {**arguments, **(tool.check(arguments, context) or {})}
+        return confirmation.preview(
+            name,
+            caller,
+            context,
+            arguments,
+            expired=token is not None,
+            call=call,
+            names=names.names_in(arguments, context),
+        )
     return tool.handler(arguments, context)
+
+
+#: How many refused entries of a batch an error names; the rest are counted.
+_REFUSALS_NAMED = 10
+
+
+def _batch_entries(tool: Tool, shared: dict, batch: list[dict], context: dict[str, Any], *, fill: bool) -> list[dict]:
+    """The arguments of each run of a batch: the entry's own over the ones written for all of them,
+    checked as a call of its own would be (the schema and, when the table comes next, ``Tool.check``
+    with what it fills in). One entry that cannot go through refuses the whole batch, so nothing is
+    approved or saved in part, and every refusal is named at once."""
+    entries = []
+    refused = []
+    for number, own in enumerate(batch, start=1):
+        arguments = {**shared, **own}
+        try:
+            _validate_tool_arguments(tool.input_schema, arguments)
+            if fill and tool.check is not None:
+                arguments = {**arguments, **(tool.check(arguments, context) or {})}
+        except (_ToolValidationError, JsonRpcError) as exc:
+            refused.append(f"entry {number}: {exc}")
+        entries.append(arguments)
+    if refused:
+        more = len(refused) - _REFUSALS_NAMED
+        raise JsonRpcError(
+            INVALID_PARAMS,
+            f"tools/call '{tool.name}': nothing was saved. "
+            + "; ".join(refused[:_REFUSALS_NAMED])
+            + (f"; and {more} more entries refused." if more > 0 else ""),
+        )
+    return entries
+
+
+def _charge_entries(request: HttpRequest | None, entries: int) -> None:
+    """Count each entry of a batch about to run as the call it stands for, before any of them runs.
+
+    The message itself was counted on arrival. Without the rest, a batch would write past the
+    per-minute limits that single calls meet.
+    """
+    if request is None:
+        return
+    try:
+        for _ in range(entries - 1):
+            enforce_http_rate_limits(request, is_write=True)
+    except HttpError as exc:
+        raise JsonRpcError(
+            INVALID_REQUEST,
+            f"A batch of {entries} entries does not fit this connection's write limit now ({exc.message}). "
+            "Nothing was saved. Repeat this call after retry_after seconds, or send smaller batches.",
+        ) from exc
+
+
+def _brief(answer: dict) -> dict:
+    """What one entry of a batch answers with: the id of what it saved, which the area's reading
+    actions take for the rest, or its whole answer when that has no id (an upload address, a
+    discarded draft)."""
+    payload = json.loads(answer["content"][0]["text"])
+    if isinstance(payload, dict) and payload.get("id"):
+        return {"id": payload["id"]}
+    return {"result": payload}
+
+
+def _run_entries(tool: Tool, entries: list[dict], context: dict[str, Any]) -> list[dict]:
+    """Run ``tool`` once per entry, each as its own call would run: one that fails says why and does
+    not stop the others, since what an earlier one saved or sent cannot be taken back."""
+    results = []
+    for number, arguments in enumerate(entries, start=1):
+        try:
+            results.append({"entry": number, **_brief(tool.handler(arguments, context))})
+        except JsonRpcError as exc:
+            results.append({"entry": number, "error": exc.message})
+        except Exception:  # noqa: BLE001 — the entries before it are saved and the answer has to say so
+            # As in ``protocol.dispatch``: the exception's own text stays in the log.
+            logger.exception("MCP tool '%s' raised on entry %s of a batch", tool.name, number)
+            results.append({"entry": number, "error": "Internal error"})
+    return results
+
+
+def _batch_result(results: list[dict], *, repeated: bool = False) -> dict:
+    failed = sum("error" in result for result in results)
+    saved = len(results) - failed
+    payload: dict[str, Any] = {"saved": saved, "failed": failed, "results": results}
+    notes = []
+    if repeated:
+        notes.append(
+            "This batch had already run with this token: nothing was sent again, and these are the results of that run."
+        )
+    if failed:
+        notes.append(
+            "The entries with an error were not saved and each says why; the others were. Fix those and send "
+            "only them, not the whole batch."
+        )
+    if notes:
+        payload["message"] = " ".join(notes)
+    return text_result(payload, is_error=saved == 0)
+
+
+def _confirmed_batch(tool: Tool, stored: Any, context: dict[str, Any]) -> dict:
+    """Run a batch the user approved, once. Its token coming back answers with what that run saved,
+    so a call repeated because its answer was lost does not save everything twice."""
+    if stored.claimed_at is None:
+        _charge_entries(context.get("request"), len(stored.entries))
+    if not confirmation.claim_batch(stored):
+        stored.refresh_from_db(fields=["results"])
+        if stored.results is None:
+            raise JsonRpcError(
+                INVALID_REQUEST,
+                f"tools/call '{tool.name}': an earlier call with this token is saving this batch now, or was cut "
+                "before its end. Nothing was sent again. Call again in a moment for its results; if this answer "
+                "comes back, read the area to see what was saved before sending anything again.",
+            )
+        return _batch_result(stored.results, repeated=True)
+    results = _run_entries(tool, stored.entries, context)
+    confirmation.keep_results(stored, results)
+    return _batch_result(results)
 
 
 #: Sent with the handshake. A client shows it to the model as how to use the server.
@@ -134,6 +304,14 @@ INSTRUCTIONS = (
     "inside one brand. Call list_brands first; when it returns more than one brand, ask the user which "
     "brand the work is for before reading or changing anything, and pass that brand's id as brand_id "
     "on every call. Never carry an id (account, post, media, task, idea) from one brand to another.\n\n"
+    "The tools are grouped by area, one that reads and one that writes (tasks_read, tasks_write, posts_read…); "
+    "each lists its actions. Enter an area by calling its _read tool with no action: the answer brings what "
+    "the brand has there now (its tasks, its posts…), every action of the area with its fields, the writing "
+    "ones included, and the steps of its usual requests. Then call the tool with the action and its fields "
+    "in arguments. Use only the areas the request needs. A request that names an action (create_idea, "
+    "list_tasks…) means that action of its area. A request for several of the same thing (twenty tasks, ten "
+    "ideas) is one call, not one per item: the area's _write tool takes them in batch, a list with the fields "
+    "of each, and the user approves them all in one table.\n\n"
     f"{APPROVAL_RULE} This holds even when the request says to save or schedule right away. "
     "Reading tools need no approval."
 )
@@ -373,7 +551,8 @@ def _log_mcp_audit(request: HttpRequest, msg: dict, *, status_code: int) -> None
     if method == "tools/call":
         params = msg.get("params") if isinstance(msg, dict) else None
         tool_name = params.get("name") if isinstance(params, dict) else None
-        action = f"mcp.tools/call:{tool_name if isinstance(tool_name, str) and get_tool(tool_name) else 'unknown'}"
+        counted = areas.audit_name(tool_name, params.get("arguments") if isinstance(params, dict) else None)
+        action = f"mcp.tools/call:{counted or 'unknown'}"
     log_audit_entry(request, action=action, target_id=None, status_code=status_code)
 
 

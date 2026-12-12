@@ -79,18 +79,34 @@ class Tool:
     # True for a tool that works across the caller's brands rather than
     # inside one: it takes no ``brand_id`` and gets the caller's own context.
     brandless: bool = False
+    # False for a writing tool that only completes what the user approved in
+    # another call, so it runs without a table of its own: finalize_media_upload
+    # registers the file whose upload request_media_upload showed.
+    confirms: bool = True
+    # Run with the call's arguments and context on the call that brings the
+    # table. It refuses what cannot go through, so nobody approves a request
+    # that could not be saved, and returns the fields the server would fill in
+    # for the ones left out (a default column, the usual priority), as the
+    # arguments that would say them: the table shows them and the token keeps
+    # them. The handler checks and fills the same when it runs.
+    check: Callable[[dict, Any], dict | None] | None = None
+
+    @property
+    def asks_first(self) -> bool:
+        """Whether a call saves only after the user's yes (``apps.mcp.confirmation``)."""
+        return not self.read_only and self.confirms
 
     def to_mcp_dict(self) -> dict:
         """Wire shape returned by ``tools/list`` per the MCP spec."""
         schema = self.input_schema
         extra = {} if self.brandless else {BRAND_ARGUMENT: _BRAND_ARGUMENT_SCHEMA}
-        if not self.read_only:
+        if self.asks_first:
             extra[CONFIRMATION_ARGUMENT] = _CONFIRMATION_SCHEMA
         if extra:
             schema = {**schema, "properties": {**schema.get("properties", {}), **extra}}
         return {
             "name": self.name,
-            "description": self.description if self.read_only else f"{self.description}\n\n{_WRITE_NOTE}",
+            "description": f"{self.description}\n\n{_WRITE_NOTE}" if self.asks_first else self.description,
             "inputSchema": schema,
             "annotations": {"readOnlyHint": self.read_only},
         }
@@ -115,6 +131,11 @@ def get_tool(name: str) -> Tool | None:
 
 
 def is_read_only_tool(name: str) -> bool:
+    """Whether a call counted under ``name`` only reads: an action's own flag; an area tool's own
+    answers always read (``areas.audit_name`` counts them as ``<tool>:overview`` and ``<tool>:help``,
+    and no action has a colon in its name)."""
+    if ":" in name:
+        return True
     tool = _REGISTRY.get(name)
     return tool is not None and tool.read_only
 

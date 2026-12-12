@@ -21,6 +21,7 @@ JSON-RPC core keeps dependencies and abstractions to a minimum.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -77,6 +78,14 @@ def make_error(id_: Any, code: int, message: str, data: Any = None) -> dict:
     if data is not None:
         err["data"] = data
     return {"jsonrpc": "2.0", "id": id_, "error": err}
+
+
+def text_result(payload: Any, *, is_error: bool = False) -> dict:
+    """The result of a ``tools/call`` as MCP text content: ``payload`` as JSON, which every client reads."""
+    return {
+        "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, default=str)}],
+        "isError": is_error,
+    }
 
 
 def is_notification(msg: dict) -> bool:

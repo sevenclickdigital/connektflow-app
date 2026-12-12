@@ -482,9 +482,9 @@ def resolve_assignees(workspace, raw_ids) -> list:
     return [u for u in assignable_members(workspace) if str(u.pk) in wanted]
 
 
-def _board_tasks(workspace, *, assignee_id=None, priority=None):
+def _board_tasks(workspace, *, assignee_id=None, priority=None, tag=None):
     """The brand's tasks as the board draws them, kanban or calendar: filtered by who is
-    responsible and by priority, with checklist progress and assignees."""
+    responsible, by priority and by a tag they carry, with checklist progress and assignees."""
     tasks = (
         Task.objects.for_workspace(workspace.id)
         .select_related("idea")
@@ -499,14 +499,18 @@ def _board_tasks(workspace, *, assignee_id=None, priority=None):
         tasks = tasks.filter(assignees__id=assignee_id)
     if priority in Task.Priority.values:
         tasks = tasks.filter(priority=priority)
+    if tag:
+        from apps.composer.models import any_tag_q
+
+        tasks = tasks.filter(any_tag_q([tag]))
     return tasks
 
 
-def board_columns(workspace, *, assignee_id=None, priority=None):
+def board_columns(workspace, *, assignee_id=None, priority=None, tag=None):
     """Columns with their (filtered) tasks, checklist progress and assignees."""
     columns = ensure_columns(workspace)
     by_column: dict = {c.id: [] for c in columns}
-    for task in _board_tasks(workspace, assignee_id=assignee_id, priority=priority):
+    for task in _board_tasks(workspace, assignee_id=assignee_id, priority=priority, tag=tag):
         by_column.setdefault(task.column_id, []).append(task)
     for column in columns:
         column.task_list = by_column.get(column.id, [])

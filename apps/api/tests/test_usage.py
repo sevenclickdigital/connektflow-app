@@ -155,17 +155,27 @@ class TestCountedNotLogged:
         _mcp(client, "ping")
         _mcp(client, "tools/list")
         _mcp(client, "tools/call", {"name": "list_accounts", "arguments": {}})
+        _mcp(client, "tools/call", {"name": "posts_read", "arguments": {"action": "list_accounts"}})
+        _mcp(client, "tools/call", {"name": "posts_write", "arguments": {"action": "help"}})
+        _mcp(client, "tools/call", {"name": "posts_read", "arguments": {}})
 
         assert _counts(api_key) == {
             ("mcp.ping", 200): 1,
             ("mcp.tools/list", 200): 1,
-            ("mcp.tools/call:list_accounts", 200): 1,
+            ("mcp.tools/call:list_accounts", 200): 2,
+            ("mcp.tools/call:posts_write:help", 200): 1,
+            ("mcp.tools/call:posts_read:overview", 200): 1,
         }
         assert not ApiKeyAuditLog.objects.filter(api_key=api_key).exists()
 
     def test_mcp_write_tool_failure_is_logged(self, client, api_key):
         body = _mcp(client, "tools/call", {"name": "create_draft", "arguments": {}}).json()
         assert body["error"]["code"] == -32602
+        row = ApiKeyAuditLog.objects.get(api_key=api_key)
+        assert (row.action, row.status_code) == ("mcp.tools/call:create_draft", 422)
+
+    def test_mcp_write_through_an_area_is_logged_under_its_action(self, client, api_key):
+        _mcp(client, "tools/call", {"name": "posts_write", "arguments": {"action": "create_draft"}})
         row = ApiKeyAuditLog.objects.get(api_key=api_key)
         assert (row.action, row.status_code) == ("mcp.tools/call:create_draft", 422)
 

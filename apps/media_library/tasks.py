@@ -372,10 +372,10 @@ PENDING_UPLOAD_SWEEP_INTERVAL_SECONDS = 60 * 60  # hourly
 
 @background(schedule=0)
 def sweep_pending_uploads():
-    """Delete expired, never-finalized presigned uploads and their objects.
+    """Delete expired, never-finalized uploads and their objects.
 
-    ``request_media_upload`` presigns a key and writes a ``PendingUpload`` row; if
-    the agent never finalizes, the row (and any partially-uploaded object) would
+    ``request_media_upload`` reserves a key and writes a ``PendingUpload`` row; if
+    the agent never finalizes, the row (and any object sent to the key) would
     linger. This reaps anything past its expiry that was never finalized. Object
     deletion is best-effort — the object may never have been uploaded at all.
     """

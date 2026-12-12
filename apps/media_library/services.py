@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from django.conf import settings
+from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db.models import Q
@@ -308,35 +309,41 @@ def create_pending_upload(
     declared_filename: str,
     content_type: str,
     requested_media_type: str,
+    details: dict | None = None,
 ):
-    """Choose a server key, presign a direct upload, and persist a PendingUpload.
+    """Choose a server key, open the way for its bytes, and persist a PendingUpload.
 
-    Backs the MCP ``request_media_upload`` tool: the agent uploads bytes straight
-    to object storage with the returned presigned POST, then calls
-    ``finalize_media_upload``. ``max_bytes`` is derived from the requested
-    media_type purely to cap the edge POST — it is NOT trusted for the final
-    asset, whose real size/type ``inspect_uploaded_object`` re-derives from the
-    stored bytes at finalize.
+    Backs the MCP ``request_media_upload`` tool: the agent sends the bytes
+    outside the call, then calls ``finalize_media_upload``. A storage with
+    presigned POST takes them straight into the bucket; any other (the local
+    disk, R2) has them sent to the app's own upload address, which
+    ``upload_ticket`` opens. ``max_bytes`` is derived from the requested
+    media_type purely to cap the upload — it is NOT trusted for the final asset,
+    whose real size/type ``inspect_uploaded_object`` re-derives from the stored
+    bytes at finalize. ``details`` is what is saved with the asset then.
 
-    Returns ``(pending_upload, presigned_dict)``.
+    Returns ``(pending_upload, presigned_dict)``; ``presigned_dict`` is None
+    when the bytes go to the app's address.
     """
     from datetime import timedelta
 
     from django.utils import timezone
 
     from .models import PendingUpload
-    from .storage import generate_storage_key, presign_upload
+    from .storage import generate_storage_key, presign_upload, supports_presigned_post
     from .validators import MAX_FILE_SIZES
 
     max_bytes = int(MAX_FILE_SIZES.get(requested_media_type, MAX_FILE_SIZES["image"]))
     storage_key = generate_storage_key(declared_filename)
     expires_in = int(getattr(settings, "MEDIA_LIBRARY_PRESIGN_EXPIRE", 900))
-    presigned = presign_upload(
-        storage_key,
-        content_type=content_type or "application/octet-stream",
-        max_bytes=max_bytes,
-        expires_in=expires_in,
-    )
+    presigned = None
+    if supports_presigned_post():
+        presigned = presign_upload(
+            storage_key,
+            content_type=content_type or "application/octet-stream",
+            max_bytes=max_bytes,
+            expires_in=expires_in,
+        )
     pending = PendingUpload.objects.create(
         organization=organization,
         workspace=workspace,
@@ -345,9 +352,36 @@ def create_pending_upload(
         declared_content_type=content_type or "",
         declared_filename=declared_filename,
         max_bytes=max_bytes,
+        details=details or None,
         expires_at=timezone.now() + timedelta(seconds=expires_in),
     )
     return pending, presigned
+
+
+_UPLOAD_TICKET_SALT = "apps.media_library.upload"
+
+
+def upload_ticket(pending) -> str:
+    """What the app's upload address carries for ``pending``: its id, signed.
+
+    Whoever holds it may send that one upload's bytes and nothing else: the
+    file only reaches the library through ``finalize_media_upload``, on the
+    connection that asked for the upload.
+    """
+    return signing.Signer(salt=_UPLOAD_TICKET_SALT).sign(str(pending.id))
+
+
+def pending_upload_for_ticket(ticket: str):
+    """The upload ``ticket`` was issued for, while it still waits for its bytes; None otherwise."""
+    from django.utils import timezone
+
+    from .models import PendingUpload
+
+    try:
+        upload_id = signing.Signer(salt=_UPLOAD_TICKET_SALT).unsign(ticket)
+    except signing.BadSignature:
+        return None
+    return PendingUpload.objects.filter(id=upload_id, finalized_at__isnull=True, expires_at__gt=timezone.now()).first()
 
 
 class _HeadProbe:
