@@ -7,7 +7,8 @@ editing, its title and description are typed in place (tasks/partials/_item_text
 and its gear opens its settings (ask for a file, the file's size and how many).
 Expects: item, task, workspace, can_edit, can_upload, edit_name and edit_note (the item's
 title and description as they are edited: its set's, or its own text split at " — "); optional label (the text shown, item.text otherwise) and in_set (a piece of a format asked for several times, under its
-set's name and size: a bordered chip side by side with the others, its size not repeated).
+set's name and size: a bordered chip side by side with the others, its size not repeated;
+it carries its id in data-piece, the place it holds in the set's order).
 {% endcomment %}
 {% if in_set and item.takes_file and item.media_asset and item.media_asset.file %}
 {% comment %}
@@ -15,7 +16,7 @@ A delivered piece of a set: the art as a tile, darkened at its edges, with the t
 the piece's number over its top and the download and size over its bottom; the
 proportion warning under it.
 {% endcomment %}
-<li class="art-tile">
+<li class="art-tile" data-piece="{{ item.id }}">
     <div class="relative">
         {% include "tasks/partials/_art_thumb.html" with thumb_class="art-tile-thumb" %}
         <div class="art-tile-mask" aria-hidden="true"></div>
@@ -31,7 +32,7 @@ proportion warning under it.
     {% if not item.ratio_ok %}<p class="mt-1 text-[11.5px] leading-tight text-amber-600 font-semibold">{% translate "Proportions differ from the format" %}</p>{% endif %}
 </li>
 {% else %}
-<li class="group flex items-start {% if in_set %}gap-2 rounded-lg border border-neutral-200 bg-white pl-2.5 pr-1.5 py-1.5{% else %}gap-2.5 rounded-lg px-2 py-1.5 hover:bg-neutral-50 -mx-2{% endif %}">
+<li class="group flex items-start {% if in_set %}gap-2 rounded-lg border border-neutral-200 bg-white pl-2.5 pr-1.5 py-1.5{% else %}gap-2.5 rounded-lg px-2 py-1.5 hover:bg-neutral-50 -mx-2{% endif %}"{% if in_set %} data-piece="{{ item.id }}"{% endif %}>
     {% include "tasks/partials/_checklist_tick.html" with tick_class="" %}
     <div class="flex-1 min-w-0">
         {% if can_edit and not in_set and not item.is_art %}{% include "tasks/partials/_item_text.html" %}{% endif %}
@@ -48,8 +49,9 @@ proportion warning under it.
         {% comment %}
         The first delivery, on the item's own line, as an icon: it opens the media library
         (the board's picker window), where the art is picked or uploaded and then delivered
-        here (tasks:item_deliver with asset_id). Once there is an art, it is replaced from the
-        thumbnail's settings menu.
+        here (tasks:item_deliver with asset_id; several picked for a piece of a set go on it
+        and on the pieces after it still waiting). Once there is an art, it is replaced from
+        the thumbnail's settings menu.
         {% endcomment %}
         {% if can_upload and not item.media_asset %}
         <button type="button" class="w-7 h-7 rounded-full flex items-center justify-center bg-white ring-1 ring-neutral-300 text-neutral-700 hover:ring-brand-300 hover:text-brand-800 cursor-pointer"

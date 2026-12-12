@@ -214,7 +214,7 @@ def test_the_post_uses_the_caption_never_the_briefing(workspace, owner):
     )
     _deliver(_client(owner), task, task.checklist.get(), _png(1080, 1080))
 
-    post = services.create_post_from_task(task, owner)
+    post, _left_out = services.create_post_from_task(task, owner)
 
     assert post.caption == "Our new collection is here!"
 
@@ -254,8 +254,12 @@ def test_the_tasks_folder_is_named_in_the_sites_language(workspace, settings):
     assert services.media_folder(workspace) == services.media_folder(workspace)
 
 
-def _item_url(name, task, item):
-    return reverse(f"tasks:{name}", kwargs={"workspace_id": task.workspace_id, "task_id": task.id, "item_id": item.id})
+def _item_url(name, task, item, workspace=None):
+    """An item's ``name`` view, on the task's workspace or on ``workspace`` (another one's URL)."""
+    return reverse(
+        f"tasks:{name}",
+        kwargs={"workspace_id": (workspace or task.workspace).id, "task_id": task.id, "item_id": item.id},
+    )
 
 
 def test_cropping_a_delivered_art_makes_the_crop_the_items_art_in_the_tasks_folder(workspace, owner):
@@ -480,7 +484,7 @@ def test_the_post_goes_out_only_on_the_tasks_channels(workspace, owner):
     _deliver(client, task, feed_item, _png(1080, 1350, "feed.png"))
     _deliver(client, task, story_item, _png(1080, 1920, "story.png"))
 
-    post = services.create_post_from_task(Task.objects.get(pk=task.pk), owner)
+    post, _left_out = services.create_post_from_task(Task.objects.get(pk=task.pk), owner)
 
     assert [pp.format for pp in PlatformPost.objects.filter(post=post)] == ["story"]
 
@@ -977,3 +981,134 @@ def test_another_workspace_or_a_viewer_cannot_change_an_items_quantity(workspace
     assert _client(viewer).post(_count_url(task, item), {"count": "3"}).status_code == 403
     assert _client(stranger).post(_count_url(task, item, other), {"count": "3"}).status_code == 404
     assert list(task.checklist.values_list("text", flat=True)) == ["Banner"]
+
+
+def _set_of(workspace, owner, *formats):
+    """A task asking for each ``(format key, count)``: a set of numbered pieces per format."""
+    return services.request_arts(
+        workspace,
+        owner,
+        title="Arts",
+        format_keys=[key for key, _count in formats],
+        art_items=[{"format": key, "count": count, "note": "Cover"} for key, count in formats],
+    )
+
+
+def test_several_arts_picked_at_once_fill_the_sets_waiting_pieces_in_the_order_picked(workspace, owner, designer):
+    task = _set_of(workspace, owner, ("ig_feed_portrait", 4))
+    first, second, third, fourth = task.checklist.all()
+    earlier, a, b, c, d = (_image_asset(workspace, f"{name}.png") for name in ("earlier", "a", "b", "c", "d"))
+    other = Workspace.objects.create(organization=workspace.organization, name="Other")
+    theirs = _image_asset(other, "theirs.png")
+    client = _client(designer)
+    client.post(_item_url("item_deliver", task, second), {"asset_id": str(earlier.id)})
+
+    response = client.post(
+        _item_url("item_deliver", task, first),
+        {"asset_id": ",".join(str(asset.id) for asset in (a, theirs, b, c, d))},
+    )
+
+    # The piece that already had its art keeps it, another workspace's file is not delivered,
+    # and the file no piece was waiting for is reported.
+    assert [item.media_asset for item in task.checklist.all()] == [a, earlier, b, c]
+    assert all(item.is_done for item in task.checklist.all())
+    toast = json.loads(response["HX-Trigger"])["showToast"]
+    assert toast["tone"] == "warn" and toast["title"].startswith("1 file was left out")
+
+
+def test_several_arts_picked_for_an_item_alone_deliver_only_the_first(workspace, owner):
+    task = services.request_arts(workspace, owner, title="Arts", format_keys=["ig_story", "ig_feed_square"])
+    story, square = task.checklist.all()
+    a, b = _image_asset(workspace, "a.png"), _image_asset(workspace, "b.png")
+
+    _client(owner).post(_item_url("item_deliver", task, story), {"asset_id": f"{a.id},{b.id}"})
+
+    square.refresh_from_db()
+    story.refresh_from_db()
+    assert story.media_asset == a and square.media_asset is None
+
+
+def test_the_pieces_of_a_set_are_dragged_into_another_order_and_numbered_again(workspace, owner, designer):
+    task = _set_of(workspace, owner, ("ig_feed_portrait", 3), ("ig_story", 1))
+    first, second, third, story = task.checklist.all()
+    label = first.text.partition(" 1/3")[0]
+    a, b = _image_asset(workspace, "a.png"), _image_asset(workspace, "b.png")
+    client = _client(designer)
+    client.post(_item_url("item_deliver", task, first), {"asset_id": f"{a.id},{b.id}"})
+
+    response = client.post(_item_url("item_reorder", task, second), {"order": f"{third.id},{first.id},{second.id}"})
+
+    assert response.status_code == 200
+    items = list(task.checklist.all())
+    assert [item.pk for item in items] == [third.pk, first.pk, second.pk, story.pk]
+    assert [item.text for item in items[:3]] == [f"{label} {n}/3 — Cover" for n in (1, 2, 3)]
+    # Each piece moved with its file and its tick; the Story after the set is as it was.
+    assert [(item.media_asset, item.is_done) for item in items[:3]] == [(None, False), (a, True), (b, True)]
+    assert items[3].text == story.text
+
+
+def test_an_order_that_is_not_of_the_sets_pieces_changes_nothing(workspace, owner):
+    task = _set_of(workspace, owner, ("ig_feed_portrait", 3), ("ig_story", 1))
+    first, second, third, story = task.checklist.all()
+    before = list(task.checklist.values_list("pk", "text", "position"))
+    client = _client(owner)
+
+    for order in (
+        f"{second.id},{first.id}",
+        f"{second.id},{first.id},{story.id}",
+        f"{third.id},{third.id},{first.id}",
+        "",
+    ):
+        response = client.post(_item_url("item_reorder", task, first), {"order": order})
+        assert json.loads(response["HX-Trigger"])["showToast"]["tone"] == "warn"
+
+    assert list(task.checklist.values_list("pk", "text", "position")) == before
+
+
+def test_another_workspace_or_a_viewer_cannot_reorder_a_set(workspace, owner):
+    task = _set_of(workspace, owner, ("ig_feed_portrait", 2))
+    first, second = task.checklist.all()
+    viewer = _user("viewer@example.com", workspace, Role.VIEWER)
+    other = Workspace.objects.create(organization=Organization.objects.create(name="Other org"), name="Other")
+    stranger = _user("stranger@example.com", other, Role.OWNER)
+    order = {"order": f"{second.id},{first.id}"}
+
+    assert _client(viewer).post(_item_url("item_reorder", task, first), order).status_code == 403
+    assert _client(stranger).post(_item_url("item_reorder", task, first, other), order).status_code == 404
+    assert [item.pk for item in task.checklist.all()] == [first.pk, second.pk]
+
+
+def test_a_set_makes_a_carousel_in_its_order_and_a_format_with_another_count_stays_out(workspace, owner):
+    from django.contrib.messages import get_messages
+
+    instagram = _connect(workspace, "instagram", "Insta")
+    facebook = _connect(workspace, "facebook", "Page")
+    task = _set_of(workspace, owner, ("ig_feed_portrait", 3), ("ig_story", 1), ("fb_post_square", 3))
+    feed = list(task.checklist.filter(format_key="ig_feed_portrait"))
+    square = list(task.checklist.filter(format_key="fb_post_square"))
+    client = _client(owner)
+    for number, item in enumerate(feed, start=1):
+        _deliver(client, task, item, _png(1080, 1350, f"feed-{number}.png"))
+    for number, item in enumerate(square, start=1):
+        _deliver(client, task, item, _png(1080, 1080, f"square-{number}.png"))
+    _deliver(client, task, task.checklist.get(format_key="ig_story"), _png(1080, 1920, "story.png"))
+    client.post(_item_url("item_reorder", task, feed[0]), {"order": f"{feed[2].id},{feed[0].id},{feed[1].id}"})
+    _approve(task)
+
+    response = client.post(reverse("tasks:task_create_post", kwargs={"workspace_id": workspace.id, "task_id": task.id}))
+
+    task.refresh_from_db()
+    post = task.post
+    for item in feed + square:
+        item.refresh_from_db()
+    carousel = [feed[2].media_asset, feed[0].media_asset, feed[1].media_asset]
+    assert [pm.media_asset for pm in post.media_attachments.all()] == carousel
+    rows = {(pp.social_account_id, pp.format): pp for pp in PlatformPost.objects.filter(post=post)}
+    # The Story has one art for a post of three: it would publish the feed's other two as Stories.
+    assert set(rows) == {(instagram.id, "default"), (facebook.id, "default")}
+    assert rows[(instagram.id, "default")].platform_specific_media is None
+    # Facebook's art n stands in for the carousel's media n.
+    assert rows[(facebook.id, "default")].platform_specific_media == [str(item.media_asset_id) for item in square]
+    assert [item.media_asset.derived_from for item in square] == carousel
+    told = [str(message) for message in get_messages(response.wsgi_request)]
+    assert len(told) == 1 and "Instagram · Story" in told[0]

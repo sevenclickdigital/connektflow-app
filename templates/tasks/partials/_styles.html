@@ -42,16 +42,26 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-peek { position: fixed; z-index: 65; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; background: white; border-radius: 12px; border: 1px solid var(--neutral-200); box-shadow: 0 12px 32px rgba(28,25,23,.18); }
     .task-peek-column { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; background: var(--kanban-tone-badge); color: var(--kanban-tone-ink); font-size: 11px; font-weight: 600; }
     .task-cal-bar.is-late .task-cal-date { color: var(--error-700); font-weight: 700; opacity: 1; }
+    /* The pieces of a set (tasks/partials/_task_modal.html), in columns that share the row: two
+       side by side in the window's checklist column, more in the window made wider. */
+    .art-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
     /* A delivered piece of a set (tasks/partials/_checklist_item.html): the art as a tile, a dark
        gradient over it so the tick, the number, the download and the size read on any image. */
-    .art-tile { width: 140px; }
-    .art-tile .art-tile-thumb { width: 140px; height: 140px; border-radius: 10px; }
+    .art-tile .art-tile-thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
     .art-tile-mask { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; z-index: 1;
         background: linear-gradient(to bottom, rgba(15,23,42,.72), rgba(15,23,42,.15) 40%, rgba(15,23,42,.15) 50%, rgba(15,23,42,.85)); }
     .art-tile-top, .art-tile-bottom { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
     .art-tile-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; }
     .art-tile-bottom { position: absolute; left: 8px; right: 36px; bottom: 7px; z-index: 2; display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.25; }
     .art-tile .thumb-actions { z-index: 3; }
+    /* A delivered piece is dragged to its place in the set with the mouse (sortPieces in
+       tasks/board.html): it is the handle, so the browser must not select text from it. Lifted,
+       it follows the pointer above the task's window, and a gap of its size holds its place. */
+    .art-set.is-sortable .art-tile { -webkit-user-select: none; user-select: none; }
+    @media (pointer: fine) { .art-set.is-sortable .art-tile { cursor: grab; } }
+    .art-tile.is-lifted { position: fixed; z-index: 75; list-style: none; cursor: grabbing; pointer-events: none; transform: scale(1.04) rotate(1.5deg); }
+    .art-tile.is-lifted .art-tile-thumb { box-shadow: 0 12px 28px rgba(0,0,0,.26); }
+    .art-tile-gap { border-radius: 10px; border: 1.5px dashed var(--brand-300); background: var(--brand-50); }
     .task-card.is-dragging { opacity: .5; transform: rotate(2deg); }
     /* The new task window (tasks/partials/_new_item_modal.html).
        The form's body scrolls between its header and its footer; every box between the panel and the

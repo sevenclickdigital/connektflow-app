@@ -22,7 +22,7 @@ One question, answered with evidence: **could this have been an existing thing, 
 | CSS | `theme/static_src/src/styles.css`, `docs/style-guide.html` | `btn-*`, `.alert-*`, cards |
 | JS behaviour | inline Alpine components in the same template, `static/js/` | a drag/drop or picker already built for the flow builder or composer |
 | Toast / HTMX response | `HX-Trigger` + `showToast` pattern in `apps/approvals/views.py` | a new ad-hoc message mechanism |
-| Test fixture | root `conftest.py`, the app's `tests/conftest.py` | a local `make_user()` helper |
+| Test fixture or helper | root `conftest.py`, the app's `tests/conftest.py`, the helpers of the test file itself (`grep -n "^def _" <file>`) | a local `make_user()` helper; a second `_item_url()` at the bottom of a file that has one at the top (Python keeps the last, silently) |
 
 Useful sweeps:
 

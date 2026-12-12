@@ -514,10 +514,11 @@ def _art_files(context: dict[str, Any], arts: list, name: str) -> dict[str, list
 def _deliver_arts(task, files: dict[str, list], actor) -> None:
     """Deliver ``files`` (_art_files) on the pieces the task asks of each format, in their order."""
     for key, assets in files.items():
-        for piece, asset in zip(task.checklist.filter(format_key=key), assets, strict=False):
+        first = task.checklist.filter(format_key=key).first()
+        if first:
             # The task the call works on, so the move of the first delivery is seen by the next.
-            piece.task = task
-            task_services.deliver_art(piece, asset, actor)
+            first.task = task
+            task_services.deliver_arts(first, assets, actor)
 
 
 def _as_posted(items: list) -> list:

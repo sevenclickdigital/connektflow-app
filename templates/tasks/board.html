@@ -25,15 +25,16 @@
 <div x-data="taskBoard()" @keydown.escape.window="if (peek.open) closeTaskPeek(); else if (preview.open) preview.open = false; else if (showMediaPicker) showMediaPicker = false; else if (!crop.open) closeTask()"
      @crop-task-art.window="openArtCrop($event.detail)" @preview-media.window="preview = Object.assign({ open: true }, $event.detail)"
      @open-reference-picker.window="referencePickerFor = $event.detail.for; deliverUrl = $event.detail.url || ''; showMediaPicker = true"
-     @media-picked.camel.window="if (referencePickerFor === 'deliver') deliverPicked($event.detail.assets)" class="flex-1 flex flex-col">
+     @media-picked.camel.window="if (referencePickerFor === 'deliver') deliverPicked($event.detail.assets, $event.detail.uploaded)" class="flex-1 flex flex-col">
     {# The composer's image editor, for a delivered art (tasks/partials/_checklist_item.html); above the task's window. #}
     {% include "composer/partials/_crop_editor.html" with crop_layer="z-[80]" %}
     {# A delivered art or a reference image shown large, over the task's window (tasks/partials/_checklist_item.html). #}
     {% include "components/_media_preview.html" with layer="z-[90]" %}
     {% comment %}
-    The media library, for an art request's reference photos and for delivering an art:
+    The media library, for an art request's reference photos and for delivering arts:
     what is picked or uploaded there comes back in mediaPicked to whoever asked
-    (referencePickerFor: a task window, or "deliver" with the item's deliverUrl).
+    (referencePickerFor: a task window, or "deliver" with the deliverUrl of the item the
+    delivery starts on).
     {% endcomment %}
     {% if can_edit %}
     {% url 'composer:idea_media_picker' workspace_id=workspace.id as picker_base_url %}
@@ -199,6 +200,7 @@ windows' tag fields open them ("open-tag-groups", "open-tag-manager").
 {% block extra_js %}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/markdown-format.js' %}"></script>
+<script src="{% static 'js/pointer-sort.js' %}"></script>
 <script src="{% static 'js/task-window.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
 // The task's own window (tasks/partials/_task_modal.html): its fields start
@@ -293,14 +295,48 @@ function taskBoard() {
             if (cfg.openTask) this.openTask(cfg.openTask);
         },
 
-        // The art picked (or uploaded) in the media library goes to the item that asked; the
-        // task's window reloads with it (and warns when its proportions don't match).
-        deliverPicked(assets) {
-            var asset = (assets || [])[0];
-            if (!asset || !this.deliverUrl) return;
-            htmx.ajax('POST', this.deliverUrl, { target: '#task-modal-body', swap: 'innerHTML', values: { asset_id: asset.asset_id || asset.id } });
+        // What was picked or uploaded in the media library goes to the item that asked: several
+        // fill the pieces of its set from that one on, picked files in the order they were
+        // picked and uploaded ones by file name ("01", "02"…: a file chooser lists them in
+        // an order of its own). The library closes and the task's window reloads with them
+        // (and warns about proportions and files left over).
+        deliverPicked(assets, uploaded) {
+            var files = (assets || []).slice();
+            if (uploaded) {
+                files.sort(function (a, b) {
+                    return (a.filename || '').localeCompare(b.filename || '', undefined, { numeric: true, sensitivity: 'base' });
+                });
+            }
+            var ids = files.map(function (asset) { return asset.asset_id || asset.id; }).filter(Boolean);
+            if (!ids.length || !this.deliverUrl) return;
+            htmx.ajax('POST', this.deliverUrl, { target: '#task-modal-body', swap: 'innerHTML', values: { asset_id: ids.join(',') } });
             this.deliverUrl = '';
             this.referencePickerFor = '';
+            this.showMediaPicker = false;
+        },
+
+        // A delivered piece of a set is dragged to its place among the others
+        // (static/js/pointer-sort.js); the new order is saved and the task's window reloads
+        // with the pieces numbered again. With the mouse only: on a touch screen the pieces
+        // fill the window, and a finger on one has to keep scrolling it.
+        sortPieces(event, list) {
+            if (event.pointerType !== 'mouse') return;
+            function order() {
+                return Array.from(list.querySelectorAll('li[data-piece]')).map(function (piece) { return piece.dataset.piece; }).join(',');
+            }
+            var before = order();
+            window.pointerSort(event, {
+                list: list,
+                items: 'li[data-piece]',
+                grab: '.art-tile',
+                ignore: 'button, input, a[download], .thumb-menu',
+                liftedClass: 'is-lifted',
+                gapClass: 'art-tile-gap',
+                sorted: function () {
+                    if (order() === before) return;
+                    htmx.ajax('POST', list.dataset.reorderUrl, { target: '#task-modal-body', swap: 'innerHTML', values: { order: order() } });
+                },
+            });
         },
 
         openTask(id) {

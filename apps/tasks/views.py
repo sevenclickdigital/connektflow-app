@@ -8,6 +8,7 @@ import uuid
 import zoneinfo
 from datetime import datetime, timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Max
 from django.http import Http404, HttpResponse
@@ -17,6 +18,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.calendar.services import month_label, weekday_names
@@ -762,6 +764,25 @@ def item_settings(request, workspace_id, task_id, item_id):
 
 @login_required
 @require_board_access
+@require_permission("upload_media")
+@require_POST
+def item_reorder(request, workspace_id, task_id, item_id):
+    """The pieces of the set the item is in, in a new order (``order``: the id of each, comma
+    separated), as dragged in the task's window. It is the order their post takes them in,
+    so whoever delivers the arts sets it. An order that is not of the set's pieces (the
+    window was behind) changes nothing and says so, on the window as it is now."""
+    item = _item(request, task_id, item_id)
+    moved = services.reorder_set(item, [value.strip() for value in request.POST.get("order", "").split(",")])
+    response = _render_card(request, item.task, changed=False)
+    if not moved:
+        response["HX-Trigger"] = json.dumps(
+            {"showToast": {"tone": "warn", "title": _("The pieces changed meanwhile. Order them again.")}}
+        )
+    return response
+
+
+@login_required
+@require_board_access
 @require_permission("create_posts")
 @require_POST
 def item_count(request, workspace_id, task_id, item_id):
@@ -1008,9 +1029,11 @@ def art_settings(request, workspace_id):
 def item_deliver(request, workspace_id, task_id, item_id):
     """The file of an art item: uploaded here (``file``, into the media library's "Tasks"
     folder) or picked in the media library (``asset_id``, one of the workspace's images
-    or videos, left where it is).
+    or videos, left where it is). Several picked at once (their ids in ``asset_id``, comma
+    separated, in the order they were picked) go on the item and on the pieces of its set
+    that follow it and still wait for a file (services.deliver_arts).
 
-    Warns when its proportions don't match the format.
+    Warns when proportions don't match the format, and when files found no piece.
     """
     from django.core.exceptions import ValidationError
 
@@ -1022,13 +1045,19 @@ def item_deliver(request, workspace_id, task_id, item_id):
 
     item = _item(request, task_id, item_id)
     uploaded = request.FILES.get("file")
-    picked = None
-    if not uploaded and _valid_uuid(request.POST.get("asset_id")):
-        picked = MediaAsset.objects.filter(
-            workspace=request.workspace,
-            id=request.POST["asset_id"],
-            media_type__in=[MediaAsset.MediaType.IMAGE, MediaAsset.MediaType.GIF, MediaAsset.MediaType.VIDEO],
-        ).first()
+    picked: list = []
+    if not uploaded:
+        ids = [uid for value in request.POST.get("asset_id", "").split(",") for uid in _valid_uuid(value.strip())]
+        ids = list(dict.fromkeys(ids))[: creative_formats.MAX_ART_COUNT]
+        found = {
+            str(asset.pk): asset
+            for asset in MediaAsset.objects.filter(
+                workspace=request.workspace,
+                id__in=ids,
+                media_type__in=[MediaAsset.MediaType.IMAGE, MediaAsset.MediaType.GIF, MediaAsset.MediaType.VIDEO],
+            )
+        }
+        picked = [found[uid] for uid in ids if uid in found]
     if not item.takes_file or not (uploaded or picked):
         return toast_response(tone="error", title=_("Choose the file of the art."))
     workspace = request.workspace
@@ -1057,25 +1086,43 @@ def item_deliver(request, workspace_id, task_id, item_id):
             asset.width, asset.height = size["width"], size["height"]
             asset.save(update_fields=["width", "height"])
     process_media_asset(str(asset.id))
-    return _delivered(request, item, asset)
+    return _delivered(request, item, [asset])
 
 
-def _delivered(request, item, asset):
-    """Deliver ``asset`` on the art item and answer the task's window, warning when its
-    proportions don't match the format."""
-    matches = services.deliver_art(item, asset, request.user)
+def _delivered(request, item, assets):
+    """Deliver ``assets`` from the art item on (services.deliver_arts) and answer the task's
+    window, warning about the files that found no piece and about the proportions that
+    don't match the format."""
+    off_format, left_over = services.deliver_arts(item, assets, request.user)
     response = _render_card(request, item.task)
-    if not matches:
+    warnings = []
+    if left_over:
+        warnings.append(
+            ngettext(
+                "%(count)s file was left out: no piece was waiting for it. It stays in the media library.",
+                "%(count)s files were left out: no piece was waiting for them. They stay in the media library.",
+                left_over,
+            )
+            % {"count": left_over}
+        )
+    if off_format and len(assets) == 1:
+        warnings.append(_("The art's proportions don't match the format"))
+        warnings.append(
+            _("Expected %(w)s × %(h)s, received %(rw)s × %(rh)s.")
+            % {"w": item.width, "h": item.height, "rw": assets[0].width, "rh": assets[0].height}
+        )
+    elif off_format:
+        warnings.append(
+            ngettext(
+                "%(count)s art's proportions don't match the format.",
+                "The proportions of %(count)s arts don't match the format.",
+                off_format,
+            )
+            % {"count": off_format}
+        )
+    if warnings:
         response["HX-Trigger"] = json.dumps(
-            {
-                BOARD_CHANGED: True,
-                "showToast": {
-                    "tone": "warn",
-                    "title": _("The art's proportions don't match the format"),
-                    "body": _("Expected %(w)s × %(h)s, received %(rw)s × %(rh)s.")
-                    % {"w": item.width, "h": item.height, "rw": asset.width, "rh": asset.height},
-                },
-            }
+            {BOARD_CHANGED: True, "showToast": {"tone": "warn", "title": warnings[0], "body": " ".join(warnings[1:])}}
         )
     return response
 
@@ -1092,12 +1139,22 @@ def task_create_post(request, workspace_id, task_id):
     if not task.column.is_done:
         return toast_response(tone="error", title=_("Approve the task before creating its post."))
     try:
-        post = services.create_post_from_task(task, request.user)
+        post, left_out = services.create_post_from_task(task, request.user)
     except services.NothingToPublishError:
         return toast_response(
             tone="error",
             title=_("There is no delivered art to publish."),
             body=_("Deliver a publishable format for an account connected to this workspace."),
+        )
+    if left_out:
+        # Shown as a toast on the composer, where the redirect lands.
+        messages.warning(
+            request,
+            _(
+                "Not in this post: %(formats)s. A format shares a post only when it has as many arts as "
+                "the post has media. Create a post of their own for them."
+            )
+            % {"formats": ", ".join(left_out)},
         )
     url = reverse("composer:compose_edit", kwargs={"workspace_id": request.workspace.id, "post_id": post.id})
     return HttpResponse(status=204, headers={"HX-Redirect": url})

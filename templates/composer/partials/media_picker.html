@@ -546,9 +546,10 @@ rules have to arrive with it.
         {% endif %}
       },
 
-      // Gives the page the chosen files, when nothing here attaches them.
-      handOver(assets) {
-        if (assets.length) document.body.dispatchEvent(new CustomEvent('mediaPicked', { detail: { assets }, bubbles: true }));
+      // Gives the page the chosen files, when nothing here attaches them: picked ones in the
+      // order they were picked, uploaded ones (``uploaded``) in the order the browser listed them.
+      handOver(assets, uploaded = false) {
+        if (assets.length) document.body.dispatchEvent(new CustomEvent('mediaPicked', { detail: { assets, uploaded }, bubbles: true }));
       },
 
       // Creates a folder inside the one open (at the top level from "All media")
@@ -628,7 +629,7 @@ rules have to arrive with it.
           // Nothing attaches an upload made here, so each stored file is
           // handed over like a picked one; a refused one says why.
           Promise.all(responses.map(r => r.json().catch(() => ({})))).then(results => {
-            this.handOver(results.filter(data => data.asset_id));
+            this.handOver(results.filter(data => data.asset_id), true);
             const refused = results.find(data => !data.asset_id);
             if (refused) {
               document.body.dispatchEvent(new CustomEvent('showToast', {

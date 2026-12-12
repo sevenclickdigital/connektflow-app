@@ -254,8 +254,6 @@
         border-radius: 8px;
         flex: none;
     }
-    /* While sorting, nothing on the page should look selectable. */
-    body.is-sorting-media { cursor: grabbing; user-select: none; }
 
     /* ── Emoji picker ──────────────────────────────────────────────── */
     /* ── Facebook place picker ─────────────────────────────────────── */
@@ -2724,6 +2722,7 @@ function cLabel(id) {
 {{ emoji_categories|json_script:"composer-emoji" }}
 <script src="{% static 'js/emoji-picker.js' %}"></script>
 <script src="{% static 'js/markdown-format.js' %}"></script>
+<script src="{% static 'js/pointer-sort.js' %}"></script>
 <script nonce="{{ request.csp_nonce }}">
 function composerApp() {
     return {
@@ -4065,131 +4064,17 @@ function composerApp() {
         },
 
         // --- Carousel reordering -------------------------------------
-        // Pointer events rather than HTML5 drag-and-drop: the native API
-        // renders a translucent ghost and moves nothing until the drop, which
-        // reads as broken next to the sortable grids people know. Here the
-        // thumbnail follows the pointer and its neighbours shift live.
-        drag: null,
-
+        // A thumbnail is dragged to its place in the carousel (static/js/pointer-sort.js),
+        // never from its remove, settings or menu buttons.
         onMediaPointerDown(event) {
-            // Left button only, and never from the remove, settings or menu buttons.
-            if (event.button !== 0 || event.target.closest('.remove-btn, .thumb-actions button, .thumb-menu')) return;
-            const thumb = event.target.closest('.media-thumb');
-            if (!thumb || !thumb.dataset.mediaId) return;
-            const list = document.getElementById('media-list');
-            if (thumb.parentElement !== list) return;
-            // One thumbnail is not a carousel.
-            if (list.querySelectorAll('.media-thumb[data-media-id]').length < 2) return;
-
-            const box = thumb.getBoundingClientRect();
-            const move = (e) => this.onMediaPointerMove(e);
-            const up = (e) => this.onMediaPointerUp(e);
-            this.drag = {
-                thumb,
-                pointerId: event.pointerId,
-                // Where in the thumbnail the pointer grabbed it, so it doesn't
-                // jump to centre on the first move.
-                offsetX: event.clientX - box.left,
-                offsetY: event.clientY - box.top,
-                width: box.width,
-                height: box.height,
-                startX: event.clientX,
-                startY: event.clientY,
-                // Not a drag until the pointer travels; a plain click on the
-                // thumbnail must still behave like a click.
-                active: false,
-                move,
-                up,
-            };
-            // On window, not on the thumbnail: the drag reparents it to the
-            // body, which would strip listeners bound through #media-list.
-            window.addEventListener('pointermove', move);
-            window.addEventListener('pointerup', up);
-            window.addEventListener('pointercancel', up);
-        },
-
-        onMediaPointerMove(event) {
-            const drag = this.drag;
-            if (!drag || event.pointerId !== drag.pointerId) return;
-
-            if (!drag.active) {
-                const travelled = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
-                if (travelled < 4) return;
-                this.beginMediaDrag();
-            }
-            event.preventDefault();
-
-            // Move the lifted thumbnail with the pointer.
-            drag.thumb.style.left = (event.clientX - drag.offsetX) + 'px';
-            drag.thumb.style.top = (event.clientY - drag.offsetY) + 'px';
-
-            // Decide which gap it is hovering and slide the others into place.
-            const list = document.getElementById('media-list');
-            const others = Array.from(
-                list.querySelectorAll('.media-thumb[data-media-id]'),
-            );
-            const centre = event.clientX;
-            let before = null;
-            for (const other of others) {
-                const box = other.getBoundingClientRect();
-                if (centre < box.left + box.width / 2) { before = other; break; }
-            }
-            // The placeholder is what actually holds the gap open; moving it
-            // lets the CSS transition animate the neighbours.
-            if (before) {
-                if (drag.placeholder.nextSibling !== before) list.insertBefore(drag.placeholder, before);
-            } else if (list.lastElementChild !== drag.placeholder) {
-                list.appendChild(drag.placeholder);
-            }
-        },
-
-        onMediaPointerUp(event) {
-            const drag = this.drag;
-            if (!drag || event.pointerId !== drag.pointerId) return;
-            window.removeEventListener('pointermove', drag.move);
-            window.removeEventListener('pointerup', drag.up);
-            window.removeEventListener('pointercancel', drag.up);
-            this.drag = null;
-            if (!drag.active) return;
-
-            // Drop the thumbnail into the gap the placeholder was holding.
-            // If an htmx swap re-rendered the row mid-drag the placeholder is
-            // gone; put the thumbnail back at the end rather than losing it.
-            if (drag.placeholder.isConnected) {
-                drag.placeholder.replaceWith(drag.thumb);
-            } else {
-                document.getElementById('media-list').appendChild(drag.thumb);
-            }
-            drag.thumb.classList.remove('dragging');
-            drag.thumb.removeAttribute('style');
-            document.getElementById('media-list').classList.remove('is-sorting');
-            document.body.classList.remove('is-sorting-media');
-            this.syncMediaOrder();
-        },
-
-        beginMediaDrag() {
-            const drag = this.drag;
-            drag.active = true;
-            // A placeholder of the same size stands in for the thumbnail, so
-            // the row keeps its length while the thumbnail floats above it.
-            const placeholder = document.createElement('div');
-            placeholder.className = 'media-thumb media-placeholder';
-            placeholder.style.width = drag.width + 'px';
-            placeholder.style.height = drag.height + 'px';
-            drag.thumb.after(placeholder);
-            drag.placeholder = placeholder;
-
-            drag.thumb.classList.add('dragging');
-            drag.thumb.style.width = drag.width + 'px';
-            drag.thumb.style.height = drag.height + 'px';
-            // Move it to the body for the duration: position:fixed resolves
-            // against the nearest transformed ancestor, and the composer's
-            // entrance animation briefly supplies one.
-            document.body.appendChild(drag.thumb);
-            document.getElementById('media-list').classList.add('is-sorting');
-            // Suppress text selection and the I-beam cursor page-wide.
-            document.body.classList.add('is-sorting-media');
-            if (window.getSelection) window.getSelection().removeAllRanges();
+            window.pointerSort(event, {
+                list: document.getElementById('media-list'),
+                items: '.media-thumb[data-media-id]',
+                ignore: '.remove-btn, .thumb-actions button, .thumb-menu',
+                liftedClass: 'dragging',
+                gapClass: 'media-thumb media-placeholder',
+                sorted: () => this.syncMediaOrder(),
+            });
         },
 
         syncMediaOrder() {

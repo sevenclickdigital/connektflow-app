@@ -104,6 +104,11 @@ review each named checklist also takes comments ("Comment"), shown under it from
                     {% comment %}
                     A format asked for several times (services._art_runs): its name, size and note
                     once, then one short line per piece, each with its own tick and delivery.
+                    "Deliver arts" opens the media library for the whole set: what is picked there
+                    goes, in the order it was picked, on the pieces still waiting for a file
+                    (tasks:item_deliver on the first of them). A delivered piece is dragged to its
+                    place among the others (sortPieces in tasks/board.html → tasks:item_reorder),
+                    the order their post takes them in.
                     {% endcomment %}
                     <li class="relative rounded-lg border border-neutral-200 px-3 py-2">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -114,7 +119,16 @@ review each named checklist also takes comments ("Comment"), shown under it from
                         </div>
                         {% if row.set.note %}<p class="text-xs text-neutral-600 mt-0.5"{% if can_edit %} x-show="!taskEditing"{% endif %}>{{ row.set.note }}</p>{% endif %}
                         {% if can_edit %}<div class="mt-1">{% include "tasks/partials/_item_text.html" with item=row.set.entries.0.item edit_name=row.set.label edit_note=row.set.note %}</div>{% endif %}
-                        <ul class="mt-2 flex flex-wrap items-start gap-2">
+                        {% if can_upload and row.set.free %}
+                        <button type="button" class="mt-2 h-7 px-2.5 rounded-full inline-flex items-center gap-1.5 bg-white ring-1 ring-neutral-300 text-xs font-semibold text-neutral-700 hover:ring-brand-300 hover:text-brand-800 cursor-pointer"
+                                @click="$dispatch('open-reference-picker', { for: 'deliver', url: '{% url 'tasks:item_deliver' workspace_id=workspace.id task_id=task.id item_id=row.set.free.id %}' })">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/><path d="M12 4v12"/><path d="M7 9l5-5 5 5"/></svg>
+                            {% translate "Deliver arts" %}
+                        </button>
+                        {% endif %}
+                        <ul class="art-set mt-2 items-start gap-2{% if can_upload %} is-sortable{% endif %}"
+                            {% if can_upload %}data-reorder-url="{% url 'tasks:item_reorder' workspace_id=workspace.id task_id=task.id item_id=row.set.entries.0.item.id %}"
+                            @pointerdown="sortPieces($event, $el)" @dragstart.prevent{% endif %}>
                             {% for entry in row.set.entries %}
                             {% include "tasks/partials/_checklist_item.html" with item=entry.item label=entry.label in_set=True edit_name=row.set.label edit_note=row.set.note %}
                             {% endfor %}

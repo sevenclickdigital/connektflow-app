@@ -249,6 +249,8 @@ def add_items(task, checklist, items) -> int:
 def checklist_groups(task, items) -> list[dict]:
     """The task's items for its window: the untitled ones first (when there are any or no
     named checklist), then each named checklist with its own, each with how many are done.
+    A set (_art_runs) also names its first piece still waiting for a file (``free``, None
+    when every piece has one): where a delivery of several files starts (deliver_arts).
     """
     named = list(task.checklists.all())
     loose = [i for i in items if i.checklist_id is None]
@@ -260,6 +262,10 @@ def checklist_groups(task, items) -> list[dict]:
     for group in groups:
         group["done"] = sum(1 for i in group["items"] if i.is_done)
         group["rows"] = _art_runs(group["items"])
+        for row in group["rows"]:
+            if "set" in row:
+                pieces = (entry["item"] for entry in row["set"]["entries"])
+                row["set"]["free"] = next((p for p in pieces if p.takes_file and not p.media_asset_id), None)
     return groups
 
 
@@ -437,6 +443,34 @@ def set_item_count(item, count) -> None:
             )
             for offset in range(1, extra + 1)
         )
+
+
+@transaction.atomic
+def reorder_set(item, ordered_ids) -> bool:
+    """Put the pieces of the set ``item`` belongs to (_item_run) in the order of
+    ``ordered_ids`` (the id of every piece, once): each takes the place another had among the
+    task's items, with all it carries (its file, its tick, its own size), and the numbers in
+    their texts follow ("Portrait post 2/7"). False, changing nothing, when the ids are not
+    exactly the set's."""
+    run = _item_run(item)[0]
+    pieces = {str(piece.pk): piece for piece in run}
+    wanted = [str(value) for value in ordered_ids]
+    if len(run) < 2 or len(wanted) != len(run) or set(wanted) != set(pieces):
+        return False
+    for number, key in enumerate(wanted, start=1):
+        piece = pieces[key]
+        base, separator, note = piece.text.partition(" — ")
+        if match := _NUMBERED.match(base):
+            piece.text = f"{match['name']} {number}/{len(run)}{separator}{note}"[:255]
+    # Every item of the task is numbered again rather than the set's own places shuffled:
+    # items made with the same position would keep their order by id whatever the set asks.
+    moved = iter(pieces[key] for key in wanted)
+    ordered = [next(moved) if str(row.pk) in pieces else row for row in item.task.checklist.all()]
+    for position, row in enumerate(ordered):
+        row.position = position
+    TaskChecklistItem.objects.bulk_update(ordered, ["position"])
+    TaskChecklistItem.objects.bulk_update(run, ["text"])
+    return True
 
 
 MAX_REFERENCES = 10
@@ -1173,6 +1207,23 @@ def deliver_art(item, asset, actor) -> bool:
     return creative_formats.ratio_matches(item.width or 0, item.height or 0, asset.width, asset.height)
 
 
+def deliver_arts(item, assets, actor) -> tuple[int, int]:
+    """Deliver ``assets`` in their order from ``item`` on: the first on it (in place of the
+    file it may have), each next one on the following piece of its set (_item_run) that still
+    waits for a file. Returns how many were delivered with proportions that are not their
+    piece's, and how many found no piece (those stay in the media library)."""
+    run = _item_run(item)[0]
+    after = run[next(index for index, piece in enumerate(run) if piece.pk == item.pk) + 1 :]
+    pieces = [item, *(piece for piece in after if piece.takes_file and not piece.media_asset_id)]
+    off_format = 0
+    for piece, asset in zip(pieces, assets, strict=False):
+        # One task for them all, so the move the first delivery makes is seen by the next.
+        piece.task = item.task
+        if not deliver_art(piece, asset, actor):
+            off_format += 1
+    return off_format, max(0, len(assets) - len(pieces))
+
+
 def remove_art(item) -> None:
     """Take the delivered file off an art item, which goes back to waiting for one.
 
@@ -1194,20 +1245,30 @@ def create_post_from_task(task, actor):
     """A draft post with each delivered art in the format it was made for.
 
     It goes out with the task's ``post_caption``; the description and the briefing
-    are for the team and never become the caption. The first delivered feed art is the post's media; every other delivered
-    art stands in for it on its own format (a Story, a Reel, another network's
-    feed) through the same per-format media the composer's crop uses. Formats
-    the account can't publish and art-only pieces are left out, and so are the
-    channels and formats outside the task's ``channel_formats`` when it has any.
+    are for the team and never become the caption. The post's media are the delivered
+    arts of the first feed format going out, in the order of its pieces: a format asked
+    for several times makes a carousel. Every other format stands in for them on its own
+    rows (a Story, a Reel, another network's feed), its art n for the post's media n,
+    through the same per-format media the composer's crop uses. A row publishes every
+    media of the post, so a format with another number of delivered arts cannot share
+    it: it is left out. Formats the account can't publish and art-only pieces are left
+    out too, and so are the channels and formats outside the task's ``channel_formats``
+    when it has any.
+
+    Returns the post and the names of the formats left out for their number of arts.
     """
     from apps.composer.models import PlatformPost, Post, PostMedia
     from apps.social_accounts.models import SocialAccount
 
-    delivered = []
-    for item in task.checklist.select_related("media_asset").order_by("position"):
+    # Each publishable format's delivered arts, formats and pieces in checklist order.
+    delivered: dict[str, tuple] = {}
+    for item in task.checklist.select_related("media_asset").order_by("position", "id"):
         fmt = creative_formats.get(item.format_key)
         if fmt and fmt.is_publishable and item.media_asset_id:
-            delivered.append((fmt, item.media_asset))
+            arts = delivered.setdefault(fmt.key, (fmt, []))[1]
+            # A post holds a file once.
+            if item.media_asset not in arts:
+                arts.append(item.media_asset)
     if not delivered:
         raise NothingToPublishError
 
@@ -1217,20 +1278,23 @@ def create_post_from_task(task, actor):
         .filter(connection_status=SocialAccount.ConnectionStatus.CONNECTED)
     )
     wanted = task.channel_formats or {}
-    # (account, publish format) → art, first art per pair in checklist order.
+    # (account, publish format) → the format that fills it, the first in checklist order.
     plan: dict = {}
-    for fmt, asset in delivered:
+    for fmt, _arts in delivered.values():
         for account in accounts:
             if (
                 account.platform in creative_formats.network(fmt.network).platforms
                 and fmt.publish_format in account.formats
                 and (not wanted or fmt.publish_format in wanted.get(str(account.id), ()))
             ):
-                plan.setdefault((account, fmt.publish_format), asset)
+                plan.setdefault((account, fmt.publish_format), fmt)
     if not plan:
         raise NothingToPublishError
 
-    primary = next((a for f, a in delivered if f.publish_format == "default"), delivered[0][1])
+    going_out = {fmt.key for fmt in plan.values()}
+    in_order = [fmt for fmt, _arts in delivered.values() if fmt.key in going_out]
+    main = next((fmt for fmt in in_order if fmt.publish_format == "default"), in_order[0])
+    media = delivered[main.key][1]
     idea = task.idea
     post = Post.objects.create(
         workspace=task.workspace,
@@ -1239,19 +1303,32 @@ def create_post_from_task(task, actor):
         caption=task.post_caption,
         tags=list(idea.tags or []) if idea else [],
     )
-    PostMedia.objects.create(post=post, media_asset=primary, position=0)
+    PostMedia.objects.bulk_create(
+        PostMedia(post=post, media_asset=asset, position=position) for position, asset in enumerate(media)
+    )
 
     rows = []
-    for (account, publish_format), asset in plan.items():
-        own_media = None
-        if asset.pk != primary.pk and asset.derived_from_id in (None, primary.pk):
-            if asset.derived_from_id is None:
-                asset.derived_from = primary
-                asset.original = primary
-                asset.save(update_fields=["derived_from", "original", "updated_at"])
-            own_media = [str(asset.pk)]
+    left_out: list[str] = []
+    for (account, publish_format), fmt in plan.items():
+        arts = delivered[fmt.key][1]
+        if len(arts) != len(media):
+            name = f"{creative_formats.network(fmt.network).label} · {fmt.label}"
+            if name not in left_out:
+                left_out.append(name)
+            continue
+        own_media = []
+        for art, source in zip(arts, media, strict=True):
+            if art.pk == source.pk or art.derived_from_id not in (None, source.pk):
+                continue
+            if art.derived_from_id is None:
+                art.derived_from = source
+                art.original = source
+                art.save(update_fields=["derived_from", "original", "updated_at"])
+            own_media.append(str(art.pk))
         rows.append(
-            PlatformPost(post=post, social_account=account, format=publish_format, platform_specific_media=own_media)
+            PlatformPost(
+                post=post, social_account=account, format=publish_format, platform_specific_media=own_media or None
+            )
         )
     PlatformPost.objects.bulk_create(rows)
 
@@ -1260,4 +1337,4 @@ def create_post_from_task(task, actor):
     if idea and idea.post_id is None:
         idea.post = post
         idea.save(update_fields=["post", "updated_at"])
-    return post
+    return post, left_out
