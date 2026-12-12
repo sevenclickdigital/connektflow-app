@@ -411,7 +411,9 @@ def _readonly_rejection(request, post):
     return JsonResponse(
         {
             "errors": {
-                "status": "This post has already published and can't be edited. Use Clone to repost an editable copy."
+                "status": _(
+                    "This post has already published and can't be edited. Use Clone to repost an editable copy."
+                )
             }
         },
         status=400,

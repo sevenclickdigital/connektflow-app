@@ -1585,6 +1585,9 @@ def dismiss_failure(request, workspace_id, platform_post_id):
 @require_POST
 def reschedule_post(request, workspace_id):
     """HTMX endpoint for drag-and-drop rescheduling of a single PlatformPost."""
+    from django.utils import timezone
+    from django.utils.formats import date_format
+
     from apps.composer.services import require_publishable, sync_post_scheduled_at
 
     workspace = _get_workspace(request, workspace_id)
@@ -1636,14 +1639,25 @@ def reschedule_post(request, workspace_id):
         new_dt = datetime.fromisoformat(new_datetime_str)
         if new_dt.tzinfo is None:
             new_dt = new_dt.replace(tzinfo=tz)
+        # The publisher sends a scheduled row as soon as its time has passed, so
+        # a drop on a day or an hour already gone would publish it on the spot.
+        # The message names the time because a month cell stands for 09:00.
+        if new_dt <= timezone.now():
+            return JsonResponse(
+                {
+                    "error": _("%(when)s has already passed. Move the post to a day and time in the future.")
+                    % {"when": date_format(new_dt.astimezone(tz), "SHORT_DATETIME_FORMAT")}
+                },
+                status=400,
+            )
         pp.scheduled_at = new_dt
         # Dropping a draft or a failed chip onto the calendar is an implicit
         # (re)schedule / retry: move it into "scheduled" so the publisher picks
         # it up. Other statuses (approved, scheduled, pending_*) just change
         # time and keep their editorial status.
-        # Every field transition_to may write, always — the old hand-written
-        # list omitted platform_post_id, so a retry kept the previous attempt's
-        # handle and the confirmation sweep settled it against that outcome.
+        # Every field transition_to may write, always: a retry saved without
+        # platform_post_id keeps the previous attempt's handle, and the
+        # confirmation sweep settles it against that outcome.
         fields = [*PlatformPost.TRANSITION_FIELDS, "scheduled_at", "updated_at"]
         if pp.status == "failed":
             # Retrying a row that is NOT transitioning (already scheduled) still

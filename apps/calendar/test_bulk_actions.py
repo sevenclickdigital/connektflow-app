@@ -569,6 +569,60 @@ class ReschedulePermissionTests(BulkActionBase):
         self.assertEqual(pp.status, "published")
 
 
+class ReschedulePastTimeTests(BulkActionBase):
+    """A drop on a time already gone is refused.
+
+    The publisher sends a scheduled row the moment its time has passed, so
+    accepting the drop would publish the post right away instead of moving it.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.owner)
+
+    def _reschedule(self, pp, when):
+        return self.client.post(
+            reverse("calendar:reschedule", kwargs={"workspace_id": self.workspace.id}),
+            data={"platform_post_id": str(pp.id), "new_datetime": when.strftime("%Y-%m-%dT%H:%M:%S")},
+        )
+
+    def test_scheduled_chip_dropped_on_a_past_day_keeps_its_time(self):
+        due = timezone.now() + timedelta(days=1)
+        pp = self._pp("scheduled", scheduled_at=due)
+
+        response = self._reschedule(pp, timezone.now() - timedelta(days=2))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(response.json()["error"])
+        pp.refresh_from_db()
+        self.assertEqual(pp.status, "scheduled")
+        self.assertEqual(pp.scheduled_at, due)
+        pp.post.refresh_from_db()
+        self.assertEqual(pp.post.scheduled_at, due)
+
+    def test_draft_chip_dropped_on_a_past_hour_stays_a_draft(self):
+        pp = self._pp("draft")
+
+        response = self._reschedule(pp, timezone.now() - timedelta(hours=1))
+
+        self.assertEqual(response.status_code, 400)
+        pp.refresh_from_db()
+        self.assertEqual(pp.status, "draft")
+        self.assertIsNone(pp.scheduled_at)
+
+    def test_failed_chip_dropped_on_a_past_day_is_not_retried(self):
+        pp = self._pp("failed", scheduled_at=timezone.now() - timedelta(days=3))
+        pp.publish_error = "boom"
+        pp.save(update_fields=["publish_error"])
+
+        response = self._reschedule(pp, timezone.now() - timedelta(days=1))
+
+        self.assertEqual(response.status_code, 400)
+        pp.refresh_from_db()
+        self.assertEqual(pp.status, "failed")
+        self.assertEqual(pp.publish_error, "boom")
+
+
 # The blocker messages are translated; pin English so these assert on the
 # refusal rather than on the catalogue.
 @override_settings(LANGUAGE_CODE="en-us")
