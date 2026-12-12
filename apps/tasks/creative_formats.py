@@ -215,27 +215,24 @@ def network(key: str) -> Network:
     return _NETWORKS_BY_KEY[key]
 
 
-def catalogue(accounts=(), visible_platforms=None) -> list[dict]:
-    """Networks with their formats and the workspace's accounts on each.
+def catalogue(accounts=()) -> list[dict]:
+    """Every network with its formats and the workspace's accounts on each.
 
-    Only networks with a platform in ``visible_platforms`` (what the connect
-    page offers; every one when None) are listed, and the ones the app does not
-    connect to (no platforms: Shopee, Kwai), always. Networks with a connected
+    A network is offered whether or not it can be connected (hidden from the
+    connect page, or without a platform at all: Shopee, Kwai): an art is a file,
+    posted by hand where the app has no account. Networks with a connected
     account come first, in the order of ``accounts`` (the brand's,
     ``SocialAccountQuerySet.in_display_order``); the rest follow in catalogue order.
     """
-    groups = []
-    for net in NETWORKS:
-        if net.platforms and visible_platforms is not None and not set(net.platforms) & set(visible_platforms):
-            continue
-        groups.append(
-            {
-                "network": net,
-                "accounts": [a for a in accounts if a.platform in net.platforms],
-                "formats": [f for f in FORMATS if f.network == net.key],
-            }
-        )
     accounts = list(accounts)
+    groups = [
+        {
+            "network": net,
+            "accounts": [a for a in accounts if a.platform in net.platforms],
+            "formats": [f for f in FORMATS if f.network == net.key],
+        }
+        for net in NETWORKS
+    ]
     return sorted(groups, key=lambda g: accounts.index(g["accounts"][0]) if g["accounts"] else len(accounts))
 
 

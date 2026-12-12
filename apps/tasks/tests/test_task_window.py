@@ -250,7 +250,7 @@ def test_a_client_or_viewer_cannot_open_the_board_window(workspace):
     assert "newItemForm(" not in _board(_client(viewer), workspace, idea=idea.id).content.decode()
 
 
-def test_the_window_lists_the_networks_on_offer_and_hides_the_hidden_ones(workspace, owner):
+def test_the_window_lists_every_network_even_one_hidden_from_the_connect_page(workspace, owner):
     from apps.social_accounts.models import PlatformVisibility
 
     SocialAccount.objects.create(
@@ -265,7 +265,8 @@ def test_the_window_lists_the_networks_on_offer_and_hides_the_hidden_ones(worksp
     body = _board(_client(owner), workspace).content.decode()
 
     row = "@click=\"tab = '{}';"
-    assert row.format("tiktok") in body and row.format("pinterest") not in body
+    # An art is a file: the network hidden from the connect page is still asked for here.
+    assert body.count(row.format("tiktok")) == 1 and body.count(row.format("pinterest")) == 1
     assert body.count(row.format("instagram")) == 1
     instagram_row = body.split(row.format("instagram"))[1].split("</button>", 1)[0]
     assert "Insta" in instagram_row and "Not connected" not in instagram_row
@@ -418,15 +419,20 @@ def test_the_window_alone_needs_a_source_and_a_member_who_can_create_tasks(works
     assert _window(_client(_user("viewer@example.com", workspace, Role.VIEWER)), workspace, **source).status_code == 403
 
 
-def test_channels_the_app_does_not_connect_to_are_always_offered():
-    """Shopee, Shopee Vídeo and Kwai have no account in the app: their arts are made here and
-    posted by hand, so they are listed whatever the connect page shows, as art-only formats."""
+def test_arts_can_be_asked_for_networks_that_cannot_be_connected(workspace):
+    """An art is a file, posted by hand where the app has no account: a network hidden from
+    the connect page (TikTok, LinkedIn) and the ones with no account in the app at all
+    (Shopee, Shopee Vídeo, Kwai, art-only) are offered like the others."""
+    from apps.social_accounts.models import PlatformVisibility
     from apps.tasks import creative_formats
 
-    groups = {g["network"].key: g for g in creative_formats.catalogue([], visible_platforms=["instagram"])}
+    for platform in ("tiktok", "linkedin_personal", "linkedin_company"):
+        PlatformVisibility.set_visible(platform, False)
 
-    assert {"instagram", "shopee", "shopee_video", "kwai"} <= set(groups)
-    assert "facebook" not in groups
+    groups = {g["network"].key: g for g in services.art_catalogue(workspace)}
+
+    assert set(groups) == {network.key for network in creative_formats.NETWORKS}
+    assert groups["tiktok"]["formats"] and groups["linkedin"]["formats"]
     assert all(not f.is_publishable for key in ("shopee", "shopee_video", "kwai") for f in groups[key]["formats"])
 
 
