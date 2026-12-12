@@ -554,8 +554,36 @@ function mediaLibrary() {
       });
     },
 
+    // The file open in the detail window and the files of the page in the order shown
+    // (the grid and the list draw the same ones), for its arrows and the ← → keys.
+    detailId: null,
+
+    detailIds() {
+      const marked = document.querySelectorAll('#asset-grid [data-detail-id]');
+      return [...new Set(Array.from(marked, (el) => el.dataset.detailId))];
+    },
+
+    detailNeighbour(step) {
+      const ids = this.detailIds();
+      const at = ids.indexOf(this.detailId);
+      return at < 0 ? null : ids[at + step] || null;
+    },
+
+    // A key pressed with a modifier is the browser's (Alt+← goes back), and inside a
+    // field or on a player the arrows move the caret or seek.
+    stepDetail(step, event) {
+      if (!this.detailOpen) return;
+      if (event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.target instanceof Element && event.target.closest('input, textarea, select, video, audio, [contenteditable]')) return;
+      }
+      const next = this.detailNeighbour(step);
+      if (next) this.openDetail(next);
+    },
+
     openDetail(assetId) {
       this.detailOpen = true;
+      this.detailId = assetId;
       htmx.ajax('GET',
         '{% url "media_library:index" workspace_id=workspace.id %}' + assetId + '/',
         { target: '#detail-panel', swap: 'innerHTML' }

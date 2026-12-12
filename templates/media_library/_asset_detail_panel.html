@@ -4,12 +4,30 @@ An asset's detail view: the file large on the left, its name, actions,
 details, tags and versions on the right (stacked on a phone). Expects: asset,
 workspace, version_group. The library opens it in a near-full-screen modal;
 ``standalone`` (the full asset page) drops the close button.
+
+In the library's modal, the arrows over the preview and the ← → keys go to the
+file before and after it on the page (library_index.html, stepDetail). The full
+page and the shared library show one file alone and have neither.
 {% endcomment %}
 
-<div class="flex flex-col lg:flex-row h-full min-h-0 overflow-y-auto lg:overflow-hidden" x-data="{ showDeleteConfirm: false }">
+<div class="flex flex-col lg:flex-row h-full min-h-0 overflow-y-auto lg:overflow-hidden" x-data="{ showDeleteConfirm: false }"
+     {% if not standalone and not is_shared_library %}
+     @keydown.left.window="if (!showDeleteConfirm) stepDetail(-1, $event)"
+     @keydown.right.window="if (!showDeleteConfirm) stepDetail(1, $event)"
+     {% endif %}>
   <!-- Preview -->
-  <div class="flex items-center justify-center p-4 lg:p-6 min-h-[45vh] lg:min-h-0 lg:flex-1 lg:min-w-0"
+  <div class="relative flex items-center justify-center p-4 lg:p-6 min-h-[45vh] lg:min-h-0 lg:flex-1 lg:min-w-0"
        style="background: var(--surface-1, #FAFAFF);">
+    {% if not standalone and not is_shared_library %}
+    <button type="button" class="ml-detail-step" style="left: 12px;" x-show="detailNeighbour(-1)" x-cloak @click="stepDetail(-1)"
+            aria-label="{% translate 'Previous file' %}" title="{% translate 'Previous file' %} (←)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button type="button" class="ml-detail-step" style="right: 12px;" x-show="detailNeighbour(1)" x-cloak @click="stepDetail(1)"
+            aria-label="{% translate 'Next file' %}" title="{% translate 'Next file' %} (→)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    {% endif %}
     {% if asset.file_type == 'image' or asset.file_type == 'gif' %}
       <img src="{{ asset.file.url }}" alt="{{ asset.alt_text|default:asset.original_filename }}"
            class="max-w-full max-h-[60vh] lg:max-h-full object-contain rounded-lg">

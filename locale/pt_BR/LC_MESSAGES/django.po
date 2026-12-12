@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Connekt Flow\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 18:21+0000\n"
+"POT-Creation-Date: 2026-12-12 01:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Seven Click\n"
 "Language-Team: Português (Brasil)\n"
@@ -1131,8 +1131,8 @@ msgstr "Assinar"
 #: templates/brand_profile/partials/_profile_image.html:31
 #: templates/components/_media_preview.html:20
 #: templates/composer/manual_publish.html:31
-#: templates/media_library/_asset_detail_panel.html:68
-#: templates/media_library/_asset_detail_panel.html:75
+#: templates/media_library/_asset_detail_panel.html:86
+#: templates/media_library/_asset_detail_panel.html:93
 #: templates/tasks/partials/_checklist_item.html:27
 #: templates/tasks/partials/_checklist_item.html:70
 #: templates/tasks/partials/_checklist_item.html:84
@@ -4162,8 +4162,9 @@ msgstr "Categoria"
 #: templates/funnels/board.html:94
 #: templates/funnels/partials/_opportunity_tab.html:88
 #: templates/inbox/partials/_message_details.html:135
-#: templates/media_library/_asset_detail_panel.html:143
+#: templates/media_library/_asset_detail_panel.html:161
 #: templates/organizations/cross_calendar.html:210
+#: templates/tasks/partials/_task_peek.html:40
 #: templates/tasks/partials/_task_summary.html:43
 msgid "Tags"
 msgstr "Tags"
@@ -5706,7 +5707,7 @@ msgstr ""
 "registrado."
 
 #: apps/brand_profile/services.py:67 apps/email_center/catalog.py:354
-#: apps/email_center/catalog.py:372 apps/media_library/services.py:76
+#: apps/email_center/catalog.py:372 apps/media_library/services.py:77
 #: templates/billing/staff_account.html:157
 #: templates/brand_profile/partials/_identity.html:61
 #: templates/components/_agent_prompt_builder.html:34
@@ -5836,12 +5837,12 @@ msgid "This list keeps up to %(max)d images. Remove one to add another."
 msgstr ""
 "Esta lista guarda até %(max)d imagens. Remova uma para adicionar outra."
 
-#: apps/brand_profile/services.py:760
+#: apps/brand_profile/services.py:782
 #, python-format
 msgid "Time to review the profile of %(brand)s"
 msgstr "Hora de revisar o perfil de %(brand)s"
 
-#: apps/brand_profile/services.py:761
+#: apps/brand_profile/services.py:783
 msgid "Check that what the AI agents know about the brand is still true."
 msgstr ""
 "Confira se o que os agentes de IA sabem sobre a marca continua valendo."
@@ -7412,7 +7413,7 @@ msgstr "Abra a publicação e escolha quando ela sai antes de agendá-la."
 #: apps/calendar/views.py:1196 apps/inbox/views.py:256
 #: templates/billing/checkout.html:300
 #: templates/organizations/cross_calendar.html:140
-#: templates/tasks/partials/_calendar.html:25
+#: templates/tasks/partials/_calendar.html:26
 #: templates/workspaces/dashboard.html:180
 msgid "Today"
 msgstr "Hoje"
@@ -8430,8 +8431,8 @@ msgid "Ideas that will not be used."
 msgstr "Ideias que não serão utilizadas."
 
 #: apps/composer/views.py:4400 apps/media_library/cropping.py:32
-#: apps/media_library/services.py:1195 apps/media_library/views.py:445
-#: apps/tasks/views.py:1040
+#: apps/media_library/services.py:1229 apps/media_library/views.py:445
+#: apps/tasks/views.py:1047
 msgid "Storage quota exceeded. Free up space or upgrade your plan."
 msgstr ""
 "Cota de armazenamento excedida. Libere espaço ou faça upgrade do seu plano."
@@ -9832,8 +9833,8 @@ msgstr "Atribuir"
 #: templates/inbox/feed.html:231
 #: templates/inbox/partials/_message_details.html:105
 #: templates/inbox/partials/_saved_replies_manager.html:59
-#: templates/media_library/_asset_detail_panel.html:83
-#: templates/media_library/_asset_detail_panel.html:118
+#: templates/media_library/_asset_detail_panel.html:101
+#: templates/media_library/_asset_detail_panel.html:136
 #: templates/media_library/_folder_tree.html:93
 #: templates/media_library/_folder_tree.html:105
 #: templates/media_library/_shared_asset_card.html:85
@@ -10152,7 +10153,7 @@ msgstr "Contato de cobrança atualizado."
 msgid "Provide a title, a thumbnail, or both."
 msgstr "Informe um título, uma miniatura ou os dois."
 
-#: apps/media_library/cropping.py:49 apps/tasks/views.py:698
+#: apps/media_library/cropping.py:49 apps/tasks/views.py:705
 msgid "Only images can be cropped."
 msgstr "Só imagens podem ser cortadas."
 
@@ -10177,51 +10178,51 @@ msgstr "Documento"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:59
+#: apps/media_library/services.py:60
 msgid "A folder with this name already exists here."
 msgstr "Já existe uma pasta com esse nome aqui."
 
-#: apps/media_library/services.py:74
+#: apps/media_library/services.py:75
 msgctxt "media folder"
 msgid "Posts"
 msgstr "Posts"
 
-#: apps/media_library/services.py:75 templates/tasks/board.html:4
+#: apps/media_library/services.py:76 templates/tasks/board.html:4
 #: templates/tasks/board.html:13
 msgid "Tasks"
 msgstr "Tarefas"
 
-#: apps/media_library/services.py:77
+#: apps/media_library/services.py:78
 msgctxt "media folder"
 msgid "Audio"
 msgstr "Áudio"
 
-#: apps/media_library/services.py:78 apps/onboarding/models.py:134
+#: apps/media_library/services.py:79 apps/onboarding/models.py:134
 #: templates/base.html:678 templates/bio/editor.html:7
 #: templates/bio/editor.html:30 templates/bio/overview.html:4
 #: templates/bio/overview.html:17
 msgid "Link in bio"
 msgstr "Link da bio"
 
-#: apps/media_library/services.py:200 apps/media_library/services.py:269
+#: apps/media_library/services.py:201 apps/media_library/services.py:270
 msgid "This file has no audio that can be read."
 msgstr "Este arquivo não tem um áudio que possa ser lido."
 
-#: apps/media_library/services.py:238
+#: apps/media_library/services.py:239
 #, python-format
 msgid "The audio is longer than %(minutes)d minutes."
 msgstr "O áudio tem mais de %(minutes)d minutos."
 
-#: apps/media_library/services.py:266
+#: apps/media_library/services.py:267
 #, python-format
 msgid "The audio is larger than %(size)d MB."
 msgstr "O áudio tem mais de %(size)d MB."
 
-#: apps/media_library/services.py:1190 apps/media_library/services.py:1217
+#: apps/media_library/services.py:1224 apps/media_library/services.py:1251
 msgid "The stretch chosen is outside the video. Choose it again."
 msgstr "O trecho escolhido está fora do vídeo. Escolha de novo."
 
-#: apps/media_library/services.py:1192
+#: apps/media_library/services.py:1226
 msgid ""
 "Even compressed, the video is still larger than this destination takes. "
 "Choose a shorter stretch, or publish it in another format."
@@ -10229,43 +10230,43 @@ msgstr ""
 "Mesmo comprimido, o vídeo continua maior do que este destino aceita. Escolha "
 "um trecho menor ou publique-o em outro formato."
 
-#: apps/media_library/services.py:1196
+#: apps/media_library/services.py:1230
 msgid ""
 "The video took too long to trim. Try a shorter stretch, or try again later."
 msgstr ""
 "O corte do vídeo demorou demais. Tente um trecho menor ou tente de novo mais "
 "tarde."
 
-#: apps/media_library/services.py:1197
+#: apps/media_library/services.py:1231
 msgid ""
 "The original video could not be read. Upload it again and try once more."
 msgstr ""
 "Não foi possível ler o vídeo original. Envie-o de novo e tente outra vez."
 
-#: apps/media_library/services.py:1198
+#: apps/media_library/services.py:1232
 msgid "The video processing stopped before it finished. Try again."
 msgstr "O processamento do vídeo parou antes de terminar. Tente novamente."
 
-#: apps/media_library/services.py:1200
+#: apps/media_library/services.py:1234
 msgid "The video could not be trimmed. Try again."
 msgstr "Não foi possível cortar o vídeo. Tente novamente."
 
-#: apps/media_library/services.py:1213 apps/media_library/services.py:1215
+#: apps/media_library/services.py:1247 apps/media_library/services.py:1249
 msgid "Choose the stretch of the video to keep."
 msgstr "Escolha o trecho do vídeo que vai ficar."
 
-#: apps/media_library/services.py:1219
+#: apps/media_library/services.py:1253
 msgid "Keep at least one second of the video."
 msgstr "Mantenha pelo menos um segundo do vídeo."
 
-#: apps/media_library/services.py:1222
+#: apps/media_library/services.py:1256
 #, python-format
 msgid ""
 "Keep at most %(limit)d seconds: that is the longest this destination takes."
 msgstr ""
 "Mantenha no máximo %(limit)d segundos: é o máximo que este destino aceita."
 
-#: apps/media_library/services.py:1258
+#: apps/media_library/services.py:1292
 msgid "Only videos can be trimmed."
 msgstr "Só vídeos podem ser cortados."
 
@@ -10770,11 +10771,29 @@ msgstr "Salvo. Seus agentes agora trabalham nas marcas que você escolheu."
 msgid "Saved. Your agents no longer reach any brand."
 msgstr "Salvo. Seus agentes não alcançam mais nenhuma marca."
 
-#: apps/onboarding/agent_prompts.py:137
+#: apps/onboarding/agent_prompts.py:83
+msgid ""
+"Before saving anything in Connekt Flow (ideas, drafts, schedules, tasks, "
+"replies or profile suggestions), show me everything you are going to send in "
+"a table, one row per item, with every field that will be saved. Then ask me "
+"whether you can send it, and only save after I explicitly confirm, for "
+"example \"yes, you can send it to the server\". If I ask for changes, show "
+"me the new table and ask again. This holds even where this request says to "
+"save or schedule."
+msgstr ""
+"Antes de gravar qualquer coisa no Connekt Flow (ideias, rascunhos, "
+"agendamentos, tarefas, respostas ou sugestões para o perfil), me mostre tudo "
+"o que vai enviar em uma tabela, uma linha por item, com todos os campos que "
+"serão gravados. Depois me pergunte se pode enviar e só grave depois que eu "
+"confirmar com todas as letras, por exemplo \"sim, pode enviar para o "
+"servidor\". Se eu pedir mudanças, me mostre a tabela nova e pergunte de "
+"novo. Isso vale mesmo onde este pedido diz para gravar ou agendar."
+
+#: apps/onboarding/agent_prompts.py:155
 msgid "all connected networks"
 msgstr "todas as redes conectadas"
 
-#: apps/onboarding/agent_prompts.py:138
+#: apps/onboarding/agent_prompts.py:156
 msgid "the brand"
 msgstr "a marca"
 
@@ -10795,7 +10814,7 @@ msgid "Dashboard"
 msgstr "Dashboard"
 
 #: apps/onboarding/models.py:120 templates/calendar/calendar.html:31
-#: templates/tasks/board.html:98
+#: templates/tasks/board.html:127
 msgid "Calendar"
 msgstr "Calendário"
 
@@ -13609,31 +13628,31 @@ msgstr "Alta"
 msgid "Checklist %(number)s"
 msgstr "Checklist %(number)s"
 
-#: apps/tasks/services.py:863
+#: apps/tasks/services.py:869
 #, python-format
 msgid "New task: %(title)s"
 msgstr "Nova tarefa: %(title)s"
 
-#: apps/tasks/services.py:864
+#: apps/tasks/services.py:870
 #, python-format
 msgid "%(who)s made you responsible for this task."
 msgstr "%(who)s colocou você como responsável por esta tarefa."
 
-#: apps/tasks/services.py:877
+#: apps/tasks/services.py:883
 #, python-format
 msgid "Ready for review: %(title)s"
 msgstr "Pronta para revisão: %(title)s"
 
-#: apps/tasks/services.py:878
+#: apps/tasks/services.py:884
 msgid "The task was sent for review."
 msgstr "A tarefa foi enviada para revisão."
 
-#: apps/tasks/services.py:904
+#: apps/tasks/services.py:910
 #, python-format
 msgid "Due tomorrow: %(title)s"
 msgstr "Prazo amanhã: %(title)s"
 
-#: apps/tasks/services.py:1081
+#: apps/tasks/services.py:1087
 msgid "Other to-dos"
 msgstr "Outras tarefas"
 
@@ -13698,121 +13717,121 @@ msgstr "Adicionar item"
 msgid "The start date can't be after the due date."
 msgstr "A data de início não pode ser depois do prazo."
 
-#: apps/tasks/views.py:315 templates/tasks/board.html:70
+#: apps/tasks/views.py:321 templates/tasks/board.html:70
 #: templates/workspaces/dashboard.html:167
 msgid "My tasks"
 msgstr "Minhas tarefas"
 
-#: apps/tasks/views.py:386
+#: apps/tasks/views.py:393
 msgid "Art request created."
 msgstr "Solicitação de arte criada."
 
-#: apps/tasks/views.py:389
+#: apps/tasks/views.py:396
 msgid "Task created."
 msgstr "Tarefa criada."
 
-#: apps/tasks/views.py:405
+#: apps/tasks/views.py:412
 msgid "Give the task a title."
 msgstr "Dê um título à tarefa."
 
-#: apps/tasks/views.py:410
+#: apps/tasks/views.py:417
 msgid "Choose at least one format."
 msgstr "Escolha pelo menos um formato."
 
-#: apps/tasks/views.py:474
+#: apps/tasks/views.py:481
 msgid "Nothing to preview."
 msgstr "Nada para pré-visualizar."
 
-#: apps/tasks/views.py:550
+#: apps/tasks/views.py:557
 msgid "Task saved."
 msgstr "Tarefa salva."
 
-#: apps/tasks/views.py:561
+#: apps/tasks/views.py:568
 msgid "Task deleted."
 msgstr "Tarefa excluída."
 
-#: apps/tasks/views.py:574
+#: apps/tasks/views.py:581
 msgid "This task can't move to that stage from where it is."
 msgstr "Esta tarefa não pode ir para essa etapa de onde está."
 
-#: apps/tasks/views.py:576
+#: apps/tasks/views.py:583
 msgid "Production started."
 msgstr "Produção iniciada."
 
-#: apps/tasks/views.py:577
+#: apps/tasks/views.py:584
 msgid "Task sent for review."
 msgstr "Tarefa enviada para revisão."
 
-#: apps/tasks/views.py:578
+#: apps/tasks/views.py:585
 msgid "Changes requested."
 msgstr "Alterações solicitadas."
 
-#: apps/tasks/views.py:579
+#: apps/tasks/views.py:586
 msgid "Task approved."
 msgstr "Tarefa aprovada."
 
-#: apps/tasks/views.py:667
+#: apps/tasks/views.py:674
 msgid "Comments are written while the task is in review."
 msgstr "Os comentários são feitos com a tarefa em revisão."
 
-#: apps/tasks/views.py:776
+#: apps/tasks/views.py:783
 msgid "Give the column a name."
 msgstr "Dê um nome à coluna."
 
-#: apps/tasks/views.py:813
+#: apps/tasks/views.py:820
 msgid "The board needs at least one column."
 msgstr "O quadro precisa de pelo menos uma coluna."
 
-#: apps/tasks/views.py:817
+#: apps/tasks/views.py:824
 #, python-format
 msgid "Column deleted. Its tasks went to %(column)s."
 msgstr "Coluna excluída. As tarefas dela foram para %(column)s."
 
-#: apps/tasks/views.py:900
+#: apps/tasks/views.py:907
 #, python-format
 msgid "From the idea “%(title)s”"
 msgstr "Da ideia “%(title)s”"
 
-#: apps/tasks/views.py:907
+#: apps/tasks/views.py:914
 #, python-format
 msgid "From the template “%(title)s”"
 msgstr "Do modelo “%(title)s”"
 
-#: apps/tasks/views.py:940
+#: apps/tasks/views.py:947
 #, python-format
 msgid "From the special date “%(title)s”"
 msgstr "Da data comemorativa “%(title)s”"
 
-#: apps/tasks/views.py:989
+#: apps/tasks/views.py:996
 msgid "Art request settings saved."
 msgstr "Configurações de artes salvas."
 
-#: apps/tasks/views.py:1026
+#: apps/tasks/views.py:1033
 msgid "Choose the file of the art."
 msgstr "Escolha o arquivo da arte."
 
-#: apps/tasks/views.py:1035 apps/tasks/views.py:1039 apps/tasks/views.py:1043
+#: apps/tasks/views.py:1042 apps/tasks/views.py:1046 apps/tasks/views.py:1050
 msgid "The art was not uploaded."
 msgstr "A arte não foi enviada."
 
-#: apps/tasks/views.py:1067
+#: apps/tasks/views.py:1074
 msgid "The art's proportions don't match the format"
 msgstr "A proporção da arte não bate com o formato"
 
-#: apps/tasks/views.py:1068
+#: apps/tasks/views.py:1075
 #, python-format
 msgid "Expected %(w)s × %(h)s, received %(rw)s × %(rh)s."
 msgstr "Esperado %(w)s × %(h)s, recebido %(rw)s × %(rh)s."
 
-#: apps/tasks/views.py:1086
+#: apps/tasks/views.py:1093
 msgid "Approve the task before creating its post."
 msgstr "Aprove a tarefa antes de criar a publicação."
 
-#: apps/tasks/views.py:1092
+#: apps/tasks/views.py:1099
 msgid "There is no delivered art to publish."
 msgstr "Não há arte entregue para publicar."
 
-#: apps/tasks/views.py:1093
+#: apps/tasks/views.py:1100
 msgid ""
 "Deliver a publishable format for an account connected to this workspace."
 msgstr "Entregue um formato publicável para uma conta conectada a esta marca."
@@ -14683,7 +14702,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/inbox/partials/_reply_composer.html:182
 #: templates/inbox/partials/_saved_replies_manager.html:27
 #: templates/inbox/sla_config.html:64 templates/intelligence/subscribe.html:19
-#: templates/media_library/_asset_detail_panel.html:102
+#: templates/media_library/_asset_detail_panel.html:120
 #: templates/media_library/_folder_form.html:28
 #: templates/media_library/_folder_tree.html:99
 #: templates/media_library/_stock_photos.html:69
@@ -14695,7 +14714,7 @@ msgstr "Tem certeza de que deseja sair?"
 #: templates/oauth2_provider/authorize.html:55
 #: templates/onboarding/connection_page.html:193
 #: templates/onboarding/connection_page.html:254
-#: templates/onboarding/staff_agent_prompt_edit.html:71
+#: templates/onboarding/staff_agent_prompt_edit.html:72
 #: templates/organizations/settings.html:126
 #: templates/organizations/settings.html:162
 #: templates/organizations/workspaces.html:261
@@ -14968,7 +14987,7 @@ msgstr ""
 #: templates/funnels/partials/_settings_list.html:16
 #: templates/funnels/partials/_settings_list.html:59
 #: templates/members/partials/member_row.html:74
-#: templates/onboarding/staff_agent_prompt_edit.html:72
+#: templates/onboarding/staff_agent_prompt_edit.html:73
 #: templates/onboarding/staff_help_videos.html:42
 #: templates/onboarding/staff_tutorial_edit.html:38
 #: templates/radar/staff_market_hashtags.html:44
@@ -15989,7 +16008,7 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/funnels/board.html:212
 #: templates/inbox/partials/_reply_composer.html:300
 #: templates/inbox/partials/_reply_template_picker.html:20
-#: templates/media_library/_asset_detail_panel.html:38
+#: templates/media_library/_asset_detail_panel.html:56
 #: templates/media_library/_video_trimmer.html:54
 #: templates/media_library/_video_trimmer.html:154
 #: templates/organizations/workspaces.html:244
@@ -16004,8 +16023,8 @@ msgstr "Esta campanha não tem conjuntos de anúncios."
 #: templates/social_accounts/partials/_import_data_modal.html:16
 #: templates/social_accounts/partials/_inbox_alerts_modal.html:17
 #: templates/social_accounts/partials/_profile_modal.html:17
-#: templates/support/staff_chat_console.html:147 templates/tasks/board.html:133
-#: templates/tasks/partials/_art_thumb.html:29
+#: templates/support/staff_chat_console.html:147 templates/tasks/board.html:167
+#: templates/tasks/board.html:178 templates/tasks/partials/_art_thumb.html:29
 #: templates/tasks/partials/_new_item_modal.html:30
 #: templates/tasks/partials/_task_modal.html:295
 #: templates/workspaces/settings.html:71 templates/workspaces/team.html:135
@@ -17801,8 +17820,8 @@ msgstr "Pagar saque"
 #: templates/email_center/staff_index.html:66
 #: templates/funnels/partials/_settings_list.html:49
 #: templates/inbox/partials/_saved_replies_manager.html:52
-#: templates/media_library/_asset_detail_panel.html:53
-#: templates/media_library/_asset_detail_panel.html:60
+#: templates/media_library/_asset_detail_panel.html:71
+#: templates/media_library/_asset_detail_panel.html:78
 #: templates/media_library/_shared_asset_card.html:73
 #: templates/media_library/asset_edit.html:4
 #: templates/organizations/workspaces.html:192
@@ -19639,7 +19658,8 @@ msgstr "Quem comentar cinco vezes recebe resposta uma vez só."
 
 #: templates/automations/flow_builder.html:1580
 #: templates/automations/form.html:358 templates/tasks/board.html:79
-#: templates/tasks/board.html:112 templates/tasks/partials/_task_fields.html:59
+#: templates/tasks/board.html:141 templates/tasks/partials/_task_fields.html:59
+#: templates/tasks/partials/_task_peek.html:27
 #: templates/tasks/partials/_task_summary.html:24
 msgid "Priority"
 msgstr "Prioridade"
@@ -19868,6 +19888,7 @@ msgstr "Avisa outro sistema de que o fluxo chegou aqui."
 #: templates/media_library/_video_trimmer.html:100
 #: templates/media_library/_video_trimmer.html:116
 #: templates/support/partials/_chat_widget.html:67
+#: templates/tasks/partials/_task_peek.html:23
 msgid "End"
 msgstr "Fim"
 
@@ -25001,8 +25022,10 @@ msgstr "Os artigos do site público. Um rascunho fica aqui até ser publicado."
 #: templates/blog/staff_articles.html:43
 #: templates/calendar/partials/_list_table.html:23
 #: templates/composer/partials/idea_card.html:87
-#: templates/tasks/partials/_calendar.html:31
+#: templates/tasks/partials/_calendar.html:32
 #: templates/tasks/partials/_task_card.html:75
+#: templates/tasks/partials/_task_peek.html:20
+#: templates/tasks/partials/_task_peek.html:24
 #: templates/tasks/partials/_task_summary.html:30
 msgid "No date"
 msgstr "Sem data"
@@ -25803,7 +25826,7 @@ msgstr "Calendário de Publicações"
 msgid "Plan, organize and track all your content in one place."
 msgstr "Planeje, organize e acompanhe todo o seu conteúdo em um só lugar."
 
-#: templates/calendar/calendar.html:40 templates/tasks/board.html:94
+#: templates/calendar/calendar.html:40 templates/tasks/board.html:123
 msgid "Board"
 msgstr "Quadro"
 
@@ -26280,6 +26303,7 @@ msgstr "ex.: Black Friday, Lançamento da coleção de verão"
 #: templates/calendar/partials/event_form.html:75
 #: templates/media_library/_video_trimmer.html:95
 #: templates/media_library/_video_trimmer.html:112
+#: templates/tasks/partials/_task_peek.html:19
 msgid "Start"
 msgstr "Início"
 
@@ -28306,6 +28330,7 @@ msgid "Search ideas"
 msgstr "Buscar ideias"
 
 #: templates/composer/create_landing.html:223 templates/contacts/list.html:88
+#: templates/tasks/board.html:95 templates/tasks/board.html:146
 msgid "Tag"
 msgstr "Tag"
 
@@ -28318,19 +28343,20 @@ msgstr "Tag"
 #: templates/composer/partials/template_gallery.html:36
 #: templates/composer/partials/template_gallery.html:43
 #: templates/tasks/board.html:80 templates/tasks/board.html:85
+#: templates/tasks/board.html:96 templates/tasks/board.html:107
 msgctxt "special dates"
 msgid "All"
 msgstr "Todas"
 
-#: templates/composer/create_landing.html:234
+#: templates/composer/create_landing.html:234 templates/tasks/board.html:103
 msgid "Search tags..."
 msgstr "Buscar tags..."
 
-#: templates/composer/create_landing.html:248
+#: templates/composer/create_landing.html:248 templates/tasks/board.html:116
 msgid "No tags yet"
 msgstr "Nenhuma tag ainda"
 
-#: templates/composer/create_landing.html:251
+#: templates/composer/create_landing.html:251 templates/tasks/board.html:113
 msgid "No matching tags"
 msgstr "Nenhuma tag encontrada"
 
@@ -30202,7 +30228,7 @@ msgstr ""
 "também pode cadastrar contatos à mão ou importar um CSV."
 
 #: templates/contacts/partials/_row.html:10
-#: templates/media_library/_asset_card.html:132
+#: templates/media_library/_asset_card.html:135
 #: templates/media_library/_asset_list_row.html:14
 #, python-format
 msgid "Select %(name)s"
@@ -33321,7 +33347,7 @@ msgstr "Fluxo de aprovação"
 msgid "Manage team"
 msgstr "Gerenciar equipe"
 
-#: templates/media_library/_asset_card.html:84
+#: templates/media_library/_asset_card.html:87
 #: templates/media_library/_shared_asset_card.html:35
 #, python-format
 msgid "%(count)s version"
@@ -33329,32 +33355,40 @@ msgid_plural "%(count)s versions"
 msgstr[0] "%(count)s versão"
 msgstr[1] "%(count)s versões"
 
-#: templates/media_library/_asset_card.html:91
+#: templates/media_library/_asset_card.html:94
 #: templates/media_library/_shared_asset_card.html:40
 msgid "SHARED"
 msgstr "COMPARTILHADA"
 
-#: templates/media_library/_asset_card.html:117
+#: templates/media_library/_asset_card.html:120
 msgid "Enlarge"
 msgstr "Ampliar"
 
-#: templates/media_library/_asset_card.html:117
+#: templates/media_library/_asset_card.html:120
 #, python-format
 msgid "Enlarge %(name)s"
 msgstr "Ampliar %(name)s"
 
-#: templates/media_library/_asset_detail_panel.html:96
+#: templates/media_library/_asset_detail_panel.html:23
+msgid "Previous file"
+msgstr "Arquivo anterior"
+
+#: templates/media_library/_asset_detail_panel.html:27
+msgid "Next file"
+msgstr "Próximo arquivo"
+
+#: templates/media_library/_asset_detail_panel.html:114
 msgid "Delete asset?"
 msgstr "Excluir arquivo?"
 
-#: templates/media_library/_asset_detail_panel.html:97
+#: templates/media_library/_asset_detail_panel.html:115
 msgid ""
 "This shared asset will be removed for all workspaces. This cannot be undone."
 msgstr ""
 "Este arquivo compartilhado será removido de todas as marcas. Esta ação não "
 "pode ser desfeita."
 
-#: templates/media_library/_asset_detail_panel.html:97
+#: templates/media_library/_asset_detail_panel.html:115
 msgid "This cannot be undone. The file will be permanently removed."
 msgstr ""
 "Esta ação não pode ser desfeita. O arquivo será removido permanentemente."
@@ -34692,57 +34726,67 @@ msgstr "Uma linha abaixo do nome, para ajudar o cliente a escolher."
 msgid "Text of the request"
 msgstr "Texto do pedido"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:68
+#: templates/onboarding/staff_agent_prompt_edit.html:65
+msgid ""
+"Every request ends with a paragraph added automatically: the agent shows "
+"everything in a table and saves only after the customer confirms. No need to "
+"write it here."
+msgstr ""
+"Todo pedido termina com um parágrafo acrescentado automaticamente: o agente "
+"mostra tudo em uma tabela e só grava depois que o cliente confirma. Não é "
+"preciso escrevê-lo aqui."
+
+#: templates/onboarding/staff_agent_prompt_edit.html:69
 msgid "Published: customers see it"
 msgstr "Publicado: os clientes veem"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:78
+#: templates/onboarding/staff_agent_prompt_edit.html:79
 msgid "Blanks the customer fills in"
 msgstr "Lacunas que o cliente preenche"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:82
+#: templates/onboarding/staff_agent_prompt_edit.html:83
 msgid "The brand the request is for."
 msgstr "A marca para a qual o pedido é feito."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:86
+#: templates/onboarding/staff_agent_prompt_edit.html:87
 msgid "The networks ticked among the brand's connected ones."
 msgstr "As redes marcadas entre as conectadas da marca."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:90
+#: templates/onboarding/staff_agent_prompt_edit.html:91
 msgid "One of the coming twelve months, chosen from a menu."
 msgstr "Um dos próximos doze meses, escolhido em um menu."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:93
+#: templates/onboarding/staff_agent_prompt_edit.html:94
 msgid "Theme"
 msgstr "Tema"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:94
+#: templates/onboarding/staff_agent_prompt_edit.html:95
 msgid "A line the customer types, asked under that label."
 msgstr "Uma linha que o cliente digita, pedida com esse rótulo."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:97
+#: templates/onboarding/staff_agent_prompt_edit.html:98
 msgid "Format: carousel | reel | story"
 msgstr "Formato: carrossel | reels | story"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:98
+#: templates/onboarding/staff_agent_prompt_edit.html:99
 msgid ""
 "One of the options, the first one to begin with. More than six become a menu."
 msgstr ""
 "Uma das opções; a primeira já vem escolhida. Mais de seis viram um menu."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:101
+#: templates/onboarding/staff_agent_prompt_edit.html:102
 msgid "The same label written twice is one blank, filled in once."
 msgstr "O mesmo rótulo escrito duas vezes é uma lacuna só, preenchida uma vez."
 
-#: templates/onboarding/staff_agent_prompt_edit.html:103
+#: templates/onboarding/staff_agent_prompt_edit.html:104
 msgid "Read from the saved text"
 msgstr "Lidas do texto salvo"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:113
+#: templates/onboarding/staff_agent_prompt_edit.html:114
 msgid "What the agent can do"
 msgstr "O que o agente consegue fazer"
 
-#: templates/onboarding/staff_agent_prompt_edit.html:114
+#: templates/onboarding/staff_agent_prompt_edit.html:115
 msgid ""
 "The tools a connected agent has. Name the ones the request needs, so the "
 "agent uses the connection instead of guessing."
@@ -37756,15 +37800,17 @@ msgstr "Buscar tarefas"
 
 #: templates/tasks/board.html:63
 #: templates/tasks/partials/_task_assignees.html:11
+#: templates/tasks/partials/_task_peek.html:31
 #: templates/tasks/partials/_task_summary.html:34
 msgid "Responsible"
 msgstr "Responsáveis"
 
-#: templates/tasks/board.html:92
+#: templates/tasks/board.html:121
 msgid "Tasks view"
 msgstr "Visualização das tarefas"
 
-#: templates/tasks/board.html:131 templates/tasks/partials/_task_modal.html:27
+#: templates/tasks/board.html:163 templates/tasks/board.html:176
+#: templates/tasks/partials/_task_modal.html:27
 msgid "Task"
 msgstr "Tarefa"
 
@@ -37807,21 +37853,21 @@ msgstr "Abrir o arquivo"
 msgid "Remove this art from the item? The file stays in the media library."
 msgstr "Remover esta arte do item? O arquivo continua na biblioteca de mídia."
 
-#: templates/tasks/partials/_calendar.html:16
+#: templates/tasks/partials/_calendar.html:17
 msgid "Previous month"
 msgstr "Mês anterior"
 
-#: templates/tasks/partials/_calendar.html:20
+#: templates/tasks/partials/_calendar.html:21
 msgid "Next month"
 msgstr "Próximo mês"
 
-#: templates/tasks/partials/_calendar.html:57
+#: templates/tasks/partials/_calendar.html:58
 #: templates/tasks/partials/_column.html:50
 #: templates/tasks/partials/_column.html:135
 msgid "Add task"
 msgstr "Adicionar tarefa"
 
-#: templates/tasks/partials/_calendar.html:57
+#: templates/tasks/partials/_calendar.html:58
 #, python-format
 msgid "Add a task due on %(day)s"
 msgstr "Adicionar tarefa com prazo em %(day)s"
@@ -38006,6 +38052,7 @@ msgstr ""
 "encontrar essas palavras."
 
 #: templates/tasks/partials/_task_assignees.html:25
+#: templates/tasks/partials/_task_peek.html:33
 #: templates/tasks/partials/_task_summary.html:36
 msgid "Nobody yet"
 msgstr "Ninguém ainda"
@@ -38015,6 +38062,7 @@ msgid "Task options"
 msgstr "Opções da tarefa"
 
 #: templates/tasks/partials/_task_card.html:26
+#: templates/tasks/partials/_task_peek.html:47
 msgid "Open task"
 msgstr "Abrir tarefa"
 
@@ -40302,9 +40350,6 @@ msgstr "Enviar convite"
 #~ msgid "Choose a specific time"
 #~ msgstr "Escolher um horário específico"
 
-#~ msgid "Next Available"
-#~ msgstr "Próximo disponível"
-
 #~ msgid "Place in next available slot"
 #~ msgstr "Colocar no próximo horário disponível"
 
@@ -40669,31 +40714,3 @@ msgstr "Enviar convite"
 
 #~ msgid "Resolved"
 #~ msgstr "Resolvidos"
-
-#: apps/onboarding/agent_prompts.py
-msgid ""
-"Before saving anything in Connekt Flow (ideas, drafts, schedules, tasks, "
-"replies or profile suggestions), show me everything you are going to send "
-"in a table, one row per item, with every field that will be saved. Then ask "
-"me whether you can send it, and only save after I explicitly confirm, for "
-"example \"yes, you can send it to the server\". If I ask for changes, show "
-"me the new table and ask again. This holds even where this request says to "
-"save or schedule."
-msgstr ""
-"Antes de gravar qualquer coisa no Connekt Flow (ideias, rascunhos, "
-"agendamentos, tarefas, respostas ou sugestões para o perfil), me mostre tudo "
-"o que vai enviar em uma tabela, uma linha por item, com todos os campos que "
-"serão gravados. Depois me pergunte se pode enviar e só grave depois que eu "
-"confirmar com todas as letras, por exemplo \"sim, pode enviar para o "
-"servidor\". Se eu pedir mudanças, me mostre a tabela nova e pergunte de novo. "
-"Isso vale mesmo onde este pedido diz para gravar ou agendar."
-
-#: templates/onboarding/staff_agent_prompt_edit.html
-msgid ""
-"Every request ends with a paragraph added automatically: the agent shows "
-"everything in a table and saves only after the customer confirms. No need to "
-"write it here."
-msgstr ""
-"Todo pedido termina com um parágrafo acrescentado automaticamente: o agente "
-"mostra tudo em uma tabela e só grava depois que o cliente confirma. Não é "
-"preciso escrevê-lo aqui."

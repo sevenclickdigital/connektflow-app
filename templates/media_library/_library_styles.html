@@ -87,6 +87,34 @@ layout padding and means nothing inside a modal.
     background: rgba(15, 23, 42, 0.3);
     backdrop-filter: blur(4px);
   }
+  /* The arrows over the detail window's preview, to the file before and after
+     (_asset_detail_panel.html). Opaque enough to read over any image. */
+  .ml-detail-step {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid var(--border, #E5E7EB);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--text-secondary, #475569);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .ml-detail-step:hover {
+    background: var(--surface-0, #FFF);
+    color: var(--primary, #7C3AED);
+  }
+  .ml-detail-step:focus-visible {
+    outline: 2px solid var(--primary, #7C3AED);
+    outline-offset: 2px;
+  }
   .ml-type-badge {
     font-size: 9px;
     font-weight: 700;

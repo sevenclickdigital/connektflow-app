@@ -99,6 +99,20 @@ class AssetDetailTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('@click="detailOpen = false"', response.content.decode())
 
+    def test_the_library_modal_steps_to_the_files_beside_it_and_the_full_page_does_not(self):
+        library = reverse("media_library:index", kwargs={"workspace_id": self.workspace.id})
+
+        modal = self.client.get(self._url(self.asset), HTTP_HX_REQUEST="true").content.decode()
+        page = self.client.get(self._url(self.asset)).content.decode()
+        files = self.client.get(library).content.decode()
+
+        self.assertIn('@click="stepDetail(-1)"', modal)
+        self.assertIn('@click="stepDetail(1)"', modal)
+        self.assertIn("@keydown.right.window", modal)
+        self.assertNotIn("stepDetail", page)
+        # The order the arrows follow: the file's id on its card and on its list row.
+        self.assertEqual(files.count(f'data-detail-id="{self.asset.id}"'), 2)
+
     def test_the_picker_gets_only_the_details(self):
         response = self.client.get(self._url(self.asset) + "?part=info")
 
