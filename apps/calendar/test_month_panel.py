@@ -338,3 +338,21 @@ def test_campaigns_running_together_each_keep_a_lane_for_the_week(workspace, cli
 
     page = _month(client_in, workspace, date="2030-12-02").content.decode()
     assert page.count("cal-campaign-gap") == 2
+
+
+def test_the_lists_menu_offers_the_whole_post_when_it_goes_to_several_accounts(workspace, client_in):
+    soon = timezone.now() + timedelta(hours=1)
+    instagram = _account(workspace, "instagram")
+    alone = _post(instagram, soon, status="draft", caption="alone")
+    together = _post(instagram, soon, status="draft", caption="together")
+    PlatformPost.objects.create(post=together.post, social_account=_account(workspace, "facebook"))
+
+    response = _tab(client_in, workspace, "drafts")
+
+    rows = {pp.id: pp.group_editable for pp in response.context["platform_posts"]}
+    assert rows[alone.id] is False
+    assert rows[together.id] is True
+    body = response.content.decode()
+    edit = "composer:compose_edit"
+    assert f'href="{reverse(edit, kwargs={"workspace_id": workspace.id, "post_id": together.post_id})}"' in body
+    assert f'href="{reverse(edit, kwargs={"workspace_id": workspace.id, "post_id": alone.post_id})}"' not in body

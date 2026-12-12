@@ -200,7 +200,21 @@ class ActionBarGatingTests(ReadonlyComposerTestsBase):
         resp = self._compose(post, account=self.secondary)
         self.assertFalse(resp.context["post_is_readonly"])
         self.assertEqual([pp.social_account_id for pp in resp.context["live_siblings"]], [self.primary.id])
+        self.assertEqual(resp.context["shared_with"], [])
         self.assertIn("Already published on", resp.content.decode("utf-8"))
+
+    def test_scoped_view_names_the_channels_still_to_go_out(self):
+        post = self._make_post(PlatformPost.Status.DRAFT, PlatformPost.Status.SCHEDULED)
+        resp = self._compose(post, account=self.secondary)
+        self.assertEqual(resp.context["shared_with"], [self.primary.get_platform_display()])
+        self.assertEqual(resp.context["live_siblings"], [])
+        self.assertIn("This post also goes to", resp.content.decode("utf-8"))
+
+    def test_unscoped_view_has_no_shared_channels_notice(self):
+        post = self._make_post(PlatformPost.Status.DRAFT, PlatformPost.Status.SCHEDULED)
+        resp = self._compose(post)
+        self.assertEqual(resp.context["shared_with"], [])
+        self.assertNotIn("This post also goes to", resp.content.decode("utf-8"))
 
     def test_unscoped_view_has_no_live_sibling_notice(self):
         post = self._make_post(PlatformPost.Status.DRAFT, PlatformPost.Status.PUBLISHED)

@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 from apps.common.htmx import toast_response
 from apps.common.validators import is_valid_hex_color
 from apps.composer.models import ContentCategory, PlatformPost, Post, any_tag_q
-from apps.composer.services import channel_accounts
+from apps.composer.services import channel_accounts, mark_group_editable
 from apps.members.decorators import require_permission
 from apps.members.models import WorkspaceMembership
 from apps.social_accounts.models import SocialAccount
@@ -684,6 +684,7 @@ def _get_tab_context(request, workspace, tab: str) -> dict:
             .order_by("effective_at", "-post__created_at")
         )
         rows = list(platform_posts[:200])
+        mark_group_editable(rows)
         return {**base_ctx, "platform_posts": rows, "day_groups": _group_by_day(rows, display_tz)}
 
     if tab == "drafts":
@@ -699,7 +700,9 @@ def _get_tab_context(request, workspace, tab: str) -> dict:
         ]
         drafts: list[PlatformPost | ChannellessDraft] = [*platform_posts[:200], *channelless]
         drafts.sort(key=lambda row: row.post.updated_at, reverse=True)
-        return {**base_ctx, "platform_posts": drafts[:200]}
+        drafts = drafts[:200]
+        mark_group_editable(drafts)
+        return {**base_ctx, "platform_posts": drafts}
 
     if tab == "sent":
         # "Pending failures" (the dashboard's "N posts failed · fix"): only the failures
@@ -722,6 +725,7 @@ def _get_tab_context(request, workspace, tab: str) -> dict:
         )
         rows = list(platform_posts[:200])
         _annotate_automation(rows)
+        mark_group_editable(rows)
         return {
             **base_ctx,
             "platform_posts": rows,
@@ -1481,6 +1485,7 @@ def _render_post_card(request, workspace, pp):
     from apps.composer.services import apply_format_media, post_view_url
 
     attachments = apply_format_media(pp, list(pp.post.media_attachments.select_related("media_asset")))
+    mark_group_editable([pp])
 
     account = pp.social_account
     platform = account.get_platform_display()

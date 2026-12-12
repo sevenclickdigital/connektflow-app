@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.composer.models import PlatformPost, PostMedia
+from apps.composer.models import PlatformPost, Post, PostMedia
 from apps.composer.tests.test_account_scope import AccountScopeTestsBase
 from apps.media_library.models import MediaAsset
 from apps.members.models import WorkspaceMembership
@@ -52,6 +52,39 @@ class PostCardTests(AccountScopeTestsBase):
             ),
             body,
         )
+
+    def _edit_url(self, post):
+        return reverse("composer:compose_edit", kwargs={"workspace_id": self.workspace.id, "post_id": post.id})
+
+    def test_a_post_for_several_accounts_is_edited_whole_or_by_channel(self):
+        post = Post.objects.create(workspace=self.workspace, author=self.user, caption="natal")
+        on_instagram = PlatformPost.objects.create(post=post, social_account=self.instagram)
+        PlatformPost.objects.create(post=post, social_account=self.tiktok)
+
+        body = self._card(on_instagram).content.decode()
+
+        self.assertIn(f'href="{self._edit_url(post)}"', body)
+        self.assertIn("Edit all channels", body)
+        self.assertIn(f'href="{self._edit_url(post)}?account={self.instagram.id}"', body)
+        self.assertIn("Edit only this one", body)
+
+    def test_two_formats_of_one_account_are_a_single_channel(self):
+        post = Post.objects.create(workspace=self.workspace, author=self.user, caption="natal")
+        feed = PlatformPost.objects.create(post=post, social_account=self.instagram)
+        PlatformPost.objects.create(post=post, social_account=self.instagram, format="story")
+
+        body = self._card(feed).content.decode()
+
+        self.assertNotIn("Edit all channels", body)
+        self.assertIn(f'href="{self._edit_url(post)}?account={self.instagram.id}"', body)
+
+    def test_a_post_with_a_live_channel_is_edited_by_channel_only(self):
+        # The base post is already published on YouTube.
+        body = self._card(self.feed).content.decode()
+
+        self.assertNotIn("Edit all channels", body)
+        self.assertNotIn(f'href="{self._edit_url(self.post)}"', body)
+        self.assertIn(f'href="{self._edit_url(self.post)}?account={self.instagram.id}"', body)
 
     def test_a_story_has_no_automation(self):
         body = self._card(self.story).content.decode()

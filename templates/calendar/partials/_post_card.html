@@ -178,11 +178,26 @@ gets this card back) and view_url (the post on its network, or empty).
             <h3 class="text-sm font-semibold text-neutral-950 mb-2.5">{% translate "Actions" %}</h3>
             {% comment %}Actions follow the details list above: one left-aligned row each, icon in the same column. Edit keeps the brand colour.{% endcomment %}
             <div class="flex flex-col gap-1 text-xs">
-                <a href="{% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id %}?account={{ account.id }}"
-                   class="cal-card-action is-primary">
+                {% url 'composer:compose_edit' workspace_id=workspace.id post_id=pp.post_id as edit_url %}
+                {% comment %}
+                A post that goes to several accounts opens in the composer with all of them, or with
+                this one alone (?account=); pp.group_editable says when both are offered.
+                {% endcomment %}
+                {% if pp.group_editable %}
+                <a href="{{ edit_url }}" class="cal-card-action is-primary">
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    {% translate "Edit all channels" %}
+                </a>
+                <a href="{{ edit_url }}?account={{ account.id }}" class="cal-card-action">
+                    <svg class="w-4 h-4 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    {% translate "Edit only this one" %}
+                </a>
+                {% else %}
+                <a href="{{ edit_url }}?account={{ account.id }}" class="cal-card-action is-primary">
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                     {% if pp.status == "published" or pp.status == "publishing" %}{% translate "Open" %}{% else %}{% translate "Edit" %}{% endif %}
                 </a>
+                {% endif %}
                 {% if can_edit_text %}
                 <button type="button" class="cal-card-action" @click="editing = true" x-show="!editing">
                     <svg class="w-4 h-4 flex-shrink-0 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h7"/></svg>

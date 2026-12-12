@@ -1327,14 +1327,17 @@ def compose(request, workspace_id, post_id=None):
     # this post falls back to every child rather than reading as "nothing here".
     post_is_readonly = post is not None and _children_are_readonly(_gated_children(platform_post_list, account_filter))
 
-    # Scoped away from the live channels, the composer would otherwise give no
-    # sign they exist — and the caption being edited is shared with them. Name
-    # them so the edit isn't made in ignorance of an already-published channel.
+    # Scoped to one account, the composer would otherwise give no sign of the
+    # post's other channels — and the caption, the media and the tags being
+    # edited are the post's, shared with them. Name them: the ones already live
+    # (``live_siblings``, whose record the edit changes) apart from the ones
+    # still to go out (``shared_with``, by network: a brand has one account of
+    # each, and their accounts often share a name).
     scoped_ids = {pp.id for pp in scoped_platform_posts}
-    live_siblings = (
-        [pp for pp in platform_post_list if pp.id not in scoped_ids and pp.status in PlatformPost.PROTECTED_STATUSES]
-        if not post_is_readonly
-        else []
+    siblings = [] if post_is_readonly else [pp for pp in platform_post_list if pp.id not in scoped_ids]
+    live_siblings = [pp for pp in siblings if pp.status in PlatformPost.PROTECTED_STATUSES]
+    shared_with = list(
+        dict.fromkeys(str(pp.social_account.get_platform_display()) for pp in siblings if pp not in live_siblings)
     )
 
     # Approval workflow context
@@ -1468,6 +1471,7 @@ def compose(request, workspace_id, post_id=None):
         "post_is_scheduled": post_is_scheduled,
         "post_is_readonly": post_is_readonly,
         "live_siblings": live_siblings,
+        "shared_with": shared_with,
         "categories": categories,
         "queues": queues,
         "template_data_json": json.dumps(template_data) if template_data else "null",

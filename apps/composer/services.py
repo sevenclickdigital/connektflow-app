@@ -345,6 +345,36 @@ def can_edit_post(post, user, effective_permissions) -> bool:
     return user_id is not None and post.author_id == user_id
 
 
+def mark_group_editable(platform_posts) -> None:
+    """Set ``group_editable`` on each row: whether "Edit all channels" is offered for it,
+    which opens its post in the composer with every account it goes to
+    (``composer:compose_edit`` without ``?account=``).
+
+    True when the post goes to more than one account and none of its rows is
+    published or going out: with a live row, the composer on the whole post would
+    offer to change a channel that can no longer change. Formats of one account
+    (Feed and Story) are a single channel, the one ``?account=`` already opens.
+
+    One query for the whole list. ``platform_posts`` must already be the tenant's;
+    rows with no account (the calendar's drafts without a channel) are left alone.
+    """
+    from collections import defaultdict
+
+    from apps.composer.models import PlatformPost
+
+    rows = [pp for pp in platform_posts if pp.social_account_id]
+    accounts = defaultdict(set)
+    live = set()
+    for post_id, account_id, status in PlatformPost.objects.filter(post_id__in={pp.post_id for pp in rows}).values_list(
+        "post_id", "social_account_id", "status"
+    ):
+        accounts[post_id].add(account_id)
+        if status in PlatformPost.PROTECTED_STATUSES:
+            live.add(post_id)
+    for pp in rows:
+        pp.group_editable = len(accounts[pp.post_id]) > 1 and pp.post_id not in live
+
+
 def pending_failures(workspace_id):
     """The workspace's failed publications nobody marked as resolved: what the dashboard's
     "N posts failed" counts and the Sent tab's "Pending failures" lists."""

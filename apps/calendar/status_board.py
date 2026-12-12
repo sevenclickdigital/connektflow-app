@@ -19,6 +19,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.composer.models import PlatformPost, any_tag_q
+from apps.composer.services import mark_group_editable
 
 S = PlatformPost.Status
 
@@ -108,6 +109,7 @@ def board_columns(workspace, *, start=None, end=None, platforms=(), tags=(), cha
         if col.key == "published":
             cards.sort(key=lambda pp: pp.published_at or pp.updated_at, reverse=True)
         result.append({"column": col, "cards": cards[:COLUMN_LIMIT], "total": len(cards)})
+    mark_group_editable([pp for entry in result for pp in entry["cards"]])
     return result
 
 

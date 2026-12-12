@@ -1,7 +1,9 @@
 {% load i18n %}
 {% comment %}
 Per-post kebab actions menu (Edit, Clone when can_create_posts, Delete) for the
-Publish list tabs and the status board.
+Publish list tabs and the status board. A post that goes to several accounts gets two
+edit entries, all of its channels or this one alone, when pp.group_editable
+(composer.services.mark_group_editable) says so.
 The dropdown is teleported to <body> with fixed positioning so it escapes any
 overflow-clipped container; htmx processes it there so Clone's hx-post works. Delete dispatches the `open-delete-modal` window event;
 include `_delete_post_modal.html` once in the same tab partial to handle it.
@@ -23,12 +25,26 @@ and pp, whose network_delete tells the modal what happens to a published post.
         <div x-show="open" x-ref="menu"
              x-init="window.htmx && htmx.process($el)"
              @click.outside="open = false"
-             class="fixed z-[9999] w-36 bg-white rounded-xl border border-neutral-300 shadow-lg py-1">
-            <a href="{% url 'composer:compose_edit' workspace_id=workspace.id post_id=post_id %}?account={{ account_id }}"
+             class="fixed z-[9999] min-w-36 w-max bg-white rounded-xl border border-neutral-300 shadow-lg py-1 whitespace-nowrap">
+            {% url 'composer:compose_edit' workspace_id=workspace.id post_id=post_id as edit_url %}
+            {% if pp.group_editable %}
+            <a href="{{ edit_url }}"
+               class="flex items-center gap-2 px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 transition-colors">
+                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                {% translate "Edit all channels" %}
+            </a>
+            <a href="{{ edit_url }}?account={{ account_id }}"
+               class="flex items-center gap-2 px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 transition-colors">
+                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                {% translate "Edit only this one" %}
+            </a>
+            {% else %}
+            <a href="{{ edit_url }}?account={{ account_id }}"
                class="flex items-center gap-2 px-3 py-2 text-sm text-neutral-800 hover:bg-neutral-50 transition-colors">
                 <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                 {% translate "Edit" %}
             </a>
+            {% endif %}
             {% if can_create_posts %}
             <button type="button" @click="open = false"
                     hx-post="{% url 'composer:clone_post' workspace_id=workspace.id post_id=post_id %}" hx-swap="none"

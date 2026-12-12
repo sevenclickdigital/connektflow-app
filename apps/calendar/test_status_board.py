@@ -94,6 +94,24 @@ def test_the_board_lists_this_workspaces_posts_by_stage(workspace, owner, page):
     assert "Not ours" not in body
 
 
+def test_a_cards_menu_offers_the_whole_post_when_it_goes_to_several_accounts(workspace, owner, page):
+    user, client = owner
+    alone = _pp(workspace, user, page, S.DRAFT)
+    together = _pp(workspace, user, page, S.DRAFT)
+    instagram = SocialAccount.objects.create(
+        workspace=workspace, platform="instagram", account_platform_id="ig-1", account_name="The Profile"
+    )
+    PlatformPost.objects.create(post=together.post, social_account=instagram, status=S.SCHEDULED)
+
+    body = client.get(
+        reverse("calendar:calendar", kwargs={"workspace_id": workspace.id}), {"mode": "board"}
+    ).content.decode()
+
+    edit = "composer:compose_edit"
+    assert f'href="{reverse(edit, kwargs={"workspace_id": workspace.id, "post_id": together.post_id})}"' in body
+    assert f'href="{reverse(edit, kwargs={"workspace_id": workspace.id, "post_id": alone.post_id})}"' not in body
+
+
 def test_the_board_keeps_posts_with_any_of_the_tags_picked(workspace, owner, page):
     user, client = owner
     for caption, tags in (("Promo post", ["promo"]), ("Culture post", ["culture"]), ("Other post", ["other"])):
