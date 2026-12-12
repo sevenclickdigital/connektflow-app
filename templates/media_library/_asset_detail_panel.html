@@ -32,9 +32,8 @@ page and the shared library show one file alone and have neither.
       <img src="{{ asset.file.url }}" alt="{{ asset.alt_text|default:asset.original_filename }}"
            class="max-w-full max-h-[60vh] lg:max-h-full object-contain rounded-lg">
     {% elif asset.file_type == 'video' %}
-      <video controls class="max-w-full max-h-[60vh] lg:max-h-full rounded-lg bg-black" preload="metadata">
-        <source src="{{ asset.file.url }}" type="{{ asset.mime_type }}">
-      </video>
+      {# No type hint: Chrome skips a source declared video/quicktime without fetching it, though it plays the file (an iPhone's .MOV). #}
+      <video src="{{ asset.file.url }}" controls playsinline class="max-w-full max-h-[60vh] lg:max-h-full rounded-lg bg-black" preload="metadata"></video>
     {% elif asset.file_type == 'audio' %}
       <audio controls class="w-full max-w-md" preload="metadata">
         <source src="{{ asset.file.url }}" type="{{ asset.mime_type }}">

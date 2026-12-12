@@ -93,6 +93,25 @@ class AssetDetailTests(TestCase):
         self.assertIn("Brigitte Tohm", html)
         self.assertIn('@click="detailOpen = false"', html)
 
+    def test_an_iphone_video_is_played_without_naming_its_type(self):
+        """Chrome skips a source declared video/quicktime without fetching it, though it plays
+        the file: the player is given the .MOV's address alone."""
+        video = MediaAsset.objects.create(
+            organization=self.org,
+            workspace=self.workspace,
+            uploaded_by=self.user,
+            file="media_library/tests/IMG_6721.mov",
+            filename="IMG_6721.MOV",
+            media_type=MediaAsset.MediaType.VIDEO,
+            mime_type="video/quicktime",
+            file_size=2048,
+        )
+
+        html = self.client.get(self._url(video), HTTP_HX_REQUEST="true").content.decode()
+
+        self.assertIn(f'<video src="{video.file.url}"', html)
+        self.assertNotIn('type="video/quicktime"', html)
+
     def test_the_full_page_has_no_modal_close_button(self):
         response = self.client.get(self._url(self.asset))
 
