@@ -1,8 +1,10 @@
-{% load i18n %}
+{% load i18n feed_preview %}
 {% comment %}
-The ordinary post of one platform as it will look in the feed.
+The ordinary post of one platform as it will look in the feed. Its media takes the
+shape that network's feed gives it (composer.templatetags.feed_preview), never a
+height of the preview's own: a crop shown here must be a crop the network makes.
 Expects: p (one preview slide: account, title, caption, truncated_caption,
-first_comment, needs_title…), media_items, and the Facebook grid context.
+first_comment, needs_title…) and media_items.
 {% endcomment %}
         {% if p.account.platform == "youtube" %}
         <div class="bg-white">
@@ -47,7 +49,7 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
         </div>
 
         {% elif p.account.platform == "instagram" or p.account.platform == "instagram_login" %}
-        {# ─── Instagram ─── square media, account header, action icons #}
+        {# ─── Instagram ─── media in its own shape (4:5 to 1.91:1), account header, action icons #}
         <div class="bg-white">
             <div class="flex items-center gap-2.5 px-3 py-2.5">
                 {% if p.account.avatar_url %}
@@ -60,8 +62,8 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
             </div>
             {% if media_items %}
             {% if media_items|length > 1 %}
-            {# ─── Carousel ─── #}
-            <div class="relative bg-neutral-100" style="aspect-ratio: 1/1;" x-data="{ slide: 0, count: {{ media_items|length }} }">
+            {# ─── Carousel ─── every slide is cut to the first one's shape, as Instagram does #}
+            <div class="relative bg-neutral-100" style="aspect-ratio: {{ media_items.0|feed_frame:p.account.platform|default:'1' }};" x-data="{ slide: 0, count: {{ media_items|length }} }">
                 {% for m in media_items %}
                 <div x-show="slide === {{ forloop.counter0 }}" class="absolute inset-0">
                     {% if m.is_video %}
@@ -91,7 +93,7 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
             {% else %}
             {# ─── Single media ─── #}
             {% with m=media_items.0 %}
-            <div class="relative bg-neutral-100" style="aspect-ratio: 1/1;">
+            <div class="relative bg-neutral-100" style="aspect-ratio: {{ m|feed_frame:p.account.platform|default:'1' }};">
                 {% if m.is_video %}
                 <video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video>
                 {% else %}
@@ -144,39 +146,23 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
             <div class="px-3 pb-3 text-[14px] text-neutral-900 leading-relaxed whitespace-pre-wrap break-words">{{ p.truncated_caption|truncatechars:250 }}</div>
             {% endif %}
             {% if media_items %}
-            {% if media_items|length > 1 %}
             {% comment %}
-            Facebook does not swipe a feed post any more — it lays the photos
-            out in a grid whose shape comes from how many there are, and from
-            the first one's orientation. Five tiles at most; the rest are
-            counted on the last one. The classes below are spelled out per
-            count rather than computed, so each layout can be read against a
-            real post.
+            Facebook does not swipe a feed post: it lays the photos out as
+            tiles, arranged by how many there are and by the first one's
+            shape. Five tiles at most; the rest are counted on the last one.
             {% endcomment %}
-            <div class="fb-grid fb-grid--{{ fb_grid_items|length }}{% if media_items.0.is_portrait %} fb-grid--lead-portrait{% endif %}">
-                {% for m in fb_grid_items %}
-                <div class="fb-grid__cell">
-                    {% if m.is_video %}
-                    <video src="{{ m.url }}#t=0.5" muted preload="metadata"></video>
-                    <div class="absolute inset-0 flex items-center justify-center"><div class="w-12 h-12 rounded-full bg-black/40 flex items-center justify-center"><svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div>
-                    {% else %}
-                    <img src="{{ m.url }}" alt="">
-                    {% endif %}
-                    {% if forloop.last and fb_grid_overflow %}
-                    <div class="fb-grid__more">+{{ fb_grid_overflow }}</div>
-                    {% endif %}
-                </div>
-                {% endfor %}
-            </div>
+            {% feed_grid media_items p.account.platform as grid %}
+            {% if grid %}
+            {% include "composer/partials/_preview_feed_grid.html" %}
             {% else %}
-            {# ─── Single media ─── #}
+            {# ─── Single media ─── a photo whole, in its own shape; an upright video fitted in a square #}
             {% with m=media_items.0 %}
             <div class="relative bg-neutral-100">
                 {% if m.is_video %}
-                <div style="aspect-ratio: 16/9;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video>
+                <div class="bg-black" style="aspect-ratio: {{ m|feed_frame:'facebook'|default:'16/9' }};"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-contain" muted preload="metadata"></video>
                 <div class="absolute inset-0 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-black/40 flex items-center justify-center"><svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div></div>
                 {% else %}
-                <img src="{{ m.url }}" class="w-full object-cover" alt="" style="max-height: 220px;">
+                <img src="{{ m.url }}" class="block w-full object-cover" alt="" style="aspect-ratio: {{ m|feed_frame:'facebook'|default:'auto' }};">
                 {% endif %}
             </div>
             {% endwith %}
@@ -218,49 +204,21 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
             <div class="px-3 pb-3 text-[13px] text-neutral-800 leading-relaxed whitespace-pre-wrap break-words">{{ p.truncated_caption|truncatechars:200 }}</div>
             {% endif %}
             {% if media_items %}
-            {% if media_items|length > 1 %}
-            {# ─── Carousel ─── #}
-            <div class="relative bg-neutral-100 overflow-hidden" style="aspect-ratio: 16/9;" x-data="{ slide: 0, count: {{ media_items|length }} }">
-                {% for m in media_items %}
-                <div x-show="slide === {{ forloop.counter0 }}" class="absolute inset-0">
-                    {% if m.is_video %}
-                    <video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video>
-                    <div class="absolute inset-0 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-[#0A66C2]/80 flex items-center justify-center"><svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div>
-                    {% else %}
-                    <img src="{{ m.url }}" class="w-full h-full object-cover" alt="">
-                    {% endif %}
-                </div>
-                {% endfor %}
-                <!-- Counter badge -->
-                <div class="absolute top-3 right-3 bg-black/60 text-white text-[11px] font-medium px-2 py-0.5 rounded-full z-10" x-text="(slide + 1) + '/' + count"></div>
-                <!-- Left arrow -->
-                <button type="button" x-show="slide > 0" @click.stop="slide = Math.max(0, slide - 1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors z-10 cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-neutral-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
-                </button>
-                <!-- Right arrow -->
-                <button type="button" x-show="slide < count - 1" @click.stop="slide = Math.min(count - 1, slide + 1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors z-10">
-                    <svg class="w-3.5 h-3.5 text-neutral-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                </button>
-                <!-- Dot indicators -->
-                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                    {% for m in media_items %}
-                    <button type="button" @click.stop="slide = {{ forloop.counter0 }}" class="w-1.5 h-1.5 rounded-full transition-colors" :class="slide === {{ forloop.counter0 }} ? 'bg-[#0A66C2]' : 'bg-white/60'"></button>
-                    {% endfor %}
-                </div>
-            </div>
-            {% else %}
-            {# ─── Single media ─── #}
+            {% comment %}
+            The first photo or video alone, whatever else is attached: it is all
+            the LinkedIn provider sends. A photo whole, in its own shape; a video
+            fitted in a frame no taller than 4:5.
+            {% endcomment %}
             {% with m=media_items.0 %}
             <div class="relative bg-neutral-100">
                 {% if m.is_video %}
-                <div style="aspect-ratio: 16/9;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video>
+                <div class="bg-black" style="aspect-ratio: {{ m|feed_frame:p.account.platform|default:'16/9' }};"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-contain" muted preload="metadata"></video>
                 <div class="absolute inset-0 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-[#0A66C2]/80 flex items-center justify-center"><svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div></div>
                 {% else %}
-                <img src="{{ m.url }}" class="w-full object-cover" alt="" style="max-height: 220px;">
+                <img src="{{ m.url }}" class="block w-full object-cover" alt="" style="aspect-ratio: {{ m|feed_frame:p.account.platform|default:'auto' }};">
                 {% endif %}
             </div>
             {% endwith %}
-            {% endif %}
             {% endif %}
             <div class="px-3 py-2 border-t border-neutral-100 flex items-center justify-around text-neutral-600 text-[11px] font-medium">
                 <span class="flex items-center gap-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6.633 10.5c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 012.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 00.322-1.672V3a.75.75 0 01.75-.75A2.25 2.25 0 0116.5 4.5c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 01-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 00-1.423-.23H5.904M14.25 9h2.25M5.904 18.75c.083.205.173.405.27.602.197.4-.078.898-.523.898h-.908c-.889 0-1.713-.518-1.972-1.368a12 12 0 01-.521-3.507c0-1.553.295-3.036.831-4.398C3.387 9.953 4.167 9.5 5 9.5h.096c.5 0 .905.405.905.905 0 .714-.211 1.412-.608 2.006L4 14.25l1.904 4.5z"/></svg> {% translate "Like" %}</span>
@@ -361,41 +319,28 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
                     <div class="text-[13px] text-neutral-400 italic mb-2">{% translate "Start a thread…" %}</div>
                     {% endif %}
                     {% if media_items %}
-                    {% if media_items|length > 1 %}
-                    {# ─── Carousel ─── #}
-                    <div class="relative rounded-lg overflow-hidden mb-2" style="aspect-ratio: 4/3;" x-data="{ slide: 0, count: {{ media_items|length }} }">
-                        {% for m in media_items %}
-                        <div x-show="slide === {{ forloop.counter0 }}" class="absolute inset-0">
-                            {% if m.is_video %}
-                            <div class="relative bg-neutral-950 w-full h-full"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video></div>
+                    {% feed_strip media_items p.account.platform as strip %}
+                    {% if strip %}
+                    {# ─── Several media ─── one row swiped sideways, each tile in its own shape (3:4 to 4:3) #}
+                    <div class="feed-strip mb-2">
+                        {% for tile in strip %}
+                        <div class="feed-strip__tile" style="width: {{ tile.width }}%; aspect-ratio: {{ tile.ratio }};">
+                            {% if tile.item.is_video %}
+                            <video src="{{ tile.item.url }}#t=0.5" muted preload="metadata"></video>
                             {% else %}
-                            <img src="{{ m.url }}" class="w-full h-full object-cover" alt="">
+                            <img src="{{ tile.item.url }}" alt="">
                             {% endif %}
                         </div>
                         {% endfor %}
-                        <!-- Left arrow -->
-                        <button type="button" x-show="slide > 0" @click.stop="slide = Math.max(0, slide - 1)" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors z-10">
-                            <svg class="w-3 h-3 text-neutral-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
-                        </button>
-                        <!-- Right arrow -->
-                        <button type="button" x-show="slide < count - 1" @click.stop="slide = Math.min(count - 1, slide + 1)" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors z-10">
-                            <svg class="w-3 h-3 text-neutral-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                        </button>
-                        <!-- Dot indicators -->
-                        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                            {% for m in media_items %}
-                            <button type="button" @click.stop="slide = {{ forloop.counter0 }}" class="w-1.5 h-1.5 rounded-full transition-colors" :class="slide === {{ forloop.counter0 }} ? 'bg-neutral-900' : 'bg-white/60'"></button>
-                            {% endfor %}
-                        </div>
                     </div>
                     {% else %}
-                    {# ─── Single media ─── #}
+                    {# ─── Single media ─── whole, in its own shape; an upright one gets narrower instead of cut #}
                     {% with m=media_items.0 %}
-                    <div class="rounded-lg overflow-hidden mb-2">
+                    <div class="rounded-lg overflow-hidden mb-2{% if m.is_video %} bg-neutral-950{% endif %}" style="width: {{ m|feed_width:p.account.platform|default:'100' }}%; aspect-ratio: {{ m|feed_frame:p.account.platform|default:'auto' }};">
                         {% if m.is_video %}
-                        <div class="relative bg-neutral-950" style="aspect-ratio: 16/9;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video></div>
+                        <video src="{{ m.url }}#t=0.5" class="block w-full h-full object-cover" muted preload="metadata"></video>
                         {% else %}
-                        <img src="{{ m.url }}" class="w-full rounded-lg object-cover" alt="" style="max-height: 180px;">
+                        <img src="{{ m.url }}" class="block w-full h-full object-cover" alt="">
                         {% endif %}
                     </div>
                     {% endwith %}
@@ -432,15 +377,23 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
                     <div class="text-[13px] text-neutral-400 italic mb-2">{% translate "What's up?" %}</div>
                     {% endif %}
                     {% if media_items %}
+                    {% feed_grid media_items p.account.platform as grid %}
+                    {% if grid %}
+                    <div class="rounded-xl overflow-hidden mb-2">
+                        {% include "composer/partials/_preview_feed_grid.html" %}
+                    </div>
+                    {% else %}
+                    {# ─── Single media ─── no taller than a square: an upright one gets narrower, cut only beyond 1:2 #}
                     {% with m=media_items.0 %}
-                    <div class="rounded-xl overflow-hidden border border-neutral-300 mb-2">
+                    <div class="rounded-xl overflow-hidden border border-neutral-300 mb-2{% if m.is_video %} bg-neutral-950{% endif %}" style="width: {{ m|feed_width:p.account.platform|default:'100' }}%; aspect-ratio: {{ m|feed_frame:p.account.platform|default:'auto' }};">
                         {% if m.is_video %}
-                        <div class="relative bg-neutral-950" style="aspect-ratio: 16/9;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video></div>
+                        <video src="{{ m.url }}#t=0.5" class="block w-full h-full object-cover" muted preload="metadata"></video>
                         {% else %}
-                        <img src="{{ m.url }}" class="w-full object-cover" alt="" style="max-height: 180px;">
+                        <img src="{{ m.url }}" class="block w-full h-full object-cover" alt="">
                         {% endif %}
                     </div>
                     {% endwith %}
+                    {% endif %}
                     {% endif %}
                     <div class="flex items-center justify-between text-neutral-500 pr-4">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.25c4.97 0 9-3.694 9-8.25s-4.03-8.25-9-8.25S3 7.444 3 12c0 2.104.859 4.023 2.273 5.48.432.447.74 1.04.586 1.641a4.483 4.483 0 01-.923 1.785A5.969 5.969 0 006 21c1.282 0 2.47-.402 3.445-1.087.81.22 1.668.337 2.555.337z"/></svg>
@@ -457,11 +410,12 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
         <div class="bg-white">
             {% if media_items %}
             {% with m=media_items.0 %}
-            <div class="rounded-t-xl overflow-hidden bg-neutral-100">
+            {# The pin keeps its own shape, however tall. #}
+            <div class="rounded-t-xl overflow-hidden bg-neutral-100" style="aspect-ratio: {{ m|feed_frame:p.account.platform|default:'auto' }};">
                 {% if m.is_video %}
-                <div class="relative" style="aspect-ratio: 2/3; max-height: 260px;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video></div>
+                <video src="{{ m.url }}#t=0.5" class="block w-full h-full object-cover" muted preload="metadata"></video>
                 {% else %}
-                <img src="{{ m.url }}" class="w-full object-cover" alt="" style="aspect-ratio: 2/3; max-height: 260px;">
+                <img src="{{ m.url }}" class="block w-full h-full object-cover" alt="">
                 {% endif %}
             </div>
             {% endwith %}
@@ -489,7 +443,7 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
         </div>
 
         {% else %}
-        {# ─── Generic fallback (mastodon, google_business, etc.) #}
+        {# ─── Generic card (Mastodon, X, Google Business…) ─── tiles where the network tiles, else one media in its frame #}
         <div class="bg-white p-4">
             <div class="flex items-center gap-2.5 mb-3">
                 {% if p.account.avatar_url %}
@@ -509,16 +463,23 @@ first_comment, needs_title…), media_items, and the Facebook grid context.
             <div class="text-[13px] text-neutral-400 italic mb-3">{% translate "No caption yet…" %}</div>
             {% endif %}
             {% if media_items %}
-            {% with m=media_items.0 %}
+            {% feed_grid media_items p.account.platform as grid %}
+            {% if grid %}
             <div class="rounded-lg overflow-hidden mb-3">
+                {% include "composer/partials/_preview_feed_grid.html" %}
+            </div>
+            {% else %}
+            {% with m=media_items.0 %}
+            <div class="relative rounded-lg overflow-hidden mb-3{% if m.is_video %} bg-neutral-950{% endif %}" style="width: {{ m|feed_width:p.account.platform|default:'100' }}%; aspect-ratio: {{ m|feed_frame:p.account.platform|default:'auto' }};">
                 {% if m.is_video %}
-                <div class="relative bg-neutral-950" style="aspect-ratio: 16/9;"><video src="{{ m.url }}#t=0.5" class="w-full h-full object-cover" muted preload="metadata"></video>
-                <div class="absolute inset-0 flex items-center justify-center"><div class="w-12 h-12 rounded-full bg-black/40 flex items-center justify-center"><svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div></div>
+                <video src="{{ m.url }}#t=0.5" class="block w-full h-full object-cover" muted preload="metadata"></video>
+                <div class="absolute inset-0 flex items-center justify-center"><div class="w-12 h-12 rounded-full bg-black/40 flex items-center justify-center"><svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg></div></div>
                 {% else %}
-                <img src="{{ m.url }}" class="w-full object-cover" alt="" style="max-height: 200px;">
+                <img src="{{ m.url }}" class="block w-full h-full object-cover" alt="">
                 {% endif %}
             </div>
             {% endwith %}
+            {% endif %}
             {% endif %}
             <div class="flex items-center gap-5 text-neutral-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>

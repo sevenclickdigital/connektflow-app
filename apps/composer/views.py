@@ -124,12 +124,6 @@ logger = logging.getLogger(__name__)
 
 MAX_CSV_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB cap on CSV planner imports
 
-# Facebook's feed grid tops out at five tiles; anything past that is counted
-# on the fifth as "+N". Mirrored in the preview so the composer shows what
-# the feed will show.
-FACEBOOK_GRID_MAX_TILES = 5
-
-
 # Frame of the preview slide per format (the ordinary post keeps its media's own shape).
 PREVIEW_FORMAT_RATIOS = PlatformPost.FORMAT_RATIOS
 
@@ -140,17 +134,9 @@ def _preview_media_item(asset):
         "url": asset.file.url if asset.file else "",
         "is_video": asset.is_video,
         "filename": asset.filename,
-        # Facebook picks its grid from the first photo's shape, so the
-        # preview needs the orientation to pick the same one.
-        "is_portrait": bool(asset.width and asset.height and asset.height > asset.width),
-    }
-
-
-def _facebook_grid_context(media_items):
-    """Tiles the Facebook preview shows, and the count hidden behind the last."""
-    return {
-        "fb_grid_items": media_items[:FACEBOOK_GRID_MAX_TILES],
-        "fb_grid_overflow": max(0, len(media_items) - FACEBOOK_GRID_MAX_TILES),
+        # Width / height, None while the size is unknown: each network frames the media by
+        # its shape (composer.templatetags.feed_preview).
+        "ratio": asset.aspect_ratio,
     }
 
 
@@ -1465,7 +1451,6 @@ def compose(request, workspace_id, post_id=None):
         "target_overrides": target_overrides,
         "media_attachments": media_attachments,
         "media_items": media_items,
-        **_facebook_grid_context(media_items),
         "char_limits": char_limits,
         "automation_targets": automation_targets,
         "default_first_comment": default_first_comment,
@@ -2383,7 +2368,6 @@ def preview(request, workspace_id):
             "previews": previews,
             "workspace": workspace,
             "media_items": media_items,
-            **_facebook_grid_context(media_items),
         },
     )
 

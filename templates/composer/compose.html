@@ -265,29 +265,31 @@
     }
     .place-result:hover { background: #F5F3FF; }
 
-    /* ── Facebook feed grid ──────────────────────────────────────────
-       Facebook stopped swiping multi-photo posts: it tiles them, and the
-       tiling is picked from the photo count plus the first photo's
-       orientation. Five tiles is the ceiling — a sixth photo becomes "+1"
-       on the fifth. Each count is written out as its own template so the
-       layout can be compared against a real post rather than inferred.
+    /* ── Feed grids ──────────────────────────────────────────────────
+       How each network tiles a post with several photos. One class per
+       arrangement, named by composer.templatetags.feed_preview
+       ("<network>-<tiles>", plus the first photo's shape on Facebook) and
+       written out with the measures of real posts, so each can be compared
+       against the feed rather than inferred.
 
        Lives here rather than in the partial because htmx swaps the panel's
        innards on every keystroke; the stylesheet should not ride along. */
-    .fb-grid {
+    .feed-grid {
         display: grid;
         gap: 2px;
         background: #FFFFFF;
         overflow: hidden;
+        aspect-ratio: 1/1;
     }
-    .fb-grid__cell { position: relative; overflow: hidden; background: #F5F3FF; }
-    .fb-grid__cell img,
-    .fb-grid__cell video {
+    .feed-grid__cell { position: relative; overflow: hidden; min-width: 0; min-height: 0; background: #F5F3FF; }
+    .feed-grid__cell img,
+    .feed-grid__cell video {
+        position: absolute; inset: 0;
         width: 100%; height: 100%;
         object-fit: cover; display: block;
     }
     /* The count sits over the last tile, dimming it the way the feed does. */
-    .fb-grid__more {
+    .feed-grid__more {
         position: absolute; inset: 0;
         display: flex; align-items: center; justify-content: center;
         background: rgba(0,0,0,0.45);
@@ -295,41 +297,69 @@
         letter-spacing: -0.02em;
     }
 
-    /* Two: side by side. A landscape lead reads better stacked. */
-    .fb-grid--2 { grid-template-columns: 1fr 1fr; aspect-ratio: 16/9; }
-    .fb-grid--2.fb-grid--lead-portrait { aspect-ratio: 1/1; }
+    /* Facebook picks the tiling from the photo count and the first photo's
+       shape (wide, upright or square). Five tiles is the ceiling: a sixth
+       photo becomes "+1" on the fifth.
 
-    /* Three: the lead takes a full side, the other two split the rest. */
-    .fb-grid--3 {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
-        aspect-ratio: 1/1;
-    }
-    .fb-grid--3 .fb-grid__cell:first-child { grid-row: span 2; }
-    /* A portrait lead turns the split horizontal: wide photo up top. */
-    .fb-grid--3.fb-grid--lead-portrait { aspect-ratio: 4/3; }
-    .fb-grid--3.fb-grid--lead-portrait .fb-grid__cell:first-child {
-        grid-row: auto; grid-column: span 2;
-    }
+       Two. Wide: one over the other. Upright (3:4 and taller): two tall
+       halves. Anything between, a 4:5 pair included: two squares. */
+    .feed-grid--facebook-2-landscape { grid-template-rows: 1fr 1fr; }
+    .feed-grid--facebook-2-portrait { grid-template-columns: 1fr 1fr; }
+    .feed-grid--facebook-2-square { grid-template-columns: 1fr 1fr; aspect-ratio: 2/1; }
 
-    /* Four: the even 2x2. */
-    .fb-grid--4 {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
-        aspect-ratio: 1/1;
-    }
+    /* Three. Wide: the first across the top, two thirds of the height.
+       Upright: the first down the left, two thirds of the width. Square:
+       the first across the top half. The other two share what is left. */
+    .feed-grid--facebook-3-landscape { grid-template-columns: 1fr 1fr; grid-template-rows: 2fr 1fr; }
+    .feed-grid--facebook-3-landscape .feed-grid__cell:first-child { grid-column: span 2; }
+    .feed-grid--facebook-3-portrait { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+    .feed-grid--facebook-3-portrait .feed-grid__cell:first-child { grid-row: span 2; }
+    .feed-grid--facebook-3-square { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .feed-grid--facebook-3-square .feed-grid__cell:first-child { grid-column: span 2; }
 
-    /* Five and up: two across the top, three along the bottom. */
-    .fb-grid--5 {
-        grid-template-columns: repeat(6, 1fr);
-        grid-template-rows: 1.25fr 1fr;
-        aspect-ratio: 1/1;
+    /* Four. As three, with three squares along the bottom or down the
+       right; four squares when the first is one. */
+    .feed-grid--facebook-4-landscape { grid-template-columns: repeat(3, 1fr); grid-template-rows: 2fr 1fr; }
+    .feed-grid--facebook-4-landscape .feed-grid__cell:first-child { grid-column: span 3; }
+    .feed-grid--facebook-4-portrait { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, 1fr); }
+    .feed-grid--facebook-4-portrait .feed-grid__cell:first-child { grid-row: span 3; }
+    .feed-grid--facebook-4-square { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+    /* Five and up. Upright or square: two squares over three, five sixths
+       as tall as wide. Wide: two squares down the left, three tiles down
+       the right. */
+    .feed-grid--facebook-5-square { grid-template-columns: repeat(6, 1fr); grid-template-rows: 3fr 2fr; aspect-ratio: 6/5; }
+    .feed-grid--facebook-5-square .feed-grid__cell:nth-child(-n+2) { grid-column: span 3; }
+    .feed-grid--facebook-5-square .feed-grid__cell:nth-child(n+3) { grid-column: span 2; }
+    .feed-grid--facebook-5-landscape { grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(6, 1fr); }
+    .feed-grid--facebook-5-landscape .feed-grid__cell:nth-child(-n+2) { grid-row: span 3; }
+    .feed-grid--facebook-5-landscape .feed-grid__cell:nth-child(n+3) { grid-row: span 2; }
+
+    /* Bluesky, Mastodon and X share one arrangement up to four photos: two
+       side by side; three as one down the left and two down the right;
+       four as two rows of two. What changes is the box: Bluesky's is twice
+       as wide as tall (3:2 for four), Mastodon's 3:2, X's 16:9. */
+    .feed-grid--bluesky-2, .feed-grid--bluesky-3 { aspect-ratio: 2/1; gap: 4px; }
+    .feed-grid--bluesky-4 { aspect-ratio: 3/2; gap: 4px; }
+    .feed-grid[class*="feed-grid--mastodon-"] { aspect-ratio: 3/2; }
+    .feed-grid[class*="feed-grid--x-"] { aspect-ratio: 16/9; }
+    .feed-grid--bluesky-2, .feed-grid--mastodon-2, .feed-grid--x-2 { grid-template-columns: 1fr 1fr; }
+    .feed-grid--bluesky-3, .feed-grid--mastodon-3, .feed-grid--x-3,
+    .feed-grid--bluesky-4, .feed-grid--mastodon-4, .feed-grid--x-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    .feed-grid--bluesky-3 .feed-grid__cell:first-child,
+    .feed-grid--mastodon-3 .feed-grid__cell:first-child,
+    .feed-grid--x-3 .feed-grid__cell:first-child { grid-row: span 2; }
+
+    /* A row of photos swiped sideways (Threads): each tile's width and
+       shape come from feed_preview. */
+    .feed-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+    .feed-strip__tile { position: relative; flex: none; overflow: hidden; border-radius: 8px; background: #F5F3FF; }
+    .feed-strip__tile img,
+    .feed-strip__tile video {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover; display: block;
     }
-    .fb-grid--5 .fb-grid__cell:nth-child(1),
-    .fb-grid--5 .fb-grid__cell:nth-child(2) { grid-column: span 3; }
-    .fb-grid--5 .fb-grid__cell:nth-child(3),
-    .fb-grid--5 .fb-grid__cell:nth-child(4),
-    .fb-grid--5 .fb-grid__cell:nth-child(5) { grid-column: span 2; }
 
     /* Preview panel cards */
     .preview-card {
