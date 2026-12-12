@@ -10,8 +10,9 @@ gets this card back) and view_url (the post on its network, or empty).
 {% endcomment %}
 {% timezone display_timezone %}
 <div class="cal-post-card-grid" x-data="{ editing: false }">
-    <div class="p-4 min-w-0">
-        <div class="flex items-center gap-2.5 mb-3 min-w-0">
+    {% comment %}The account stays in view; the art and the caption scroll under it (.cal-post-card-scroll).{% endcomment %}
+    <div class="cal-post-card-main min-w-0">
+        <div class="flex items-center gap-2.5 px-4 pt-4 pb-3 min-w-0">
             <div class="relative flex-shrink-0">
                 {% if account.avatar_url %}
                 <img src="{{ account.avatar_url }}" alt="" class="w-9 h-9 rounded-full object-cover ring-1 ring-neutral-300">
@@ -25,6 +26,7 @@ gets this card back) and view_url (the post on its network, or empty).
             <span class="text-sm font-semibold text-neutral-900 truncate">{{ account.account_name|default:account.account_handle }}</span>
         </div>
 
+        <div class="cal-post-card-scroll px-4 pb-4">
         {% if media %}
         <div class="relative rounded-lg overflow-hidden bg-neutral-100" style="aspect-ratio: {% if pp.format == 'story' or pp.format == 'reel' or pp.format == 'short' %}9/16; max-height: 320px; margin: 0 auto{% else %}1/1{% endif %};">
             {% if media.is_video %}
@@ -39,7 +41,7 @@ gets this card back) and view_url (the post on its network, or empty).
         {% endif %}
 
         {% with caption=pp.effective_caption %}
-        <p x-show="!editing" class="text-xs text-neutral-700 whitespace-pre-wrap break-words {% if media %}mt-3{% endif %}" style="display: -webkit-box; -webkit-line-clamp: {% if media %}3{% else %}10{% endif %}; -webkit-box-orient: vertical; overflow: hidden;">{% if caption %}{{ caption }}{% else %}<span class="italic text-neutral-500">{% translate "(no caption)" %}</span>{% endif %}</p>
+        <p x-show="!editing" class="text-xs text-neutral-700 whitespace-pre-wrap break-words {% if media %}mt-3{% endif %}">{% if caption %}{{ caption }}{% else %}<span class="italic text-neutral-500">{% translate "(no caption)" %}</span>{% endif %}</p>
         {% endwith %}
         {% if can_edit_text %}
         <form x-show="editing" x-cloak class="{% if media %}mt-3{% endif %}"
@@ -55,6 +57,7 @@ gets this card back) and view_url (the post on its network, or empty).
             </div>
         </form>
         {% endif %}
+        </div>
     </div>
 
     <div class="cal-post-card-side">

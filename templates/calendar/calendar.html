@@ -268,8 +268,16 @@
     .cal-card-action.is-primary:hover { background: var(--brand-800); }
     .cal-post-card-side { border-top: 1px solid #E5E7EB; }
     @media (min-width: 640px) {
-        .cal-post-card-grid { grid-template-columns: 1.2fr 1fr; }
-        .cal-post-card-side { border-top: 0; border-left: 1px solid #E5E7EB; }
+        /* Side by side, the card keeps one height whatever the caption's length:
+           the art and the caption scroll in their own column, under the account's
+           name, and the details and actions beside them stay in view. On a short
+           screen it stops at the floating card's own limit, less its border. */
+        .cal-post-card-grid { grid-template-columns: 1.2fr 1fr; grid-template-rows: minmax(0, 1fr); max-height: min(550px, calc(100vh - 26px)); }
+        .cal-post-card-main { display: flex; flex-direction: column; min-height: 0; }
+        .cal-post-card-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+        .cal-post-card-side { border-top: 0; border-left: 1px solid #E5E7EB; min-height: 0; overflow-y: auto; }
+        /* In a day's window the card also shares the height with the window's padding and its "Back". */
+        .cal-day-modal .cal-post-card-grid { max-height: min(550px, calc(100vh - 7rem - 2px)); }
     }
 
     /* Status colors */
