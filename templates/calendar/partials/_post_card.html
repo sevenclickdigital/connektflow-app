@@ -2,8 +2,8 @@
 {% comment %}
 What a calendar chip opens: the post as it goes out on this account (left), its
 type, dates and status, and the actions on it (right).
-Expects: workspace, pp (PlatformPost), account, media (MediaAsset or None),
-media_count, type_label, display_timezone, can_clone, can_automate, can_delete,
+Expects: workspace, pp (PlatformPost), account, media_items (the MediaAssets it
+goes out with, in order), type_label, display_timezone, can_clone, can_automate, can_delete,
 can_edit_text (the live post's text can be changed on its network: the "Edit text"
 action swaps the caption for a form that posts to calendar:post_card_edit_text and
 gets this card back) and view_url (the post on its network, or empty).
@@ -27,24 +27,45 @@ gets this card back) and view_url (the post on its network, or empty).
         </div>
 
         <div class="cal-post-card-scroll px-4 pb-4">
-        {% if media %}
-        <div class="relative rounded-lg overflow-hidden bg-neutral-100" style="aspect-ratio: {% if pp.format == 'story' or pp.format == 'reel' or pp.format == 'short' %}9/16; max-height: 320px; margin: 0 auto{% else %}1/1{% endif %};">
-            {% if media.is_video %}
-            <video src="{{ media.file.url }}#t=0.5" class="absolute inset-0 w-full h-full object-cover" muted preload="metadata"></video>
-            {% else %}
-            <img src="{{ media.file.url }}" alt="" class="absolute inset-0 w-full h-full object-cover">
-            {% endif %}
-            {% if media_count > 1 %}
-            <span class="absolute text-[10px] font-semibold text-white rounded-full px-2 py-0.5" style="top: 8px; right: 8px; background: rgba(28,25,23,.7);">1/{{ media_count }}</span>
+        {% if media_items %}
+        {% comment %}
+        Every attachment as a frame of its own, stepped through by the arrows over
+        the art. Of the images, only the one on screen and the one after it are
+        fetched: the next is there when asked for, and a long carousel is not
+        downloaded at once.
+        {% endcomment %}
+        <div class="relative rounded-lg overflow-hidden bg-neutral-100" style="aspect-ratio: {% if pp.format == 'story' or pp.format == 'reel' or pp.format == 'short' %}9/16; max-height: 320px; margin: 0 auto{% else %}1/1{% endif %};"
+             x-data="{ slide: 0, count: {{ media_items|length }} }">
+            {% for media in media_items %}
+            <div class="absolute inset-0" x-show="slide === {{ forloop.counter0 }}"{% if not forloop.first %} x-cloak{% endif %}>
+                {% if media.is_video %}
+                <video src="{{ media.file.url }}#t=0.5" class="absolute inset-0 w-full h-full object-cover" muted preload="metadata"></video>
+                {% else %}
+                <img src="{{ media.file.url }}" alt="" class="absolute inset-0 w-full h-full object-cover"
+                     {% if not forloop.first %}loading="lazy" :loading="slide + 1 >= {{ forloop.counter0 }} ? 'eager' : 'lazy'"{% endif %}>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% if media_items|length > 1 %}
+            <span class="absolute text-[10px] font-semibold text-white rounded-full px-2 py-0.5 tabular-nums" style="top: 8px; right: 8px; background: rgba(28,25,23,.7);"
+                  x-text="(slide + 1) + '/' + count">1/{{ media_items|length }}</span>
+            <button type="button" x-show="slide > 0" x-cloak @click="slide = Math.max(0, slide - 1)" aria-label="{% translate 'Previous' %}"
+                    class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center text-neutral-800 hover:bg-white transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button type="button" x-show="slide < count - 1" @click="slide = Math.min(count - 1, slide + 1)" aria-label="{% translate 'Next' %}"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center text-neutral-800 hover:bg-white transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
             {% endif %}
         </div>
         {% endif %}
 
         {% with caption=pp.effective_caption %}
-        <p x-show="!editing" class="text-xs text-neutral-700 whitespace-pre-wrap break-words {% if media %}mt-3{% endif %}">{% if caption %}{{ caption }}{% else %}<span class="italic text-neutral-500">{% translate "(no caption)" %}</span>{% endif %}</p>
+        <p x-show="!editing" class="text-xs text-neutral-700 whitespace-pre-wrap break-words {% if media_items %}mt-3{% endif %}">{% if caption %}{{ caption }}{% else %}<span class="italic text-neutral-500">{% translate "(no caption)" %}</span>{% endif %}</p>
         {% endwith %}
         {% if can_edit_text %}
-        <form x-show="editing" x-cloak class="{% if media %}mt-3{% endif %}"
+        <form x-show="editing" x-cloak class="{% if media_items %}mt-3{% endif %}"
               hx-post="{% url 'calendar:post_card_edit_text' workspace_id=workspace.id platform_post_id=pp.id %}"
               hx-target="closest .cal-post-card-grid" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
             {% translate "Post text" as text_label %}

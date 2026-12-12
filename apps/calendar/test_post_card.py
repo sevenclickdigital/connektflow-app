@@ -7,8 +7,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.composer.models import PlatformPost
+from apps.composer.models import PlatformPost, PostMedia
 from apps.composer.tests.test_account_scope import AccountScopeTestsBase
+from apps.media_library.models import MediaAsset
 from apps.members.models import WorkspaceMembership
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
@@ -57,6 +58,26 @@ class PostCardTests(AccountScopeTestsBase):
 
         self.assertIn("Instagram Stories", body)
         self.assertNotIn("/flow/", body)
+
+    def test_the_card_steps_through_every_media_in_the_posts_order(self):
+        second = self._attach(MediaAsset.MediaType.IMAGE, "second.jpg", post=self.post)
+        first = self._attach(MediaAsset.MediaType.IMAGE, "first.jpg", post=self.post)
+        PostMedia.objects.filter(media_asset=second).update(position=1)
+
+        body = self._card(self.feed).content.decode()
+
+        self.assertLess(body.index(first.file.url), body.index(second.file.url))
+        self.assertIn("1/2", body)
+        self.assertIn('aria-label="Previous"', body)
+        self.assertIn('aria-label="Next"', body)
+
+    def test_a_single_media_gets_no_arrows(self):
+        only = self._attach(MediaAsset.MediaType.IMAGE, "only.jpg", post=self.post)
+
+        body = self._card(self.feed).content.decode()
+
+        self.assertIn(only.file.url, body)
+        self.assertNotIn('aria-label="Next"', body)
 
     def test_another_workspaces_post_is_not_found(self):
         other = Workspace.objects.create(organization=self.org, name="Other")

@@ -238,7 +238,13 @@
     }
     .post-chip--compact .chip-thumb { width: 26px; height: 16px; border-radius: 4px; margin-left: auto; }
     .post-chip--compact .cal-select-box { width: 12px; height: 12px; }
-    .post-chip.is-card-open { box-shadow: 0 0 0 2px #7C3AED; }
+    /* The chip whose card is open: the brand's border and a halo around it, over the chips beside it. */
+    .post-chip.is-card-open {
+        position: relative; z-index: 1; border-color: var(--primary);
+        box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--primary-ring);
+    }
+    /* It stays where the card's arrow points, pointer over it or not. */
+    .post-chip.is-card-open:hover { transform: none; }
 
     /* Add menu of a day cell and the card a chip opens — both float over the grid. */
     .cal-float {
@@ -254,6 +260,13 @@
     .cal-add-menu-item:hover { background: #F5F3FF; color: #0F172A; }
     .cal-add-menu-item svg { width: 16px; height: 16px; color: #64748B; flex-shrink: 0; }
     .cal-post-card { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+    /* The post card's outline is drawn stronger than the add menu's, and runs on into the
+       arrow that points at its chip (placed by _cardPlacement): the arrow stands one pixel
+       over the card, so the card's border opens into it. */
+    .cal-post-card { border-color: var(--border-hover); }
+    .cal-post-card-arrow { position: fixed; z-index: 66; width: 9px; height: 18px; pointer-events: none; }
+    .cal-post-card-arrow.is-flipped { transform: scaleX(-1); }
+    .cal-post-card-arrow path { fill: #fff; stroke: var(--border-hover); stroke-linejoin: round; }
     .cal-post-card-grid { display: grid; grid-template-columns: 1fr; }
     /* Post card actions: rows like the details list (icon column, left-aligned text). */
     .cal-card-action {
@@ -806,7 +819,7 @@ function calendarApp() {
             let resizeTimer = null;
             window.addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => this.fitDayCells(), 120);
+                resizeTimer = setTimeout(() => { this.fitDayCells(); this.placePostCard(); }, 120);
             });
             // A bulk action reloads the grid; keep an open day list in step with it.
             document.body.addEventListener('calendarRefresh', () => {
@@ -821,6 +834,9 @@ function calendarApp() {
                     e.stopPropagation();
                 }
             }, true);
+            // The post card's height changes with what is in it (its content arriving, the
+            // text form opened): it is placed again each time, so its arrow stays on its edge.
+            new ResizeObserver(() => this.placePostCard()).observe(this.$refs.postCard);
             // A floating card or menu would stay behind while what it points at scrolls away.
             document.addEventListener('scroll', (e) => {
                 if (e.target.closest && e.target.closest('.cal-float')) return;
@@ -1009,8 +1025,9 @@ function calendarApp() {
             window.location.href = '{% url "tasks:board" workspace_id=workspace.id %}?new=1&day=' + this.addMenu.date;
         },
 
-        // The card a chip opens. Loaded on demand, placed beside the chip.
-        postCard: { open: false, style: {}, chip: null },
+        // The card a chip opens. Loaded on demand, placed beside the chip, with an arrow
+        // on its edge that points at the chip.
+        postCard: { open: false, style: {}, arrow: null, chip: null },
 
         openPostCard(e, chip) {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -1020,34 +1037,60 @@ function calendarApp() {
             this.closePostCard();
             this.addMenu.open = false;
             chip.classList.add('is-card-open');
-            this.postCard = { open: true, style: this._cardStyle(chip, 0), chip };
+            this.postCard = { open: true, chip, ...this._cardPlacement(chip, 0) };
             const body = document.getElementById('cal-post-card-body');
             body.innerHTML = '<div class="p-8 text-center text-xs text-neutral-500">' + body.dataset.loading + '</div>';
-            htmx.ajax('GET', chip.dataset.cardUrl, { target: body, swap: 'innerHTML' }).then(() => {
-                if (this.postCard.chip === chip) {
-                    this.postCard.style = this._cardStyle(chip, body.parentElement.offsetHeight);
-                }
-            });
+            htmx.ajax('GET', chip.dataset.cardUrl, { target: body, swap: 'innerHTML' });
+        },
+
+        // When the card's or the window's size changes (init): both move what the card
+        // and its arrow line up with.
+        placePostCard() {
+            const chip = this.postCard.chip;
+            if (!chip) return;
+            // A chip its cell no longer has room for: the card stays, with nothing to point at.
+            if (!chip.getClientRects().length) { this.postCard.arrow = null; return; }
+            Object.assign(this.postCard, this._cardPlacement(chip, this.$refs.postCard.offsetHeight));
         },
 
         closePostCard() {
             if (this.postCard.chip) this.postCard.chip.classList.remove('is-card-open');
-            this.postCard = { open: false, style: {}, chip: null };
+            this.postCard = { open: false, style: {}, arrow: null, chip: null };
         },
 
-        // Right of the chip when it fits, else left of it. Its bottom lines up with the
-        // chip's, so it opens upwards; kept inside the viewport.
-        _cardStyle(chip, height) {
+        // Right of the chip when it fits, else left of it, and ending a little below it:
+        // the card opens upwards, and the arrow meets the chip on the straight part of
+        // the card's edge. Kept inside the viewport. No arrow when the card cannot stand
+        // beside the chip (a narrow screen) or the chip is level with one of its corners.
+        _cardPlacement(chip, height) {
             const r = chip.getBoundingClientRect();
             const width = Math.min(600, window.innerWidth - 24);
-            let left = r.right + 8;
-            if (left + width > window.innerWidth - 12) left = r.left - width - 8;
-            left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+            // The room between chip and card, which the arrow crosses; how far below the
+            // chip's middle the card ends; and the closest the arrow's middle gets to the
+            // card's top or bottom (the rounded corner plus half the arrow).
+            const gap = 14;
+            const below = 28;
+            const corner = 21;
+            const middle = Math.round(r.top + r.height / 2);
+            let onRight = true;
+            let left = r.right + gap;
+            if (left + width > window.innerWidth - 12) { left = r.left - width - gap; onRight = false; }
+            const beside = left >= 12 && left + width <= window.innerWidth - 12;
+            left = Math.round(Math.max(12, Math.min(left, window.innerWidth - width - 12)));
             // Anchored by its bottom, so the card grows upwards while it loads; when it
             // would run past the top of the screen it starts at the top instead.
-            if (height > r.bottom - 12) return { top: '12px', bottom: 'auto', left: left + 'px' };
-            const bottom = Math.max(12, window.innerHeight - r.bottom);
-            return { top: 'auto', bottom: bottom + 'px', left: left + 'px' };
+            const bottom = Math.min(window.innerHeight - 12, middle + below);
+            const fromTop = height > bottom - 12;
+            const style = fromTop
+                ? { top: '12px', bottom: 'auto', left: left + 'px' }
+                : { top: 'auto', bottom: (window.innerHeight - bottom) + 'px', left: left + 'px' };
+            const level = fromTop
+                ? middle - corner >= 12 && middle + corner <= 12 + height
+                : middle + corner <= bottom;
+            const arrow = beside && level
+                ? { flipped: !onRight, style: { top: (middle - 9) + 'px', left: (onRight ? left - 8 : left + width - 1) + 'px' } }
+                : null;
+            return { style, arrow };
         },
 
         rescheduleChip(platformPostId, newDatetime) {

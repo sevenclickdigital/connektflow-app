@@ -48,7 +48,7 @@ Toolbar card (_period_toolbar.html): month navigation, month picker, special dat
     </div>
 
     <!-- Card of the post a chip was clicked on (filled by calendar:post_card) -->
-    <div x-show="postCard.open" x-cloak class="cal-float cal-post-card" :style="postCard.style"
+    <div x-show="postCard.open" x-cloak x-ref="postCard" class="cal-float cal-post-card" :style="postCard.style"
          role="dialog" aria-label="{% translate 'Post details' %}"
          @click.outside="if (!$event.target.closest('.post-chip')) closePostCard()"
          @keydown.escape.window="closePostCard()">
@@ -58,6 +58,10 @@ Toolbar card (_period_toolbar.html): month navigation, month picker, special dat
         </button>
         <div id="cal-post-card-body" data-loading="{% translate 'Loading…' %}"></div>
     </div>
+    <svg x-show="postCard.open && postCard.arrow" x-cloak class="cal-post-card-arrow" :class="postCard.arrow && postCard.arrow.flipped && 'is-flipped'"
+         :style="postCard.arrow ? postCard.arrow.style : {}" viewBox="0 0 9 18" aria-hidden="true">
+        <path d="M9 .5 1 9l8 8.5"/>
+    </svg>
     {% include "calendar/partials/_delete_post_modal.html" %}
 
     {% comment %}Pop-up of one day of the month grid: its posts (calendar:day_posts), then a post's
