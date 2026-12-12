@@ -224,17 +224,15 @@
     .media-thumb .retry-btn:hover { background: rgba(0,0,0,0.65); }
 
     /* ── Drag to reorder the carousel ──────────────────────────────── */
+    /* A thumbnail is dragged by its move handle alone, so only the handle
+       says so (its grab cursor, _media_thumb_styles.html) and only there is
+       the browser kept from panning the page under a finger. */
     .media-thumb[data-media-id] {
-        cursor: grab;
-        /* The thumbnail is a drag handle, so the browser must not start a
-           text selection or a pan gesture from it. */
-        touch-action: none;
         -webkit-user-select: none;
         user-select: none;
         transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
     }
-    /* Only hint "draggable" once there is an order to change. */
-    #media-list .media-thumb[data-media-id]:only-of-type { cursor: default; }
+    #media-list .thumb-move { touch-action: none; }
 
     /* The lifted thumbnail: out of flow, following the pointer. */
     .media-thumb.dragging {
@@ -662,10 +660,12 @@
                             {% comment %}
                             display:contents keeps appended thumbs flowing in this row.
                             The drag handlers reorder children here; mediaOrder below
-                            carries the result into the save.
+                            carries the result into the save. The browser's own drag
+                            is refused: a photo pressed and moved would leave as a
+                            ghost that drops nowhere, as if it were being reordered.
                             {% endcomment %}
                             <div id="media-list" class="contents"
-                                 @pointerdown="onMediaPointerDown($event)">
+                                 @pointerdown="onMediaPointerDown($event)" @dragstart.prevent>
                                 {% if post %}
                                     {% include "composer/partials/media_list.html" %}
                                 {% elif pending_assets %}
@@ -4127,13 +4127,13 @@ function composerApp() {
         },
 
         // --- Carousel reordering -------------------------------------
-        // A thumbnail is dragged to its place in the carousel (static/js/pointer-sort.js),
-        // never from its remove, settings or menu buttons.
+        // A thumbnail is dragged to its place in the carousel (static/js/pointer-sort.js)
+        // by its move handle, and from nowhere else on it.
         onMediaPointerDown(event) {
             window.pointerSort(event, {
                 list: document.getElementById('media-list'),
                 items: '.media-thumb[data-media-id]',
-                ignore: '.remove-btn, .thumb-actions button, .thumb-menu',
+                handle: '.thumb-move',
                 liftedClass: 'dragging',
                 gapClass: 'media-thumb media-placeholder',
                 sorted: () => this.syncMediaOrder(),

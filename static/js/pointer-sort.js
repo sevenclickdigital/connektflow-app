@@ -11,13 +11,16 @@
 //     list,        // the row: the element whose children are ordered
 //     items,       // selector of the children that hold a place in the order
 //     grab,        // selector of the children that can be lifted (default: items)
+//     handle,      // selector of what, inside a child, starts a drag (default: anywhere in it)
 //     ignore,      // selector of what, inside a child, never starts a drag (its buttons)
 //     liftedClass, // class of the child while it follows the pointer
 //     gapClass,    // classes of the gap it will drop into
 //     sorted,      // called with the row after a drop
 //   })
 //
-// The page styles the lifted child (position: fixed, pointer-events: none) and the gap.
+// The page styles the lifted child (position: fixed, pointer-events: none) and the gap, and
+// keeps the browser's own drag out of the row (dragstart prevented on it): an image pressed
+// and moved is otherwise dragged natively, which cancels the pointer before the child lifts.
 (function () {
     'use strict';
 
@@ -122,11 +125,16 @@
     }
 
     window.pointerSort = function (event, options) {
-        // Left button only, never from a control inside the child, and one drag at a time.
+        // Left button only, never from a control inside the child (from its handle alone, when
+        // it has one), and one drag at a time.
         if (drag || event.button !== 0 || (options.ignore && event.target.closest(options.ignore))) return;
         var list = options.list;
         var child = list ? event.target.closest(options.items) : null;
         if (!child || child.parentElement !== list || !child.matches(options.grab || options.items)) return;
+        if (options.handle) {
+            var handle = event.target.closest(options.handle);
+            if (!handle || !child.contains(handle)) return;
+        }
         // A single child has no order to change.
         if (list.querySelectorAll(options.items).length < 2) return;
 
