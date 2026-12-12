@@ -9,7 +9,7 @@ proposal.
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -241,6 +241,81 @@ class ProposedPublishAtSaveTests(TestCase):
         self.assertIsNone(post.proposed_publish_at)
         self.assertEqual(post.scheduled_at, when)
         self.assertTrue(post.platform_posts.filter(status="scheduled").exists())
+
+    def _scheduled_post(self, when):
+        post = Post.objects.create(workspace=self.ws, author=self.user, caption="x", scheduled_at=when)
+        row = PlatformPost.objects.create(post=post, social_account=self.sa, status="scheduled", scheduled_at=when)
+        return post, row
+
+    def _back_to_draft(self, post, **extra):
+        data = {
+            "action": "back_to_draft",
+            "caption": "x",
+            "tags": "",
+            "selected_accounts": str(self.sa.id),
+            "scheduled_date": "2027-09-01",
+            "scheduled_time": "09:00",
+        }
+        data.update(extra)
+        return self.client.post(self._edit_save_url(post.id), data=data)
+
+    def test_back_to_draft_takes_the_post_out_of_the_schedule_and_keeps_its_day(self):
+        post, row = self._scheduled_post(PROPOSED_LOCAL)
+
+        resp = self._back_to_draft(post, caption="edited on the way out")
+
+        self.assertIn(resp.status_code, (200, 204, 302))
+        row.refresh_from_db()
+        self.assertEqual(row.status, "draft")
+        self.assertIsNone(row.scheduled_at)
+        post = Post.objects.get(pk=post.pk)
+        self.assertEqual(post.caption, "edited on the way out")
+        # Nothing left for the publisher's fallback to the post's own time.
+        self.assertIsNone(post.scheduled_at)
+        self.assertEqual(post.proposed_publish_at, PROPOSED_LOCAL)
+
+    def test_back_to_draft_leaves_a_published_sibling_alone(self):
+        post, row = self._scheduled_post(PROPOSED_LOCAL)
+        other = SocialAccount.objects.create(
+            workspace=self.ws,
+            platform="bluesky",
+            account_platform_id="bs-1",
+            account_name="Bluesky",
+            connection_status=SocialAccount.ConnectionStatus.CONNECTED,
+        )
+        live = PlatformPost.objects.create(
+            post=post, social_account=other, status="published", published_at=timezone.now()
+        )
+
+        resp = self._back_to_draft(post, selected_accounts=f"{self.sa.id},{other.id}")
+
+        self.assertIn(resp.status_code, (200, 204, 302))
+        row.refresh_from_db()
+        live.refresh_from_db()
+        self.assertEqual((row.status, live.status), ("draft", "published"))
+
+    def test_back_to_draft_on_a_post_no_longer_scheduled_is_refused(self):
+        post = create_post(workspace=self.ws, social_account=self.sa, caption="x", status="draft", author=self.user)
+
+        resp = self._back_to_draft(post, caption="typed on a stale page")
+
+        self.assertEqual(resp.status_code, 409)
+        self.assertIn("schedule", resp.json()["errors"])
+        post.refresh_from_db()
+        self.assertEqual(post.caption, "x")
+
+    def test_only_a_scheduled_post_offers_back_to_draft(self):
+        scheduled, _row = self._scheduled_post(timezone.now() + timedelta(days=30))
+        draft = create_post(workspace=self.ws, social_account=self.sa, caption="x", status="draft", author=self.user)
+
+        def offered(post):
+            resp = self.client.get(
+                reverse("composer:compose_edit", kwargs={"workspace_id": self.ws.id, "post_id": post.id})
+            )
+            return resp.context["show_back_to_draft_button"], 'value="back_to_draft"' in resp.content.decode()
+
+        self.assertEqual(offered(scheduled), (True, True))
+        self.assertEqual(offered(draft), (False, False))
 
     def test_edit_prefills_the_proposed_time(self):
         post = create_post(
@@ -474,3 +549,33 @@ class ProposedDraftOnCalendarTests(TestCase):
 
         day = next(d for week in weeks for d in week if d["date"] == PROPOSED_LOCAL.date())
         self.assertIn(post.id, [pp.post_id for pp in day["posts"]])
+
+
+class BackToDraftCommitsTests(TransactionTestCase):
+    """Back to draft locks the rows it moves, so it has to work where a request
+    runs: outside any transaction of the caller's."""
+
+    def test_back_to_draft_runs_without_a_surrounding_transaction(self):
+        user = User.objects.create_user(
+            email="owner@example.com", password="testpass123", tos_accepted_at=timezone.now()
+        )
+        org, ws, sa = _make_workspace()
+        OrgMembership.objects.create(user=user, organization=org, org_role=OrgMembership.OrgRole.OWNER)
+        WorkspaceMembership.objects.create(
+            user=user, workspace=ws, workspace_role=WorkspaceMembership.WorkspaceRole.OWNER
+        )
+        when = timezone.now() + timedelta(days=30)
+        post = Post.objects.create(workspace=ws, author=user, caption="x", scheduled_at=when)
+        row = PlatformPost.objects.create(post=post, social_account=sa, status="scheduled", scheduled_at=when)
+        self.client.force_login(user)
+
+        resp = self.client.post(
+            reverse("composer:save_post_edit", kwargs={"workspace_id": ws.id, "post_id": post.id}),
+            data={"action": "back_to_draft", "caption": "x", "tags": "", "selected_accounts": str(sa.id)},
+        )
+
+        self.assertIn(resp.status_code, (200, 204, 302))
+        row.refresh_from_db()
+        post.refresh_from_db()
+        self.assertEqual(row.status, "draft")
+        self.assertIsNone(post.scheduled_at)

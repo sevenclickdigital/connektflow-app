@@ -115,6 +115,7 @@ from .services import (
     template_text,
     templates_for,
     toggle_template_favorite,
+    unschedule_post,
     update_idea,
     usable_media_types,
 )
@@ -1354,6 +1355,9 @@ def compose(request, workspace_id, post_id=None):
         post.scheduled_at is not None
         or any(pp.status in ("scheduled", "publishing", "published") for pp in platform_post_list)
     )
+    # "Back to draft" is offered while this composer holds a scheduled row, the
+    # same rows ``unschedule_post`` moves for its save action.
+    show_back_to_draft_button = not post_is_readonly and any(pp.status == "scheduled" for pp in scoped_platform_posts)
 
     # Approval history and comments for existing posts
     approval_history = []
@@ -1470,6 +1474,7 @@ def compose(request, workspace_id, post_id=None):
         "workflow_mode": workflow_mode,
         "show_submit_button": show_submit_button,
         "show_resubmit_button": show_resubmit_button,
+        "show_back_to_draft_button": show_back_to_draft_button,
         "approval_history": approval_history,
         "latest_feedback": latest_feedback,
         "post_comments": post_comments,
@@ -1955,12 +1960,25 @@ def save_post(request, workspace_id, post_id=None):
                 },
             )
         return redirect("composer:compose_edit", workspace_id=workspace.id, post_id=post.id)
+    elif action == "back_to_draft":
+        # Before the save, not after: the review rules further down would send
+        # a scheduled row whose content this save changed to review, not to the
+        # draft that was asked for.
+        if not unschedule_post(post, account_id=_get_account_scope(request)):
+            return JsonResponse(
+                {"errors": {"schedule": _("This post is no longer scheduled. Reload the page to see its status.")}},
+                status=409,
+            )
+        # Out of the schedule, the panel's date and time are a proposal again,
+        # which keeps the draft on its day of the calendar.
+        _capture_proposed_publish_at(post, post_id, workspace, form)
     elif action == "save_draft":
         # The Schedule Post panel doubles as the proposed-time picker for a
         # draft; capture it (or clear it when blank) before the save below.
         _capture_proposed_publish_at(post, post_id, workspace, form)
-    # Fall through (save_draft / unknown action): persist below; existing
-    # children are left as-is, new children default to draft via initial_status.
+    # Fall through (back_to_draft / save_draft / unknown action): persist below;
+    # existing children are left as-is, new children default to draft via
+    # initial_status.
 
     post.save()
 

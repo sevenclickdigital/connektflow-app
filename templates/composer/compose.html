@@ -387,6 +387,14 @@
     @media (min-width: 640px) {
         .action-bar { padding: 0 16px 0 20px; gap: 8px; }
     }
+    /* A scheduled post has one button more ("Back to draft") than a narrow bar
+       holds. What gives way, in this order: the label of the save beside it,
+       the autosave note, then its own label. The widths are the bar's own,
+       because the sidebar changes them as much as the window does. */
+    .action-bar.has-back-to-draft { container-type: inline-size; }
+    @container (max-width: 920px) { .has-back-to-draft .action-label-save { display: none; } }
+    @container (max-width: 795px) { .has-back-to-draft #autosave-status > * { display: none; } }
+    @container (max-width: 680px) { .has-back-to-draft .action-label-back { display: none; } }
 
     /* Subtle entrance animation - uses 'both' but resets transform at 100% to avoid
        creating a permanent stacking context (which traps z-index of child popovers). */
@@ -1828,7 +1836,7 @@
             </div>
 
             <!-- ── Action Bar ─────────────────────────────────────── -->
-            <div class="action-bar">
+            <div class="action-bar{% if show_back_to_draft_button %} has-back-to-draft{% endif %}">
                 {% if is_edit %}
                 <!-- Delete Post -->
                 <button type="button" @click="$dispatch('open-delete-modal')"
@@ -1856,11 +1864,25 @@
                         class="flex-shrink-0 px-3 py-1.5 rounded-full border border-brand-300 text-brand-800 text-xs font-semibold hover:bg-brand-50 cursor-pointer"></button>
 
                 {% if not post_is_readonly %}
-                <!-- Save Draft -->
+                {% if show_back_to_draft_button %}
+                {% comment %}
+                A scheduled post: "Back to draft" saves what is on screen and takes
+                the post out of the schedule. The plain save beside it keeps the
+                schedule, so there it is named "Save changes", not "Save Draft".
+                {% endcomment %}
+                <button type="submit" name="action" value="back_to_draft"
+                        title="{% translate 'Save and take this post out of the schedule' %}"
+                        class="inline-flex items-center gap-2 px-2 sm:px-4 py-2.5 text-sm font-semibold text-neutral-800 hover:text-neutral-950 rounded-xl hover:bg-neutral-100 transition-all duration-150 cursor-pointer flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                    <span class="action-label-back hidden sm:inline">{% translate "Back to draft" %}</span>
+                </button>
+                {% endif %}
+                <!-- Save: a draft stays a draft, a scheduled post stays scheduled -->
                 <button type="submit" name="action" value="save_draft"
+                        {% if show_back_to_draft_button %}title="{% translate 'Save changes' %}"{% endif %}
                         class="inline-flex items-center gap-2 px-2 sm:px-4 py-2.5 text-sm font-semibold text-neutral-800 hover:text-neutral-950 rounded-xl hover:bg-neutral-100 transition-all duration-150 cursor-pointer flex-shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21l-5-4-5 4V5a2 2 0 012-2h6a2 2 0 012 2v16z"/></svg>
-                    <span class="hidden sm:inline">{% translate "Save Draft" %}</span>
+                    <span class="action-label-save hidden sm:inline">{% if show_back_to_draft_button %}{% translate "Save changes" %}{% else %}{% translate "Save Draft" %}{% endif %}</span>
                 </button>
                 {% endif %}
 
@@ -2324,7 +2346,8 @@
          x-transition:leave-end="opacity-0 translate-y-4">
         <span class="flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-            {% translate "Post saved" %}
+            <span x-show="lastAction !== 'back_to_draft'">{% translate "Post saved" %}</span>
+            <span x-show="lastAction === 'back_to_draft'" x-cloak>{% translate "Post moved back to draft" %}</span>
         </span>
     </div>
 
@@ -3777,8 +3800,9 @@ function composerApp() {
         // The action of the submit button last clicked (save_draft, schedule,
         // publish_now…), so the response handler knows what was asked for.
         lastAction: '',
-        // True from a submit until its answer, and on through the redirect
-        // after Schedule or Publish now: a second click must not send it again.
+        // True from a submit until its answer, and on until the page is left
+        // or loaded again after Schedule, Publish now or Back to draft: a second
+        // click must not send it again.
         formBusy: false,
         onFormSending(event) {
             if (event.detail.elt !== event.currentTarget) return;
@@ -3819,7 +3843,7 @@ function composerApp() {
             // child elements (e.g. the pending-media remove button).
             if (event.detail.elt !== event.currentTarget) return;
             const xhr = event.detail.xhr;
-            const leaving = event.detail.successful && ['schedule', 'publish_now'].includes(this.lastAction);
+            const leaving = event.detail.successful && ['schedule', 'publish_now', 'back_to_draft'].includes(this.lastAction);
             if (!leaving) this.formBusy = false;
             if (event.detail.successful) {
                 const action = this.lastAction;
@@ -3832,6 +3856,12 @@ function composerApp() {
                 const now = new Date();
                 this.lastSaved = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 this.draftSaved = true;
+                if (action === 'back_to_draft') {
+                    // The banner and the buttons are drawn by the server from the
+                    // rows' status: let the toast show, then load the page again.
+                    setTimeout(() => { window.location.reload(); }, 1100);
+                    return;
+                }
                 setTimeout(() => { this.showSaveToast = false; }, 2000);
             } else if (xhr && xhr.status >= 400) {
                 try {

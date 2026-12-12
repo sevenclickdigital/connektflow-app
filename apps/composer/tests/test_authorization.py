@@ -149,6 +149,16 @@ class RoleGateTests(ComposerAuthorizationBase):
         self.assertEqual(row.status, "scheduled")
         self.assertEqual(list(post.media_attachments.values_list("id", flat=True)), [attachment.id])
 
+    def test_contributor_cannot_send_another_authors_post_back_to_draft(self):
+        post, row = self._post(self.manager, "scheduled")
+        self.client.force_login(self.contributor)
+
+        response = self.client.post(self._url("save_post_edit", post_id=post.id), self._form(action="back_to_draft"))
+
+        self.assertEqual(response.status_code, 403)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "scheduled")
+
     def test_author_deletes_and_unschedules_their_own_post(self):
         post, row = self._post(self.contributor, "scheduled")
         self.client.force_login(self.contributor)
@@ -374,6 +384,12 @@ class EditedContentGoesBackToReviewTests(ComposerAuthorizationBase):
         self.assertEqual(response.status_code, 200)
         row.refresh_from_db()
         self.assertEqual(row.status, "pending_review")
+
+    def test_back_to_draft_with_an_edit_makes_a_draft_not_a_review(self):
+        post, row = self._post(self.contributor, "scheduled")
+        self._save(post, action="back_to_draft", caption="rewritten on the way out")
+        row.refresh_from_db()
+        self.assertEqual(row.status, "draft")
 
     def test_unchanged_save_keeps_a_scheduled_post_scheduled(self):
         post, row = self._post(self.contributor, "scheduled")

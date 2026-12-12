@@ -312,6 +312,27 @@ def transition_platform_post(
     return platform_post
 
 
+def unschedule_post(post, *, account_id=None) -> list:
+    """Send ``post``'s scheduled rows back to draft; returns the rows that moved.
+
+    ``account_id`` limits it to one account's rows, for the composer opened on
+    a single account. A row in any other status is left as it is.
+
+    The rows are read under the lock the publisher takes before it sends a
+    post (``PublishEngine._publish_post_group``), so a row it has just claimed
+    is skipped instead of being written back to draft while it goes out.
+    """
+    from django.db import transaction
+
+    from apps.composer.models import PlatformPost
+
+    with transaction.atomic():
+        rows = post.platform_posts.select_for_update().filter(status=PlatformPost.Status.SCHEDULED)
+        if account_id:
+            rows = rows.filter(social_account_id=account_id)
+        return [transition_platform_post(row, "draft") for row in rows]
+
+
 def can_edit_post(post, user, effective_permissions) -> bool:
     """Whether ``user`` may edit, unschedule or schedule ``post``.
 

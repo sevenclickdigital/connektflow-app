@@ -222,6 +222,22 @@ class ScopedSaveTests(AccountScopeTestsBase):
         self.assertEqual(self.yt_pp.status, PlatformPost.Status.PUBLISHED)
         self.assertIsNone(self.yt_pp.scheduled_at)
 
+    def test_scoped_back_to_draft_leaves_the_sibling_scheduled(self):
+        when = timezone.now() + timedelta(days=3)
+        PlatformPost.objects.filter(id__in=[self.yt_pp.id, self.tt_pp.id]).update(
+            status=PlatformPost.Status.SCHEDULED, scheduled_at=when, published_at=None, publish_error=""
+        )
+
+        response = self.client.post(self.save_url, data=self._payload(action="back_to_draft"))
+
+        self.assertIn(response.status_code, (200, 204, 302))
+        self.yt_pp.refresh_from_db()
+        self.tt_pp.refresh_from_db()
+        self.assertEqual(self.tt_pp.status, PlatformPost.Status.DRAFT)
+        self.assertIsNone(self.tt_pp.scheduled_at)
+        self.assertEqual(self.yt_pp.status, PlatformPost.Status.SCHEDULED)
+        self.assertEqual(self.yt_pp.scheduled_at, when)
+
 
 class TikTokExtrasSyncTests(AccountScopeTestsBase):
     def _tiktok_payload(self, **tiktok_fields):
