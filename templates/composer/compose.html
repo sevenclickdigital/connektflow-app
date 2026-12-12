@@ -2163,7 +2163,9 @@
             </div>
         </div>
 
+        {# A failed preview is asked for again, then shown, by the composer itself (retryPreview), so the global toast stays out of it. #}
         <div id="preview-panel" class="flex-1 overflow-y-auto p-4 space-y-4 panel-scroll"
+             data-no-error-toast
              hx-post="{% url 'composer:preview' workspace_id=workspace.id %}"
              hx-trigger="previewUpdate from:body"
              hx-include="#composer-form"
@@ -2793,6 +2795,8 @@ function composerApp() {
         // True from a successful save until the next edit; drives "Draft saved".
         draftSaved: false,
         previewTimer: null,
+        previewRetries: 0,
+        previewRetryTimer: null,
         autosavedPostId: '{{ post.id|default:"" }}',
         mediaItems: JSON.parse(document.getElementById('composer-media-items').textContent),
         ...emojiPicker('composer-emoji'),
@@ -2985,6 +2989,16 @@ function composerApp() {
                 this.platformExtras[accId].thumbnail_url = e.detail.url;
                 this.showThumbnailPicker = false;
                 this.thumbnailPickerAccId = null;
+            });
+
+            const previewPanel = document.getElementById('preview-panel');
+            ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach((name) => {
+                previewPanel.addEventListener(name, (event) => this.retryPreview(event));
+            });
+            previewPanel.addEventListener('htmx:afterRequest', (event) => {
+                if (event.detail.elt !== previewPanel || !event.detail.successful) return;
+                clearTimeout(this.previewRetryTimer);
+                this.previewRetries = 0;
             });
 
             // Trigger preview on page load for existing posts
@@ -3575,6 +3589,25 @@ function composerApp() {
 
         triggerPreviewUpdate() {
             document.body.dispatchEvent(new CustomEvent('previewUpdate'));
+        },
+
+        // The preview is asked for once per change, so a request that got no answer,
+        // or a server error (the app being replaced during a deploy), would leave the
+        // panel as it was until the next keystroke. Ask again, further apart each
+        // time; the failure is shown only when that runs out, or at once when the
+        // server refused the request (4xx), which asking again does not change.
+        retryPreview(event) {
+            if (event.detail.elt !== event.currentTarget) return;
+            const delays = [2000, 5000, 10000, 20000];
+            const status = event.detail.xhr ? event.detail.xhr.status : 0;
+            const refused = status >= 400 && status < 500;
+            if (!refused && this.previewRetries < delays.length) {
+                clearTimeout(this.previewRetryTimer);
+                this.previewRetryTimer = setTimeout(() => this.triggerPreviewUpdate(), delays[this.previewRetries]);
+                this.previewRetries += 1;
+                return;
+            }
+            window.dispatchEvent(new CustomEvent('htmx-error', { detail: { message: cLabel('generic-error') } }));
         },
 
         openThumbnailPicker(accId) {
