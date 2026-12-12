@@ -526,7 +526,7 @@ def task_period(task) -> tuple[date, date] | None:
     return min(task.start_date or last, last), last
 
 
-def board_calendar(workspace, month, *, assignee_id=None, priority=None) -> dict:
+def board_calendar(workspace, month, *, assignee_id=None, priority=None, tag=None) -> dict:
     """The board as a calendar of ``month`` (any day of it), with the board's own filters.
 
     ``weeks``: the month's weeks, Monday first, each ``{"days", "bars", "rows"}``.
@@ -540,7 +540,7 @@ def board_calendar(workspace, month, *, assignee_id=None, priority=None) -> dict
     ``undated``: the open tasks without any date, which no day can hold.
     """
     month_weeks = calendar.Calendar(firstweekday=0).monthdatescalendar(month.year, month.month)
-    tasks = _board_tasks(workspace, assignee_id=assignee_id, priority=priority).select_related("column")
+    tasks = _board_tasks(workspace, assignee_id=assignee_id, priority=priority, tag=tag).select_related("column")
     dated = tasks.annotate(
         period_start=Coalesce("start_date", "due_date"), period_end=Coalesce("due_date", "start_date")
     ).filter(period_start__lte=month_weeks[-1][-1], period_end__gte=month_weeks[0][0])

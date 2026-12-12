@@ -129,12 +129,15 @@ def test_the_calendar_keeps_the_board_s_filters(brand):
     mine = services.create_task(workspace, owner, title="Mine", due_date=date(2026, 11, 18), assignees=[owner])
     services.create_task(workspace, owner, title="Nobody's", due_date=date(2026, 11, 18))
     services.create_task(workspace, owner, title="Urgent", due_date=date(2026, 11, 19), priority=Task.Priority.HIGH)
+    services.create_task(workspace, owner, title="Tagged", due_date=date(2026, 11, 20), tags=["launch"])
 
     by_person = services.board_calendar(workspace, NOVEMBER, assignee_id=owner.pk)
     by_priority = services.board_calendar(workspace, NOVEMBER, priority=Task.Priority.HIGH)
+    by_tag = services.board_calendar(workspace, NOVEMBER, tag="launch")
 
     assert [bar["task"].pk for week in by_person["weeks"] for bar in week["bars"]] == [mine.pk]
     assert [title for title, *_rest in _bars(by_priority)] == ["Urgent"]
+    assert [title for title, *_rest in _bars(by_tag)] == ["Tagged"]
 
 
 def test_the_view_chosen_is_remembered_and_a_bad_month_falls_back_to_this_one(brand):

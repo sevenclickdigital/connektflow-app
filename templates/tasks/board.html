@@ -45,8 +45,8 @@
     {% comment %}
     Filters of the board, in the idea board's style: a search over the cards
     (in the browser, kept across board refreshes) and the menus of who is
-    responsible and of priority (server side, ?assignee= and ?priority=), with
-    the active ones as removable pills below.
+    responsible, of priority and of tag (server side, ?assignee=, ?priority=
+    and ?tag=), with the active ones as removable pills below.
     {% endcomment %}
     <div class="flex flex-wrap items-center gap-2">
         <div class="relative flex-1 min-w-[14rem]">
@@ -86,6 +86,35 @@
                 {% endfor %}
             </div>
         </div>
+        {# The brand's tags, with a search over them: a brand keeps many more tags than members or priorities. #}
+        <div class="relative" x-data="{ open: false, search: '' }" @keydown.escape="open = false">
+            <button type="button" @click="open = !open; if (open) $nextTick(() => $refs.tagSearch && $refs.tagSearch.focus())" :aria-expanded="open.toString()"
+                    class="chip h-9 px-3 text-sm {% if active_tag %}active{% endif %}">
+                <span class="text-neutral-500 font-medium">{% translate "Tag" %}:</span>
+                <span class="max-w-[10rem] truncate">{% if active_tag %}{{ active_tag }}{% else %}{% translate "All" context "special dates" %}{% endif %}</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div x-show="open" x-cloak x-transition @click.outside="open = false"
+                 class="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg ring-1 ring-neutral-300 py-1 z-50 min-w-[200px] max-h-[280px] flex flex-col">
+                {% if tag_suggestions %}
+                <div class="px-2 py-1.5 border-b border-neutral-100">
+                    <input type="text" x-ref="tagSearch" x-model="search" aria-label="{% translate 'Search tags...' %}" placeholder="{% translate 'Search tags...' %}"
+                           class="w-full text-sm px-2.5 py-1.5 rounded-lg border border-neutral-300 outline-none focus:border-brand-500 transition-colors">
+                </div>
+                <div class="overflow-y-auto flex-1 py-1">
+                    <a href="{% querystring tag=None task=None %}" x-show="!search" class="block px-3 py-1.5 text-sm hover:bg-neutral-50 rounded-md mx-1 {% if not active_tag %}font-semibold text-brand-800 bg-brand-50{% else %}text-neutral-800{% endif %}">{% translate "All" context "special dates" %}</a>
+                    {% for name in tag_suggestions %}
+                    <a href="{% querystring tag=name task=None %}" data-name="{{ name|lower }}" x-show="!search || $el.dataset.name.includes(search.toLowerCase())"
+                       class="block px-3 py-1.5 text-sm hover:bg-neutral-50 rounded-md mx-1 truncate {% if active_tag == name %}font-semibold text-brand-800 bg-brand-50{% else %}text-neutral-800{% endif %}">{{ name }}</a>
+                    {% endfor %}
+                    <p x-show="search && ![...$root.querySelectorAll('[data-name]')].some(link => link.dataset.name.includes(search.toLowerCase()))" x-cloak
+                       class="px-3 py-2 text-xs text-neutral-500 text-center">{% translate "No matching tags" %}</p>
+                </div>
+                {% else %}
+                <p class="px-3 py-3 text-xs text-neutral-500 text-center">{% translate "No tags yet" %}</p>
+                {% endif %}
+            </div>
+        </div>
         {# The same tasks as a kanban board or as a calendar; the choice is remembered (tasks.views._board_view). #}
         <div class="flex items-center gap-1" role="group" aria-label="{% translate 'Tasks view' %}">
             <a href="{% querystring view='board' month=None task=None %}" class="chip h-9 w-9 justify-center !p-0 {% if board_view == 'board' %}active{% endif %}"
@@ -99,7 +128,7 @@
         </div>
     </div>
     {# Active filters, removable #}
-    <div class="flex flex-wrap items-center gap-2 mt-3" x-show="{% if active_assignee or active_priority %}true{% else %}query{% endif %}" x-cloak>
+    <div class="flex flex-wrap items-center gap-2 mt-3" x-show="{% if active_assignee or active_priority or active_tag %}true{% else %}query{% endif %}" x-cloak>
         {% if active_assignee_label %}
         <a href="{% querystring assignee=None task=None %}" class="pill pill-brand hover:brightness-95">
             <span>{{ active_assignee_label }}</span><span aria-hidden="true">×</span>
@@ -108,6 +137,11 @@
         {% if active_priority_label %}
         <a href="{% querystring priority=None task=None %}" class="pill pill-brand hover:brightness-95">
             <span>{% translate "Priority" %}: {{ active_priority_label }}</span><span aria-hidden="true">×</span>
+        </a>
+        {% endif %}
+        {% if active_tag %}
+        <a href="{% querystring tag=None task=None %}" class="pill pill-brand hover:brightness-95">
+            <span>{% translate "Tag" %}: {{ active_tag }}</span><span aria-hidden="true">×</span>
         </a>
         {% endif %}
         <button type="button" x-show="query" class="pill pill-brand cursor-pointer hover:brightness-95" @click="query = ''; applySearch()">

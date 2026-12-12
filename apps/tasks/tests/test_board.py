@@ -288,6 +288,25 @@ def test_the_filter_bar_names_the_active_filters_and_keeps_the_other_one(workspa
     assert 'href="?assignee=me"' in body
 
 
+def test_the_board_filters_by_a_tag_of_the_brand_and_ignores_one_it_does_not_have(workspace, owner):
+    services.create_task(workspace, owner, title="Launch teaser", tags=["launch"], priority=Task.Priority.HIGH)
+    services.create_task(workspace, owner, title="Weekly recipe", tags=["recipes"], priority=Task.Priority.HIGH)
+    board = _url("board", workspace)
+
+    body = _client(owner).get(board, {"tag": "launch", "priority": "high"}).content.decode()
+
+    assert "Launch teaser" in body and "Weekly recipe" not in body
+    assert "Tag: launch" in body
+    # The pill clears the tag and keeps the other filter; the menu offers the brand's other tags.
+    assert 'href="?priority=high"' in body
+    assert 'href="?tag=recipes&amp;priority=high"' in body
+
+    body = _client(owner).get(board, {"tag": "of another brand"}).content.decode()
+
+    assert "Launch teaser" in body and "Weekly recipe" in body
+    assert "Tag: of another brand" not in body
+
+
 def test_an_unknown_priority_is_ignored(workspace, owner):
     services.create_task(workspace, owner, title="Any task")
 

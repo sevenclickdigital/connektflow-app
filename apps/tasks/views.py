@@ -276,7 +276,7 @@ def _board_view(request) -> str:
     return remembered if remembered == CALENDAR_VIEW else BOARD_VIEW
 
 
-def _calendar_context(request, *, assignee_id, priority) -> dict:
+def _calendar_context(request, *, assignee_id, priority, tag) -> dict:
     """The calendar view's own context: the month asked for (``?month=YYYY-MM``, this
     month by default), its weeks of tasks and the months before and after it."""
     today = timezone.localdate()
@@ -284,7 +284,7 @@ def _calendar_context(request, *, assignee_id, priority) -> dict:
     # Within a century of today: the months around it must exist too.
     if month is None or abs(month.year - today.year) > 100:
         month = today.replace(day=1)
-    calendar = services.board_calendar(request.workspace, month, assignee_id=assignee_id, priority=priority)
+    calendar = services.board_calendar(request.workspace, month, assignee_id=assignee_id, priority=priority, tag=tag)
     return {
         "calendar_weeks": calendar["weeks"],
         "undated_tasks": calendar["undated"],
@@ -311,6 +311,11 @@ def board(request, workspace_id):
     priority = request.GET.get("priority", "")
     if priority not in Task.Priority.values:
         priority = ""
+    # Only a tag of the brand's own list filters: the menu offers those, and any other is ignored.
+    tags = services.tag_suggestions(workspace)
+    tag = request.GET.get("tag", "")
+    if tag not in tags:
+        tag = ""
     if assignee == "me":
         assignee_label = _("My tasks")
     else:
@@ -323,22 +328,23 @@ def board(request, workspace_id):
         "priorities": Task.Priority.choices,
         "active_assignee": assignee,
         "active_priority": priority,
+        "active_tag": tag,
         "active_assignee_label": assignee_label,
         "active_priority_label": Task.Priority(priority).label if priority else "",
         "can_edit": _can_edit(request),
         "today": timezone.localdate(),
         "task_board_config": _board_config(request),
         "column_tones": TaskColumn.Tone.choices,
-        "tag_suggestions": services.tag_suggestions(workspace),
+        "tag_suggestions": tags,
         "tag_groups": tag_groups_payload(workspace.id),
         "emoji_categories": emoji_catalogue(),
     }
     if view == CALENDAR_VIEW:
         # The task windows and the cards' menus still list the board's columns.
         context["columns"] = services.ensure_columns(workspace)
-        context.update(_calendar_context(request, assignee_id=assignee_id, priority=priority))
+        context.update(_calendar_context(request, assignee_id=assignee_id, priority=priority, tag=tag))
     else:
-        context["columns"] = services.board_columns(workspace, assignee_id=assignee_id, priority=priority)
+        context["columns"] = services.board_columns(workspace, assignee_id=assignee_id, priority=priority, tag=tag)
     if request.htmx and request.htmx.target == "task-board":
         return render(request, "tasks/partials/_board.html", context)
     context["task_window_labels"] = window_labels()
