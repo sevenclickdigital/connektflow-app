@@ -538,6 +538,8 @@ def board_calendar(workspace, month, *, assignee_id=None, priority=None, tag=Non
     ``rows`` are the lanes the week needs, as a range.
 
     ``undated``: the open tasks without any date, which no day can hold.
+    ``tasks``: the dated tasks shown on the month, each once (a bar can repeat a task
+    from week to week).
     """
     month_weeks = calendar.Calendar(firstweekday=0).monthdatescalendar(month.year, month.month)
     tasks = _board_tasks(workspace, assignee_id=assignee_id, priority=priority, tag=tag).select_related("column")
@@ -576,7 +578,7 @@ def board_calendar(workspace, month, *, assignee_id=None, priority=None, tag=Non
             )
         weeks.append({"days": days, "bars": bars, "rows": range(len(taken))})
     undated = tasks.filter(start_date__isnull=True, due_date__isnull=True, column__is_done=False)
-    return {"weeks": weeks, "undated": list(undated)}
+    return {"weeks": weeks, "undated": list(undated), "tasks": [task for _, task in periods]}
 
 
 def task_detail_queryset(workspace):

@@ -3,11 +3,12 @@
 The task board as a calendar: the same tasks, with the same filters, each on the
 days it takes, from its start date to its due date (services.board_calendar). A
 task is a bar in its column's colour with its title and its last day; it goes
-on to the next week when its days do, and opens the task's window like a card.
+on to the next week when its days do; a click opens its card beside it
+(tasks/partials/_task_peek.html), and the card leads to the task's window.
 The tasks without any date wait in a strip above the month. For whoever can edit, a
 day's "+" opens the new task window due on that day.
 
-Expects: calendar_weeks, undated_tasks, calendar_month, month_label, day_names,
+Expects: calendar_weeks, undated_tasks, calendar_tasks, calendar_month, month_label, day_names,
 previous_month, next_month, is_this_month, today, can_edit.
 {% endcomment %}
 <div class="a-card overflow-hidden flex-1 flex flex-col">
@@ -30,7 +31,7 @@ previous_month, next_month, is_this_month, today, can_edit.
     <div class="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-neutral-300 bg-neutral-50">
         <span class="text-xs font-semibold text-neutral-600">{% translate "No date" %}</span>
         {% for task in undated_tasks %}
-        <button type="button" class="task-cal-bar is-loose kanban-tone-{{ task.column.tone }}" @click="openTask('{{ task.id }}')"
+        <button type="button" class="task-cal-bar is-loose kanban-tone-{{ task.column.tone }}" @click="openTaskPeek($el, '{{ task.id }}')"
                 title="{{ task.title }} · {{ task.column.display_name }}">
             <span class="truncate">{{ task.title }}</span>
         </button>
@@ -62,7 +63,7 @@ previous_month, next_month, is_this_month, today, can_edit.
                 {% endfor %}
                 {% for bar in week.bars %}
                 {% with task=bar.task %}
-                <button type="button" @click="openTask('{{ task.id }}')"
+                <button type="button" @click="openTaskPeek($el, '{{ task.id }}')"
                         class="task-cal-bar kanban-tone-{{ task.column.tone }}{% if not bar.starts %} from-before{% endif %}{% if not bar.ends %} goes-on{% endif %}{% if task.column.is_done %} is-complete{% elif bar.until < today %} is-late{% endif %}"
                         style="grid-column: {{ bar.column }} / span {{ bar.span }}; grid-row: {{ bar.lane|add:2 }};"
                         title="{{ task.title }} · {{ task.column.display_name }} · {% if bar.since != bar.until %}{{ bar.since|date:'j M' }} – {% endif %}{{ bar.until|date:'j M' }}">
@@ -75,4 +76,6 @@ previous_month, next_month, is_this_month, today, can_edit.
             {% endfor %}
         </div>
     </div>
+    {% for task in calendar_tasks %}{% include "tasks/partials/_task_peek.html" %}{% endfor %}
+    {% for task in undated_tasks %}{% include "tasks/partials/_task_peek.html" %}{% endfor %}
 </div>

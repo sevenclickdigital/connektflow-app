@@ -288,6 +288,7 @@ def _calendar_context(request, *, assignee_id, priority, tag) -> dict:
     return {
         "calendar_weeks": calendar["weeks"],
         "undated_tasks": calendar["undated"],
+        "calendar_tasks": calendar["tasks"],
         "calendar_month": month,
         "month_label": month_label(month),
         "day_names": weekday_names(),

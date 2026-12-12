@@ -37,6 +37,10 @@ Styles of the task board, its card and the art request form. Included once per p
     .task-cal-bar.is-loose { max-width: 220px; margin: 0; }
     .task-cal-bar.is-complete .task-cal-title { text-decoration: line-through; opacity: .7; }
     .task-cal-date { margin-left: auto; flex-shrink: 0; font-weight: 500; font-variant-numeric: tabular-nums; opacity: .85; }
+    .task-cal-bar.is-peek-open { box-shadow: 0 0 0 2px var(--brand-700); }
+    /* The card a bar opens (tasks/partials/_task_peek.html), floating beside it as the post calendar's chip card does. */
+    .task-peek { position: fixed; z-index: 65; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; background: white; border-radius: 12px; border: 1px solid var(--neutral-200); box-shadow: 0 12px 32px rgba(28,25,23,.18); }
+    .task-peek-column { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; background: var(--kanban-tone-badge); color: var(--kanban-tone-ink); font-size: 11px; font-weight: 600; }
     .task-cal-bar.is-late .task-cal-date { color: var(--error-700); font-weight: 700; opacity: 1; }
     /* A delivered piece of a set (tasks/partials/_checklist_item.html): the art as a tile, a dark
        gradient over it so the tick, the number, the download and the size read on any image. */

@@ -22,7 +22,7 @@
 {% block content %}
 {% with tab="tasks" %}{% include "composer/partials/_ideas_hero.html" %}{% endwith %}
 
-<div x-data="taskBoard()" @keydown.escape.window="if (preview.open) preview.open = false; else if (showMediaPicker) showMediaPicker = false; else if (!crop.open) closeTask()"
+<div x-data="taskBoard()" @keydown.escape.window="if (peek.open) closeTaskPeek(); else if (preview.open) preview.open = false; else if (showMediaPicker) showMediaPicker = false; else if (!crop.open) closeTask()"
      @crop-task-art.window="openArtCrop($event.detail)" @preview-media.window="preview = Object.assign({ open: true }, $event.detail)"
      @open-reference-picker.window="referencePickerFor = $event.detail.for; deliverUrl = $event.detail.url || ''; showMediaPicker = true"
      @media-picked.camel.window="if (referencePickerFor === 'deliver') deliverPicked($event.detail.assets)" class="flex-1 flex flex-col">
@@ -153,8 +153,19 @@
          hx-get="{{ request.get_full_path }}"
          hx-trigger="tasksChanged from:body"
          hx-swap="innerHTML"
-         @htmx:after-swap="applySearch()">
+         @htmx:after-swap="closeTaskPeek(); applySearch()">
         {% include "tasks/partials/_board.html" %}
+    </div>
+
+    {# The card a calendar bar opens, filled from the bar's task's <template> (tasks/partials/_task_peek.html). #}
+    <div x-show="peek.open" x-cloak class="task-peek" :style="peek.style" role="dialog" aria-label="{% translate 'Task' %}"
+         @click.outside="if (!$event.target.closest('.task-cal-bar')) closeTaskPeek()"
+         @click="openFromPeek($event)">
+        <button type="button" class="absolute w-7 h-7 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100"
+                style="top: 8px; right: 8px; z-index: 1;" @click.stop="closeTaskPeek()" aria-label="{% translate 'Close' %}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div id="task-peek-body"></div>
     </div>
 
     {% if can_edit %}{% include "tasks/partials/_new_item_modal.html" %}{% endif %}
@@ -300,6 +311,49 @@ function taskBoard() {
             this.taskEditing = false;
             this.taskOpen = true;
             htmx.ajax('GET', urlFor(cfg.detailUrl, id), { target: '#task-modal-body', swap: 'innerHTML' });
+        },
+
+        // A calendar bar's card: its task's <template> copied in, placed beside the bar.
+        // A second click on the same bar closes it.
+        peek: { open: false, style: {}, bar: null },
+
+        openTaskPeek(bar, id) {
+            if (this.peek.open && this.peek.bar === bar) { this.closeTaskPeek(); return; }
+            var source = document.querySelector('template[data-task-peek="' + id + '"]');
+            if (!source) { this.openTask(id); return; }
+            this.closeTaskPeek();
+            var body = document.getElementById('task-peek-body');
+            body.replaceChildren(source.content.cloneNode(true));
+            bar.classList.add('is-peek-open');
+            this.peek = { open: true, style: { visibility: 'hidden' }, bar: bar };
+            var self = this;
+            this.$nextTick(function () {
+                if (self.peek.bar === bar) self.peek.style = self._peekStyle(bar, body.parentElement.offsetHeight);
+            });
+        },
+
+        // The card's "Open task": the task's whole window, in place of the card.
+        openFromPeek(event) {
+            var button = event.target.closest('[data-open-task]');
+            if (!button) return;
+            this.closeTaskPeek();
+            this.openTask(button.dataset.openTask);
+        },
+
+        closeTaskPeek() {
+            if (this.peek.bar) this.peek.bar.classList.remove('is-peek-open');
+            this.peek = { open: false, style: {}, bar: null };
+        },
+
+        // Below the bar, or above it when it doesn't fit; lined up with the bar's left edge
+        // and kept inside the viewport.
+        _peekStyle(bar, height) {
+            var r = bar.getBoundingClientRect();
+            var width = Math.min(360, window.innerWidth - 24);
+            var left = Math.max(12, Math.min(r.left, window.innerWidth - width - 12));
+            var top = r.bottom + 6;
+            if (top + height > window.innerHeight - 12) top = Math.max(12, r.top - height - 6);
+            return { top: top + 'px', left: left + 'px' };
         },
 
         closeTask() {

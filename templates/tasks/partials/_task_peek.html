@@ -1,0 +1,49 @@
+{% load i18n %}
+{% comment %}
+The card a task's bar opens on the board's calendar, as a post's chip does on the
+post calendar: its column, title, first and last day, tags, priority and who is
+responsible, and a way into the task's window. Kept in a <template> and copied into
+the floating card by openTaskPeek (tasks/board.html), so it costs no request.
+
+Expects: task (with column, and assignees prefetched).
+{% endcomment %}
+<template data-task-peek="{{ task.id }}">
+    <div class="p-5 space-y-4">
+        <div class="pr-8">
+            <span class="task-peek-column kanban-tone-{{ task.column.tone }}">{{ task.column.display_name }}</span>
+            <h3 class="mt-2 text-base font-semibold text-neutral-950 break-words">{{ task.title }}</h3>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-3">
+            <div>
+                <dt class="task-field-label">{% translate "Start" %}</dt>
+                <dd class="text-sm text-neutral-900">{{ task.start_date|default:task.due_date|date:"d/m/Y"|default:_("No date") }}</dd>
+            </div>
+            <div>
+                <dt class="task-field-label">{% translate "End" %}</dt>
+                <dd class="text-sm text-neutral-900">{{ task.due_date|default:task.start_date|date:"d/m/Y"|default:_("No date") }}</dd>
+            </div>
+            <div>
+                <dt class="task-field-label">{% translate "Priority" %}</dt>
+                <dd class="text-sm text-neutral-900">{{ task.get_priority_display }}</dd>
+            </div>
+            <div class="min-w-0">
+                <dt class="task-field-label">{% translate "Responsible" %}</dt>
+                <dd class="text-sm text-neutral-900 break-words">
+                    {% for person in task.assignees.all %}{{ person.display_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-neutral-500">{% translate "Nobody yet" %}</span>{% endfor %}
+                </dd>
+            </div>
+        </dl>
+
+        {% if task.tags %}
+        <div>
+            <p class="task-field-label">{% translate "Tags" %}</p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for tag in task.tags %}<span class="pill pill-brand">{{ tag }}</span>{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <button type="button" class="btn-brand w-full !py-2" data-open-task="{{ task.id }}">{% translate "Open task" %}</button>
+    </div>
+</template>
