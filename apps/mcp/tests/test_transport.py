@@ -393,22 +393,47 @@ class TestToolsList:
         for t in body["result"]["tools"]:
             assert t["inputSchema"]["type"] == "object"
 
+    _WRITING = ("ideas_write", "posts_write", "inbox_write", "brand_profile_write", "tasks_write")
+    _READING = ("posts_read", "brand_profile_read", "tasks_read")
+
     def test_every_writing_tool_asks_for_the_users_approval_first(self, client_with_token):
         _status, body = _post(client_with_token, _rpc("tools/list"))
         tools = {t["name"]: t for t in body["result"]["tools"]}
-        for name in ("ideas_write", "posts_write", "inbox_write", "brand_profile_write", "tasks_write"):
+        for name in self._WRITING:
             assert tools[name]["annotations"] == {"readOnlyHint": False}, name
             assert "explicit yes" in tools[name]["description"], name
-            assert "confirmation_token" in tools[name]["inputSchema"]["properties"], name
-        for name in ("posts_read", "brand_profile_read", "tasks_read"):
+            assert "on the call itself" in tools[name]["description"], name
+        for name in self._READING:
             assert tools[name]["annotations"] == {"readOnlyHint": True}, name
             assert "explicit yes" not in tools[name]["description"], name
+        # The server holds no yes: no tool takes a token, and nothing tells the agent to send one.
+        assert "confirmation_token" not in json.dumps(body["result"]["tools"])
+
+        _status, body = _post(client_with_token, _rpc("initialize", {"protocolVersion": "2025-03-26"}))
+        instructions = body["result"]["instructions"]
+        assert "Never write anything to Connekt Flow without the user's approval" in instructions
+        assert "show the user exactly what will be sent as a table" in instructions
+        assert "Never confirm on the user's behalf" in instructions
+        assert "confirmation_token" not in instructions
+
+    def test_while_the_server_holds_the_yes_every_writing_tool_takes_its_token(self, client_with_token, settings):
+        settings.MCP_CONFIRM_WRITES = True
+
+        _status, body = _post(client_with_token, _rpc("tools/list"))
+        tools = {t["name"]: t for t in body["result"]["tools"]}
+        for name in self._WRITING:
+            assert "explicit yes" in tools[name]["description"], name
+            assert "confirmation_token" in tools[name]["inputSchema"]["properties"], name
+        for name in self._READING:
             assert "confirmation_token" not in tools[name]["inputSchema"]["properties"], name
 
         _status, body = _post(client_with_token, _rpc("initialize", {"protocolVersion": "2025-03-26"}))
         instructions = body["result"]["instructions"]
         assert "Never write anything to Connekt Flow without the user's approval" in instructions
         assert "confirmation_token" in instructions
+
+        _status, body = _post(client_with_token, _area_call("posts_write", "help"))
+        assert "confirmation_token" in json.loads(body["result"]["content"][0]["text"])["how_to_call"]
 
     def test_unknown_tool_call_returns_invalid_params(self, client_with_token):
         status, body = _post(
@@ -463,7 +488,8 @@ class TestAreas:
         assert tools["get_post"]["tool"] == "posts_read"
         assert tools["create_draft"]["tool"] == "posts_write"
         assert "caption" in tools["create_draft"]["arguments"]["properties"]
-        assert "confirmation_token" in answer["how_to_call"]
+        assert "wait for their yes" in answer["how_to_call"]
+        assert "confirmation_token" not in answer["how_to_call"]
         assert any("create_draft" in step for step in answer["steps"])
 
     def test_asking_about_tasks_brings_the_board_and_the_task_actions(self, client_with_token, workspace, user):
@@ -479,7 +505,7 @@ class TestAreas:
             assert [t["id"] for column in board["result"]["columns"] for t in column["tasks"]] == [str(task.id)]
             tools = {action["action"]: action["tool"] for action in answer["actions"]}
             assert tools["get_task"] == "tasks_read"
-            assert tools["create_task"] == tools["move_task"] == "tasks_write"
+            assert tools["create_task"] == tools["move_task"] == tools["delete_task"] == "tasks_write"
 
     def test_an_overview_names_what_the_caller_may_not_read_and_still_lists_the_actions(
         self, user, owner_memberships, workspace, social_account
@@ -523,7 +549,8 @@ class TestAreas:
             "schedule_draft",
             "cancel_post",
         ]
-        assert "confirmation_token" in help_["how_to_call"]
+        assert "wait for their yes" in help_["how_to_call"]
+        assert "confirmation_token" not in help_["how_to_call"]
 
     def test_a_read_action_runs_through_its_area(self, client_with_token, social_account):
         _status, body = _post(client_with_token, _area_call("posts_read", "list_accounts"))

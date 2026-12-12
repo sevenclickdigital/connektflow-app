@@ -1,11 +1,17 @@
-"""The user's yes before an MCP tool writes anything.
+"""The user's yes before an MCP tool writes anything, held by the server.
 
-A tool that writes (``Tool.read_only`` False) runs in two calls. The first,
+Off unless ``settings.MCP_CONFIRM_WRITES`` (``enforced``). Without it the yes
+is an instruction to the agent alone (``apps.mcp.tools.APPROVAL_RULE``): the
+agent shows the table itself and a write is one call. That is the default
+because the step costs a second call for every write, with the agent writing
+the arguments out again, which makes a simple request slow; what it buys is
+that an agent which skips the instruction still saves nothing.
+
+With it on, a tool that writes (``Tool.read_only`` False) runs in two calls. The first,
 without ``confirmation_token``, saves nothing: it returns a table of exactly
 what would be saved and a token. The agent shows the table to the user and,
 after an explicit yes, calls again with the token, which is when the tool
-runs. An instruction alone does not hold: agents save straight away when
-nothing stops them. What a tool can refuse without the user (``Tool.check``) is
+runs. What a tool can refuse without the user (``Tool.check``) is
 refused on the first call, in place of the table, and what the server would
 fill in for a field left out (a default column) joins the arguments there, so
 the table shows it and the token keeps it. A tool that only completes what
@@ -31,8 +37,8 @@ for the agent to write back without a slip, so its entries are kept in a
 token alone. A batch runs once: its token coming back answers with what that
 run saved.
 
-``settings.MCP_CONFIRM_WRITES`` turns the step off (the test settings do, so the
-tests of each tool call it once; ``tests/test_transport.TestConfirmation`` covers the step).
+The tests of each tool call it once, with the step off;
+``tests/test_transport.TestConfirmation`` turns it on to cover it.
 """
 
 from __future__ import annotations
@@ -43,6 +49,7 @@ from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any
 
+from django.conf import settings
 from django.core import signing
 from django.utils import timezone
 
@@ -57,6 +64,12 @@ BATCH_ARGUMENT = "batch"
 BATCH_LIMIT = 100
 TOKEN_MINUTES = 30
 _SALT = "apps.mcp.confirmation"
+
+
+def enforced() -> bool:
+    """Whether the server holds a writing call until the user's yes. Read on every call: what the
+    agent is told (``tools.approval_rule``, the tools' descriptions) follows it."""
+    return bool(settings.MCP_CONFIRM_WRITES)
 
 
 def _scope(tool_name: str, caller: Any, context: dict[str, Any]) -> dict[str, str]:

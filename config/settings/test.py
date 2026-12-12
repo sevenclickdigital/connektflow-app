@@ -65,6 +65,6 @@ DATABASES = {
     },
 }
 
-# Each tool's tests call it once; apps/mcp/tests/test_confirmation.py turns the
-# two-call confirmation back on to cover it.
+# Off whatever the developer's .env says: each MCP tool's tests call it once, and
+# the ones that cover the two-call confirmation turn it on themselves.
 MCP_CONFIRM_WRITES = False

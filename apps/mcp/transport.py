@@ -18,7 +18,6 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from ninja import Router
 from ninja.errors import HttpError
@@ -46,7 +45,7 @@ from apps.mcp.protocol import (
     make_error,
     text_result,
 )
-from apps.mcp.tools import APPROVAL_RULE, BRAND_ARGUMENT, Tool, get_tool
+from apps.mcp.tools import BRAND_ARGUMENT, Tool, approval_rule, get_tool
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +72,7 @@ def _initialize(params: dict, context: dict[str, Any]) -> dict:
             "tools": {"listChanged": False},
         },
         "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-        "instructions": INSTRUCTIONS,
+        "instructions": instructions(),
     }
 
 
@@ -131,7 +130,8 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
     caller = context["api_key"]
     if not tool.brandless:
         context = _brand_context(context, brand_id)
-    confirming = tool.asks_first and settings.MCP_CONFIRM_WRITES
+    # Off, the user's yes is the agent's to get before the call, and the call saves.
+    confirming = tool.asks_first and confirmation.enforced()
     if confirming and confirmation.is_batch_token(token):
         stored = confirmation.approved_batch(token, name, caller, context)
         if stored is not None:
@@ -145,7 +145,7 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
                 "no token to get a new table.",
             )
     if batch is not None:
-        entries = _batch_entries(tool, arguments, batch, context, fill=confirming)
+        entries = _batch_entries(tool, arguments, batch, context)
         if confirming:
             return confirmation.preview_batch(
                 name,
@@ -187,18 +187,18 @@ def _tools_call(params: dict, context: dict[str, Any]) -> dict:
 _REFUSALS_NAMED = 10
 
 
-def _batch_entries(tool: Tool, shared: dict, batch: list[dict], context: dict[str, Any], *, fill: bool) -> list[dict]:
+def _batch_entries(tool: Tool, shared: dict, batch: list[dict], context: dict[str, Any]) -> list[dict]:
     """The arguments of each run of a batch: the entry's own over the ones written for all of them,
-    checked as a call of its own would be (the schema and, when the table comes next, ``Tool.check``
-    with what it fills in). One entry that cannot go through refuses the whole batch, so nothing is
-    approved or saved in part, and every refusal is named at once."""
+    checked before any of them runs (the schema and ``Tool.check``, with what it fills in). One entry
+    that cannot go through refuses the whole batch, so nothing is approved or saved in part, and
+    every refusal is named at once."""
     entries = []
     refused = []
     for number, own in enumerate(batch, start=1):
         arguments = {**shared, **own}
         try:
             _validate_tool_arguments(tool.input_schema, arguments)
-            if fill and tool.check is not None:
+            if tool.check is not None:
                 arguments = {**arguments, **(tool.check(arguments, context) or {})}
         except (_ToolValidationError, JsonRpcError) as exc:
             refused.append(f"entry {number}: {exc}")
@@ -298,8 +298,12 @@ def _confirmed_batch(tool: Tool, stored: Any, context: dict[str, Any]) -> dict:
     return _batch_result(results)
 
 
-#: Sent with the handshake. A client shows it to the model as how to use the server.
-INSTRUCTIONS = (
+def instructions() -> str:
+    """Sent with the handshake. A client shows it to the model as how to use the server."""
+    return f"{_HOW_TO_WORK}\n\n{approval_rule()} {_APPROVAL_HOLDS}"
+
+
+_HOW_TO_WORK = (
     "Connekt Flow manages social media for one or more brands. Every tool except list_brands works "
     "inside one brand. Call list_brands first; when it returns more than one brand, ask the user which "
     "brand the work is for before reading or changing anything, and pass that brand's id as brand_id "
@@ -311,9 +315,11 @@ INSTRUCTIONS = (
     "in arguments. Use only the areas the request needs. A request that names an action (create_idea, "
     "list_tasks…) means that action of its area. A request for several of the same thing (twenty tasks, ten "
     "ideas) is one call, not one per item: the area's _write tool takes them in batch, a list with the fields "
-    "of each, and the user approves them all in one table.\n\n"
-    f"{APPROVAL_RULE} This holds even when the request says to save or schedule right away. "
-    "Reading tools need no approval."
+    "of each, and the user approves them all in one table."
+)
+
+_APPROVAL_HOLDS = (
+    "This holds even when the request says to save or schedule right away. Reading tools need no approval."
 )
 
 

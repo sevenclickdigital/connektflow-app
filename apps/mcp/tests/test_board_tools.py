@@ -21,7 +21,7 @@ from apps.media_library.models import MediaAsset
 from apps.members.models import WorkspaceMembership
 from apps.oauth_server.services import set_agent_brands
 from apps.tasks import services as task_services
-from apps.tasks.models import Task, TaskColumn
+from apps.tasks.models import Task, TaskChecklist, TaskChecklistItem, TaskColumn
 
 OWNER = WorkspaceMembership.WorkspaceRole.OWNER
 VIEWER = WorkspaceMembership.WorkspaceRole.VIEWER
@@ -565,6 +565,7 @@ def test_a_task_of_one_brand_cannot_be_reached_from_another(two_brands):
         ("get_task", {"task_id": created["id"]}),
         ("update_task", {"task_id": created["id"], "title": "Taken"}),
         ("move_task", {"task_id": created["id"], "column_id": second_column}),
+        ("delete_task", {"task_id": created["id"]}),
     ):
         _status, body = _call(client, tool, _in(second, **arguments))
         assert body["error"]["code"] == INVALID_PARAMS, tool
@@ -574,6 +575,59 @@ def test_a_task_of_one_brand_cannot_be_reached_from_another(two_brands):
     assert body["error"]["code"] == INVALID_PARAMS
     task = Task.objects.get(id=created["id"])
     assert task.title == "Only here" and task.column.workspace_id == first.id
+
+
+@pytest.mark.django_db
+def test_a_task_is_deleted_with_what_is_its_own_and_its_files_stay_in_the_library(two_brands):
+    _user, client, first, _second = two_brands
+    art = _library_file(first, "story.png")
+    guide = _library_file(first, "moodboard.png")
+    kept = _text(_call(client, "create_task", _in(first, title="Stays"))[1])
+    created = _text(
+        _call(
+            client,
+            "create_task",
+            _in(
+                first,
+                title="Goes",
+                checklists=[{"title": "Before", "items": ["Script"]}],
+                arts=[{"format": "ig_story", "media_asset_ids": [str(art.id)]}],
+                reference_ids=[str(guide.id)],
+            ),
+        )[1]
+    )
+
+    gone = _text(_call(client, "delete_task", _in(first, task_id=created["id"]))[1])
+
+    assert gone == {"id": created["id"], "title": "Goes", "deleted": True}
+    assert [str(task.id) for task in Task.objects.for_workspace(first.id)] == [kept["id"]]
+    assert not TaskChecklist.objects.filter(task_id=created["id"]).exists()
+    assert not TaskChecklistItem.objects.filter(task_id=created["id"]).exists()
+    assert set(MediaAsset.objects.for_workspace(first.id)) == {art, guide}
+
+    _status, body = _call(client, "delete_task", _in(first, task_id=created["id"]))
+    assert body["error"]["code"] == INVALID_PARAMS
+
+
+@pytest.mark.django_db
+def test_tasks_are_deleted_as_one_batch_and_one_wrong_id_deletes_none(two_brands):
+    _user, client, first, second = two_brands
+    ids = [_text(_call(client, "create_task", _in(first, title=title))[1])["id"] for title in ("A", "B")]
+    elsewhere = _text(_call(client, "create_task", _in(second, title="Of the other brand"))[1])["id"]
+
+    _status, body = _call(
+        client, "tasks_write", _batch(first, "delete_task", [{"task_id": ids[0]}, {"task_id": elsewhere}])
+    )
+
+    assert body["error"]["code"] == INVALID_PARAMS
+    assert "nothing was saved" in body["error"]["message"] and "entry 2" in body["error"]["message"]
+    assert Task.objects.count() == 3
+
+    done = _text(_call(client, "tasks_write", _batch(first, "delete_task", [{"task_id": id_} for id_ in ids]))[1])
+
+    assert (done["saved"], done["failed"]) == (2, 0)
+    assert [result["id"] for result in done["results"]] == ids
+    assert [str(task.id) for task in Task.objects.all()] == [elsewhere]
 
 
 @pytest.mark.django_db
@@ -591,16 +645,18 @@ def test_an_assignee_who_cannot_take_tasks_here_is_refused(two_brands):
 def test_the_boards_ask_for_the_permission_the_web_boards_ask():
     user, watched, _account = _make_user_with_workspace("watcher@example.com", VIEWER)
     client = _client(user)
+    task = task_services.create_task(watched, user, title="Someone else's")
 
     for tool, arguments in (
         ("list_tasks", {}),
         ("create_task", {"title": "No"}),
+        ("delete_task", {"task_id": str(task.id)}),
         ("list_ideas", {}),
         ("create_idea", {"title": "No"}),
     ):
         _status, body = _call(client, tool, arguments)
         assert "Permission denied: create_posts" in body["error"]["message"], tool
-    assert not Task.objects.filter(workspace=watched).exists()
+    assert list(Task.objects.filter(workspace=watched)) == [task]
     assert not Idea.objects.filter(workspace=watched, title="No").exists()
 
 

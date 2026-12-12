@@ -894,6 +894,43 @@ register_tool(
 )
 
 
+def _task_to_delete(args: dict, context: dict[str, Any]) -> Task:
+    _require_perm(context, _BOARD_PERMISSION)
+    return _get_task(context, args["task_id"])
+
+
+def _check_task_to_delete(args: dict, context: dict[str, Any]) -> None:
+    """Refuses a task that cannot be deleted before any of a batch is: one wrong id deletes none of
+    them, since a deleted task cannot be brought back."""
+    _task_to_delete(args, context)
+
+
+def _delete_task(args: dict, context: dict[str, Any]) -> dict:
+    task = _task_to_delete(args, context)
+    gone = {"id": str(task.id), "title": task.title, "deleted": True}
+    task.delete()
+    return _wrap_text(gone)
+
+
+register_tool(
+    Tool(
+        name="delete_task",
+        description=(
+            "Delete a task from the board, with its checklists, their items and comments. It cannot be undone. "
+            "The files attached to it stay in the brand's media library."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {"task_id": {**_UUID, "description": "A task id from list_tasks."}},
+            "required": ["task_id"],
+            "additionalProperties": False,
+        },
+        handler=_delete_task,
+        check=_check_task_to_delete,
+    )
+)
+
+
 # ---------------------------------------------------------------------------
 # Ideas
 # ---------------------------------------------------------------------------

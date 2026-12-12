@@ -21,14 +21,15 @@ them ask before every read.
 
 A call ``{"action": ..., "arguments": {...}}`` to an area's tool is unwrapped
 by the transport into the action's own call (``unwrap``), which then goes the
-usual way: brand, confirmation of what is written, schema and permissions.
+usual way: brand, schema and permissions, and the confirmation of what is
+written while the server holds it (``apps.mcp.confirmation``).
 Actions stay callable by their own names too, for clients and requests written
 for them; they are only left out of the list.
 
 The tool that writes also takes ``batch``: the same action several times in
 one call, each entry with its own fields over the ones in ``arguments``, which
-the user approves as one table (``apps.mcp.confirmation``). Twenty tasks are
-then two calls, not forty.
+the user approves as one table. Twenty tasks are then one call, not twenty
+(two, with the server holding the confirmation).
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from apps.mcp import confirmation
 from apps.mcp.confirmation import BATCH_ARGUMENT, BATCH_LIMIT, CONFIRMATION_ARGUMENT
 from apps.mcp.protocol import INVALID_PARAMS, JsonRpcError, text_result
 from apps.mcp.tools import BRAND_ARGUMENT, Tool, all_tools, get_tool
@@ -151,8 +153,8 @@ AREAS: tuple[Area, ...] = (
         key="tasks",
         about="The brand's task board.",
         reads=("list_tasks", "get_task", "list_art_formats"),
-        changes="Create and change the tasks of the brand's board, their tags, checklists, items and arts.",
-        writes=("create_task", "update_task", "move_task"),
+        changes="Create, change and delete the tasks of the brand's board, their tags, checklists, items and arts.",
+        writes=("create_task", "update_task", "move_task", "delete_task"),
         overview=(("list_tasks", {}),),
         steps=(
             "To see or find tasks: list_tasks, which also gives the column ids, the member ids and the brand's "
@@ -171,6 +173,8 @@ AREAS: tuple[Area, ...] = (
             "To change a task: one update_task with everything that changes, its fields, new checklists and arts, "
             "and the checklists and items it has (rename, add items, tick, delete) by their ids from get_task. "
             "move_task changes its column.",
+            "To delete tasks: delete_task with the task's id from list_tasks, several of them as one batch. It "
+            "cannot be undone, so name each task to the user in the table and wait for their yes.",
         ),
     ),
     Area(
@@ -267,8 +271,13 @@ def _area_tool(entry: AreaTool) -> Tool:
             "maxItems": BATCH_LIMIT,
             "description": (
                 "The action several times under one approval: one object per time, with its fields. A field "
-                "written in arguments holds for all of them. The answer is one table and one "
-                f"{CONFIRMATION_ARGUMENT}; the confirming call takes the action and that token alone."
+                "written in arguments holds for all of them. "
+                + (
+                    f"The answer is one table and one {CONFIRMATION_ARGUMENT}; the confirming call takes the "
+                    "action and that token alone."
+                    if confirmation.enforced()
+                    else "The answer gives the id of what each one saved, or its error."
+                )
             ),
         }
     description = f"{lead} Actions:\n" + "\n".join(lines)
@@ -320,20 +329,33 @@ def _guide(area: Area) -> dict:
         f"{BRAND_ARGUMENT} goes beside action, not inside arguments."
     )
     if area.writes:
-        how += (
-            f" An action of {area.key}_write saves nothing on its first call: it returns a table to show the user; "
-            f"after their yes, call again with the same action and arguments plus {CONFIRMATION_ARGUMENT}."
-        )
+        held = confirmation.enforced()
+        if held:
+            how += (
+                f" An action of {area.key}_write saves nothing on its first call: it returns a table to show the "
+                f"user; after their yes, call again with the same action and arguments plus {CONFIRMATION_ARGUMENT}."
+            )
+        else:
+            how += (
+                f" An action of {area.key}_write saves on the call itself: before calling it, show the user a "
+                "table of what it will save and wait for their yes."
+            )
         at_once = [name for name in area.writes if (tool := get_tool(name)) and not tool.asks_first]
         if at_once:
-            how += f" Not {', '.join(at_once)}, which completes what the user already approved and runs at once."
+            how += f" Not {', '.join(at_once)}, which completes what the user already approved" + (
+                " and runs at once." if held else " and needs no table of its own."
+            )
         how += (
             " To do one action several times (twenty tasks, ten ideas), make one call, not one per item: "
             f'"{BATCH_ARGUMENT}" beside action is a list with one object per item holding its fields, and a field '
-            f'written in "arguments" holds for all of them (at most {BATCH_LIMIT} items). It returns one table '
-            f"for the user to approve and one {CONFIRMATION_ARGUMENT}; after their yes, call again with the action "
-            "and the token alone. The answer gives each item's id, or its error when it was not saved."
+            f'written in "arguments" holds for all of them (at most {BATCH_LIMIT} items).'
         )
+        if held:
+            how += (
+                f" It returns one table for the user to approve and one {CONFIRMATION_ARGUMENT}; after their yes, "
+                "call again with the action and the token alone."
+            )
+        how += " The answer gives each item's id, or its error when it was not saved."
     return {"how_to_call": how, "steps": list(area.steps), "actions": actions}
 
 
