@@ -1,0 +1,67 @@
+{% comment %}
+Which brand's gallery is on screen, and a way to look at another one's without
+leaving the gallery. The sidebar's brand switcher always lands on the calendar,
+so using it here means losing your place, and the whole reason to switch from
+this screen is to look at the other brand's files.
+
+Scoped to this organization (``media_library.views._sibling_workspaces``). Only
+drawn when there is more than one brand to choose from.
+
+Expects: gallery_workspaces, gallery (the brand on screen). With switch_url (the
+gallery window, ``composer.views.media_picker``, which also has ``workspace``,
+the brand being worked on) a brand is loaded into the window in place of the
+one shown, asked for with ``from``; without it the choice opens that brand's
+gallery page.
+{% endcomment %}
+{% if gallery_workspaces|length > 1 %}
+<div class="relative shrink-0" x-data="{ wsPickerOpen: false }" @click.outside="wsPickerOpen = false">
+  <button type="button" @click="wsPickerOpen = !wsPickerOpen"
+          class="flex items-center gap-2 px-2.5 py-2 text-sm border rounded-lg hover:bg-neutral-50 transition-colors cursor-pointer"
+          style="border-color: var(--border, #E5E7EB); background: var(--surface-0, #FFF);">
+    {% if gallery.icon %}
+    <img src="{{ gallery.icon.url }}" alt="" class="w-5 h-5 rounded object-cover shrink-0">
+    {% else %}
+    <span class="w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+          style="background: var(--primary);">{{ gallery.name|make_list|first|upper }}</span>
+    {% endif %}
+    <span class="truncate max-w-[140px]">{{ gallery.name }}</span>
+    <svg class="w-3.5 h-3.5 text-neutral-500 shrink-0 transition-transform" :class="wsPickerOpen && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+  </button>
+
+  <div x-show="wsPickerOpen" x-cloak
+       class="absolute left-0 top-full mt-1 w-60 bg-white rounded-xl shadow-lg ring-1 ring-neutral-300 py-1 z-50 max-h-72 overflow-y-auto">
+    {% for ws in gallery_workspaces %}
+    {% comment %}
+    In the window: the brand on screen only closes the list; this brand's own
+    gallery is the window's own address again, which opens where the page asked
+    (a folder of its own); another brand travels in hx-vals, not in the address,
+    because the window sends the brand on screen with every request it makes
+    and the one chosen here has to win over it.
+    {% endcomment %}
+    {% if not switch_url %}
+    <a href="{% url 'media_library:index' workspace_id=ws.id %}"
+    {% elif ws.id == gallery.id %}
+    <button type="button" @click="wsPickerOpen = false"
+    {% elif ws.id == workspace.id %}
+    <button type="button"
+            @click="wsPickerOpen = false; htmx.ajax('GET', $el.closest('[data-picker-window]').getAttribute('hx-get'), { target: $el.closest('[data-picker-window]'), swap: 'innerHTML' })"
+    {% else %}
+    <button type="button" @click="wsPickerOpen = false"
+            hx-get="{{ switch_url }}" hx-vals='{"from": "{{ ws.id }}"}' hx-target="closest [data-picker-window]" hx-swap="innerHTML"
+    {% endif %}
+       class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm rounded-md hover:bg-black/[0.04] transition-colors cursor-pointer {% if ws.id == gallery.id %}bg-neutral-50 font-semibold text-neutral-950{% else %}text-neutral-800{% endif %}">
+      {% if ws.icon %}
+      <img src="{{ ws.icon.url }}" alt="" class="w-6 h-6 rounded object-cover shrink-0">
+      {% else %}
+      <span class="w-6 h-6 rounded flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+            style="background: var(--primary);">{{ ws.name|make_list|first|upper }}</span>
+      {% endif %}
+      <span class="truncate">{{ ws.name }}</span>
+      {% if ws.id == gallery.id %}
+      <svg class="w-4 h-4 text-neutral-500 ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      {% endif %}
+    </{% if switch_url %}button{% else %}a{% endif %}>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

@@ -59,6 +59,7 @@ urlpatterns = [
     path("compose/preview/", views.preview, name="preview"),
     # Media
     path("compose/media-picker/", views.media_picker, name="media_picker"),
+    path("compose/media-picker/copy/", views.media_picker_copy, name="media_picker_copy"),
     path("compose/thumbnail-picker/", views.thumbnail_picker, name="thumbnail_picker"),
     path("compose/thumbnail-upload/", views.thumbnail_upload, name="thumbnail_upload"),
     path("compose/media-stream/<uuid:asset_id>/", views.media_stream, name="media_stream"),

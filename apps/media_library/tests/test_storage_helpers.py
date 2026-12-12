@@ -126,6 +126,57 @@ class DownloadToPathS3BranchTest(SimpleTestCase):
             storage.download_to_path(MagicMock(name="f"), os.path.join(tmpdir, "out.bin"))
 
 
+class CopyObjectTest(SimpleTestCase):
+    """A second object with the same bytes, made by the bucket itself on S3/R2."""
+
+    def test_local_storage_gets_a_second_file_with_the_same_bytes(self):
+        from django.core.files.storage import default_storage
+
+        payload = os.urandom(4096)
+        with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            source = default_storage.save("media_library/2026/09/source.bin", ContentFile(payload))
+
+            copy = storage.copy_object(source, "media_library/2026/10/copy.bin")
+
+            assert copy == "media_library/2026/10/copy.bin"
+            with default_storage.open(copy, "rb") as stored:
+                assert stored.read() == payload
+            default_storage.delete(source)
+            assert default_storage.exists(copy)
+
+    def test_s3_copies_inside_the_bucket_without_reading_the_object(self):
+        client = MagicMock()
+
+        with (
+            patch.object(storage, "is_s3_backend", return_value=True),
+            patch.object(storage, "_client_and_bucket", return_value=(client, "bucket")),
+            patch.object(storage, "_normalize", side_effect=lambda k: f"prefix/{k}"),
+        ):
+            copy = storage.copy_object("media_library/2026/09/v.mp4", "media_library/2026/10/copy.mp4")
+
+        # The key a FileField keeps is the one without the bucket's prefix.
+        assert copy == "media_library/2026/10/copy.mp4"
+        client.copy_object.assert_called_once_with(
+            Bucket="bucket",
+            Key="prefix/media_library/2026/10/copy.mp4",
+            CopySource={"Bucket": "bucket", "Key": "prefix/media_library/2026/09/v.mp4"},
+        )
+        client.get_object.assert_not_called()
+        client.download_fileobj.assert_not_called()
+
+    def test_a_failed_copy_propagates(self):
+        client = MagicMock()
+        client.copy_object.side_effect = RuntimeError("bucket gone")
+
+        with (
+            patch.object(storage, "is_s3_backend", return_value=True),
+            patch.object(storage, "_client_and_bucket", return_value=(client, "bucket")),
+            patch.object(storage, "_normalize", side_effect=lambda k: k),
+            self.assertRaises(RuntimeError),
+        ):
+            storage.copy_object("a.bin", "b.bin")
+
+
 class OpenObjectRangeTest(SimpleTestCase):
     def _patched(self, client):
         return (

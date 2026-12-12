@@ -46,7 +46,12 @@ each time it is shown, for a page that adds files to the gallery outside it).
         {% endcomment %}
         <div class="px-4 sm:px-6 py-3 border-b border-neutral-100 flex items-center justify-between gap-3 shrink-0">
             <h2 class="text-base font-semibold text-neutral-950">{% translate "Content library" %}</h2>
-            <div class="flex items-center gap-2">
+            {% comment %}
+            These write to this brand's gallery, so they leave while another brand's is on
+            screen: the picker says which one it shows each time it loads (picker-gallery).
+            {% endcomment %}
+            <div class="flex items-center gap-2" x-data="{ own: true }" x-show="own"
+                 @picker-gallery.window="own = $event.detail.own">
                 {% if request.workspace_membership.effective_permissions.manage_media %}
                 {# Only from sm: the folders column, where its field opens, is hidden on a phone. #}
                 <div class="hidden sm:block">
@@ -71,7 +76,8 @@ each time it is shown, for a page that adds files to the gallery outside it).
                 </button>
             </div>
         </div>
-        <div class="flex-1 min-h-0 flex flex-col"
+        {# data-picker-window: where the picker's brand select loads another brand's gallery. #}
+        <div class="flex-1 min-h-0 flex flex-col" data-picker-window
              hx-get="{{ picker_open_url }}"
              hx-trigger="intersect{% if not picker_reload %} once{% endif %}"
              hx-swap="innerHTML">

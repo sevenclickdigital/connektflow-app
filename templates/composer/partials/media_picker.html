@@ -10,10 +10,18 @@ With a ``picker_target`` ("idea", or "audio" for the automations' audio step)
 the selection is not attached to a post: it is handed to the page in a
 ``mediaPicked`` event (and so is what is uploaded here), for the page to keep.
 
-Context: page, workspace, post (optional), picker_target (optional), stock_photos (whether the
-free photos from Unsplash are offered), folders, file_types,
-accepted_file_types, picker_mode, plus the filter params from
-media_library.views.filtered_assets.
+With another brand's gallery on screen (``gallery`` is not ``workspace``, chosen
+in the toolbar's brand select) the window only reads it: no upload, no new
+folder, no free photos, and every request it makes carries that brand
+(``hx-vals``, ``from``). What is picked there is copied into this brand's
+gallery first (``composer.views.media_picker_copy``), and the copies go where
+the selection would have gone.
+
+Context: page, workspace, gallery (the brand whose gallery is on screen),
+gallery_workspaces (the brands the select offers), post (optional),
+picker_target (optional), stock_photos (whether the free photos from Unsplash
+are offered), folders, file_types, accepted_file_types, picker_mode, plus the
+filter params from media_library.views.filtered_assets.
 {% endcomment %}
 {% load i18n %}
 
@@ -40,9 +48,22 @@ rules have to arrive with it.
 {% endcomment %}
 {% include "media_library/_library_styles.html" %}
 
+{% comment %}
+What changes with the gallery on screen rides on the element: ``mediaPicker``
+is defined once per page, so it cannot hold values of the first brand loaded.
+{% endcomment %}
 <div class="relative flex flex-col h-full" x-data="mediaPicker()"
+     data-folder="{{ current_folder|default:'' }}" data-type="{{ current_type|default:'' }}"
+     data-info-url="{% url 'media_library:index' workspace_id=gallery.id %}"
+     {% if gallery != workspace %}
+     data-copy-from="{{ gallery.id }}"
+     data-copy-url="{% url 'composer:media_picker_copy' workspace_id=workspace.id %}"
+     data-copy-error="{% translate 'Could not copy the files. Try again.' %}"
+     data-copying="{% translate 'Copying…' %}"
+     hx-vals='{"from": "{{ gallery.id }}"}'
+     {% endif %}
      {% if stock_photos %}x-init="window.dispatchEvent(new CustomEvent('picker-stock-offered'))" @picker-stock.window="openStock()"{% endif %}
-     @picker-upload.window="$refs.pickerFile.click()"
+     @picker-upload.window="copyFrom || $refs.pickerFile.click()"
      @picker-new-folder.window="if ($refs.newFolderName) { newFolderOpen = true; $nextTick(() => $refs.newFolderName.focus()); }">
 
   <!-- ── Body: folders + grid ────────────────────────────────── -->
@@ -57,7 +78,7 @@ rules have to arrive with it.
       {% endcomment %}
       <div class="flex items-center justify-between mb-3">
         <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-tertiary, #64748B);">{% translate "Folders" %}</span>
-        {% if request.workspace_membership.effective_permissions.manage_media %}
+        {% if gallery == workspace and request.workspace_membership.effective_permissions.manage_media %}
         <button type="button" @click="newFolderOpen = true; $nextTick(() => $refs.newFolderName.focus())"
                 class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-neutral-100 cursor-pointer transition-colors"
                 style="color: var(--text-tertiary, #64748B);"
@@ -66,7 +87,7 @@ rules have to arrive with it.
         </button>
         {% endif %}
       </div>
-      {% if request.workspace_membership.effective_permissions.manage_media %}
+      {% if gallery == workspace and request.workspace_membership.effective_permissions.manage_media %}
       {% url 'media_library:folder_create' workspace_id=workspace.id as folder_create_url %}
       <div x-show="newFolderOpen" x-cloak class="mb-2"
            data-error="{% translate 'Could not create the folder. A folder with this name may already exist.' %}">
@@ -171,6 +192,8 @@ rules have to arrive with it.
     <div class="flex items-center gap-2 flex-wrap px-4 sm:px-6 py-3 border-b shrink-0"
          style="border-color: var(--surface-2, #F5F3FF);">
 
+      {% include "media_library/_gallery_brand_select.html" with switch_url=picker_url %}
+
       <!-- Search -->
       <div class="relative flex-1 min-w-[160px] sm:max-w-xs">
         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color: var(--text-ghost, #94A3B8);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -197,7 +220,8 @@ rules have to arrive with it.
 
       <!-- Type filters -->
       {% if file_types %}
-      <div class="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+      {% comment %}With the brand select in the row there is no room for all of it: the filters take a row of their own.{% endcomment %}
+      <div class="flex items-center gap-1.5 overflow-x-auto flex-nowrap{% if gallery_workspaces %} order-last basis-full{% endif %}">
         <button type="button"
                 @click="type = ''"
                 class="ml-filter-pill shrink-0"
@@ -270,6 +294,11 @@ rules have to arrive with it.
           </template>
         </div>
       </div>
+      {% if gallery != workspace %}
+      <p class="px-4 sm:px-6 pt-3 text-xs text-neutral-600 shrink-0">
+        {% blocktranslate with brand=workspace.name %}What you insert from this gallery is copied to the gallery of {{ brand }}.{% endblocktranslate %}
+      </p>
+      {% endif %}
       <div id="picker-asset-grid" class="flex-1 overflow-y-auto p-4 sm:p-5 min-h-0">
         {% include "media_library/_asset_grid.html" %}
       </div>
@@ -311,14 +340,16 @@ rules have to arrive with it.
           {% translate "Cancel" %}
         </button>
         <button type="button"
-                :disabled="picked.length === 0"
-                :class="picked.length === 0 && 'opacity-40 cursor-not-allowed'"
+                :disabled="picked.length === 0 || busy"
+                :class="(picked.length === 0 || busy) && 'opacity-40 cursor-not-allowed'"
                 class="px-5 py-2 text-sm font-semibold text-white rounded-lg transition-colors cursor-pointer"
                 style="background: var(--primary-600, #6D28D9);"
                 @click="insert('{{ insert_url }}')">
-          <span x-text="picked.length > 1
-                        ? '{% translate "Insert" %} (' + picked.length + ')'
-                        : '{% translate "Insert" %}'"></span>
+          <span x-text="busy
+                        ? $root.dataset.copying
+                        : picked.length > 1
+                          ? '{% translate "Insert" %} (' + picked.length + ')'
+                          : '{% translate "Insert" %}'"></span>
         </button>
       </div>
     </div>
@@ -404,12 +435,34 @@ rules have to arrive with it.
       // Ordered: index 0 is the first thumbnail clicked and leads the carousel.
       picked: [],
       pickedMedia: {},
-      type: '{{ current_type|default:"" }}',
-      folder: '{{ current_folder|default:"" }}',
+      type: '',
+      folder: '',
+      // The brand whose gallery is on screen when it is not this one ('' otherwise), and
+      // the copies already made of files picked there, by their own ids.
+      copyFrom: '',
+      copyUrl: '',
+      copyError: '',
+      copied: {},
+      // While a selection is being copied from that gallery.
+      busy: false,
+      // Where a file's details are fetched from: the library of the brand on screen.
+      infoUrl: '',
       newFolderOpen: false,
       uploadQueue: [],
       newFolderName: '',
       creatingFolder: false,
+
+      init() {
+        const gallery = this.$root.dataset;
+        this.type = gallery.type || '';
+        this.folder = gallery.folder || '';
+        this.infoUrl = gallery.infoUrl;
+        this.copyFrom = gallery.copyFrom || '';
+        this.copyUrl = gallery.copyUrl || '';
+        this.copyError = gallery.copyError || '';
+        // The window's own buttons (Upload, New folder, Free images) write to this brand's gallery.
+        window.dispatchEvent(new CustomEvent('picker-gallery', { detail: { own: !this.copyFrom } }));
+      },
 
       isPicked(id) { return this.picked.includes(id); },
 
@@ -422,7 +475,7 @@ rules have to arrive with it.
       openPreview(id, data) {
         if (!data || !data.assetUrl) return;
         this.preview = { id, url: data.assetUrl, type: data.assetType, name: data.assetName || '', data, info: this.preview?.info || '', hasVersions: !!this.preview?.hasVersions, infoFailed: false };
-        fetch('{% url "media_library:index" workspace_id=workspace.id %}' + id + '/?part=info')
+        fetch(this.infoUrl + id + '/?part=info')
           .then(r => (r.ok ? r.text() : Promise.reject(r.status)))
           .then(html => {
             if (this.preview?.id !== id) return;
@@ -481,7 +534,55 @@ rules have to arrive with it.
       },
 
       insert(url) {
-        if (!this.picked.length) return;
+        if (!this.picked.length || this.busy) return;
+        if (this.copyFrom) {
+          this.copyPicked().then(copied => { if (copied) this.insertPicked(url); });
+          return;
+        }
+        this.insertPicked(url);
+      },
+
+      // Files picked in another brand's gallery become copies in this brand's, which take
+      // their places in the selection. Resolves to false, with the reason on screen, when
+      // nothing could be copied.
+      copyPicked() {
+        const theirs = this.picked.filter(id => !this.copied[id]);
+        if (!theirs.length) return Promise.resolve(true);
+        this.busy = true;
+        const body = new FormData();
+        body.append('from', this.copyFrom);
+        theirs.forEach(id => body.append('media_asset_ids', id));
+        return fetch(this.copyUrl, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+          body,
+        })
+          .then(response => response.json().catch(() => ({})))
+          .then(data => {
+            if (!data.assets) throw new Error(data.error || '');
+            const copies = {};
+            data.assets.forEach(asset => {
+              copies[asset.source_id] = asset.asset_id;
+              this.copied[asset.asset_id] = true;
+              this.pickedMedia[asset.asset_id] = asset;
+              this.pickedGroup[asset.asset_id] = asset.asset_id;
+            });
+            // A file that is gone from that gallery leaves the selection.
+            this.picked = this.picked.map(id => (this.copied[id] ? id : copies[id])).filter(Boolean);
+            // The disk meter and this brand's gallery have new files.
+            htmx.trigger('body', 'uploadsComplete');
+            return this.picked.length > 0;
+          })
+          .catch(error => {
+            document.body.dispatchEvent(new CustomEvent('showToast', {
+              detail: { tone: 'error', title: error.message || this.copyError },
+            }));
+            return false;
+          })
+          .finally(() => { this.busy = false; });
+      },
+
+      insertPicked(url) {
         if (!url) {
           this.handOver(this.picked.map(id => this.pickedMedia[id]).filter(Boolean));
           this.picked = [];

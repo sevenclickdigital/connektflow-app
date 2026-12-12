@@ -3,11 +3,12 @@ direct-to-storage ones, and the ones the app receives itself at an address it
 handed out (``store_upload``) when the storage has no presigned POST.
 
 Isolates the boto3 / django-storages specifics (presigning, HEAD, range-GET,
-delete, download) behind a small seam so the rest of the media-library code —
+copy, delete, download) behind a small seam so the rest of the media-library code —
 and the tests — never import boto3 directly. The object-level functions
 (:func:`presign_upload`, :func:`head_object_size`, :func:`read_object_head_bytes`,
-:func:`download_to_path`, :func:`open_object_range`, :func:`delete_object`) are
-the monkeypatch points the test suite swaps in for a live bucket.
+:func:`download_to_path`, :func:`open_object_range`, :func:`copy_object`,
+:func:`delete_object`) are the monkeypatch points the test suite swaps in for a
+live bucket.
 :func:`head_object_size` and :func:`read_object_head_bytes` answer on any
 storage, so an upload is checked the same way wherever its bytes landed.
 """
@@ -282,6 +283,26 @@ def store_upload(storage_key: str, content) -> bool:
         default_storage.delete(stored)
         return False
     return True
+
+
+def copy_object(source_key: str, dest_key: str) -> str:
+    """Store a second copy of the object at ``source_key`` under ``dest_key``. Returns the key it got.
+
+    On S3/R2 the bucket copies it itself, in one request (``CopyObject``): the
+    bytes of a video never travel through this process. The copy keeps the
+    source's content type and cache headers, which is that request's default.
+    One request copies up to 5 GB, above every file the library accepts.
+    """
+    if not is_s3_backend():
+        with default_storage.open(source_key, "rb") as source:
+            return default_storage.save(dest_key, source)
+    client, bucket = _client_and_bucket()
+    client.copy_object(
+        Bucket=bucket,
+        Key=_normalize(dest_key),
+        CopySource={"Bucket": bucket, "Key": _normalize(source_key)},
+    )
+    return dest_key
 
 
 def delete_object(storage_key: str) -> None:

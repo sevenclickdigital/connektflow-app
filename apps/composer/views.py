@@ -2381,6 +2381,30 @@ def _post_media(workspace):
     )
 
 
+def _other_galleries(request, workspace):
+    """The brands whose gallery the media picker may show in place of ``workspace``'s own.
+
+    The member's brands in this organization (``media_library.views
+    ._sibling_workspaces``: membership, so an id cannot be guessed into, and the
+    organization, the tenant boundary), ``workspace`` among them, for a member
+    who may add files to this brand: what is taken from another gallery is
+    copied into this one. A brand the subscription lock keeps closed is left
+    out, since its files are not to be read through another brand's window.
+    Empty when there is no other gallery to offer.
+    """
+    from apps.billing import services as billing
+    from apps.media_library.views import _sibling_workspaces
+
+    if not _member_permissions(request).get("upload_media", False):
+        return []
+    galleries = [
+        brand
+        for brand in _sibling_workspaces(request.user, workspace)
+        if brand == workspace or not billing.is_workspace_locked(brand)
+    ]
+    return galleries if len(galleries) > 1 else []
+
+
 @login_required
 @require_GET
 def media_picker(request, workspace_id, post_id=None, target=""):
@@ -2398,6 +2422,11 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     same for the automations' audio step, and shows the brand's audios only
     (reached through ``automations.flow_views.flow_audio_picker``).
 
+    ``from`` puts another brand's gallery on screen, as the library's brand
+    select does: one of ``_other_galleries``. The window only reads it; what is
+    picked there is copied into this brand's gallery before it is used
+    (``media_picker_copy``).
+
     Responds with the grid alone for HTMX requests driven by search, a filter
     pill, sort or pagination; the full modal body otherwise.
     """
@@ -2414,16 +2443,29 @@ def media_picker(request, workspace_id, post_id=None, target=""):
 
     # The grid alone for search/filter/sort/paginate; the whole body on open.
     grid_only = request.headers.get("HX-Target") == "picker-asset-grid"
+
+    # ``from`` is an id off the query string: the brand it names is looked up among the
+    # ones this member may take files from, never trusted. The audio step sends the file
+    # an id names, so it keeps to the brand's own.
+    gallery = workspace
+    requested = (request.GET.get("from") or "").strip()
+    if requested == str(workspace.id):
+        requested = ""
+    galleries = _other_galleries(request, workspace) if target != "audio" and (requested or not grid_only) else []
+    if requested:
+        gallery = next((brand for brand in galleries if str(brand.id) == requested), None)
+        if gallery is None:
+            raise Http404
     if not grid_only:
-        ensure_system_folders(workspace)
+        ensure_system_folders(gallery)
         # Content being written opens on its own folder, "Posts"; a page that names a folder
         # (``folder=``, even empty) opens where it says.
         if target in ("", "idea") and "folder" not in request.GET:
             opened = request.GET.copy()
-            opened["folder"] = str(system_folder(workspace, "posts").id)
+            opened["folder"] = str(system_folder(gallery, "posts").id)
             request.GET = opened
 
-    qs, filters = filtered_assets(request, workspace)
+    qs, filters = filtered_assets(request, gallery)
     file_types = [choice for choice in MediaAsset.MediaType.choices if choice[0] != MediaAsset.MediaType.AUDIO]
     accepted_file_types = get_accepted_file_types()
     if target == "audio":
@@ -2438,12 +2480,15 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     context = {
         "page": page,
         "workspace": workspace,
+        # The brand whose gallery is on screen: this one, or the sibling ``from`` named.
+        "gallery": gallery,
         "post": post,
         "picker_mode": True,
         "picker_target": target,
         # Free photos from Unsplash, stored in the gallery from this window.
         "stock_photos": bool(settings.UNSPLASH_ACCESS_KEY)
         and target != "audio"
+        and gallery == workspace
         and request.workspace_membership.effective_permissions.get("upload_media", False),
         "file_types": file_types,
         "accepted_file_types": accepted_file_types,
@@ -2458,11 +2503,80 @@ def media_picker(request, workspace_id, post_id=None, target=""):
     from apps.billing.storage_usage import storage_status
 
     context["folders"] = MediaFolder.objects.filter(
-        workspace=workspace,
+        workspace=gallery,
         parent_folder__isnull=True,
     ).prefetch_related("subfolders__subfolders")
+    # The brand's own disk: a file taken from another brand is stored here.
     context["storage"] = storage_status(workspace)
+    context["gallery_workspaces"] = galleries
     return render(request, "composer/partials/media_picker.html", context)
+
+
+@login_required
+@require_permission("upload_media")
+@require_POST
+def media_picker_copy(request, workspace_id):
+    """Copy the files picked in another brand's gallery into this brand's, and describe the copies.
+
+    The gallery window calls this before it inserts a selection made with
+    another brand on screen (``media_picker``'s ``from``): a post, an idea or a
+    task keeps files of its own brand only, so the selection becomes copies in
+    this brand's "Posts" folder and the window goes on with those.
+
+    ``from`` and ``media_asset_ids`` come from the request: the brand has to be
+    one of ``_other_galleries``, and each id a file that brand's gallery shows,
+    or it falls out. A shared file is in this brand's gallery already and is
+    handed back as it is; the others are copied, all of them or none
+    (``copy_into_workspace``). The answer follows the order of the ids,
+    ``{"assets": [...]}`` in the shape an upload made from the window has
+    (``_idea_asset_payload``), each with the ``source_id`` it stands in for.
+    """
+    from apps.media_library.models import MediaAsset
+    from apps.media_library.services import copy_into_workspace, system_folder
+
+    workspace = _get_workspace(request, workspace_id)
+    requested = (request.POST.get("from") or "").strip()
+    source = next(
+        (brand for brand in _other_galleries(request, workspace) if str(brand.id) == requested and brand != workspace),
+        None,
+    )
+    if source is None:
+        raise Http404
+
+    asset_ids = [aid for aid in request.POST.getlist("media_asset_ids") if _is_valid_uuid(aid)]
+    max_files = getattr(settings, "MEDIA_LIBRARY_MAX_BULK_UPLOAD", 50)
+    if len(asset_ids) > max_files:
+        return JsonResponse(
+            {"error": _("Select at most %(count)s files at a time.") % {"count": max_files}}, status=400
+        )
+    visible = (
+        MediaAsset.objects.for_workspace_with_shared(source.id, source.organization_id)
+        .exclude(media_type=MediaAsset.MediaType.AUDIO)
+        .exclude(file="")
+    )
+    by_id = {str(asset.id): asset for asset in visible.filter(id__in=asset_ids)}
+    assets = [by_id[aid] for aid in dict.fromkeys(asset_ids) if aid in by_id]
+    if not assets:
+        return JsonResponse({"error": _("These files are no longer available.")}, status=404)
+
+    to_copy = [asset for asset in assets if not asset.is_shared]
+    try:
+        made = copy_into_workspace(
+            to_copy,
+            workspace=workspace,
+            uploaded_by=request.user,
+            folder=system_folder(workspace, "posts") if to_copy else None,
+        )
+    except (StorageQuotaExceededError, WorkspaceStorageExceededError) as exc:
+        return _quota_error_response(exc)
+    copies = {asset.id: copy for asset, copy in zip(to_copy, made, strict=True)}
+    return JsonResponse(
+        {
+            "assets": [
+                {**_idea_asset_payload(copies.get(asset.id, asset)), "source_id": str(asset.id)} for asset in assets
+            ]
+        }
+    )
 
 
 @login_required

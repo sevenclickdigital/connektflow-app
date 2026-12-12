@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, override, pgettext_lazy
@@ -1111,6 +1112,80 @@ def edited_copy(asset, operations, *, organization, workspace, uploaded_by, deri
 
     process_media_asset(str(copy.id))
     return copy
+
+
+def copy_into_workspace(assets, *, workspace, uploaded_by, folder=None):
+    """Copies of ``assets`` in ``workspace``'s gallery, in their order, for files taken from another brand's.
+
+    A post, an idea or a task carries only files of its own brand (or the
+    organization's shared ones), so a file picked in a sibling's gallery is
+    copied rather than pointed at: the brand it came from can change or delete
+    its own without touching what this one publishes. A copy is a file of its
+    own, not a version of the source; it keeps the source's name, alt text,
+    title, tags and stock-photo credit, and counts against ``workspace``'s
+    storage like an upload. Its bytes are the source's, so the size, the
+    duration and the thumbnail are carried over instead of being worked out
+    again; a source still being processed has its copy processed on its own.
+
+    All of them or none: half a carousel helps nobody, and a second try would
+    copy the first half again. The selection is weighed against the storage as
+    one upload, and when one file cannot be copied the ones already stored are
+    removed before the error goes on to the caller.
+
+    The caller decides that ``assets`` may be read. Raises
+    ``StorageQuotaExceededError`` / ``WorkspaceStorageExceededError`` when the
+    copies do not fit.
+    """
+    from .quotas import enforce_upload_quotas
+    from .storage import copy_object, delete_object, generate_storage_key
+    from .tasks import process_media_asset
+
+    assets = list(assets)
+    if not assets:
+        return []
+    enforce_upload_quotas(workspace.organization, workspace, sum(asset.file_size for asset in assets))
+
+    stored = []
+    copies = []
+    try:
+        with transaction.atomic():
+            for asset in assets:
+                processed = asset.processing_status == MediaAsset.ProcessingStatus.COMPLETED
+                copy = MediaAsset(
+                    organization=workspace.organization,
+                    workspace=workspace,
+                    folder=folder,
+                    uploaded_by=uploaded_by,
+                    filename=asset.filename,
+                    media_type=asset.media_type,
+                    mime_type=asset.mime_type,
+                    file_size=asset.file_size,
+                    width=asset.width,
+                    height=asset.height,
+                    duration=asset.duration,
+                    alt_text=asset.alt_text,
+                    title=asset.title,
+                    tags=list(asset.tags or []),
+                    processing_status=asset.processing_status if processed else MediaAsset.ProcessingStatus.PENDING,
+                    **{field: getattr(asset, field) for field in STOCK_CREDIT_FIELDS},
+                )
+                copy.file.name = copy_object(asset.file.name, generate_storage_key(asset.file.name))
+                stored.append(copy.file.name)
+                if processed and asset.thumbnail:
+                    thumbnail_key = copy.thumbnail.field.generate_filename(copy, f"thumb_{copy.id}.jpg")
+                    copy.thumbnail.name = copy_object(asset.thumbnail.name, thumbnail_key)
+                    stored.append(copy.thumbnail.name)
+                copy.save()
+                if not processed:
+                    process_media_asset(str(copy.id))
+                copies.append(copy)
+    except Exception:
+        # The rows went with the transaction, and nothing finds an object once its row is gone.
+        for key in stored:
+            with contextlib.suppress(Exception):
+                delete_object(key)
+        raise
+    return copies
 
 
 def trim_video(input_path, output_path, start_seconds, end_seconds, *, crf=23, fit_for_phone=False, on_progress=None):
