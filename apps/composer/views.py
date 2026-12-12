@@ -1483,7 +1483,6 @@ def compose(request, workspace_id, post_id=None):
         "account_scope": account_filter if (post_id and account_filter) else "",
         "failed_platform_posts": failed_platform_posts,
         "failed_first_comments": failed_first_comments,
-        "unsplash_enabled": bool(settings.UNSPLASH_ACCESS_KEY),
         # Serialised into the page for the caption emoji picker and the
         # Facebook feeling selector; both are static tables, not queries.
         "emoji_categories": emoji_catalogue(),

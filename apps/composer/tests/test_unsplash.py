@@ -76,30 +76,21 @@ class ComposerTestCase(TestCase):
         self.client.force_login(self.user)
 
 
-# This asserts on rendered copy, which is translated while the project
-# defaults to pt-br. Pin English so it tests the markup, not the catalogue.
-@override_settings(LANGUAGE_CODE="en-us")
-class UnsplashButtonVisibilityTests(ComposerTestCase):
-    """The composer only renders the Unsplash tile when an API key is set."""
+class FreePhotosOfferTests(ComposerTestCase):
+    """The gallery window is where the free photos are offered, and only with an API key."""
 
-    def _compose_html(self):
-        url = reverse("composer:compose", kwargs={"workspace_id": self.workspace.id})
-        response = self.client.get(url)
+    def _picker(self):
+        response = self.client.get(reverse("composer:media_picker", kwargs={"workspace_id": self.workspace.id}))
         self.assertEqual(response.status_code, 200)
-        return response.content.decode()
+        return response
 
     @override_settings(UNSPLASH_ACCESS_KEY="test-key")
-    def test_button_rendered_with_api_key(self):
-        html = self._compose_html()
-        self.assertIn('title="Search Unsplash"', html)
-        self.assertIn('x-show="showUnsplashModal"', html)  # modal markup present
+    def test_offered_with_api_key(self):
+        self.assertTrue(self._picker().context["stock_photos"])
 
     @override_settings(UNSPLASH_ACCESS_KEY="")
-    def test_button_hidden_without_api_key(self):
-        html = self._compose_html()
-        self.assertNotIn('title="Search Unsplash"', html)
-        # Modal markup gone too; only the JS state/methods remain in the script.
-        self.assertNotIn('x-show="showUnsplashModal"', html)
+    def test_not_offered_without_api_key(self):
+        self.assertFalse(self._picker().context["stock_photos"])
 
 
 @override_settings(UNSPLASH_ACCESS_KEY="test-key")
