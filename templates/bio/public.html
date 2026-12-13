@@ -291,9 +291,13 @@ every one built or checked on the server.
                     {% comment %}
                     The player is another site's page, so it is loaded only when the visitor
                     asks to watch. The cover comes from YouTube's image host, which sets no cookie.
+                    YouTube refuses to play (error 153) for a page that does not say who it is, and
+                    this page's policy sends no referrer to another site: the player gets the
+                    page's origin, never its address.
                     {% endcomment %}
                     <button type="button" class="bio-embed is-video" style="background-image: url('https://i.ytimg.com/vi/{{ block.video_id }}/hqdefault.jpg')"
-                            data-bio-embed="https://www.youtube-nocookie.com/embed/{{ block.video_id }}?autoplay=1" data-bio-embed-kind="video" aria-label="{% translate 'Play video' %}">
+                            data-bio-embed="https://www.youtube-nocookie.com/embed/{{ block.video_id }}?autoplay=1" data-bio-embed-kind="video"
+                            data-bio-embed-referrer="strict-origin-when-cross-origin" aria-label="{% translate 'Play video' %}">
                         <span class="bio-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
                         {% if block.title %}<span class="bio-embed-title">{{ block.title }}</span>{% endif %}
                     </button>
@@ -423,6 +427,7 @@ every one built or checked on the server.
             var cover = event.target.closest('[data-bio-embed]');
             if (cover) {
                 var frame = document.createElement('iframe');
+                if (cover.dataset.bioEmbedReferrer) frame.referrerPolicy = cover.dataset.bioEmbedReferrer;
                 frame.src = cover.dataset.bioEmbed;
                 frame.className = 'bio-frame' + (cover.dataset.bioEmbedKind === 'video' ? ' is-video' : '');
                 if (cover.dataset.bioEmbedHeight) frame.height = cover.dataset.bioEmbedHeight;

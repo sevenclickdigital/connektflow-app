@@ -510,6 +510,19 @@ class TestEmbeds:
         assert "dQw4w9WgXcQ" in body
         assert "evil.example" not in body
 
+    def test_only_the_video_player_is_told_where_it_is_shown(self, client, published):
+        """YouTube plays only for a page that names itself; the other players get no referrer."""
+        services.add_block(published, "video", {"url": "https://youtu.be/dQw4w9WgXcQ"})
+        services.add_block(published, "music", {"url": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"})
+        body = client.get(reverse("bio_public:page", kwargs={"slug": published.slug}), **BROWSER).content.decode()
+        video = body.split('data-bio-embed="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')[1].split(">")[0]
+        music = body.split('data-bio-embed="https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT')[1].split(">")[
+            0
+        ]
+        assert 'data-bio-embed-referrer="strict-origin-when-cross-origin"' in video
+        assert "data-bio-embed-referrer" not in music
+        assert "frame.referrerPolicy = cover.dataset.bioEmbedReferrer" in body
+
 
 @pytest.mark.django_db
 class TestPictures:
