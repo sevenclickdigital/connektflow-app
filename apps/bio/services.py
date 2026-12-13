@@ -40,17 +40,6 @@ STATS_PERIODS = (7, 30, 90)
 SLUG_MIN, SLUG_MAX = 3, 30
 _SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$")
 
-# Addresses a brand cannot take: the public host's own routes, and names a
-# visitor would read as the product speaking.
-RESERVED_SLUGS = frozenset(
-    {
-        "admin", "api", "app", "assets", "bio", "blog", "click", "connekt", "connektflow", "contato",
-        "favicon", "health", "help", "ajuda", "login", "logout", "media", "privacidade", "privacy",
-        "robots", "segue", "signup", "sitemap", "static", "staff", "suporte", "support", "termos",
-        "terms", "www",
-    }
-)  # fmt: skip
-
 POSTS_LOOKBACK = 4
 PERMALINK_CACHE_SECONDS = 24 * 60 * 60
 # The tag a contact gets when it comes from a page's form, so the brand can find them.
@@ -88,7 +77,7 @@ def clean_slug(raw, *, page: BioPage | None = None) -> str:
         raise BioError(
             _("Use only letters, numbers, hyphens and underscores, starting and ending with a letter or number.")
         )
-    if slug in RESERVED_SLUGS:
+    if slug in settings.BIO_RESERVED_SLUGS:
         raise BioError(_("This address is reserved. Choose another one."))
     taken = BioPage.objects.filter(slug=slug)
     if page is not None:
@@ -99,11 +88,12 @@ def clean_slug(raw, *, page: BioPage | None = None) -> str:
 
 
 def _suggest_slug(workspace) -> str:
+    reserved = settings.BIO_RESERVED_SLUGS
     base = slugify(workspace.name)[:SLUG_MAX].strip("-_")
-    if len(base) < SLUG_MIN or base in RESERVED_SLUGS:
+    if len(base) < SLUG_MIN or base in reserved:
         base = "marca"
     candidate, attempt = base, 1
-    while candidate in RESERVED_SLUGS or BioPage.objects.filter(slug=candidate).exists():
+    while candidate in reserved or BioPage.objects.filter(slug=candidate).exists():
         attempt += 1
         suffix = f"-{attempt}"
         candidate = f"{base[: SLUG_MAX - len(suffix)]}{suffix}"

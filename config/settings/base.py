@@ -44,6 +44,21 @@ BIO_PAGE_HOST = "" if _bio_host == (urlparse(APP_URL).hostname or "").lower() el
 if BIO_PAGE_HOST and BIO_PAGE_HOST not in ALLOWED_HOSTS:
     ALLOWED_HOSTS = [*ALLOWED_HOSTS, BIO_PAGE_HOST]
 
+# Addresses no brand's page can take: the public host's own routes, and names a
+# visitor would read as the product speaking. BIO_RESERVED_SLUGS (comma-separated)
+# replaces the whole list; empty or unset, the one below stands. A page that
+# already holds an address keeps it when the name is reserved afterwards.
+BIO_RESERVED_SLUGS = frozenset(
+    slug.strip().lower() for slug in env.list("BIO_RESERVED_SLUGS", default=[]) if slug.strip()
+) or frozenset(
+    {
+        "admin", "api", "app", "assets", "bio", "blog", "click", "connekt", "connektflow", "contato",
+        "favicon", "health", "help", "ajuda", "login", "logout", "media", "privacidade", "privacy",
+        "robots", "segue", "signup", "sitemap", "static", "staff", "suporte", "support", "termos",
+        "terms", "www",
+    }
+)  # fmt: skip
+
 # Application definition
 
 DJANGO_APPS = [

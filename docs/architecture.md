@@ -439,7 +439,7 @@ To restore: load the dump into an empty database, restore the media volume, and 
 
 `.env.example` is the reference for deployable settings. Groups:
 
-- **Core:** `SECRET_KEY`, `ENCRYPTION_KEY_SALT`, `DEBUG`, `ALLOWED_HOSTS`, `APP_URL`, `BIO_PAGE_URL`, `LANGUAGE_CODE`, `SIGNUP_MODE`, `CUSTOM_SIGNUP_URL`, `DATABASE_URL`
+- **Core:** `SECRET_KEY`, `ENCRYPTION_KEY_SALT`, `DEBUG`, `ALLOWED_HOSTS`, `APP_URL`, `BIO_PAGE_URL`, `BIO_RESERVED_SLUGS`, `LANGUAGE_CODE`, `SIGNUP_MODE`, `CUSTOM_SIGNUP_URL`, `DATABASE_URL`
 - **Storage:** `STORAGE_BACKEND`, `MEDIA_ROOT`, `SERVE_MEDIA`, `S3_*`, `AWS_S3_MAX_MEMORY_SIZE`
 - **Blog:** `BLOG_SITE_URL` (where the public site shows the articles), `BLOG_SITE_NAME`
 - **Email:** `EMAIL_BACKEND_TYPE`, `EMAIL_HOST*`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, `LEGAL_COMPANY_NAME`, `LEGAL_COMPANY_DOCUMENT`, `LEGAL_COMPANY_ADDRESS`, `LEGAL_COMPANY_PHONE`, `LEGAL_CONTACT_EMAIL`

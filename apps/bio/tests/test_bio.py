@@ -156,6 +156,20 @@ class TestAddress:
     def test_reserved_and_malformed_addresses_are_refused(self, owner, workspace, slug):
         assert _post(owner, "save", workspace, {"slug": slug}).status_code == 400
 
+    @override_settings(BIO_RESERVED_SLUGS=frozenset({"reservado"}))
+    def test_the_reserved_addresses_are_the_ones_of_the_setting(self, owner, workspace, organization):
+        assert _post(owner, "save", workspace, {"slug": "reservado"}).status_code == 400
+        assert _post(owner, "save", workspace, {"slug": "admin"}).status_code == 200
+        namesake = Workspace.objects.create(name="Reservado", organization=organization)
+        assert services.page_for(namesake).slug == "marca"
+
+    def test_a_page_keeps_an_address_reserved_after_it_took_it(self, owner, workspace):
+        with override_settings(BIO_RESERVED_SLUGS=frozenset()):
+            assert _post(owner, "save", workspace, {"slug": "connektflow"}).status_code == 200
+        assert _post(owner, "save", workspace, {"is_published": True}).status_code == 200
+        page = BioPage.objects.get(workspace=workspace)
+        assert (page.slug, page.is_published) == ("connektflow", True)
+
     def test_a_free_address_is_stored_in_lower_case(self, owner, workspace):
         response = _post(owner, "save", workspace, {"slug": "Padaria_Ana-2"})
         assert response.status_code == 200
