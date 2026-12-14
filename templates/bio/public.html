@@ -401,11 +401,20 @@ every one built or checked on the server.
             <h2 id="bio-subscribe-title">{% translate "Subscribe" context "bio" %}</h2>
             <button type="button" class="bio-dialog-close" data-bio-close aria-label="{% translate 'Close' %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
         </div>
-        <form class="bio-form" data-bio-form data-bio-action="/subscribe" data-success="{% translate 'Done! You are subscribed.' %}" novalidate>
+        {% comment %}
+        A brand that keeps its list in another tool has the browser post to that tool's form, in a
+        tab of its own, where the tool answers (a confirmation, a captcha): the two fields carry
+        the names the tool gives them, what else it expects goes hidden, and nothing passes here.
+        {% endcomment %}
+        <form class="bio-form"{% if subscribe_form %} action="{{ subscribe_form.url }}" method="post" target="_blank" rel="noopener" data-bio-outside data-success="{% translate 'Sent! See on the page that opened whether a confirmation is still needed.' %}"{% else %} data-bio-form data-bio-action="/subscribe" data-success="{% translate 'Done! You are subscribed.' %}" novalidate{% endif %}>
             <p class="bio-dialog-lead">{% blocktranslate trimmed with brand=title %}Leave your name and e-mail to hear from {{ brand }}.{% endblocktranslate %}</p>
-            <input type="text" name="name" maxlength="200" autocomplete="name" placeholder="{% translate 'Your name' %}" aria-label="{% translate 'Your name' %}" required>
-            <input type="email" name="email" maxlength="254" autocomplete="email" placeholder="{% translate 'Your e-mail' %}" aria-label="{% translate 'Your e-mail' %}" required>
+            <input type="text" name="{{ subscribe_form.name_field|default:'name' }}" maxlength="200" autocomplete="name" placeholder="{% translate 'Your name' %}" aria-label="{% translate 'Your name' %}" required>
+            <input type="email" name="{{ subscribe_form.email_field|default:'email' }}" maxlength="254" autocomplete="email" placeholder="{% translate 'Your e-mail' %}" aria-label="{% translate 'Your e-mail' %}" required>
+            {% if subscribe_form %}
+            {% for field in subscribe_form.extra %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+            {% else %}
             <input type="text" name="website" class="bio-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+            {% endif %}
             <button type="submit" class="bio-button">{% translate "Subscribe" context "bio" %}</button>
             <p class="bio-form-message" role="status" hidden></p>
             <p class="bio-form-note">{% blocktranslate trimmed with brand=title %}By sending, you agree to be contacted by {{ brand }}.{% endblocktranslate %}</p>
@@ -471,6 +480,19 @@ every one built or checked on the server.
             }
             tick();
             setInterval(tick, 1000);
+        });
+
+        // Another tool's form: the browser sends it there by itself, and this window only says so.
+        // After the send, since what is hidden here is still on its way.
+        document.querySelectorAll('[data-bio-outside]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                setTimeout(function () {
+                    form.querySelectorAll('input, button, .bio-form-note').forEach(function (el) { el.hidden = true; });
+                    var message = form.querySelector('.bio-form-message');
+                    message.textContent = form.dataset.success;
+                    message.hidden = false;
+                }, 0);
+            });
         });
 
         document.querySelectorAll('[data-bio-form]').forEach(function (form) {

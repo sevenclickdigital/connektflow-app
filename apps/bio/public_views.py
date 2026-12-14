@@ -38,13 +38,21 @@ def _visitor(group, request):
 
 
 # The players a music block opens and the map of an address block, beside the video host the app already allows.
-@csp_update(FRAME_SRC=("https://open.spotify.com", "https://widget.deezer.com", "https://www.google.com"))
+PLAYER_FRAMES = ("https://open.spotify.com", "https://widget.deezer.com", "https://www.google.com")
+
+
 @require_GET
 def page(request, slug):
     bio_page = _published_page(slug)
     services.record_event(request, bio_page, BioEvent.Type.VIEW)
     context = services.render_context(bio_page, base_path=request.path.rstrip("/"))
-    return render(request, "bio/public.html", context)
+    sources = {"FRAME_SRC": PLAYER_FRAMES}
+    if context["subscribe_form"]:
+        # The "Subscribe" window posts to another tool's form. Chrome and Safari hold the redirect
+        # that answers a form to this rule too, and a tool sends the visitor on to an address of
+        # the brand's choosing, so naming the form's host would not be enough.
+        sources["FORM_ACTION"] = ("https:",)
+    return csp_update(**sources)(render)(request, "bio/public.html", context)
 
 
 @csrf_exempt
@@ -96,9 +104,13 @@ def contact(request, slug):
 @ratelimit(key=_visitor, rate="30/d", block=True)
 @require_POST
 def subscribe(request, slug):
-    """Receive the "Subscribe" window of a page that offers it: name and e-mail become a contact of the brand."""
+    """Receive the "Subscribe" window of a page that offers it: name and e-mail become a contact of the brand.
+
+    A page whose window posts to another tool's form receives nothing here.
+    """
     bio_page = _published_page(slug)
-    if not themes.clean_header(bio_page.header)["subscribe"]:
+    header = themes.clean_header(bio_page.header)
+    if not header["subscribe"] or themes.outside_form(header):
         raise Http404
     return _receive_contact(request, bio_page, ask="email", tags=[services.FORM_CONTACT_TAG, services.SUBSCRIBER_TAG])
 

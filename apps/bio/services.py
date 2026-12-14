@@ -567,6 +567,8 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
         "headline": page.headline,
         "avatar_url": picture,
         "header": header,
+        # The other tool's form the "Subscribe" window posts to; None while it writes to the contacts.
+        "subscribe_form": themes.outside_form(header),
         "share_links": share_links(page) if header["share"] else [],
         # The address as people read it, without its scheme.
         "share_address": public_url(page).split("://", 1)[-1],

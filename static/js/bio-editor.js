@@ -78,6 +78,8 @@
                 addMenu: false,
                 status: '',
                 statusTone: 'idle',
+                // The other tool's form address as the server kept it: empty while what was typed is not one.
+                formAddress: config.page.header.subscribe_form.url,
 
                 _pendingPage: null,
                 _pendingBlocks: {},
@@ -225,6 +227,7 @@
                     this.page.slug = saved.slug;
                     this.page.public_url = saved.public_url;
                     this.page.is_published = saved.is_published;
+                    this.formAddress = saved.header.subscribe_form.url;
                 },
 
                 savePage: function (patch) {
@@ -235,7 +238,22 @@
                 // One option of the top of the page (its picture's format, what it shows, whether it shows).
                 setHeader: function (key, value) {
                     this.page.header[key] = value;
+                    this.saveHeader();
+                },
+
+                // The top of the page as it is on screen: what its text fields hold goes along.
+                saveHeader: function () {
                     this.savePage({ header: Object.assign({}, this.page.header) });
+                },
+
+                // What the other tool's form expects besides the name and the e-mail.
+                addSubscribeExtra: function () {
+                    this.page.header.subscribe_form.extra.push({ name: '', value: '' });
+                },
+
+                removeSubscribeExtra: function (index) {
+                    this.page.header.subscribe_form.extra.splice(index, 1);
+                    this.saveHeader();
                 },
 
                 saveTheme: function (key, value) {

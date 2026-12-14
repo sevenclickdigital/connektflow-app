@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from urllib.parse import urlsplit
 
 from django.utils.safestring import SafeString, mark_safe
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
 from apps.common.validators import is_valid_hex_color
+
+from .blocks import normalize_url
 
 # Font stacks of the visitor's own device: the public page loads nothing from
 # another origin, so it opens at once and needs no consent for a font host.
@@ -301,6 +305,9 @@ HEADER_SIZES = {"small": _("Small"), "medium": _("Medium"), "large": _("Large")}
 HEADER_ALIGNMENTS = {"left": _("Left"), "center": _("Centered"), "right": _("Right")}
 # Where the name and the description go: under the picture, or next to it on the side it leaves free.
 HEADER_TEXT_PLACES = {"below": _("Below the picture"), "beside": _("Beside the picture")}
+# Who receives what the "Subscribe" window asks: the brand's contacts here, or the form of the tool
+# the brand keeps its list in (a mailing service, a CRM).
+HEADER_SUBSCRIBE_TARGETS = {"contacts": _("This brand's contacts"), "form": _("Another tool's form")}
 # ``align`` is the side the picture stays on; the text has its own, ``text_align``.
 HEADER_CHOICES = {
     "photo": HEADER_PHOTOS,
@@ -308,6 +315,7 @@ HEADER_CHOICES = {
     "align": HEADER_ALIGNMENTS,
     "text_align": HEADER_ALIGNMENTS,
     "text_place": HEADER_TEXT_PLACES,
+    "subscribe_to": HEADER_SUBSCRIBE_TARGETS,
 }
 # ``share`` and ``subscribe`` are the two buttons above the top: the page's share window, and the
 # visitor leaving name and e-mail to become a contact, which the brand turns on itself.
@@ -318,10 +326,44 @@ HEADER_DEFAULTS = {
     "size": "medium",
     "align": "center",
     "text_place": "below",
+    "subscribe_to": "contacts",
     **dict.fromkeys(HEADER_SWITCHES, True),
     "subscribe": False,
     "ring": False,
 }
+
+# What the other tool calls the two fields the window asks, until the brand says otherwise.
+SUBSCRIBE_FIELDS = {"name_field": "name", "email_field": "email"}
+# A field's name as tools write them (EMAIL, mauticform[email], entry.123): no space, quote or tag.
+_SUBSCRIBE_FIELD_NAME = re.compile(r"^[^\s<>\"']{1,100}$")
+SUBSCRIBE_URL_LIMIT = 500
+SUBSCRIBE_VALUE_LIMIT = 300
+MAX_SUBSCRIBE_EXTRAS = 10
+
+
+def clean_subscribe_form(raw) -> dict:
+    """The other tool's form as it is stored and drawn: ``url``, ``name_field``, ``email_field`` and ``extra``.
+
+    ``extra`` is what the tool expects besides the two fields (its list, the
+    form's id), as ``{"name", "value"}`` pairs sent as they are. The address
+    is kept only when it is an ``https`` one without a login in it, since a
+    visitor's name and e-mail go there. What does not pass is left empty (the
+    address), takes its default (a field's name) or is dropped (a parameter).
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    url = normalize_url(str(raw.get("url") or "")[:SUBSCRIBE_URL_LIMIT])
+    parts = urlsplit(url)
+    form: dict = {"url": url if parts.scheme.lower() == "https" and "@" not in parts.netloc else ""}
+    for key, default in SUBSCRIBE_FIELDS.items():
+        name = str(raw.get(key) or "").strip()
+        form[key] = name if _SUBSCRIBE_FIELD_NAME.match(name) else default
+    extra = []
+    for item in raw.get("extra") if isinstance(raw.get("extra"), list) else []:
+        name = str(item.get("name") or "").strip() if isinstance(item, dict) else ""
+        if _SUBSCRIBE_FIELD_NAME.match(name):
+            extra.append({"name": name, "value": str(item.get("value") or "").strip()[:SUBSCRIBE_VALUE_LIMIT]})
+    form["extra"] = extra[:MAX_SUBSCRIBE_EXTRAS]
+    return form
 
 
 def clean_header(raw, current=None) -> dict:
@@ -340,9 +382,23 @@ def clean_header(raw, current=None) -> dict:
         for key in HEADER_SWITCHES:
             if isinstance(source.get(key), bool):
                 header[key] = source[key]
+        if isinstance(source.get("subscribe_form"), dict):
+            header["subscribe_form"] = clean_subscribe_form(source["subscribe_form"])
     # A text nobody aligned yet goes with the picture.
     header.setdefault("text_align", header["align"])
+    header.setdefault("subscribe_form", clean_subscribe_form(None))
     return header
+
+
+def outside_form(header: dict) -> dict | None:
+    """The other tool's form the "Subscribe" window of a cleaned ``header`` posts to, or None.
+
+    None is the window writing to the brand's contacts, which it keeps doing
+    while the other form has no address that passed: who subscribes meanwhile
+    is not lost.
+    """
+    form = header["subscribe_form"]
+    return form if header["subscribe"] and header["subscribe_to"] == "form" and form["url"] else None
 
 
 # What the page says of itself outside: the texts and their limits, and the gallery files it shows

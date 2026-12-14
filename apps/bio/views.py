@@ -234,6 +234,7 @@ def editor(request, workspace_id):
             "social_items": block_kinds.MAX_SOCIAL_ITEMS,
             "faq_items": block_kinds.MAX_FAQ_ITEMS,
             "gallery_items": block_kinds.MAX_GALLERY_ITEMS,
+            "subscribe_extras": themes.MAX_SUBSCRIBE_EXTRAS,
         },
         "urls": {
             "preview": reverse("bio:preview", kwargs={"workspace_id": workspace_id}),

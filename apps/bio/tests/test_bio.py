@@ -664,6 +664,8 @@ class TestTopOfThePage:
             "subscribe": False,
             "ring": False,
             "text_align": "left",
+            "subscribe_to": "contacts",
+            "subscribe_form": {"url": "", "name_field": "name", "email_field": "email", "extra": []},
         }
         state = _post(owner, "save", workspace, {"header": {"photo": "cover"}}).json()["page"]["header"]
         assert (state["photo"], state["align"]) == ("cover", "left")
@@ -760,6 +762,93 @@ class TestShareAndSubscribe:
         page = services.page_for(workspace)
         _post(owner, "save", workspace, {"header": {"subscribe": True}})
         assert self._subscribe(client, page, name="Ana", email="ana@example.com").status_code == 404
+
+    MAUTIC = {
+        "url": "mautic.padaria.com/form/submit?formId=3",
+        "name_field": "mauticform[nome]",
+        "email_field": "mauticform[email]",
+        "extra": [{"name": "mauticform[formId]", "value": "3"}, {"name": "mauticform[return]", "value": ""}],
+    }
+
+    def _may_post_to(self, response) -> list[str]:
+        """Where the page's forms may post, by its policy (reported instead of enforced under test)."""
+        headers = response.headers
+        policy = headers.get("Content-Security-Policy") or headers["Content-Security-Policy-Report-Only"]
+        return policy.split("form-action")[1].split(";")[0].split()
+
+    def _to_form(self, owner, workspace, form):
+        header = {"subscribe": True, "subscribe_to": "form", "subscribe_form": form}
+        return _post(owner, "save", workspace, {"header": header}).json()["page"]["header"]
+
+    def test_the_window_posts_to_the_form_of_another_tool_and_nothing_here(self, client, owner, workspace, published):
+        from apps.contacts.models import Contact
+
+        kept = self._to_form(owner, workspace, self.MAUTIC)["subscribe_form"]
+        assert kept == {**self.MAUTIC, "url": "https://mautic.padaria.com/form/submit?formId=3"}
+
+        response = client.get(f"/bio/{published.slug}")
+        window = response.content.decode().split('id="bio-subscribe"')[1].split("</dialog>")[0]
+        assert 'action="https://mautic.padaria.com/form/submit?formId=3" method="post" target="_blank"' in window
+        assert 'type="text" name="mauticform[nome]"' in window and 'type="email" name="mauticform[email]"' in window
+        assert '<input type="hidden" name="mauticform[formId]" value="3">' in window
+        assert '<input type="hidden" name="mauticform[return]" value="">' in window
+        # Neither the app's own way in nor its trap field goes to the other tool.
+        assert "data-bio-form" not in window and 'name="website"' not in window
+        assert "https:" in self._may_post_to(response)
+
+        assert self._subscribe(client, published, name="Ana", email="ana@example.com").status_code == 404
+        assert not Contact.objects.filter(workspace=workspace).exists()
+
+    def test_only_a_page_with_another_tools_form_may_post_outside(self, client, owner, workspace, published):
+        _post(owner, "save", workspace, {"header": {"subscribe": True}})
+        response = client.get(f"/bio/{published.slug}")
+        assert "https:" not in self._may_post_to(response)
+        # Turned off, the window is not drawn and the page posts nowhere else.
+        self._to_form(owner, workspace, self.MAUTIC)
+        _post(owner, "save", workspace, {"header": {"subscribe": False}})
+        response = client.get(f"/bio/{published.slug}")
+        assert 'id="bio-subscribe"' not in response.content.decode()
+        assert "https:" not in self._may_post_to(response)
+
+    @pytest.mark.parametrize(
+        "address",
+        ["", "http://mautic.padaria.com/form/submit", "https://ana:senha@mautic.padaria.com/f", "javascript:alert(1)"],
+    )
+    def test_without_an_address_that_passes_who_subscribes_stays_a_contact(
+        self, client, owner, workspace, published, address
+    ):
+        from apps.contacts.models import Contact
+
+        assert self._to_form(owner, workspace, {**self.MAUTIC, "url": address})["subscribe_form"]["url"] == ""
+        window = client.get(f"/bio/{published.slug}").content.decode().split('id="bio-subscribe"')[1]
+        assert 'data-bio-action="/subscribe"' in window and "mautic" not in window.split("</dialog>")[0]
+        assert self._subscribe(client, published, name="Ana", email="ana@example.com").status_code == 200
+        assert Contact.objects.filter(workspace=workspace).count() == 1
+
+    def test_field_names_and_parameters_that_could_leave_the_form_are_not_kept(
+        self, client, owner, workspace, published
+    ):
+        form = {
+            "url": "https://lista.exemplo.com/subscribe/post?u=1&id=2",
+            "name_field": 'FNAME" onfocus="x',
+            "email_field": "EMAIL",
+            "extra": [
+                {"name": "b_1_2", "value": '"><script>alert(1)</script>'},
+                {"name": "com espaço", "value": "x"},
+                {"name": "", "value": "sem nome"},
+                "texto solto",
+                *({"name": f"extra{index}", "value": "1"} for index in range(20)),
+            ],
+        }
+        kept = self._to_form(owner, workspace, form)["subscribe_form"]
+        assert (kept["name_field"], kept["email_field"]) == ("name", "EMAIL")
+        assert len(kept["extra"]) == themes.MAX_SUBSCRIBE_EXTRAS and kept["extra"][1]["name"] == "extra0"
+        window = (
+            client.get(f"/bio/{published.slug}").content.decode().split('id="bio-subscribe"')[1].split("</dialog>")[0]
+        )
+        assert 'action="https://lista.exemplo.com/subscribe/post?u=1&amp;id=2"' in window
+        assert "<script>" not in window and "onfocus" not in window
+        assert 'name="b_1_2" value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"' in window
 
 
 @pytest.mark.django_db
