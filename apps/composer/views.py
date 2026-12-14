@@ -1693,16 +1693,20 @@ def _ordered_pending_ids(request, session_ids):
 def _reorder_saved_media(request, post):
     """Apply the composer's ``media_order`` to an existing post's attachments.
 
-    The field names ``PostMedia`` ids. Attachments it doesn't name keep their
-    relative order after the named ones, so a reorder posted against a stale
-    page can't strand an attachment the user added in another tab.
+    The field names each thumbnail by its ``PostMedia`` id or, for one drawn
+    before its upload was attached, by its ``MediaAsset`` id: an autosave
+    attaches the session's uploads and leaves their thumbnails as they are.
+    Attachments it doesn't name keep their relative order after the named
+    ones, so a reorder posted against a stale page can't strand an attachment
+    the user added in another tab.
     """
     wanted = [value for value in request.POST.get("media_order", "").split(",") if value]
     if not wanted:
         return
-    attachments = {str(att.id): att for att in post.media_attachments.all()}
-    ordered = [attachments.pop(value) for value in wanted if value in attachments]
-    ordered += list(attachments.values())
+    attachments = list(post.media_attachments.all())
+    named = {key: att for att in attachments for key in (str(att.id), str(att.media_asset_id))}
+    ordered = list(dict.fromkeys(named[value] for value in wanted if value in named))
+    ordered += [att for att in attachments if att not in ordered]
     changed = []
     for idx, attachment in enumerate(ordered):
         if attachment.position != idx:
@@ -1720,7 +1724,9 @@ def _attach_pending_media(request, post, workspace, session_key, *, pending_ids=
     its attachments and leave the rest of the session alone.
 
     Positions follow ``_ordered_pending_ids``, so the carousel publishes in
-    the order the user arranged rather than the order they uploaded.
+    the order the user arranged rather than the order they uploaded. They
+    start after the highest one in use, not at the count: a removal leaves a
+    gap, and two attachments on one position have no order.
     """
     from apps.media_library.models import MediaAsset
 
@@ -1728,7 +1734,8 @@ def _attach_pending_media(request, post, workspace, session_key, *, pending_ids=
     claimed = session_ids if pending_ids is None else pending_ids
     if not claimed:
         return
-    offset = 0 if pending_ids is None else post.media_attachments.count()
+    top = post.media_attachments.aggregate(top=models.Max("position"))["top"]
+    offset = 0 if top is None else top + 1
     for idx, asset_id in enumerate(_ordered_pending_ids(request, claimed)):
         try:
             asset = MediaAsset.objects.get(id=asset_id, workspace=workspace)
@@ -1744,6 +1751,19 @@ def _attach_pending_media(request, post, workspace, session_key, *, pending_ids=
         request.session[session_key] = left
     else:
         del request.session[session_key]
+
+
+def _save_composer_media(request, post, workspace, *, created):
+    """Leave ``post``'s attachments as the page shows them: its uploads attached, in its order.
+
+    Every way of saving the composer goes through here once ``post`` has a
+    row, so the carousel publishes as arranged whichever button was pressed.
+    ``created`` says this request made the post, which then takes the whole
+    session instead of the uploads the form names.
+    """
+    pending_ids = None if created else _pending_media_ids(request, post, workspace)
+    _attach_pending_media(request, post, workspace, f"pending_media_{workspace.id}", pending_ids=pending_ids)
+    _reorder_saved_media(request, post)
 
 
 @login_required
@@ -1863,6 +1883,7 @@ def save_post(request, workspace_id, post_id=None):
         # Queueing assigns real per-platform slots below — drop any proposal.
         post.proposed_publish_at = None
         post.save()
+        _save_composer_media(request, post, workspace, created=not post_id)
         # Ensure PlatformPost rows exist for every selected account before the
         # queue service writes per-platform scheduled_at values.
         _sync_platform_posts(request, post, workspace, initial_status="draft")
@@ -1907,6 +1928,7 @@ def save_post(request, workspace_id, post_id=None):
         # Queueing assigns real per-platform slots below — drop any proposal.
         post.proposed_publish_at = None
         post.save()
+        _save_composer_media(request, post, workspace, created=not post_id)
         _sync_platform_posts(request, post, workspace, initial_status="draft")
         queue_rows = _rows_to_schedule(request, post, _orig_content, schedulable_ids)
         try:
@@ -1931,6 +1953,7 @@ def save_post(request, workspace_id, post_id=None):
         # Save post first so it has a PK, then delegate to approval service
         _capture_proposed_publish_at(post, post_id, workspace, form, clear_when_blank=False)
         post.save()
+        _save_composer_media(request, post, workspace, created=not post_id)
         # Sync platform posts before submitting
         _sync_platform_posts(request, post, workspace, initial_status="draft")
         _save_version(post, request.user)
@@ -1950,6 +1973,7 @@ def save_post(request, workspace_id, post_id=None):
         # Resubmit after changes requested or rejection
         _capture_proposed_publish_at(post, post_id, workspace, form, clear_when_blank=False)
         post.save()
+        _save_composer_media(request, post, workspace, created=not post_id)
         _sync_platform_posts(request, post, workspace, initial_status="draft")
         _save_version(post, request.user)
         from apps.approvals.services import resubmit_post
@@ -1985,15 +2009,7 @@ def save_post(request, workspace_id, post_id=None):
     # initial_status.
 
     post.save()
-
-    session_key = f"pending_media_{workspace.id}"
-    if not post_id:
-        _attach_pending_media(request, post, workspace, session_key)
-    else:
-        _attach_pending_media(
-            request, post, workspace, session_key, pending_ids=_pending_media_ids(request, post, workspace)
-        )
-        _reorder_saved_media(request, post)
+    _save_composer_media(request, post, workspace, created=not post_id)
 
     # Sync any new tags to the Tag model
     _sync_tags_to_model(workspace, post.tags)
@@ -2237,15 +2253,7 @@ def autosave(request, workspace_id, post_id=None):
         return HttpResponse(format_html('<span class="text-xs text-gray-400">{}</span>', _("Nothing to save yet")))
 
     post.save()
-
-    session_key = f"pending_media_{workspace.id}"
-    if is_new:
-        _attach_pending_media(request, post, workspace, session_key)
-    else:
-        _attach_pending_media(
-            request, post, workspace, session_key, pending_ids=_pending_media_ids(request, post, workspace)
-        )
-        _reorder_saved_media(request, post)
+    _save_composer_media(request, post, workspace, created=is_new)
 
     # Sync platform selections
     selected_ids = _parse_selected_account_ids(request.POST.get("selected_accounts", ""))
@@ -3728,6 +3736,9 @@ def _remove_attachment(request, workspace, post, attachment):
             return HttpResponse(reason, status=400, content_type="text/plain")
         attachment.delete()
 
+    # The thumbnails are drawn again from the saved positions: keep an order
+    # dragged since the last save, which this request carries.
+    _reorder_saved_media(request, post)
     # Option A: changing media on an approved post sends it back for re-approval.
     _send_back_for_review(request, post)
     return _post_media_list_response(request, workspace, post)
@@ -3772,6 +3783,8 @@ def remove_pending_media(request, workspace_id, asset_id):
             return _remove_attachment(request, workspace, attachment.post, attachment)
     else:
         pending.remove(asset_id_str)
+        # As the page arranged them, which is how they are drawn again below.
+        pending = _ordered_pending_ids(request, pending)
         request.session[session_key] = pending
 
     # Delete the asset and its files from storage (R2) — only one this session
@@ -3782,12 +3795,12 @@ def remove_pending_media(request, workspace_id, asset_id):
             delete_asset(asset)
 
     # Return updated pending list
-    pending_assets = MediaAsset.objects.filter(id__in=pending, workspace=workspace)
+    by_id = {str(a.id): a for a in MediaAsset.objects.filter(id__in=pending, workspace=workspace)}
     response = render(
         request,
         "composer/partials/media_list_pending.html",
         {
-            "pending_assets": pending_assets,
+            "pending_assets": [by_id[i] for i in pending if i in by_id],
             "workspace": workspace,
         },
     )
@@ -3827,6 +3840,9 @@ def _crop_attachment(request, workspace, post, attachment):
     cropped, error = _crop_asset(request, workspace, attachment.media_asset)
     if error is not None:
         return error
+    # Before the swap: a thumbnail drawn before its upload was attached is
+    # named by the asset it shows (see ``_reorder_saved_media``).
+    _reorder_saved_media(request, post)
     attachment.media_asset = cropped
     attachment.save(update_fields=["media_asset"])
 
@@ -3975,6 +3991,7 @@ def crop_pending_media(request, workspace_id, asset_id):
     cropped, error = _crop_asset(request, workspace, asset)
     if error is not None:
         return error
+    pending = _ordered_pending_ids(request, pending)
     pending[pending.index(str(asset_id))] = str(cropped.id)
     request.session[session_key] = pending
 

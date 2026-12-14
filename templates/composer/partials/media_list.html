@@ -6,9 +6,9 @@ Context: media_attachments, post, workspace.
 
 {% for attachment in media_attachments %}
 {% comment %}
-data-media-id is the PostMedia id, which is what the save's media_order
-field names. Dragging a thumbnail rewrites that field; the order is only
-persisted when the post is saved.
+data-media-id is the PostMedia id, which is what the media_order field
+names. Dragging a thumbnail rewrites that field; the order is persisted by
+the next request that carries it: a save, an autosave, a removal or a crop.
 {% endcomment %}
 <div class="media-thumb" data-media-id="{{ attachment.id }}" x-data="{ menu: false }"
      data-kind="{{ attachment.media_asset.media_type }}" data-asset-id="{{ attachment.media_asset.id }}" data-full-url="{{ attachment.media_asset.file.url }}"

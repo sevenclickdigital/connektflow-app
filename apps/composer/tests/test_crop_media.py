@@ -106,15 +106,7 @@ class CropMediaTests(CropMediaTestsBase):
         self.assertIn(response.status_code, (403, 404))
 
     def test_a_pending_upload_is_replaced_in_place(self):
-        second = MediaAsset.objects.create(
-            organization=self.org,
-            workspace=self.workspace,
-            uploaded_by=self.user,
-            file=_png(100, 100),
-            filename="b.png",
-            media_type=MediaAsset.MediaType.IMAGE,
-            mime_type="image/png",
-        )
+        second = self._second_image()
         session = self.client.session
         session[f"pending_media_{self.workspace.id}"] = [str(self.asset.id), str(second.id)]
         session.save()
@@ -180,6 +172,63 @@ class CropMediaTests(CropMediaTestsBase):
         self.attachment.refresh_from_db()
         self.assertNotEqual(self.attachment.media_asset_id, self.asset.pk)
         self.assertEqual(self.attachment.media_asset.width, 200)
+
+    def _second_image(self):
+        return MediaAsset.objects.create(
+            organization=self.org,
+            workspace=self.workspace,
+            uploaded_by=self.user,
+            file=_png(100, 100),
+            filename="b.png",
+            media_type=MediaAsset.MediaType.IMAGE,
+            mime_type="image/png",
+        )
+
+    def test_a_crop_keeps_the_order_dragged_since_the_last_save(self):
+        # The crop draws the thumbnails again. They were drawn before the
+        # autosave attached them, so the page names them by their assets.
+        second = PostMedia.objects.create(post=self.post, media_asset=self._second_image(), position=2)
+
+        response = self.client.post(
+            reverse(
+                "composer:crop_pending_media",
+                kwargs={"workspace_id": self.workspace.id, "asset_id": self.asset.id},
+            ),
+            data={
+                "x": 0,
+                "y": 0,
+                "width": 200,
+                "height": 200,
+                "_autosave_post_id": str(self.post.id),
+                "media_order": f"{second.media_asset_id},{self.asset.id}",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(self.post.media_attachments.order_by("position").values_list("pk", flat=True)),
+            [second.pk, self.attachment.pk],
+        )
+
+    def test_a_pending_crop_keeps_the_order_dragged(self):
+        second = self._second_image()
+        session = self.client.session
+        session[f"pending_media_{self.workspace.id}"] = [str(self.asset.id), str(second.id)]
+        session.save()
+
+        response = self.client.post(
+            reverse(
+                "composer:crop_pending_media",
+                kwargs={"workspace_id": self.workspace.id, "asset_id": self.asset.id},
+            ),
+            data={"x": 0, "y": 0, "width": 300, "height": 300, "media_order": f"{second.id},{self.asset.id}"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        pending = self.client.session[f"pending_media_{self.workspace.id}"]
+        self.assertEqual(pending[0], str(second.id))
+        self.assertNotIn(str(self.asset.id), pending)
+        self.assertEqual(len(pending), 2)
 
     def test_a_pending_thumbnail_the_autosave_already_attached_is_removed_from_the_post(self):
         response = self.client.post(

@@ -3091,8 +3091,9 @@ function composerApp() {
             this.crop.saving = true;
             this.crop.error = '';
             // The autosaved post id lets a thumbnail still carrying its
-            // pending-media URL be found on the post the autosave created.
-            const body = new URLSearchParams({ x: data.x, y: data.y, width: data.width, height: data.height, _autosave_post_id: this.autosavedPostId || '' });
+            // pending-media URL be found on the post the autosave created; the
+            // order keeps the thumbnails, drawn again by the answer, as arranged.
+            const body = new URLSearchParams({ x: data.x, y: data.y, width: data.width, height: data.height, _autosave_post_id: this.autosavedPostId || '', media_order: this.$refs.mediaOrder ? this.$refs.mediaOrder.value : '' });
             fetch(this.crop.cropUrl, {
                 method: 'POST',
                 headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value, 'Content-Type': 'application/x-www-form-urlencoded' },

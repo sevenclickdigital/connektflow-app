@@ -8,7 +8,9 @@ Context: pending_assets, workspace.
 {% comment %}
 Nothing is saved yet, so data-media-id is the MediaAsset id — the same id
 the pending-media session list holds, which is what media_order is matched
-against when the post is first created.
+against when the post is first created. An autosave attaches these uploads
+and leaves the thumbnails as they are: from then on media_order names each
+attachment by its asset.
 {% endcomment %}
 <div class="media-thumb" data-media-id="{{ asset.id }}" x-data="{ menu: false }"
      data-kind="{{ asset.media_type }}" data-asset-id="{{ asset.id }}" data-full-url="{{ asset.file.url }}"
