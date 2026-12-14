@@ -1107,21 +1107,73 @@ class TestPagePresentationOutside:
 
 
 class TestMapBlock:
-    def test_the_map_is_framed_only_when_the_brand_asks_for_it(self, client, owner, workspace, published):
+    MAP = "https://www.google.com/maps?q=Rua%20A%2C%2010%20%26%20B&amp;output=embed"
+
+    def test_the_map_is_offered_only_when_the_brand_asks_for_it(self, client, owner, workspace, published):
         block = services.add_block(published, "map", {"address": "Rua A, 10 & B"})
         with override_settings(BIO_PAGE_URL="http://testserver/bio"):
             response = client.get(f"/bio/{published.slug}")
-            assert "<iframe" not in response.content.decode()
+            assert "google.com/maps?q=" not in response.content.decode()
             _post(owner, "block_update", workspace, {"settings": {"show": "map"}}, block_id=block.id)
             response = client.get(f"/bio/{published.slug}")
-        assert (
-            'src="https://www.google.com/maps?q=Rua%20A%2C%2010%20%26%20B&amp;output=embed"'
-            in response.content.decode()
-        )
+        assert f'data-bio-embed="{self.MAP}"' in response.content.decode()
         policy = (
             response.headers.get("Content-Security-Policy") or response.headers["Content-Security-Policy-Report-Only"]
         )
         assert "https://www.google.com" in policy
+
+    def test_a_visitor_is_sent_no_frame_of_the_map_only_its_cover(self, client, owner, workspace, published):
+        services.add_block(published, "map", {"address": "Rua A, 10 & B", "show": "map"})
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            body = client.get(f"/bio/{published.slug}").content.decode()
+        assert "<iframe" not in body
+        assert "data-bio-embed-auto" in body
+        preview = owner.get(reverse("bio:preview", kwargs={"workspace_id": workspace.id})).content.decode()
+        assert f'<iframe class="bio-frame is-map" src="{self.MAP}"' in preview
+
+
+@pytest.mark.django_db
+class TestCookieNotice:
+    PREFERENCES = '<button type="button" data-bio-consent-open>'
+
+    def _body(self, client, page):
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            return client.get(f"/bio/{page.slug}").content.decode()
+
+    def _notice(self, body) -> str:
+        return body.split("data-bio-consent hidden>", 1)[1].split("</p>", 1)[0]
+
+    def test_a_page_with_nothing_from_another_service_asks_nothing(self, client, published):
+        services.add_block(published, "link", {"label": "Loja", "url": "loja.com"})
+        services.add_block(published, "map", {"address": "Rua A, 10"})
+        body = self._body(client, published)
+        assert "data-bio-consent hidden>" not in body
+        assert self.PREFERENCES not in body
+        assert 'href="https://connektflow.com.br/privacidade/"' in body
+        assert 'href="https://connektflow.com.br/termos/"' in body
+
+    def test_the_notice_names_each_service_the_page_brings_once(self, client, published):
+        services.add_block(published, "video", {"url": "https://youtu.be/dQw4w9WgXcQ"})
+        services.add_block(published, "music", {"url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"})
+        services.add_block(published, "music", {"url": "https://open.spotify.com/album/1DFixLWuPkv3KT3TnV35m3"})
+        services.add_block(published, "map", {"address": "Rua A, 10", "show": "map"})
+        body = self._body(client, published)
+        assert "(YouTube, Spotify, Google Maps)" in self._notice(body)
+        assert self.PREFERENCES in body
+
+    def test_a_block_the_visitor_does_not_get_brings_no_notice(self, client, published):
+        services.add_block(published, "video")
+        hidden = services.add_block(
+            published, "music", {"url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"}
+        )
+        services.update_block(hidden, is_enabled=False)
+        assert "data-bio-consent hidden>" not in self._body(client, published)
+
+    def test_the_preview_of_the_editor_asks_nothing(self, owner, workspace, published):
+        services.add_block(published, "video", {"url": "https://youtu.be/dQw4w9WgXcQ"})
+        preview = owner.get(reverse("bio:preview", kwargs={"workspace_id": workspace.id})).content.decode()
+        assert "data-bio-consent hidden>" not in preview
+        assert self.PREFERENCES not in preview
 
 
 @pytest.mark.django_db

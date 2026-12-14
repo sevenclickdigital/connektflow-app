@@ -131,6 +131,20 @@ every one built or checked on the server.
         .bio-social.is-plain svg { width: 1.75rem; height: 1.75rem; }
         .bio-footer { margin-top: 2.5rem; text-align: center; font-size: .75rem; color: var(--bio-muted); }
         .bio-footer a { color: inherit; font-weight: 600; text-decoration: none; }
+        .bio-legal { margin: .5rem 0 0; }
+        .bio-legal a, .bio-legal button { font-weight: 400; text-decoration: underline; }
+        .bio-legal button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+        /* The cookie notice: a strip over the foot of the page, in the page's own colours so it reads on any look. */
+        .bio-consent { position: fixed; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 5; max-width: 28.5rem; margin: 0 auto; padding: .875rem 1rem; border-radius: 1rem; border: 1px solid color-mix(in srgb, var(--bio-text) 18%, transparent); background: var(--bio-page); color: var(--bio-text); box-shadow: 0 18px 40px -18px rgba(11, 27, 52, .6); font-size: .8125rem; }
+        .bio-consent[hidden] { display: none; }
+        .bio-consent p { margin: 0 0 .625rem; }
+        .bio-consent a { color: inherit; }
+        .bio-consent-actions { display: flex; gap: .5rem; }
+        .bio-consent-actions button { flex: 1; padding: .55rem 1rem; border-radius: 9999px; border: 1px solid color-mix(in srgb, var(--bio-text) 35%, transparent); background: transparent; color: var(--bio-text); font: inherit; font-weight: 600; cursor: pointer; }
+        .bio-consent-actions button.is-main { border-color: var(--bio-text); background: var(--bio-text); color: var(--bio-page); }
+        .bio-consent button:focus-visible, .bio-consent a:focus-visible, .bio-legal button:focus-visible { outline: 3px solid var(--bio-text); outline-offset: 2px; }
+        /* While the notice is up, the page can be scrolled until its last block clears it. */
+        body:has(.bio-consent:not([hidden])) .bio-column { padding-bottom: 11rem; }
         .bio-placeholder { border: 2px dashed color-mix(in srgb, var(--bio-text) 35%, transparent); border-radius: var(--bio-radius); padding: .9rem 1rem; text-align: center; font-size: .875rem; color: var(--bio-muted); }
         .bio-text { margin: 0; text-align: center; font-size: .9375rem; overflow-wrap: anywhere; }
         .bio-card { border-radius: var(--bio-radius); border: var(--bio-border); box-shadow: var(--bio-shadow); background: color-mix(in srgb, var(--bio-text) 8%, transparent); overflow: hidden; }
@@ -161,7 +175,9 @@ every one built or checked on the server.
         .bio-embed.is-music svg { width: 1.5rem; height: 1.5rem; fill: currentColor; flex-shrink: 0; }
         .bio-frame { display: block; width: 100%; border: 0; border-radius: var(--bio-radius); }
         .bio-frame.is-video { aspect-ratio: 16 / 9; }
-        .bio-frame.is-map { margin-bottom: .625rem; }
+        .bio-frame.is-map, .bio-embed.is-map { margin-bottom: .625rem; }
+        .bio-embed.is-map { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: 1rem 1.25rem; background: color-mix(in srgb, var(--bio-text) 8%, transparent); color: var(--bio-text); font-weight: 600; }
+        .bio-embed.is-map svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
         .bio-product.is-left, .bio-product.is-right { display: flex; align-items: stretch; }
         .bio-product.is-right { flex-direction: row-reverse; }
         .bio-product.is-left img, .bio-product.is-right img { width: 40%; flex: none; object-fit: cover; }
@@ -318,7 +334,22 @@ every one built or checked on the server.
                         </div>
                     </div>
                 {% elif block.type == "map" %}
-                    {% if block.embed %}<iframe class="bio-frame is-map" src="{{ block.embed }}" height="220" loading="lazy" referrerpolicy="no-referrer" title="{% translate 'Map' %}"></iframe>{% endif %}
+                    {% if block.embed %}
+                    {% if editor %}
+                    <iframe class="bio-frame is-map" src="{{ block.embed }}" height="220" loading="lazy" referrerpolicy="no-referrer" title="{% translate 'Map' %}"></iframe>
+                    {% else %}
+                    {% comment %}
+                    The map is Google's page and would load with ours, cookies included, before the
+                    visitor said anything: it waits behind this cover for a tap, or for whoever
+                    accepted the cookie notice, to whom it is drawn at once.
+                    {% endcomment %}
+                    <button type="button" class="bio-embed is-map" data-bio-embed="{{ block.embed }}" data-bio-embed-kind="map" data-bio-embed-height="220"
+                            data-bio-embed-referrer="no-referrer" data-bio-embed-title="{% translate 'Map' %}" data-bio-embed-auto>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        {% translate "Show map" %}
+                    </button>
+                    {% endif %}
+                    {% endif %}
                     <p class="bio-address">{{ block.address }}</p>
                     <a class="bio-button is-outline" href="{{ block.url }}" target="_blank" rel="noopener" data-bio-click="{{ block.id }}">{{ block.label }}</a>
                 {% elif block.type == "faq" %}
@@ -366,6 +397,11 @@ every one built or checked on the server.
 
         <footer class="bio-footer">
             {% blocktranslate trimmed %}Made with <a href="https://connektflow.com.br" target="_blank" rel="noopener">Connekt Flow</a>{% endblocktranslate %}
+            <p class="bio-legal">
+                {% if outside_services and not editor %}<button type="button" data-bio-consent-open>{% translate "Cookie preferences" %}</button> ·{% endif %}
+                <a href="{{ privacy_url }}" target="_blank" rel="noopener">{% translate "Privacy" %}</a> ·
+                <a href="{{ terms_url }}" target="_blank" rel="noopener">{% translate "Terms" %}</a>
+            </p>
         </footer>
     </main>
     {% if not editor %}
@@ -421,9 +457,60 @@ every one built or checked on the server.
         </form>
     </dialog>
     {% endif %}
+    {% if outside_services %}
+    {% comment %}
+    The page saves no cookie of its own; a map, a video or a music player is another service's
+    page, which may. The notice names those the page has and keeps the answer in this browser:
+    accepted, the map is drawn with the page; otherwise each one opens only on a tap.
+    {% endcomment %}
+    <div class="bio-consent" role="region" aria-label="{% translate 'Cookies' %}" data-bio-consent hidden>
+        <p>
+            {% blocktranslate trimmed with services=outside_services|join:", " %}This page saves no cookies. What comes from other services ({{ services }}) may save theirs; if you decline, it opens only when you tap it.{% endblocktranslate %}
+            <a href="{{ privacy_url }}#navegacao" target="_blank" rel="noopener">{% translate "Learn more" %}</a>
+        </p>
+        <div class="bio-consent-actions">
+            <button type="button" data-bio-consent-choice="denied">{% translate "Decline" %}</button>
+            <button type="button" class="is-main" data-bio-consent-choice="granted">{% translate "Accept" %}</button>
+        </div>
+    </div>
+    {% endif %}
     <script nonce="{{ request.csp_nonce }}">
     (function () {
         var base = document.body.dataset.base;
+
+        // Another service's page (a player, the map) takes the place of its cover.
+        function openEmbed(cover) {
+            var frame = document.createElement('iframe');
+            var kind = cover.dataset.bioEmbedKind;
+            if (cover.dataset.bioEmbedReferrer) frame.referrerPolicy = cover.dataset.bioEmbedReferrer;
+            frame.src = cover.dataset.bioEmbed;
+            frame.className = 'bio-frame' + (kind ? ' is-' + kind : '');
+            if (cover.dataset.bioEmbedHeight) frame.height = cover.dataset.bioEmbedHeight;
+            if (cover.dataset.bioEmbedTitle) frame.title = cover.dataset.bioEmbedTitle;
+            if (kind !== 'map') frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+            frame.loading = 'lazy';
+            cover.replaceWith(frame);
+        }
+
+        // The visitor's answer about other services' cookies, kept in this browser for a year
+        // ("granted" or "denied" and when). Only "granted" lets what would load by itself do so.
+        var notice = document.querySelector('[data-bio-consent]');
+        function answer() {
+            try {
+                var saved = (localStorage.getItem('bio-consent') || '').split('|');
+                var known = saved[0] === 'granted' || saved[0] === 'denied';
+                return known && Date.now() - Number(saved[1]) < 365 * 86400000 ? saved[0] : '';
+            } catch (error) {
+                return '';
+            }
+        }
+        function follow(choice) {
+            if (choice === 'granted') document.querySelectorAll('[data-bio-embed-auto]').forEach(openEmbed);
+        }
+        if (notice) {
+            notice.hidden = Boolean(answer());
+            follow(answer());
+        }
 
         document.addEventListener('click', function (event) {
             var link = event.target.closest('[data-bio-click]');
@@ -434,16 +521,15 @@ every one built or checked on the server.
                 }
             }
             var cover = event.target.closest('[data-bio-embed]');
-            if (cover) {
-                var frame = document.createElement('iframe');
-                if (cover.dataset.bioEmbedReferrer) frame.referrerPolicy = cover.dataset.bioEmbedReferrer;
-                frame.src = cover.dataset.bioEmbed;
-                frame.className = 'bio-frame' + (cover.dataset.bioEmbedKind === 'video' ? ' is-video' : '');
-                if (cover.dataset.bioEmbedHeight) frame.height = cover.dataset.bioEmbedHeight;
-                frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-                frame.loading = 'lazy';
-                cover.replaceWith(frame);
+            if (cover) openEmbed(cover);
+            var chosen = event.target.closest('[data-bio-consent-choice]');
+            if (chosen) {
+                // A browser that keeps nothing asks again on the next visit.
+                try { localStorage.setItem('bio-consent', chosen.dataset.bioConsentChoice + '|' + Date.now()); } catch (error) {}
+                notice.hidden = true;
+                follow(chosen.dataset.bioConsentChoice);
             }
+            if (event.target.closest('[data-bio-consent-open]')) notice.hidden = false;
         });
 
         // The share and subscribe windows: opened by their button, closed by theirs or a click outside.

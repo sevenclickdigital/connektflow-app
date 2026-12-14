@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 
+from apps.common.legal_views import PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL
 from apps.media_library.models import MediaAsset
 
 from . import blocks as block_kinds
@@ -531,6 +532,30 @@ def share_links(page: BioPage) -> list[dict]:
     ]
 
 
+def outside_services(entries: list[dict]) -> list[str]:
+    """The other services the blocks of a page bring content from, each named once.
+
+    A framed map, a video and a music player are pages of Google, YouTube,
+    Spotify or Deezer, which may save cookies on whoever opens them; the page
+    itself saves none. They are what its cookie notice is about.
+    """
+    names: list[str] = []
+    for entry in entries:
+        if not (entry["ready"] and entry["is_enabled"]):
+            continue
+        if entry["type"] == "map" and entry["embed"]:
+            name = "Google Maps"
+        elif entry["type"] == "video":
+            name = "YouTube"
+        elif entry["type"] == "music":
+            name = entry["player"]["label"]
+        else:
+            continue
+        if name not in names:
+            names.append(name)
+    return names
+
+
 def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") -> dict:
     """What ``bio/public.html`` draws.
 
@@ -542,9 +567,12 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
     """
     blocks = list(page.blocks.all())
     picture_urls = pictures(page, blocks)
-    entries = (
-        _block_entry(page, block, editor=editor, base_path=base_path, picture_urls=picture_urls) for block in blocks
-    )
+    entries = [
+        entry
+        for block in blocks
+        if (entry := _block_entry(page, block, editor=editor, base_path=base_path, picture_urls=picture_urls))
+        is not None
+    ]
     title = display_title(page)
     header = themes.clean_header(page.header)
     picture = avatar_url(page, picture_urls)
@@ -574,7 +602,11 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
         "share_address": public_url(page).split("://", 1)[-1],
         # The picture drawn behind the whole page, when the top asks for that.
         "page_photo": picture if show_behind else "",
-        "blocks": [entry for entry in entries if entry is not None],
+        "blocks": entries,
+        # Who else may save cookies on a visitor, for the notice that asks about them; empty, no notice.
+        "outside_services": outside_services(entries),
+        "privacy_url": PRIVACY_POLICY_URL,
+        "terms_url": TERMS_OF_SERVICE_URL,
         "css_variables": themes.css_variables(look, backdrop),
         "font_faces": themes.font_faces(look),
         # The effects the brand turned on; blurring needs a picture to blur and no other one behind the page.
