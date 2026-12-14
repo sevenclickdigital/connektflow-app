@@ -39,6 +39,10 @@ def _visitor(group, request):
 
 # The players a music block opens and the map of an address block, beside the video host the app already allows.
 PLAYER_FRAMES = ("https://open.spotify.com", "https://widget.deezer.com", "https://www.google.com")
+# What Google asks a page to allow for Analytics without its advertising features: where the tag
+# is fetched from and where it sends what it measured (images from any https host are already allowed).
+ANALYTICS_SCRIPTS = ("https://www.googletagmanager.com",)
+ANALYTICS_CALLS = ("https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.google.com")
 
 
 @require_GET
@@ -52,6 +56,9 @@ def page(request, slug):
         # that answers a form to this rule too, and a tool sends the visitor on to an address of
         # the brand's choosing, so naming the form's host would not be enough.
         sources["FORM_ACTION"] = ("https:",)
+    if context["analytics_id"]:
+        sources["SCRIPT_SRC"] = ANALYTICS_SCRIPTS
+        sources["CONNECT_SRC"] = ANALYTICS_CALLS
     return csp_update(**sources)(render)(request, "bio/public.html", context)
 
 

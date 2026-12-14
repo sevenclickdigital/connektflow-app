@@ -80,6 +80,8 @@
                 statusTone: 'idle',
                 // The other tool's form address as the server kept it: empty while what was typed is not one.
                 formAddress: config.page.header.subscribe_form.url,
+                // The Google Analytics id as the server kept it: empty while what was typed is not one.
+                analyticsId: config.page.seo.analytics,
 
                 _pendingPage: null,
                 _pendingBlocks: {},
@@ -228,6 +230,7 @@
                     this.page.public_url = saved.public_url;
                     this.page.is_published = saved.is_published;
                     this.formAddress = saved.header.subscribe_form.url;
+                    this.analyticsId = saved.seo.analytics;
                 },
 
                 savePage: function (patch) {

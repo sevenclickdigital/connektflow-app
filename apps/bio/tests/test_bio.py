@@ -45,6 +45,13 @@ def _post(client, name, workspace, payload=None, **kwargs):
     return client.post(url, data=json.dumps(payload or {}), content_type="application/json")
 
 
+def _allowed(response, directive: str) -> list[str]:
+    """What the page's policy lets through for ``directive`` (reported instead of enforced under test)."""
+    headers = response.headers
+    policy = headers.get("Content-Security-Policy") or headers["Content-Security-Policy-Report-Only"]
+    return policy.split(directive)[1].split(";")[0].split()
+
+
 @pytest.fixture
 def published(workspace):
     page = services.page_for(workspace)
@@ -771,10 +778,8 @@ class TestShareAndSubscribe:
     }
 
     def _may_post_to(self, response) -> list[str]:
-        """Where the page's forms may post, by its policy (reported instead of enforced under test)."""
-        headers = response.headers
-        policy = headers.get("Content-Security-Policy") or headers["Content-Security-Policy-Report-Only"]
-        return policy.split("form-action")[1].split(";")[0].split()
+        """Where the page's forms may post."""
+        return _allowed(response, "form-action")
 
     def _to_form(self, owner, workspace, form):
         header = {"subscribe": True, "subscribe_to": "form", "subscribe_form": form}
@@ -1134,6 +1139,7 @@ class TestMapBlock:
 
 @pytest.mark.django_db
 class TestCookieNotice:
+    NOTICE = '<div class="bio-consent"'
     PREFERENCES = '<button type="button" data-bio-consent-open>'
 
     def _body(self, client, page):
@@ -1141,13 +1147,14 @@ class TestCookieNotice:
             return client.get(f"/bio/{page.slug}").content.decode()
 
     def _notice(self, body) -> str:
-        return body.split("data-bio-consent hidden>", 1)[1].split("</p>", 1)[0]
+        """The sentence the notice says."""
+        return body.split(self.NOTICE, 1)[1].split("<p>", 1)[1].split("</p>", 1)[0]
 
     def test_a_page_with_nothing_from_another_service_asks_nothing(self, client, published):
         services.add_block(published, "link", {"label": "Loja", "url": "loja.com"})
         services.add_block(published, "map", {"address": "Rua A, 10"})
         body = self._body(client, published)
-        assert "data-bio-consent hidden>" not in body
+        assert self.NOTICE not in body
         assert self.PREFERENCES not in body
         assert 'href="https://connektflow.com.br/privacidade/"' in body
         assert 'href="https://connektflow.com.br/termos/"' in body
@@ -1159,6 +1166,7 @@ class TestCookieNotice:
         services.add_block(published, "map", {"address": "Rua A, 10", "show": "map"})
         body = self._body(client, published)
         assert "(YouTube, Spotify, Google Maps)" in self._notice(body)
+        assert 'data-bio-consent-services="YouTube,Spotify,Google Maps" hidden>' in body
         assert self.PREFERENCES in body
 
     def test_a_block_the_visitor_does_not_get_brings_no_notice(self, client, published):
@@ -1167,13 +1175,77 @@ class TestCookieNotice:
             published, "music", {"url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"}
         )
         services.update_block(hidden, is_enabled=False)
-        assert "data-bio-consent hidden>" not in self._body(client, published)
+        assert self.NOTICE not in self._body(client, published)
 
     def test_the_preview_of_the_editor_asks_nothing(self, owner, workspace, published):
         services.add_block(published, "video", {"url": "https://youtu.be/dQw4w9WgXcQ"})
         preview = owner.get(reverse("bio:preview", kwargs={"workspace_id": workspace.id})).content.decode()
-        assert "data-bio-consent hidden>" not in preview
+        assert self.NOTICE not in preview
         assert self.PREFERENCES not in preview
+
+
+@pytest.mark.django_db
+class TestGoogleAnalytics:
+    """The brand's own Google Analytics: only a measurement id is kept, and only who accepts is measured."""
+
+    ID = "G-ABC1234567"
+    TAG_HOST = "https://www.googletagmanager.com"
+
+    def _get(self, client, page):
+        with override_settings(BIO_PAGE_URL="http://testserver/bio"):
+            return client.get(f"/bio/{page.slug}")
+
+    @pytest.mark.parametrize(
+        ("typed", "kept"),
+        [
+            ("G-ABC1234567", "G-ABC1234567"),
+            ("  g-abc1234567 ", "G-ABC1234567"),
+            ("UA-12345-1", None),
+            ("GTM-ABC123", None),
+            ("G-ABC123');alert(1)//", None),
+            ('G-ABC1234567" onload="x', None),
+            (12345, None),
+        ],
+    )
+    def test_only_a_measurement_id_is_kept(self, owner, workspace, typed, kept):
+        state = _post(owner, "save", workspace, {"seo": {"analytics": typed}}).json()["page"]["seo"]
+        assert state["analytics"] == (kept or "")
+        assert BioPage.objects.get(workspace=workspace).seo.get("analytics") == kept
+
+    def test_what_stops_being_an_id_takes_analytics_off_the_page(self, owner, workspace):
+        _post(owner, "save", workspace, {"seo": {"analytics": self.ID, "title": "Loja"}})
+        _post(owner, "save", workspace, {"seo": {"analytics": "G-"}})
+        assert BioPage.objects.get(workspace=workspace).seo == {"title": "Loja"}
+
+    def test_a_page_without_an_id_lets_no_tag_in(self, client, published):
+        response = self._get(client, published)
+        assert "data-bio-analytics=" not in response.content.decode()
+        assert self.TAG_HOST not in _allowed(response, "script-src")
+        assert not [source for source in _allowed(response, "connect-src") if "google" in source]
+
+    def test_the_page_asks_before_measuring_and_lets_the_tag_in(self, client, owner, workspace, published):
+        _post(owner, "save", workspace, {"seo": {"analytics": self.ID}})
+        response = self._get(client, published)
+        body = response.content.decode()
+        assert f'data-bio-consent-services="Google Analytics" data-bio-analytics="{self.ID}" hidden>' in body
+        assert "Google Analytics" in body.split(TestCookieNotice.NOTICE, 1)[1].split("<p>", 1)[1].split("</p>", 1)[0]
+        assert TestCookieNotice.PREFERENCES in body
+        # The tag is fetched by the page's script after an acceptance, never sent with the page.
+        assert f'src="{self.TAG_HOST}' not in body
+        assert self.TAG_HOST in _allowed(response, "script-src")
+        assert "https://*.google-analytics.com" in _allowed(response, "connect-src")
+
+    def test_analytics_is_named_after_the_services_of_the_blocks(self, client, owner, workspace, published):
+        services.add_block(published, "video", {"url": "https://youtu.be/dQw4w9WgXcQ"})
+        _post(owner, "save", workspace, {"seo": {"analytics": self.ID}})
+        body = self._get(client, published).content.decode()
+        assert 'data-bio-consent-services="YouTube,Google Analytics"' in body
+
+    def test_the_preview_of_the_editor_measures_nothing(self, owner, workspace, published):
+        _post(owner, "save", workspace, {"seo": {"analytics": self.ID}})
+        preview = owner.get(reverse("bio:preview", kwargs={"workspace_id": workspace.id})).content.decode()
+        assert "data-bio-analytics=" not in preview
+        assert TestCookieNotice.NOTICE not in preview
 
 
 @pytest.mark.django_db

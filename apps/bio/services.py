@@ -232,6 +232,7 @@ def seo_state(page: BioPage, picture_urls: dict[str, str] | None = None) -> dict
     return {
         **{key: seo.get(key, "") for key in themes.SEO_TEXTS},
         **{f"{key}_url": known.get(seo.get(key, ""), "") for key in themes.SEO_PICTURES},
+        "analytics": seo.get("analytics", ""),
     }
 
 
@@ -532,12 +533,16 @@ def share_links(page: BioPage) -> list[dict]:
     ]
 
 
+# How the cookie notice, and the visitor's answer to it, call the brand's own Google Analytics.
+ANALYTICS_SERVICE = "Google Analytics"
+
+
 def outside_services(entries: list[dict]) -> list[str]:
     """The other services the blocks of a page bring content from, each named once.
 
     A framed map, a video and a music player are pages of Google, YouTube,
-    Spotify or Deezer, which may save cookies on whoever opens them; the page
-    itself saves none. They are what its cookie notice is about.
+    Spotify or Deezer, which may save cookies on whoever opens them. With the
+    brand's Google Analytics, they are what the page's cookie notice is about.
     """
     names: list[str] = []
     for entry in entries:
@@ -581,6 +586,7 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
     look = themes.resolve(page.template, page.theme)
     backdrop = background_url(page, picture_urls)
     seo = seo_state(page, picture_urls)
+    embeds = outside_services(entries)
     return {
         "page": page,
         "title": title,
@@ -603,8 +609,11 @@ def render_context(page: BioPage, *, editor: bool = False, base_path: str = "") 
         # The picture drawn behind the whole page, when the top asks for that.
         "page_photo": picture if show_behind else "",
         "blocks": entries,
-        # Who else may save cookies on a visitor, for the notice that asks about them; empty, no notice.
-        "outside_services": outside_services(entries),
+        # Who may save cookies on a visitor, for the notice that asks about them; nobody, no notice.
+        # The brand's Google Analytics is one of them, and measures only who accepted.
+        "outside_services": embeds,
+        "analytics_id": seo["analytics"],
+        "consent_services": [*embeds, ANALYTICS_SERVICE] if seo["analytics"] else embeds,
         "privacy_url": PRIVACY_POLICY_URL,
         "terms_url": TERMS_OF_SERVICE_URL,
         "css_variables": themes.css_variables(look, backdrop),

@@ -67,7 +67,7 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                     </button>
                     <button type="button" class="w-full flex items-center gap-3 rounded-xl border border-neutral-300 px-3 py-2.5 text-left hover:border-brand-700" @click="open('seo')">
                         <span class="w-8 h-8 rounded-lg bg-[var(--surface-1)] inline-flex items-center justify-center text-neutral-600"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
-                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "SEO" %}</span><span class="block text-xs text-neutral-600">{% translate "Title, favicon, sharing and subscription" %}</span></span>
+                        <span class="flex-1 min-w-0"><span class="block text-sm font-medium text-neutral-950">{% translate "SEO" %}</span><span class="block text-xs text-neutral-600">{% translate "Title, favicon, sharing and Analytics" %}</span></span>
                     </button>
                 </div>
 
@@ -700,6 +700,12 @@ Opens the gallery in the “{{ folder }}” folder: send a new picture there or 
                                 </div>
                             </div>
                             </div>
+                        </div>
+                        <div>
+                            <label for="bio-analytics" class="block text-sm font-semibold text-neutral-950 mb-2">Google Analytics</label>
+                            <input id="bio-analytics" type="text" class="form-input-styled w-full" maxlength="22" autocapitalize="characters" spellcheck="false" placeholder="G-XXXXXXXXXX" x-model="page.seo.analytics" @input="saveSeo('analytics')">
+                            <p class="text-xs mt-1.5 text-neutral-600">{% translate "Your Google Analytics 4 measurement ID. With it, the page shows a cookie notice." %}</p>
+                            <p class="text-xs mt-1.5 text-[var(--warning-700)]" x-show="page.seo.analytics && !analyticsId" x-cloak>{% translate "This does not look like a measurement ID: it starts with G- followed by letters and numbers." %}</p>
                         </div>
                     </div>
 

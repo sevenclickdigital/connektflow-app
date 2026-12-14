@@ -405,6 +405,9 @@ def outside_form(header: dict) -> dict | None:
 # (the icon of the browser's tab, the picture of a shared link).
 SEO_TEXTS = {"title": 70, "description": 160}
 SEO_PICTURES = ("favicon", "image")
+# The brand's own Google Analytics, as the measurement id of a GA4 web stream. The page's script
+# hands it to Google's tag, so nothing but such an id is kept.
+ANALYTICS_ID = re.compile(r"^G-[A-Z0-9]{6,20}$")
 
 
 def clean_seo(raw, current=None) -> dict:
@@ -422,6 +425,9 @@ def clean_seo(raw, current=None) -> dict:
         for key in SEO_PICTURES:
             if key in source:
                 seo[key] = source[key] if _is_uuid(source[key]) else ""
+        if isinstance(source.get("analytics"), str):
+            typed = source["analytics"].strip().upper()
+            seo["analytics"] = typed if ANALYTICS_ID.match(typed) else ""
     return {key: value for key, value in seo.items() if value}
 
 

@@ -398,7 +398,7 @@ every one built or checked on the server.
         <footer class="bio-footer">
             {% blocktranslate trimmed %}Made with <a href="https://connektflow.com.br" target="_blank" rel="noopener">Connekt Flow</a>{% endblocktranslate %}
             <p class="bio-legal">
-                {% if outside_services and not editor %}<button type="button" data-bio-consent-open>{% translate "Cookie preferences" %}</button> ·{% endif %}
+                {% if consent_services and not editor %}<button type="button" data-bio-consent-open>{% translate "Cookie preferences" %}</button> ·{% endif %}
                 <a href="{{ privacy_url }}" target="_blank" rel="noopener">{% translate "Privacy" %}</a> ·
                 <a href="{{ terms_url }}" target="_blank" rel="noopener">{% translate "Terms" %}</a>
             </p>
@@ -457,15 +457,17 @@ every one built or checked on the server.
         </form>
     </dialog>
     {% endif %}
-    {% if outside_services %}
+    {% if consent_services %}
     {% comment %}
-    The page saves no cookie of its own; a map, a video or a music player is another service's
-    page, which may. The notice names those the page has and keeps the answer in this browser:
-    accepted, the map is drawn with the page; otherwise each one opens only on a tap.
+    The page saves no cookie of its own. A map, a video or a music player is another service's
+    page, which may; the brand's Google Analytics, when it has one, does. The notice names those
+    the page has and keeps the answer in this browser: accepted, the map is drawn with the page
+    and the visit is measured; otherwise each player opens only on a tap and nothing is measured.
     {% endcomment %}
-    <div class="bio-consent" role="region" aria-label="{% translate 'Cookies' %}" data-bio-consent hidden>
+    <div class="bio-consent" role="region" aria-label="{% translate 'Cookies' %}" data-bio-consent data-bio-consent-services="{{ consent_services|join:',' }}"{% if analytics_id %} data-bio-analytics="{{ analytics_id }}"{% endif %} hidden>
         <p>
-            {% blocktranslate trimmed with services=outside_services|join:", " %}This page saves no cookies. What comes from other services ({{ services }}) may save theirs; if you decline, it opens only when you tap it.{% endblocktranslate %}
+            {% if analytics_id %}{% translate "If you accept, this page measures its visits with Google Analytics, which saves cookies." %}{% else %}{% translate "This page saves no cookies." %}{% endif %}
+            {% if outside_services %}{% blocktranslate trimmed with services=outside_services|join:", " %}What comes from other services ({{ services }}) may save theirs; if you decline, it opens only when you tap it.{% endblocktranslate %}{% endif %}
             <a href="{{ privacy_url }}#navegacao" target="_blank" rel="noopener">{% translate "Learn more" %}</a>
         </p>
         <div class="bio-consent-actions">
@@ -492,20 +494,66 @@ every one built or checked on the server.
             cover.replaceWith(frame);
         }
 
-        // The visitor's answer about other services' cookies, kept in this browser for a year
-        // ("granted" or "denied" and when). Only "granted" lets what would load by itself do so.
+        // The visitor's answer about cookies, kept in this browser for a year: "granted" or "denied",
+        // when, and the services an acceptance was given for. Only "granted" lets what would load by
+        // itself do so, and it holds on a page only when it covers every service that page names:
+        // one that brings another (on this address or the next) asks again.
         var notice = document.querySelector('[data-bio-consent]');
-        function answer() {
+        var named = notice ? notice.dataset.bioConsentServices.split(',') : [];
+        var analytics = notice ? notice.dataset.bioAnalytics : '';
+        function kept() {
             try {
                 var saved = (localStorage.getItem('bio-consent') || '').split('|');
                 var known = saved[0] === 'granted' || saved[0] === 'denied';
-                return known && Date.now() - Number(saved[1]) < 365 * 86400000 ? saved[0] : '';
+                if (known && Date.now() - Number(saved[1]) < 365 * 86400000) {
+                    return { choice: saved[0], services: saved[2] ? saved[2].split(',') : [] };
+                }
             } catch (error) {
-                return '';
+                // A browser that lets nothing be read is one that was never asked.
             }
+            return { choice: '', services: [] };
         }
+        function answer() {
+            var saved = kept();
+            var covered = named.every(function (name) { return saved.services.indexOf(name) !== -1; });
+            return saved.choice === 'granted' && !covered ? '' : saved.choice;
+        }
+
+        // The brand's Google Analytics: Google's tag is fetched, and told of the visit, only after
+        // an acceptance. It measures and nothing else: its advertising signals stay off.
+        var measuring = false;
+        function measure() {
+            window['ga-disable-' + analytics] = false;
+            if (measuring) return;
+            measuring = true;
+            window.dataLayer = window.dataLayer || [];
+            // Google's tag reads each call as the arguments object itself, not as an array.
+            window.gtag = function () { window.dataLayer.push(arguments); };
+            window.gtag('js', new Date());
+            window.gtag('config', analytics, { allow_google_signals: false, allow_ad_personalization_signals: false });
+            var tag = document.createElement('script');
+            tag.async = true;
+            tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(analytics);
+            document.head.appendChild(tag);
+        }
+        // A refusal stops the tag and takes its cookies away, on each domain it may have saved them.
+        function forget() {
+            window['ga-disable-' + analytics] = true;
+            var labels = location.hostname.split('.');
+            document.cookie.split(';').forEach(function (pair) {
+                var name = pair.split('=')[0].trim();
+                if (name.indexOf('_ga') !== 0) return;
+                document.cookie = name + '=; Max-Age=0; path=/';
+                for (var from = 0; from < labels.length - 1; from++) {
+                    document.cookie = name + '=; Max-Age=0; path=/; domain=' + labels.slice(from).join('.');
+                }
+            });
+        }
+
         function follow(choice) {
             if (choice === 'granted') document.querySelectorAll('[data-bio-embed-auto]').forEach(openEmbed);
+            if (analytics && choice === 'granted') measure();
+            if (analytics && choice === 'denied') forget();
         }
         if (notice) {
             notice.hidden = Boolean(answer());
@@ -524,10 +572,13 @@ every one built or checked on the server.
             if (cover) openEmbed(cover);
             var chosen = event.target.closest('[data-bio-consent-choice]');
             if (chosen) {
+                var choice = chosen.dataset.bioConsentChoice;
+                // An acceptance is added to what was accepted before, here or on another page.
+                var services = choice === 'granted' ? kept().services.concat(named).filter(function (name, index, all) { return all.indexOf(name) === index; }) : [];
                 // A browser that keeps nothing asks again on the next visit.
-                try { localStorage.setItem('bio-consent', chosen.dataset.bioConsentChoice + '|' + Date.now()); } catch (error) {}
+                try { localStorage.setItem('bio-consent', choice + '|' + Date.now() + '|' + services.join(',')); } catch (error) {}
                 notice.hidden = true;
-                follow(chosen.dataset.bioConsentChoice);
+                follow(choice);
             }
             if (event.target.closest('[data-bio-consent-open]')) notice.hidden = false;
         });
