@@ -81,6 +81,97 @@ def test_a_secret_is_masked_by_what_its_name_contains():
     assert event["request"]["headers"]["Accept"] == "text/html"
 
 
+def test_a_secret_inside_a_text_is_masked_before_the_event_leaves():
+    """A query string, a URL quoted in a message and a repr are one string each: there is no name to match."""
+    source_line = "    resp = self._request('GET', url, access_token=access_token)"
+    event = {
+        "request": {"query_string": "code=AQL-oauth-code&state=signed-state&pages=2"},
+        "breadcrumbs": {
+            "values": [
+                {
+                    "type": "http",
+                    "data": {
+                        "url": "https://graph.threads.net/v1.0/access_token",
+                        "http.query": "grant_type=th_exchange_token&client_secret=app-secret&access_token=THAA-short",
+                    },
+                }
+            ]
+        },
+        "exception": {
+            "values": [
+                {
+                    "value": "Client error for url 'https://graph.facebook.com/v25.0/me?fields=id&access_token=EAAB-page'",
+                    "stacktrace": {
+                        "frames": [
+                            {
+                                "context_line": source_line,
+                                "vars": {
+                                    "request": "<Request('GET', 'https://www.googleapis.com/youtube/v3/videos?part=id&key=AIza-key')>",
+                                    "granted": "OAuthTokens(access_token='ya29-live', expires_in=3600)",
+                                    "body": '{"access_token": "EAAB-json", "expires_in": 5183944}',
+                                    "headers": "{'Authorization': 'Bearer EAAB-header-value'}",
+                                },
+                            }
+                        ]
+                    },
+                }
+            ]
+        },
+        "spans": [{"data": {"http.query": "access_token=EAAB-span&fields=id,name"}}],
+    }
+
+    sent = error_reporting._mask_secrets(event, {})
+
+    text = json.dumps(sent)
+    for secret in ("AQL-oauth-code", "signed-state", "app-secret", "THAA-short", "EAAB", "AIza-key", "ya29-live"):
+        assert secret not in text, secret
+    assert sent["request"]["query_string"] == "code=[Filtered]&state=[Filtered]&pages=2"
+    assert sent["breadcrumbs"]["values"][0]["data"]["http.query"] == (
+        "grant_type=th_exchange_token&client_secret=[Filtered]&access_token=[Filtered]"
+    )
+    assert sent["spans"][0]["data"]["http.query"] == "access_token=[Filtered]&fields=id,name"
+    assert "me?fields=id&access_token=[Filtered]" in sent["exception"]["values"][0]["value"]
+    frame = sent["exception"]["values"][0]["stacktrace"]["frames"][0]
+    assert frame["context_line"] == source_line
+    assert "videos?part=id&key=[Filtered]" in frame["vars"]["request"]
+    assert "expires_in=3600" in frame["vars"]["granted"]
+    assert '"expires_in": 5183944' in frame["vars"]["body"]
+
+
+def test_a_log_line_leaves_without_the_secrets_in_its_text():
+    """Django logs a refused request with its whole address: an OAuth callback's still carries a usable code."""
+    log = error_reporting._send_log(
+        {
+            "body": "Forbidden: /social-accounts/callback/threads/",
+            "attributes": {
+                "request": "<WSGIRequest: GET '/social-accounts/callback/threads/?code=AQL-oauth-code&state=signed-state'>",
+                "status_code": 403,
+            },
+        },
+        {},
+    )
+
+    assert log["attributes"]["request"] == (
+        "<WSGIRequest: GET '/social-accounts/callback/threads/?code=[Filtered]&state=[Filtered]'>"
+    )
+    assert log["attributes"]["status_code"] == 403
+    assert log["attributes"]["service.name"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Studio task finished lane=email task=apps.notifications.tasks.retry_failed_deliveries id=3 duration_seconds=0.03",
+        'SELECT "accounts_user"."totp_secret" FROM "accounts_user" WHERE "accounts_user"."id" = %s LIMIT 21',
+        'Threads API error 400: {"error":{"message":"This action requires the threads_basic permission.","code":100}}',
+        "The state=open filter and the code=100 answer of a plain sentence",
+        "/workspace/5f92daa2/radar/shopee/?pages=2&sort=price",
+    ],
+)
+def test_a_text_without_secrets_is_left_as_it_is(text):
+    assert error_reporting.scrub_text(text) == text
+
+
 def test_a_log_line_says_which_service_and_task_wrote_it(monkeypatch):
     """Under the names the tracker fills its service and host columns from."""
     monkeypatch.setattr(error_reporting, "_service", "worker-inbox")

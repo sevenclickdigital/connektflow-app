@@ -46,7 +46,7 @@ Three kinds of signal, in three places:
   - A line is over 1 KB with its `data`. Ask for **at most 20** (`limit`), narrowed by `level`, `query` and `start`; a wider read overflows the answer and lands in a file to be summarised with a script. To see what repeats, group the bodies with the ids and numbers stripped.
 - **Uptime monitors**: `/health/` (the site) and `/health/queues/` (503 naming the lanes whose due tasks waited past `worker.LANE_MAX_WAIT_SECONDS`).
 
-Values shown as `[Filtered]` were masked before leaving the server (`SecretScrubber`): tokens, secrets, passwords, cookies. They are not missing data, and nothing here should ever need them.
+Values shown as `[Filtered]` were masked before leaving the server: tokens, secrets, passwords, cookies, by the name of the variable, header or field (`SecretScrubber`) and inside any string, such as the query string of an outgoing call or of the request (`scrub_text`). They are not missing data, and nothing here should ever need them. A token or an app secret that does show in an event is a leak to report, never to copy.
 
 ## From an issue to its cause
 
