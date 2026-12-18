@@ -1,0 +1,31 @@
+{% load i18n %}
+{% comment %}
+The fields of the whole mascot (forms.WholeMascotForm): all its sections on one
+screen, inside the window's one form, each with its title, what it is for and
+its own fields (_form_fields.html). On a wide window who it is takes the left
+column and its lists the right one, so the lists are in view as the window
+opens; on a narrow one they follow it. A list shows the lines in use and its
+"Add" button, which uncovers one more line right there. The window opens on the
+section named in data-focus, scrolled to it: the one asked for or, back from a
+refused save, the first refused one, which is marked.
+
+Expects form (parts: each with key, title, form, rows and refused; focus_section).
+{% endcomment %}
+<div class="grid gap-x-8 gap-y-6 lg:grid-cols-2 lg:items-start" data-focus="{{ form.focus_section }}" x-data
+     x-init="$nextTick(() => { const part = $el.dataset.focus && $el.querySelector('[data-section=' + $el.dataset.focus + ']'); if (part) part.scrollIntoView({ block: 'start' }) })">
+    {% for part in form.parts %}
+    {% comment %}Two columns: the first section alone in one, every other section in the second.{% endcomment %}
+    {% if forloop.counter0 < 2 %}<div class="min-w-0 space-y-6">{% endif %}
+    <section data-section="{{ part.key }}" class="scroll-mt-4{% if forloop.counter0 == 1 %} border-t border-neutral-200 pt-5 lg:border-t-0 lg:pt-0{% elif not forloop.first %} border-t border-neutral-200 pt-5{% endif %}">
+        <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-base font-semibold text-brand-700">{{ part.title }}</h3>
+            {% if part.refused %}<span class="pill pill-error"><i></i>{% translate "Has something to fix" %}</span>{% endif %}
+        </div>
+        <p class="mt-0.5 text-xs text-neutral-600">{{ part.form.hint }}</p>
+        <div class="mt-4 space-y-4">
+            {% include "brand_profile/partials/_form_fields.html" with form=part.form rows=part.rows titled=True %}
+        </div>
+    </section>
+    {% if forloop.first or forloop.last %}</div>{% endif %}
+    {% endfor %}
+</div>

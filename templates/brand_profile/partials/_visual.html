@@ -2,7 +2,8 @@
 {% comment %}
 The visual tab: the named versions of the logo and of the icon (each for light
 and for dark backgrounds; one image each) and the logo's other variations, the
-mascot (who it is and its images; its other sections come from _mascot_sections.html once it exists), colours, typefaces, how the brand's images look and
+mascot (one card for all of it: who it is, its images and, once it exists, its
+sections, _mascot_sections.html; one pencil opens it all in one window), colours, typefaces, how the brand's images look and
 how the identity may be used. A typeface the app
 serves itself is written in it (type_specimens); any other shows its name. The
 images are the gallery's, only shown here: a button asks the page for the
@@ -66,7 +67,7 @@ list still has room), can_edit.
 </section>
 
 <section class="a-card p-5">
-    {% url 'brand_profile:card_edit' workspace_id=workspace.id card='mascot' as edit_url %}
+    {% url 'brand_profile:mascot_edit' workspace_id=workspace.id as edit_url %}
     {% translate "Mascot" as title %}{% translate "If the brand has a mascot, or wants one: who it is, how it behaves, talks and appears, for whoever creates it or uses it in the content and the arts." as hint %}
     {% include "brand_profile/partials/_card_header.html" with plain=True %}
     {% if mascot.name or mascot.tagline or mascot.concept %}
@@ -114,11 +115,8 @@ list still has room), can_edit.
         {% translate "Add images from the gallery" %}
     </button>
     {% endif %}
+    {% if mascot_exists %}{% include "brand_profile/partials/_mascot_sections.html" %}{% endif %}
 </section>
-
-{% if mascot_exists %}
-{% include "brand_profile/partials/_mascot_sections.html" %}
-{% endif %}
 
 <div class="grid gap-4 lg:grid-cols-2">
     <section class="a-card p-5">

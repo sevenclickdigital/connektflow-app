@@ -7,6 +7,7 @@ app_name = "brand_profile"
 urlpatterns = [
     path("", views.index, name="index"),
     path("cards/<slug:card>/", views.card_edit, name="card_edit"),
+    path("mascot/", views.mascot_edit, name="mascot_edit"),
     path("items/<slug:kind>/", views.item_edit, name="item_add"),
     path("items/<slug:kind>/<uuid:item_id>/", views.item_edit, name="item_edit"),
     path("items/<slug:kind>/<uuid:item_id>/delete/", views.item_delete, name="item_delete"),

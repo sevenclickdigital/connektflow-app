@@ -1,0 +1,35 @@
+{% comment %}
+A profile form's fields, as the edit window lays them out (_form_window.html).
+Choice fields drawn as tick boxes or radios show as chips (_chips_field.html),
+a single tick box beside its label and what it means, a list (forms.TagsInput)
+as pills typed one at a time (_tags_field.html); a form that names a
+fields_template draws its own fields with it. Fields a form names together in
+its rows share a row on a wide window (forms.field_rows).
+Expects form and rows.
+{% endcomment %}
+{% if form.fields_template %}{% include form.fields_template %}{% else %}
+{% for row in rows %}
+{% if row|length > 1 %}<div class="grid gap-4 sm:grid-cols-2">{% endif %}
+{% for field in row %}
+{% if field.widget_type == "checkboxselectmultiple" or field.widget_type == "radioselect" %}
+{% include "brand_profile/partials/_chips_field.html" %}
+{% elif field.widget_type == "checkbox" %}
+<div>
+    <label class="flex items-start gap-3 cursor-pointer">
+        <span class="mt-0.5">{{ field }}</span>
+        <span class="min-w-0">
+            <span class="block text-sm font-semibold text-neutral-950">{{ field.label }}</span>
+            {% if field.help_text %}<span class="block text-xs mt-0.5 text-neutral-600">{{ field.help_text }}</span>{% endif %}
+        </span>
+    </label>
+    {% for error in field.errors %}<p class="text-xs mt-1.5 text-[var(--error-700)]">{{ error }}</p>{% endfor %}
+</div>
+{% elif field.field.widget.tag_mode %}
+{% include "brand_profile/partials/_tags_field.html" %}
+{% else %}
+{% include "components/_form_field.html" with field=field hide_optional=True %}
+{% endif %}
+{% endfor %}
+{% if row|length > 1 %}</div>{% endif %}
+{% endfor %}
+{% endif %}

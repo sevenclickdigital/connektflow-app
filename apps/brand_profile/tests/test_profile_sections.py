@@ -11,7 +11,7 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.brand_profile import services, suggestions
-from apps.brand_profile.forms import CARD_FORMS, ITEM_FORMS
+from apps.brand_profile.forms import CARD_FORMS, ITEM_FORMS, MASCOT_FORMS
 from apps.brand_profile.models import (
     BrandMascot,
     BrandOffer,
@@ -256,6 +256,7 @@ class TestLists:
             _url("offer_duplicate", workspace, item_id=offer.id),
             _url("persona_photo", workspace, item_id=persona.id),
             _url("asset_add", workspace, role="logo"),
+            _url("mascot_edit", workspace),
             _url("suggestion_accept", workspace, suggestion_id=suggestion.id),
             _url("suggestion_review", workspace, suggestion_id=suggestion.id),
             _url("suggestion_dismiss", workspace, suggestion_id=suggestion.id),
@@ -386,7 +387,81 @@ class TestMascot:
         assert (mascot.name, mascot.tagline, mascot.mania) == ("Moti", "O curioso oficial", "Perguntar")
         page = owner.get(_url("index", workspace), {"tab": "visual"}).content.decode()
         assert "O curioso oficial" in page
-        assert _url("card_edit", workspace, card="mascot_series") in page
+        assert _url("mascot_edit", workspace) in page
+
+    def test_the_mascots_window_saves_every_section_at_once(self, owner, workspace, profile):
+        url = _url("mascot_edit", workspace)
+        window = owner.get(url).content.decode()
+        for section in MASCOT_FORMS:
+            assert f'name="{section}-' in window
+
+        data = {
+            "mascot-name": "Moti",
+            "mascot-concept": "Curioso por natureza.",
+            "mascot_traits-name_1": "Curioso",
+            "mascot_traits-example_1": "Mas por quê?",
+            "mascot_traits-name_2": "Irônico",
+            "mascot_flaws-name_1": "Pergunta demais",
+            "mascot_humor-name_1": "Ironia inteligente",
+            "mascot_humor-humor_avoid": "Humor agressivo\nPiada interna",
+            "mascot_voice-signature_phrase": "Só estou perguntando...",
+            "mascot_voice-situation_1": "Descobriu algo",
+            "mascot_voice-phrase_1": "Interessante!",
+            "mascot_looks-usage": "De corpo inteiro",
+            "mascot_looks-name_1": "Curioso",
+            "mascot_series-name_1": "Moti investiga",
+            "mascot_series-examples_1": "Um\nDois",
+        }
+        assert owner.post(url, data).status_code == 204
+
+        mascot = BrandMascot.objects.get(profile=profile)
+        assert (mascot.name, mascot.concept) == ("Moti", "Curioso por natureza.")
+        assert mascot.traits == [
+            {"name": "Curioso", "description": "", "example": "Mas por quê?"},
+            {"name": "Irônico", "description": "", "example": ""},
+        ]
+        assert [flaw["name"] for flaw in mascot.flaws] == ["Pergunta demais"]
+        assert [kind["name"] for kind in mascot.humor] == ["Ironia inteligente"]
+        assert mascot.humor_avoid == ["Humor agressivo", "Piada interna"]
+        assert mascot.signature_phrase == "Só estou perguntando..."
+        assert mascot.phrases == [{"situation": "Descobriu algo", "phrase": "Interessante!"}]
+        assert mascot.usage == "De corpo inteiro"
+        assert mascot.expressions == [{"name": "Curioso", "pose": "", "asset_id": ""}]
+        assert mascot.series[0]["examples"] == ["Um", "Dois"]
+
+    def test_the_mascots_window_writes_nothing_when_one_section_is_refused(self, owner, workspace, profile):
+        mascot = services.mascot_for(profile)
+        mascot.name = "Antigo"
+        mascot.traits = [{"name": "Antigo", "description": "", "example": ""}]
+        mascot.save()
+
+        data = {"mascot-name": "Moti", "mascot_traits-name_1": "Curioso", "mascot_flaws-description_1": "Sem nome"}
+        response = owner.post(_url("mascot_edit", workspace), data)
+
+        assert response.status_code == 200
+        assert response.context["form"].focus_section() == "mascot_flaws"
+        mascot.refresh_from_db()
+        assert mascot.name == "Antigo"
+        assert mascot.traits == [{"name": "Antigo", "description": "", "example": ""}]
+        assert mascot.flaws == []
+
+    def test_the_mascots_window_opens_on_the_section_asked_for_with_its_lists_ready_to_grow(self, owner, workspace):
+        url = _url("mascot_edit", workspace)
+
+        form = owner.get(url, {"section": "mascot_humor"}).context["form"]
+        assert form.focus_section() == "mascot_humor"
+        # An empty list shows no line until one is added; every line is in the window, to be uncovered.
+        humor = form.forms["mascot_humor"]
+        assert [line["open"] for line in humor.lines()] == [False] * humor.limit
+
+        assert owner.get(url, {"section": "x'] *"}).context["form"].focus_section() == ""
+        assert owner.get(url).context["form"].focus_section() == ""
+
+    def test_another_brands_mascot_is_out_of_reach(self, owner, other_workspace):
+        url = _url("mascot_edit", other_workspace)
+        assert owner.get(url).status_code in (403, 404)
+        assert owner.post(url, {"mascot_traits-name_1": "Invasão"}).status_code in (403, 404)
+        assert not BrandMascot.objects.exists()
 
     def test_a_list_keeps_its_filled_lines_and_refuses_one_without_a_name(self, owner, workspace, profile):
         url = _url("card_edit", workspace, card="mascot_traits")

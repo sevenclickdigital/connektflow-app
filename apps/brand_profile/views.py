@@ -18,7 +18,7 @@ from apps.members.decorators import require_permission, require_team_member, req
 from apps.members.models import WorkspaceMembership
 
 from . import services, suggestions
-from .forms import CARD_FORMS, ITEM_FORMS, field_rows
+from .forms import CARD_FORMS, ITEM_FORMS, WholeMascotForm, field_rows
 from .models import FORMATS, BrandOffer, BrandPersona, BrandProfileAsset, BrandProfileSuggestion
 
 #: Fired after every change; the page's body listens for it and fetches itself again.
@@ -193,6 +193,29 @@ def card_edit(request, workspace_id, card):
         form,
         title=services.CARD_TITLES[card],
         action=reverse("brand_profile:card_edit", kwargs={"workspace_id": workspace_id, "card": card}),
+    )
+
+
+@login_required
+@require_workspace_role(EDIT_ROLE)
+@require_http_methods(["GET", "POST"])
+def mascot_edit(request, workspace_id):
+    """The window with the whole mascot, every section of it, and the save of them all at once.
+
+    ``section`` in the address names the section the window opens on.
+    """
+    profile = _profile(request, workspace_id)
+    form = WholeMascotForm(
+        request.POST or None, instance=services.mascot_for(profile), focus=request.GET.get("section", "")
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return _saved(_("Profile saved."))
+    return _form_window(
+        request,
+        form,
+        title=services.CARD_TITLES["mascot"],
+        action=reverse("brand_profile:mascot_edit", kwargs={"workspace_id": workspace_id}),
     )
 
 

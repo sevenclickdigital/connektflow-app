@@ -144,7 +144,10 @@ def field_rows(form) -> list[list[forms.BoundField]]:
 
     A form names in ``rows`` the fields that share a row (``("focus", "focus_until")``);
     a field it does not name takes a row of its own, after those, in the form's order.
+    A form that draws its own fields (``fields_template``) has no rows.
     """
+    if getattr(form, "fields_template", ""):
+        return []
     rows = [[form[name] for name in row] for row in getattr(form, "rows", ())]
     placed = {field.name for row in rows for field in row}
     return rows + [[field] for field in form if field.name not in placed]
@@ -1423,6 +1426,7 @@ class MascotForm(ProfileForm):
         }
 
     rows = (("name", "tagline"), ("concept",), ("mania", "motivation"), ("mission", "comic_fear"), ("origin",))
+    hint = _("Its name and title, the idea behind it, its story and what drives it.")
 
 
 @dataclass(frozen=True)
@@ -1448,12 +1452,15 @@ class MascotListForm(ProfileForm):
     """A section of the mascot kept as a list of lines, each line holding a few columns.
 
     ``list_field`` names the ``BrandMascot`` list it keeps, ``limit`` how many
-    lines it takes and ``columns`` what each line holds. The first column names
-    the line: a line without it is refused unless it is empty, and an empty one
-    is not kept. Each column of line N is the field ``<column>_<N>``; the form's
-    own model fields (``Meta.fields``) are drawn above the lines
+    lines it takes, ``columns`` what each line holds and ``hint`` what the
+    section is for, in a sentence. The first column names the line: a line
+    without it is refused unless it is empty, and an empty one is not kept. Each
+    column of line N is the field ``<column>_<N>``; the form's own model fields
+    (``Meta.fields``) are drawn above the lines
     (``partials/_mascot_list_fields.html``). An agent may instead send the whole
     list under ``list_field``, as dicts by column, which replaces the lines.
+    ``starts_closed`` leaves an empty list with no line uncovered, for a window
+    that holds several lists (``WholeMascotForm``).
     """
 
     fields_template = "brand_profile/partials/_mascot_list_fields.html"
@@ -1462,6 +1469,8 @@ class MascotListForm(ProfileForm):
     columns: tuple[Column, ...] = ()
     list_label: Any = ""
     add_label: Any = ""
+    hint: Any = ""
+    starts_closed = False
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1548,13 +1557,14 @@ class MascotListForm(ProfileForm):
         """Each line's fields, in column order.
 
         A line starts uncovered when it holds something or has an error; an
-        empty list starts with its first line uncovered, ready to be typed in.
+        empty list starts with its first line uncovered, ready to be typed in,
+        unless it ``starts_closed``.
         """
         rows = []
         for number in range(1, self.limit + 1):
             cells = [self[self.field_name(column, number)] for column in self.columns]
             rows.append({"cells": cells, "open": any(cell.value() or cell.errors for cell in cells)})
-        if not any(row["open"] for row in rows):
+        if not self.starts_closed and not any(row["open"] for row in rows):
             rows[0]["open"] = True
         return rows
 
@@ -1605,6 +1615,7 @@ _TRAIT_COLUMNS = (
 
 class MascotTraitsForm(MascotListForm):
     list_field, limit, list_label, add_label = "traits", 6, _("Traits"), _("Add trait")
+    hint = _("What it is like, how each trait shows and a line that shows it.")
     columns = _TRAIT_COLUMNS
 
     class Meta:
@@ -1614,6 +1625,7 @@ class MascotTraitsForm(MascotListForm):
 
 class MascotFlawsForm(MascotListForm):
     list_field, limit, list_label, add_label = "flaws", 4, _("Flaws"), _("Add flaw")
+    hint = _("What makes it imperfect, and funny: they feed its humour, never frustration.")
     columns = (
         Column("name", _("Name"), 80, _("e.g. Asks too many questions")),
         Column("description", _("How it shows"), 1000, _("When it happens and how it ends"), rows=4),
@@ -1627,6 +1639,7 @@ class MascotFlawsForm(MascotListForm):
 
 class MascotHumorForm(MascotListForm):
     list_field, limit, list_label, add_label = "humor", 6, _("Kinds of humour"), _("Add kind of humour")
+    hint = _("The kinds of humour that are its signature, and what does not suit it.")
     columns = (
         Column("name", _("Kind of humour"), 80, _("e.g. Smart irony")),
         Column("description", _("How it works"), 1000, _("e.g. Unexpected remarks"), rows=4),
@@ -1650,6 +1663,7 @@ class MascotHumorForm(MascotListForm):
 
 class MascotVoiceForm(MascotListForm):
     list_field, limit, list_label, add_label = "phrases", 15, _("Phrases by situation"), _("Add phrase")
+    hint = _("Its signature phrase and what it says in each situation.")
     columns = (
         Column("situation", _("Situation"), 120, _("e.g. Discovered something")),
         Column("phrase", _("What it says"), 500, _('e.g. "Interesting... very interesting!"'), rows=2),
@@ -1665,6 +1679,7 @@ class MascotVoiceForm(MascotListForm):
 
 class MascotLooksForm(MascotListForm):
     list_field, limit, list_label, add_label = "expressions", 8, _("Expressions and poses"), _("Add pose")
+    hint = _("How it appears in the arts, and the official pose of each expression with its image.")
     columns = (
         Column("name", _("Expression"), 80, _("e.g. Curious")),
         Column("pose", _("Pose"), 500, _("e.g. Head slightly tilted, hand on chin"), rows=3),
@@ -1690,6 +1705,7 @@ class MascotLooksForm(MascotListForm):
 
 class MascotSeriesForm(MascotListForm):
     list_field, limit, list_label, add_label = "series", 6, _("Series"), _("Add series")
+    hint = _("The recurring formats it leads, with examples and what each is for.")
     columns = (
         Column("name", _("Series"), 80, _('e.g. "Just asking"')),
         Column("description", _("What happens in it"), 1000, _("e.g. Questions that make people relate"), rows=4),
@@ -1776,6 +1792,63 @@ CARD_FORMS: dict[str, type[forms.ModelForm]] = {
 MASCOT_FORMS = {
     section: form for section, form in CARD_FORMS.items() if section == "mascot" or section.startswith("mascot_")
 }
+
+
+class WholeMascotForm:
+    """The whole mascot in one window: the forms of its sections together, saved at once.
+
+    Each section keeps its own form (``MASCOT_FORMS``, which agents propose to
+    one by one), built here over the same mascot and under the section's name as
+    prefix, since their lines share names (``name_1``). A save writes every
+    section, or none when one of them is refused. A list with nothing in it
+    starts with no line uncovered, so the window opens short and shows a line
+    when it is asked for. ``focus`` names the section the window opens on; one
+    that comes back from a refused save opens on the first refused section. It
+    answers what the edit window asks of a form (``partials/_form_window.html``).
+    """
+
+    fields_template = "brand_profile/partials/_mascot_fields.html"
+
+    def __init__(self, data=None, *, instance: BrandMascot, focus: str = ""):
+        self.instance = instance
+        self.forms = {
+            section: form_class(data, instance=instance, prefix=section) for section, form_class in MASCOT_FORMS.items()
+        }
+        for form in self.forms.values():
+            if isinstance(form, MascotListForm):
+                form.starts_closed = True
+        self.focus = focus if focus in self.forms else ""
+
+    def parts(self) -> list[dict]:
+        """Each section as the window draws it: its key, title, form, rows and whether a save refused it."""
+        return [
+            {
+                "key": section,
+                "title": _("Who it is") if section == "mascot" else services.CARD_TITLES[section],
+                "form": form,
+                "rows": field_rows(form),
+                "refused": bool(form.errors),
+            }
+            for section, form in self.forms.items()
+        ]
+
+    def focus_section(self) -> str:
+        """The section the window opens on: the first one a save refused, or the one asked for ("" for the top)."""
+        return next((section for section, form in self.forms.items() if form.errors), self.focus)
+
+    def non_field_errors(self) -> list:
+        return [error for form in self.forms.values() for error in form.non_field_errors()]
+
+    def is_valid(self) -> bool:
+        # Every section is checked, not only up to the first refused, so each one shows its own errors.
+        return all([form.is_valid() for form in self.forms.values()])
+
+    def save(self) -> BrandMascot:
+        for form in self.forms.values():
+            form.save(commit=False)
+        self.instance.save()
+        return self.instance
+
 
 #: The form of each kind of item the profile lists.
 ITEM_FORMS: dict[str, type[ItemForm]] = {

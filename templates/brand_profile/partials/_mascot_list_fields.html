@@ -6,7 +6,9 @@ first one across the block and the others under it. The lines work like the
 colours' (_palette_fields.html): those in use are shown, "Add" uncovers the next
 and the cross empties one and hides it.
 
-Expects form (main_fields, lines: each with cells and open, list_label, add_label).
+Expects form (main_fields, lines: each with cells and open, list_label, add_label);
+titled=True when the list sits under a title of its own, which a list without
+fields above it then does not repeat.
 {% endcomment %}
 {% for field in form.main_fields %}
 <div class="mb-4">
@@ -19,7 +21,7 @@ Expects form (main_fields, lines: each with cells and open, list_label, add_labe
 {% endfor %}
 
 <fieldset x-data="{ full: false }" x-init="full = !$el.querySelector('[data-row][hidden]')" @row-closed="full = false">
-    <legend class="block text-sm font-semibold text-neutral-950">{{ form.list_label }}</legend>
+    <legend class="{% if titled and not form.main_fields %}sr-only{% else %}block text-sm font-semibold text-neutral-950{% endif %}">{{ form.list_label }}</legend>
     <div class="mt-2 space-y-3">
         {% for line in form.lines %}
         <div x-data data-row{% if not line.open %} hidden{% endif %} class="rounded-xl border border-neutral-300 p-3">
