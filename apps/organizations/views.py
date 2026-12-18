@@ -627,12 +627,13 @@ def _handle_immediate_org_deletion(request, org):
     """
     from background_task.models import Task
 
+    org_id = str(org.id)
+    org.hard_delete(requesting_user=request.user)
+    # Only once it is gone: a deletion that was refused keeps its scheduled one.
     Task.objects.filter(
         task_name="apps.organizations.tasks.execute_scheduled_org_deletion",
-        task_params__contains=str(org.id),
+        task_params__contains=org_id,
     ).delete()
-
-    org.hard_delete(requesting_user=request.user)
     if User.objects.filter(pk=request.user.pk).exists():
         # They keep another organization, so the account stays and so does
         # the session: back to what is left.

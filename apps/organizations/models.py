@@ -1,7 +1,8 @@
 import uuid
 
 from django.conf import settings
-from django.db import models, transaction
+from django.db import models, router, transaction
+from django.db.models.deletion import Collector
 from django.utils.translation import gettext_lazy as _
 
 
@@ -198,7 +199,12 @@ class Organization(models.Model):
           deleted (``contracting.cancel_organization_subscriptions``). If the
           gateway refuses, this raises and nothing is deleted: keeping the
           account beats charging for one that is gone.
+        - The cascade is tried out before that, without writing: a row the
+          database refuses to delete raises here, while the subscriptions are
+          still running. A cancelled one cannot be given back to an
+          organization that then stayed.
         """
+
         from apps.accounts.models import User
         from apps.accounts.signals import provision_organization_and_workspace
         from apps.billing.contracting import cancel_organization_subscriptions
@@ -206,6 +212,7 @@ class Organization(models.Model):
         from apps.members.models import OrgMembership
         from apps.workspaces.models import Workspace
 
+        Collector(using=router.db_for_write(type(self), instance=self)).collect([self])
         cancel_organization_subscriptions(self)
 
         member_ids = list(
