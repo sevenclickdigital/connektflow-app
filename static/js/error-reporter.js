@@ -8,7 +8,7 @@
     var endpoint = document.currentScript.dataset.endpoint;
     // A page stuck in an error loop must not flood the server.
     var MAX_REPORTS = 5;
-    // A main-thread task this long is a page that stopped answering clicks.
+    // A main thread kept busy this long is a page that stopped answering clicks.
     var FREEZE_MS = 3000;
     var sent = 0;
     var seen = {};
@@ -90,6 +90,25 @@
         }).slice(0, 8);
     }
 
+    // How long the entry kept the page from answering. A "long-animation-frame" entry
+    // says it itself: its duration also counts the wait for the next repaint, which a
+    // hidden or idle window stretches for seconds with nothing blocked. A "longtask"
+    // entry is a single task, so its duration is the block.
+    function blockedFor(entry) {
+        return typeof entry.blockingDuration === 'number' ? entry.blockingDuration : entry.duration;
+    }
+
+    // Where a frame's time went when no script accounts for it: rendering, or
+    // nothing the page owns (an extension, another site's frame, the browser).
+    function frameTimes(entry) {
+        if (typeof entry.blockingDuration !== 'number') return [];
+        var end = entry.startTime + entry.duration;
+        return ['Frame ' + Math.round(entry.duration) + ' ms, rendering '
+            + Math.round(entry.renderStart ? end - entry.renderStart : 0) + ' ms (style and layout '
+            + Math.round(entry.styleAndLayoutStart ? end - entry.styleAndLayoutStart : 0) + ' ms), started '
+            + Math.round(entry.startTime) + ' ms after the page opened'];
+    }
+
     var entryTypes = (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes) || [];
     var frozen = ['long-animation-frame', 'longtask'].filter(function (type) {
         return entryTypes.indexOf(type) !== -1;
@@ -97,7 +116,8 @@
     if (frozen) {
         new PerformanceObserver(function (list) {
             list.getEntries().forEach(function (entry) {
-                if (entry.duration < FREEZE_MS) return;
+                var blocked = blockedFor(entry);
+                if (blocked < FREEZE_MS) return;
                 var scripts = frameScripts(entry);
                 var lines = scripts.map(function (script) {
                     return Math.round(script.duration) + ' ms ' + (script.invoker || script.invokerType || '')
@@ -107,7 +127,8 @@
                 // One message whatever the length, so freezes group together.
                 report('freeze', 'Page stopped responding', {
                     source: scripts.length ? scripts[0].sourceURL || '' : '',
-                    stack: ['Main thread blocked for ' + Math.round(entry.duration) + ' ms'].concat(lines).join('\n'),
+                    stack: ['Main thread blocked for ' + Math.round(blocked) + ' ms']
+                        .concat(frameTimes(entry), lines).join('\n'),
                 });
             });
         }).observe({ type: frozen });

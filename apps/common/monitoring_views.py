@@ -1,6 +1,7 @@
 """Endpoints the error tracker and its uptime monitor talk to."""
 
 import json
+import logging
 
 from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
@@ -8,6 +9,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .error_reporting import CLIENT_ERROR_KINDS, capture_client_error
 from .worker import discover_tasks, late_lanes
+
+logger = logging.getLogger(__name__)
 
 # The queue is read at most this often, however often the endpoint is hit.
 QUEUE_HEALTH_CACHE_SECONDS = 30
@@ -19,7 +22,12 @@ CLIENT_ERROR_MAX_BYTES = 20_000
 
 def _late_lanes() -> dict[str, int]:
     discover_tasks()
-    return late_lanes()
+    late = late_lanes()
+    if late:
+        # The uptime monitor keeps only that this answered 503. Which lane, and
+        # for how long, is written here, once per cache window.
+        logger.warning("Queue health: late lanes %s", ", ".join(f"{lane}={waited}s" for lane, waited in late.items()))
+    return late
 
 
 @require_GET

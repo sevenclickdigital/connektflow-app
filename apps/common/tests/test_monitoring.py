@@ -215,7 +215,7 @@ def test_a_task_being_run_does_not_make_its_lane_late(registry):
     assert late_lanes(registry=registry) == {}
 
 
-def test_queue_health_answers_503_naming_the_late_lane(client):
+def test_queue_health_answers_503_naming_the_late_lane(client, caplog):
     Task.objects.create(
         task_name=PUBLISH,
         task_params="[[], {}]",
@@ -223,10 +223,13 @@ def test_queue_health_answers_503_naming_the_late_lane(client):
         run_at=timezone.now() - timedelta(seconds=LANE_MAX_WAIT_SECONDS["publishing"] + 60),
     )
 
-    response = client.get(reverse("queue_health"))
+    with caplog.at_level("WARNING", logger="apps.common.monitoring_views"):
+        response = client.get(reverse("queue_health"))
 
     assert response.status_code == 503
     assert list(response.json()["lanes"]) == ["publishing"]
+    # The monitor keeps the status only; the lane and its wait are in the log.
+    assert "Queue health: late lanes publishing=" in caplog.text
 
 
 def test_queue_health_answers_200_when_every_lane_keeps_up(client):
