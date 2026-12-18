@@ -55,6 +55,7 @@ When the code and a doc disagree, the code is right — fix the doc in the same 
 ### Services and models
 - Business logic lives in `apps/<app>/services.py` (or a named module in the app), not in views or templates. Views parse input, call the service, choose the response.
 - Tenant models inherit `WorkspaceScopedModel` / `OrgScopedModel` (`apps/common/managers.py`).
+- A foreign key between two rows of the same brand never uses `PROTECT`: it also refuses the brand's and the organization's cascade, so one such row keeps both, and the owner's account, from being deleted. To keep a row from being deleted on its own, use `RESTRICT` (`Task.column`, `Opportunity.stage`) and cover it with a test that deletes the brand holding it.
 - Use `select_related` / `prefetch_related` on lists; the sidebar and context processors already run on every page.
 
 ### Providers (`providers/`)

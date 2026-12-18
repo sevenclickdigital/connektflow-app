@@ -88,7 +88,10 @@ class Opportunity(WorkspaceScopedModel):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     funnel = models.ForeignKey(Funnel, on_delete=models.CASCADE, related_name="opportunities")
-    stage = models.ForeignKey(FunnelStage, on_delete=models.PROTECT, related_name="opportunities")
+    # RESTRICT, not PROTECT: a stage that holds opportunities is not deleted on its
+    # own (services.delete_stage moves them first), but it goes with its funnel and
+    # its brand, whose cascade takes the opportunities too. PROTECT refuses that as well.
+    stage = models.ForeignKey(FunnelStage, on_delete=models.RESTRICT, related_name="opportunities")
     social_account = models.ForeignKey(
         "social_accounts.SocialAccount", on_delete=models.CASCADE, related_name="opportunities"
     )

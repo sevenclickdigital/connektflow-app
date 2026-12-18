@@ -77,7 +77,10 @@ class Task(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey("workspaces.Workspace", on_delete=models.CASCADE, related_name="tasks")
-    column = models.ForeignKey(TaskColumn, on_delete=models.PROTECT, related_name="tasks")
+    # RESTRICT, not PROTECT: a column that holds tasks is not deleted on its own
+    # (services.delete_column moves them first), but it goes with its brand, whose
+    # cascade takes the tasks too. PROTECT refuses that as well.
+    column = models.ForeignKey(TaskColumn, on_delete=models.RESTRICT, related_name="tasks")
     position = models.PositiveIntegerField(default=0)
 
     title = models.CharField(max_length=255)

@@ -5,6 +5,7 @@ from decimal import Decimal
 from unittest import mock
 
 import pytest
+from django.db.models import RestrictedError
 from django.urls import reverse
 from django.utils import timezone
 
@@ -335,6 +336,45 @@ class TestSettings:
 
         names = list(funnel.stages.values_list("name", "kind"))
         assert names[0][0] == stages[1].name and names[-1] == ("Perdido", "lost")
+
+
+@pytest.mark.django_db
+class TestDeletion:
+    """A stage that holds opportunities stays; a funnel and a brand take theirs along."""
+
+    def test_a_stage_that_holds_opportunities_is_not_deleted_on_its_own(self, workspace, account):
+        funnel, stages = _stages(workspace)
+        services.ensure_opportunity(_message(workspace, account, "a1"), [funnel])
+
+        with pytest.raises(RestrictedError):
+            stages[0].delete()
+
+    def test_a_funnel_goes_with_its_opportunities_and_the_conversation_returns_to_the_main_one(
+        self, member, workspace, account
+    ):
+        message = _message(workspace, account, "a1")
+        main, stages = _stages(workspace)
+        support = Funnel.objects.create(workspace=workspace, name="Suporte", position=1)
+        waiting = FunnelStage.objects.create(funnel=support, name="Aguardando")
+        services.move(services.ensure_opportunity(message, [main, support]), waiting)
+
+        response = member.post(
+            reverse("funnels:funnel_delete", kwargs={"workspace_id": workspace.id, "funnel_id": support.id})
+        )
+
+        assert response.status_code < 400
+        assert not Funnel.objects.filter(id=support.id).exists()
+        assert not Opportunity.objects.exists()
+        assert services.place_of(message, services.funnels_for(workspace)) == (main, stages[0], None)
+
+    def test_a_brand_is_deleted_with_its_opportunities(self, workspace, account):
+        funnel, _stage_list = _stages(workspace)
+        services.ensure_opportunity(_message(workspace, account, "a1"), [funnel])
+
+        workspace.delete()
+
+        assert not Opportunity.objects.exists()
+        assert not Funnel.objects.exists()
 
 
 @pytest.mark.django_db

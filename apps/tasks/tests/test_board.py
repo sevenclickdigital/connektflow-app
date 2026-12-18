@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+from django.db.models import RestrictedError
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -230,6 +231,38 @@ def test_the_first_column_hands_its_tasks_to_the_next_and_the_last_column_stays(
     assert TaskColumn.objects.filter(pk=done.id).exists()
     task.refresh_from_db()
     assert task.column == done and task.completed_at is not None
+
+
+def test_a_column_that_holds_tasks_is_not_deleted_on_its_own(workspace, owner):
+    todo, *_others = services.ensure_columns(workspace)
+    services.create_task(workspace, owner, title="Still on the board", column=todo)
+
+    with pytest.raises(RestrictedError):
+        todo.delete()
+
+
+def test_a_brand_is_deleted_with_the_tasks_on_its_board(workspace, owner):
+    Workspace.objects.create(organization=workspace.organization, name="The brand that stays")
+    task = services.create_task(workspace, owner, title="Goes with the brand")
+
+    response = _client(owner).post(
+        reverse("workspaces:settings", kwargs={"workspace_id": workspace.id}), {"action": "delete_workspace"}
+    )
+
+    assert response.status_code == 302
+    assert not Workspace.objects.filter(pk=workspace.pk).exists()
+    assert not Task.objects.filter(pk=task.pk).exists()
+    assert not TaskColumn.objects.filter(workspace_id=workspace.pk).exists()
+
+
+def test_an_organization_is_deleted_with_the_tasks_on_its_boards(workspace, owner):
+    organization = workspace.organization
+    task = services.create_task(workspace, owner, title="Goes with the organization")
+
+    organization.hard_delete()
+
+    assert not Organization.objects.filter(pk=organization.pk).exists()
+    assert not Task.objects.filter(pk=task.pk).exists()
 
 
 def test_a_column_takes_a_colour_only_from_the_palette(workspace, owner):
